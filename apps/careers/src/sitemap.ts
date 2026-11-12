@@ -50,7 +50,7 @@ export interface RobotsRules {
 export function robotsFor(origin: URL | null): RobotsRules {
   if (!origin) return { rules: [{ userAgent: '*', disallow: '/' }] };
   return {
-    rules: [{ userAgent: '*', allow: '/', disallow: ['/api/', '/me', '/sign-in', '/jobs/*/apply'] }],
+    rules: [{ userAgent: '*', allow: '/', disallow: ['/api/', '/me', '/sign-in', '/jobs/*/apply', '/go/'] }],
     sitemap: new URL('/sitemap.xml', origin).toString(),
     host: origin.origin,
   };

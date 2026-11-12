@@ -9,12 +9,17 @@ import { BOARD_LABEL, ROLE_LABEL } from '../labels.ts';
 import type { HomeData } from '../load.ts';
 import { jobListJsonLd, jsonLdText, websiteJsonLd } from '../seo.ts';
 import { Button } from '../ui/button.tsx';
-import { Aurora, CountUp, FadeIn, LiftLink, Reveal, RiseWords, StaggerGrid, StaggerItem } from '../ui/motion.tsx';
+import { LearnFeature } from '../ui/learn-promo.tsx';
+import { CountUp, FadeIn, LiftLink, Reveal, RiseWords, StaggerGrid, StaggerItem } from '../ui/motion.tsx';
 import { Band, Crest, Eyebrow, JobCard, JobCardSkeleton, PageWrap, SectionHeading, StateView, stateForReason } from '../ui/parts.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
+import { ChalkUnderline, GlowFrame, HeroStage, TurningWord } from './hero-fx.tsx';
 import { HeroSearch, LiveStream } from './hero-parts.tsx';
 import { Marquee } from './marquee.tsx';
 import { ROLE_ICON } from './role-icons.ts';
+
+/** The places the headline's turning word names, in turn. */
+const TURNING = ['classroom', 'science lab', 'staff room', 'library'] as const;
 
 const SUGGESTIONS = [
   { label: 'PGT Physics', href: '/jobs?q=PGT+Physics' },
@@ -36,17 +41,32 @@ export function HomeView({ data }: { data: HomeData }) {
 
       {/* ---------------------------------------------------------- hero */}
       <Band className="-mt-16 pt-16">
-        <Aurora />
-        <PageWrap className="relative grid grid-cols-[minmax(0,1fr)] gap-12 pb-12 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-10 lg:pb-14 lg:pt-16">
+        <HeroStage />
+        <PageWrap className="relative grid grid-cols-[minmax(0,1fr)] gap-12 pb-14 pt-12 sm:pt-20 lg:grid-cols-12 lg:gap-10 lg:pb-20 lg:pt-24">
           <div className="lg:col-span-7">
             <FadeIn>
-              <Eyebrow onDark>For teachers and school staff</Eyebrow>
+              <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-white/15 bg-white/[0.08] py-1.5 pl-2 pr-4 text-[13px] font-semibold text-white/85 shadow-[0_0_40px_-8px_color-mix(in_srgb,var(--cta)_60%,transparent)] backdrop-blur-md">
+                <span className="inline-flex items-center gap-2 rounded-full bg-cta px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-cta-foreground">
+                  <span className="relative flex size-1.5">
+                    <span className="absolute inset-0 rounded-full bg-cta-foreground motion-safe:animate-ping" />
+                    <span className="relative size-1.5 rounded-full bg-cta-foreground" />
+                  </span>
+                  {stats.kind === 'ok' && stats.data.newThisWeek > 0 ? `${stats.data.newThisWeek} new this week` : 'Hiring now'}
+                </span>
+                For teachers and school staff
+              </p>
             </FadeIn>
-            <h1 className="display mt-6 text-[clamp(3.1rem,10.5vw,7.25rem)] font-medium leading-[0.92] text-white">
-              <RiseWords delay={0.05}>Your next</RiseWords> <RiseWords delay={0.15}>classroom</RiseWords>{' '}
-              <RiseWords delay={0.28} className="italic text-cta">
-                is waiting.
-              </RiseWords>
+            <h1 className="display mt-7 text-[clamp(3.1rem,10.5vw,7.5rem)] font-medium leading-[0.92] text-white">
+              <span className="sr-only">Your next classroom is waiting.</span>
+              <span aria-hidden="true">
+                <RiseWords delay={0.05}>Your next</RiseWords>{' '}
+                <RiseWords delay={0.15}>
+                  <TurningWord words={TURNING} />
+                </RiseWords>{' '}
+                <RiseWords delay={0.28} className="italic text-white">
+                  <ChalkUnderline>is waiting.</ChalkUnderline>
+                </RiseWords>
+              </span>
             </h1>
             <FadeIn delay={0.4}>
               <p className="mt-7 max-w-xl text-[17px] leading-relaxed text-white/75 sm:text-lg">
@@ -59,7 +79,9 @@ export function HomeView({ data }: { data: HomeData }) {
           </div>
           <FadeIn delay={0.35} className="lg:col-span-5 lg:pt-6">
             {jobs.length > 0 ? (
-              <LiveStream jobs={jobs} now={now} />
+              <GlowFrame>
+                <LiveStream jobs={jobs} now={now} />
+              </GlowFrame>
             ) : (
               <div className="rounded-[30px] border border-white/12 bg-white/[0.06] p-6 text-white/70 backdrop-blur-xl">
                 <p className="text-sm">{latest.kind === 'ok' ? 'New openings will stream in here as schools post them.' : 'Fresh openings will appear here once we are back online.'}</p>
@@ -80,7 +102,7 @@ export function HomeView({ data }: { data: HomeData }) {
               ).map(([label, value], i) => (
                 <div key={label} className={`py-7 sm:py-9 ${i % 2 === 1 ? 'pl-6 sm:pl-10' : ''} ${i > 0 ? 'lg:border-l lg:border-white/12 lg:pl-10' : ''} ${i >= 2 ? 'max-lg:border-t max-lg:border-white/12' : ''} ${i % 2 === 1 ? 'max-lg:border-l max-lg:border-white/12' : ''}`}>
                   <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">{label}</dt>
-                  <dd className="display mt-2 text-[44px] font-medium leading-none text-white sm:text-[60px]">
+                  <dd className="display text-glow-num mt-2 text-[44px] font-medium leading-none sm:text-[60px]">
                     <CountUp value={value} />
                   </dd>
                 </div>
@@ -282,6 +304,15 @@ export function HomeView({ data }: { data: HomeData }) {
               );
             })}
           </ul>
+        </PageWrap>
+      </section>
+
+      {/* ------------------------------------------- teach from home */}
+      <section className="pb-16 sm:pb-24" aria-label="Teach on Campus Learn">
+        <PageWrap>
+          <Reveal>
+            <LearnFeature from="home" />
+          </Reveal>
         </PageWrap>
       </section>
 

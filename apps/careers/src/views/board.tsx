@@ -4,11 +4,14 @@
  * the API down or refusing. Skeletons mirror the same grid.
  */
 import { ArrowRight, Search } from 'lucide-react';
+import { Fragment } from 'react';
 import { isFiltered, jobsHref } from '../careers-api.ts';
+import { promoAfter } from '../learn-promo.ts';
 import { ROLE_LABEL } from '../labels.ts';
 import type { BoardData } from '../load.ts';
 import { jobListJsonLd, jsonLdText } from '../seo.ts';
 import { Button } from '../ui/button.tsx';
+import { LearnFeature, LearnNote } from '../ui/learn-promo.tsx';
 import { StaggerGrid, StaggerItem } from '../ui/motion.tsx';
 import { Band, JobCard, JobCardSkeleton, PageWrap, StateView, stateForReason } from '../ui/parts.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
@@ -69,8 +72,12 @@ export function BoardView({ data }: { data: BoardData }) {
       <BoardBand data={data} total={page.total} />
       <PageWrap className="grid-cols-[minmax(0,1fr)] grid gap-8 py-8 sm:py-12 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-12">
         <aside className="max-lg:hidden" aria-label="Filters">
-          <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-card border bg-card p-5 shadow-soft">
-            <FilterPanel query={query} facets={page.facets} />
+          {/* The card keeps its rounded shape; only its contents scroll, with no bar
+              in the corner, and a fade at the foot says there is more below. */}
+          <div className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-card border bg-card shadow-soft after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-10 after:bg-gradient-to-t after:from-card after:to-transparent">
+            <div className="overflow-y-auto overscroll-contain p-5 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <FilterPanel query={query} facets={page.facets} />
+            </div>
           </div>
         </aside>
         <div className="min-w-0">
@@ -87,16 +94,32 @@ export function BoardView({ data }: { data: BoardData }) {
             <ActiveFilters query={query} />
           </div>
           {page.items.length === 0 ? (
-            <div className="rounded-card border border-dashed bg-card">
-              <StateView kind={filtered ? 'noResults' : 'empty'} compact {...(filtered ? { action: { href: '/jobs', label: 'Clear all filters' } } : {})} />
-            </div>
+            <>
+              <div className="rounded-card border border-dashed bg-card">
+                <StateView kind={filtered ? 'noResults' : 'empty'} compact {...(filtered ? { action: { href: '/jobs', label: 'Clear all filters' } } : {})} />
+              </div>
+              <LearnNote
+                from="board-empty"
+                title="While you wait for the right opening"
+                body="Teach from home on Campus Learn: record your lessons once and sell them to learners across India. Free to start."
+                className="mt-5"
+              />
+            </>
           ) : (
             <>
               <StaggerGrid className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
-                {page.items.map((job) => (
-                  <StaggerItem key={job.id}>
-                    <JobCard job={job} now={now} />
-                  </StaggerItem>
+                {page.items.map((job, i) => (
+                  <Fragment key={job.id}>
+                    <StaggerItem>
+                      <JobCard job={job} now={now} />
+                    </StaggerItem>
+                    {/* One Learn promotion per page, after the first few openings (or the last, on a short page). */}
+                    {i === promoAfter(page.items.length) ? (
+                      <StaggerItem className="xl:col-span-2">
+                        <LearnFeature from="board" />
+                      </StaggerItem>
+                    ) : null}
+                  </Fragment>
                 ))}
               </StaggerGrid>
               {page.nextCursor ? (

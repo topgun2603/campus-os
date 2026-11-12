@@ -11,6 +11,7 @@ import { jobPostingJsonLd, jsonLdText } from '../seo.ts';
 import { FitPanel } from '../candidate/fit.tsx';
 import { ReportJob } from '../candidate/report-job.tsx';
 import { Button } from '../ui/button.tsx';
+import { LearnNote } from '../ui/learn-promo.tsx';
 import { FadeIn, Reveal } from '../ui/motion.tsx';
 import { Band, Crest, JobCard, PageWrap, StateView, stateForReason } from '../ui/parts.tsx';
 import { PERK_ICON } from '../ui/perk-icons.ts';
@@ -207,6 +208,11 @@ export function JobView({ data }: { data: JobData }) {
               </Button>
             </section>
           </Reveal>
+          <LearnNote
+            from="job"
+            title="Teaching from home, too?"
+            body="Alongside a school job or between them, sell your own courses on Campus Learn, in any subject and any language. Free to start."
+          />
           <ReportJob slug={job.slug} />
         </article>
 

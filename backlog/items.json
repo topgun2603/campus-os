@@ -6777,6 +6777,15 @@
       "title": "Every dropdown in the web apps is the shadcn select: the console's screens, its table sort and page size, market checkout's state, and the careers city and sentence filter",
       "deps": [],
       "notes": "No browser-native <select> remains in the console, market, careers or www. The console's Select gains an id for <label htmlFor>, titled option groups, disabled rows and data-* hooks, and carries data-value on the trigger and each row; test/select-driver.mjs opens a Radix select and picks a row by value, since a test can no longer set .value. The table's sort and page-size controls, which stayed native because the old Select was a labelled field, use it in a compact size. www gains @radix-ui/react-select for the careers sentence filter; careers' hero city picker carries its choice in a hidden field so the GET search still works before script."
+    },
+    {
+      "id": "S4-PUB-39",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1,
+      "title": "The careers home has a livelier hero, and Campus Learn is offered to teachers on the home, the board and the job page",
+      "deps": [],
+      "notes": "The hero's headline turns through classroom, science lab, staff room and library, with a chalk underline, a glow behind the live stream and a 'new this week' pill; the words stay whole for a screen reader. Learn is promoted once per board page (after the fourth opening, or the last), on an empty board, on the job page and as a home section. Every promotion links to /go/teach?from=<placement> on careers, which redirects to Learn's /teach with UTM tags read from LEARN_ORIGIN at the click; in production with no LEARN_ORIGIN it leads nowhere rather than to localhost. /go/ is disallowed in robots. No promotion names an income. The board's filter card scrolls inside its rounded frame, with a fade at the foot."
     }
   ]
 }

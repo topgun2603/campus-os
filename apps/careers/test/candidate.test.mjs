@@ -444,3 +444,49 @@ test('the header learns the saved name and photo; the placeholder name is never 
 
   assert.equal(sessionLib.decodeWho(sessionLib.encodeWho({ name: 'A', kind: 'candidate', photo: 'x'.repeat(41) }))?.photo, 'x'.repeat(40), 'the version is bounded');
 });
+
+// ------------------------------------------------- Campus Learn promotions
+
+const promo = await import('../dist-test/learn-promo.js');
+const api = await import('../dist-test/careers-api.js');
+const { LearnFeature, LearnNote } = await import('../dist-test/ui/learn-promo.js');
+
+test('a Learn promotion leads to Learn’s teach page, tagged by placement, and never to localhost in production', () => {
+  const t = promo.teachTarget('board', { LEARN_ORIGIN: 'https://learn.example/anything', NODE_ENV: 'production' });
+  assert.equal(t.origin, 'https://learn.example');
+  assert.equal(t.pathname, '/teach');
+  assert.equal(t.searchParams.get('utm_source'), 'careers');
+  assert.equal(t.searchParams.get('utm_content'), 'board');
+  assert.equal(promo.teachTarget('job', { NODE_ENV: 'production' }), null);
+  assert.equal(promo.teachTarget('job', { LEARN_ORIGIN: 'javascript:alert(1)', NODE_ENV: 'production' }), null);
+  assert.equal(promo.teachTarget('job', {}).origin, 'http://localhost:3200');
+  assert.equal(promo.teachTarget(null, {}).searchParams.get('utm_content'), null);
+  assert.equal(promo.placementOf('home'), 'home');
+  assert.equal(promo.placementOf('https://evil.example'), null);
+  assert.equal(promo.placementOf(null), null);
+  assert.equal(promo.promoHref('board-empty'), '/go/teach?from=board-empty');
+  assert.ok(robotsFor(new URL('https://careers.example')).rules[0].disallow.includes('/go/'));
+});
+
+test('the board places one Learn promotion a page, after the fourth opening or the last', () => {
+  assert.equal(promo.promoAfter(12), 3);
+  assert.equal(promo.promoAfter(4), 3);
+  assert.equal(promo.promoAfter(2), 1);
+  assert.equal(promo.promoAfter(0), -1);
+  const feature = renderToString(createElement(LearnFeature, { from: 'board' }));
+  assert.match(feature, /href="\/go\/teach\?from=board"/);
+  assert.match(feature, /Free to start/);
+  assert.doesNotMatch(feature, /₹|per month|lakh/, 'a promotion promises no income');
+  const note = renderToString(createElement(LearnNote, { from: 'board-empty', title: 'T', body: 'B' }));
+  assert.match(note, /href="\/go\/teach\?from=board-empty"/);
+  assert.match(note, /target="_blank"/);
+  assert.match(note, /rel="noopener nofollow"/);
+  assert.match(feature, /target="_blank"/);
+});
+
+test('the job page carries the small Learn promotion', async () => {
+  const { ctx } = fakeApi({ other: () => json({ ...school, jobs: [] }) });
+  const html = renderToString(createElement(JobView, { data: await loadJob(JOB_SLUG, ctx) }));
+  assert.match(html, /Teaching from home, too\?/);
+  assert.match(html, /href="\/go\/teach\?from=job"/);
+});
