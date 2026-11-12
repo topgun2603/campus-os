@@ -24,6 +24,7 @@ import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
+import { useArriving } from '../lib/arriving.js';
 import { SupportError } from '../platform/support.source.js';
 import type { SchoolSupportSource, Ticket, TicketStatus, TicketSummary } from '../platform/support.source.js';
 
@@ -82,6 +83,12 @@ export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
   }, [source]);
 
   useEffect(() => load(), [load]);
+
+  // `/support?ticket=<id>` - from a notice in the bell - opens that ticket's thread (S4-WEB-70).
+  const arriving = useArriving('ticket');
+  useEffect(() => {
+    if (arriving) setOpen(arriving);
+  }, [arriving]);
 
   const status = schoolSupportStatus({
     t,

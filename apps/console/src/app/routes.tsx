@@ -129,6 +129,7 @@ import { OverdueScreen, apiOverdueSource } from '../platform/OverdueScreen.js';
 import { SupportTimesScreen, apiSupportTimesSource } from '../platform/SupportTimesScreen.js';
 import { DataRequestsScreen, apiPlatformRequestsSource, apiSchoolRequestsSource } from '../platform/DataRequestsScreen.js';
 import { authedFetch } from '../auth/session.js';
+import { apiNoticeSource } from '../shell/notices.source.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
 import { AdoptionScreen } from '../platform/AdoptionScreen.js';
@@ -270,7 +271,7 @@ function Shell() {
   const down = useHealthAlerts(operator ? shellHealthAlerts : null);
   const count = down === null ? waiting : (waiting ?? 0) + down;
   return (
-    <AppShell alerts={{ count, to: down ? '/platform/system' : '/' }}>
+    <AppShell alerts={{ count, to: down ? '/platform/system' : '/', health: down }} notices={shellNotices}>
       <Outlet />
     </AppShell>
   );
@@ -300,6 +301,7 @@ const inlineLibrarySource = apiLibrarySource(api);
 
 /** The bell's source: the same endpoint the dashboard's approval queue reads. */
 const shellApprovals = apiApprovalSource(api);
+const shellNotices = apiNoticeSource(api);
 const shellHealth = apiSystemSource(api);
 const shellHealthAlerts = (): Promise<number> => shellHealth.alerts!();
 

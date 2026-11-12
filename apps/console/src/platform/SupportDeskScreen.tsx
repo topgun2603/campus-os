@@ -5,6 +5,7 @@ import { CircleCheck, Eye, Hourglass, Lock, MessageSquareText, Pencil, Plus, Rot
 import { Badge, Button, Card, DataTable, DatePicker, DialogDescription, DialogHeader, DialogTitle, Field, FilterPills, Input, SearchBox, Skeleton, Textarea, usePaged, withinDays, type Column } from '../ui/index.js';
 import { FormDialog, FormFrame, NativeSelect } from './FormDialog.js';
 import { cn } from '../lib/cn.js';
+import { useArriving } from '../lib/arriving.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -107,6 +108,18 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
   }, [source]);
 
   useEffect(() => load(), [load]);
+
+  // `/platform/support?ticket=<id>` - from a notice in the bell - opens that ticket once the queue is in (S4-WEB-70).
+  const arriving = useArriving('ticket');
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!arriving || !queue || opened.current === arriving) return;
+    const found = queue.items.find((item) => item.id === arriving);
+    if (found) {
+      opened.current = arriving;
+      setChosen(found);
+    }
+  }, [arriving, queue]);
 
   const status = supportDeskStatus({ t, queue, failure, roles: user.roles, onRetry: load });
   const filterName = (f: Filter): string => (f === 'all' ? t.supportDesk.filterAll : statusLabel(t, f));

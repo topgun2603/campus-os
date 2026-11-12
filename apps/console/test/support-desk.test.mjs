@@ -171,7 +171,7 @@ function fakeDesk({ queue, get, assign, reply, close } = {}) {
         calls.queue += 1;
         return queue ? queue(calls.queue) : { items: [queued()], counts };
       },
-      get: async () => (get ? get() : platform()),
+      get: async (schoolId, id) => (get ? get(schoolId, id) : platform()),
       assign: async (s, id) => {
         calls.assign.push([s, id]);
         return assign ? assign() : platform({ status: 'in_progress', assignedTo: 'Gowtham (platform)' });
@@ -800,3 +800,28 @@ test('desk: a late ticket is flagged and the late-only filter keeps it; saved re
   await m.unmount();
 });
 
+
+test('?ticket= opens that ticket on the school screen and on the desk (S4-WEB-70)', async () => {
+  window.history.pushState({}, '', '/support?ticket=tk-2');
+  try {
+    const seen = [];
+    const { source } = fakeSchool({ list: async () => [summary(), summary({ id: 'tk-2', number: 2 })], get: async (id) => (seen.push(id), ticket({ id })) });
+    const m = await mount(h(SchoolSupportScreen, { source }));
+    await settle();
+    assert.deepEqual(seen, ['tk-2']);
+    assert.ok(window.document.querySelector('[data-dialog="ticket"]'));
+    await m.unmount();
+
+    const asked = [];
+    const desk = fakeDesk({
+      queue: async () => ({ items: [queued(), queued({ id: 'tk-2', number: 2, schoolId: 'sch-9' })], counts }),
+      get: async (schoolId, id) => (asked.push([schoolId, id]), { ...ticket({ id }), schoolId, schoolName: 'Other School' }),
+    });
+    const d = await mount(h(SupportDeskScreen, { source: desk.source }));
+    await settle();
+    assert.deepEqual(asked, [['sch-9', 'tk-2']]);
+    await d.unmount();
+  } finally {
+    window.history.pushState({}, '', '/support');
+  }
+});

@@ -788,6 +788,16 @@ export interface Strings {
     notificationsWaiting: (count: number) => string;
     notificationsNone: string;
     notificationsUnknown: string;
+    noticesUnread: (count: number) => string;
+    noticesMarkAll: string;
+    noticesCaughtUp: string;
+    noticesFailed: string;
+    noticesRetry: string;
+    noticesLoading: string;
+    noticesUnreadMark: string;
+    noticesNotMarked: string;
+    noticesHealthDown: string;
+    noticesAgo: (minutes: number) => string;
     nothingToChart: string;
     total: string;
     viewAll: string;
@@ -6238,6 +6248,17 @@ const en: Strings = {
       count === 1 ? '1 approval waiting on you' : `${count} approvals waiting on you`,
     notificationsNone: 'Nothing waiting on you',
     notificationsUnknown: 'Notifications could not be checked',
+    noticesUnread: (count) => (count === 1 ? '1 unread notice' : `${count} unread notices`),
+    noticesMarkAll: 'Mark all read',
+    noticesCaughtUp: "You're all caught up",
+    noticesFailed: 'Notifications could not be loaded.',
+    noticesRetry: 'Retry',
+    noticesLoading: 'Loading notifications',
+    noticesUnreadMark: 'Unread',
+    noticesNotMarked: 'Could not mark that as read. It stays unread.',
+    noticesHealthDown: 'Health checks are down',
+    noticesAgo: (minutes) =>
+      minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ago` : `${Math.floor(minutes / 1440)} d ago`,
     nothingToChart: 'Nothing to chart yet',
     total: 'Total',
     viewAll: 'View all',
@@ -12653,6 +12674,17 @@ const hi: Strings = {
       count === 1 ? '1 मंज़ूरी आपकी प्रतीक्षा में' : `${count} मंज़ूरियाँ आपकी प्रतीक्षा में`,
     notificationsNone: 'आपकी प्रतीक्षा में कुछ नहीं',
     notificationsUnknown: 'सूचनाएँ जाँची नहीं जा सकीं',
+    noticesUnread: (count) => `${count} अपठित सूचनाएँ`,
+    noticesMarkAll: 'सभी पढ़ी हुई करें',
+    noticesCaughtUp: 'आप सब देख चुके हैं',
+    noticesFailed: 'सूचनाएँ लोड नहीं हो सकीं।',
+    noticesRetry: 'फिर कोशिश करें',
+    noticesLoading: 'सूचनाएँ लोड हो रही हैं',
+    noticesUnreadMark: 'अपठित',
+    noticesNotMarked: 'इसे पढ़ा हुआ नहीं किया जा सका। यह अपठित रहेगी।',
+    noticesHealthDown: 'स्वास्थ्य जाँचें बंद हैं',
+    noticesAgo: (minutes) =>
+      minutes < 1 ? 'अभी' : minutes < 60 ? `${minutes} मिनट पहले` : minutes < 1440 ? `${Math.floor(minutes / 60)} घंटे पहले` : `${Math.floor(minutes / 1440)} दिन पहले`,
     nothingToChart: 'दिखाने के लिए अभी कुछ नहीं',
     total: 'कुल',
     viewAll: 'सभी देखें',

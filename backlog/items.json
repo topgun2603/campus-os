@@ -7257,6 +7257,17 @@
       "title": "A full staff record: personal, contact, qualification and statutory details, designation and department from Settings, a photograph, and certificates with a preview",
       "deps": [],
       "notes": "Owner, 2026-11-12: adding staff did not hold enough, designation and department should come from Settings, and photos and academic certificates should be uploaded and previewed. Migration 0278 adds the profile columns (PAN, UAN and Aadhaar last four only - the full number is never stored), staff photo columns and staff_document (RLS, same file limits as homework), and the Department, Employment type and Staff document type lists for existing schools. Designation, department, employment type, gender, blood group and document type are held to the school's active Settings options (free text only where a school has no such list). GET /v1/staff/form-options; POST/GET/DELETE /v1/staff/{id}/photo (600px square, EXIF stripped); GET/POST /v1/staff/{id}/documents, GET .../{documentId}/file (inline, sandboxed CSP), DELETE. Bytes typed by signature, never the label; audited; profile changes audit field names, not values."
+    },
+    {
+      "id": "S4-WEB-70",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "The console's bell shows a person's notices - support tickets raised, answered and closed - and opens the ticket",
+      "deps": [
+        "S4-API-76"
+      ],
+      "notes": "Owner, 2026-11-12: \"support tickets raised to and fro, the notification is not sent\". S4-API-76 writes the notices; the console never showed them (the bell was a plain link counting approvals). The bell is now a popover: header with Mark all read, a row for approvals or health checks waiting, and the notice list (unread dot and bold, two-line body, relative time, scrolls inside). Badge = unread notices + approvals. Pressing a notice marks it read and, for a support ticket, goes to /platform/support?ticket=<id> for a platform_support holder or /support?ticket=<id> for a school; both screens open the named ticket on arrival, including when already open (useArriving). Polls every 60s while visible and refetches on open. Loading, empty, error with Retry; a failed mark leaves it unread and says so."
     }
   ]
 }

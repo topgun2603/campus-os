@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react';
+import { useRouter } from '@tanstack/react-router';
+
 /**
  * A search parameter, read once, for a screen to open onto.
  *
@@ -25,4 +28,21 @@ export function arrivingWith(name: string): string | null {
     // reason for a screen not to render.
     return null;
   }
+}
+
+/**
+ * `arrivingWith`, kept current: it reads the parameter at mount and again each
+ * time the router settles on a new address. A notice that names a ticket can be
+ * pressed while that very screen is already open, and the screen must follow
+ * rather than stay on the ticket it had. Where there is no router (tests) it is
+ * the mount-time value, as before.
+ */
+export function useArriving(name: string): string | null {
+  const router = useRouter({ warn: false }) as ReturnType<typeof useRouter> | undefined;
+  const [value, setValue] = useState<string | null>(() => arrivingWith(name));
+  useEffect(() => {
+    if (!router) return undefined;
+    return router.subscribe('onResolved', () => setValue(arrivingWith(name)));
+  }, [router, name]);
+  return value;
 }

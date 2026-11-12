@@ -9,13 +9,15 @@ import { CampusMark } from '../auth/CampusMark.js';
 import { TopLoader } from './AppLoader.js';
 import { AnnouncementBanner } from './AnnouncementBanner.js';
 import { NpsPrompt } from '../platform/NpsScreen.js';
-import { Bell, CalendarDays, ChevronDown, MapPin, Search } from 'lucide-react';
+import { CalendarDays, ChevronDown, MapPin, Search } from 'lucide-react';
 import { tintRail } from '../ui/tint.js';
 import { Select } from '../ui/select.js';
 import type { Tint } from '../ui/tint.js';
 import { GoLink } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
 import { ProfileMenu } from './ProfileMenu.js';
+import { NoticesBell } from './NoticesBell.js';
+import type { NoticeSource } from './notices.source.js';
 import { useTenant } from './tenant-context.js';
 import { endInsideSchool, leaveSupport } from '../auth/session.js';
 import { useModules } from './modules-context.js';
@@ -64,11 +66,14 @@ const FADE = { duration: 0.16, ease: [0.2, 0, 0, 1] } as const;
  * between siblings, which is the design system's rule and also the reason
  * spacing here never collapses or doubles.
  */
+type BellAlerts = { count: number | null; to: string; health?: number | null };
+
 export function AppShell({
   children,
   context,
   awaiting = {},
   alerts,
+  notices,
 }: {
   children: ReactNode;
   /** The live, AI or approval column. Absent on screens that do not need one. */
@@ -88,7 +93,9 @@ export function AppShell({
    * null is "could not be checked", which draws the bell with no badge rather
    * than a zero. Absent, no bell is drawn - a test, or a shell with no API.
    */
-  alerts?: { count: number | null; to: string } | undefined;
+  alerts?: BellAlerts | undefined;
+  /** The person's own notices, listed in the bell's popover (S4-WEB-70). Absent, the bell lists none. */
+  notices?: NoticeSource | undefined;
 }) {
   const hue = useSectionHue();
   return (
@@ -98,7 +105,7 @@ export function AppShell({
       <div className="shell-body">
         <SupportBand />
         <div className="shell-top">
-          <Header alerts={alerts} />
+          <Header alerts={alerts} notices={notices} />
           <SectionTabs awaiting={awaiting} />
         </div>
         <AnnouncementBanner />
@@ -741,44 +748,7 @@ const SECTION_HUES: Record<Tint, CSSProperties> = {
   teal: hueVars('var(--cos-tint-teal-bg)', 'var(--cos-tint-teal-ink)', 'var(--cos-tint-teal-solid)'),
 };
 
-/**
- * The bell. Approvals waiting on this person, and nothing invented.
- *
- * A link rather than a menu: the queue already has a home on the dashboard,
- * with the decide buttons beside each request, and a second copy of it in a
- * popover would be two places to approve one thing.
- */
-function AlertBell({ alerts }: { alerts: { count: number | null; to: string } }) {
-  const t = useStrings();
-  const { count, to } = alerts;
-  const label =
-    count === null ? t.look.notificationsUnknown : count > 0 ? t.look.notificationsWaiting(count) : t.look.notificationsNone;
-
-  return (
-    // GoLink, not the router's Link: a Link to "/" is "current" on the
-    // dashboard, and the rail's Dashboard item is the one place that says so.
-    <GoLink to={to} className="header-bell" aria-label={`${t.look.notifications}: ${label}`} title={label} data-part="bell">
-      <Bell aria-hidden="true" />
-      <AnimatePresence initial={false}>
-        {count !== null && count > 0 ? (
-          <motion.span
-            key="badge"
-            className="header-bell-badge"
-            aria-hidden="true"
-            initial={{ scale: 0.4 }}
-            animate={{ scale: 1 }}
-            exit={{ scale: 0.4, opacity: 0 }}
-            transition={SPRING}
-          >
-            {count > 99 ? '99+' : count}
-          </motion.span>
-        ) : null}
-      </AnimatePresence>
-    </GoLink>
-  );
-}
-
-function Header({ alerts }: { alerts?: { count: number | null; to: string } | undefined }) {
+function Header({ alerts, notices }: { alerts?: BellAlerts | undefined; notices?: NoticeSource | undefined }) {
   return (
     /*
      * A container, so the bar folds on its own width rather than the window's:
@@ -819,7 +789,7 @@ function Header({ alerts }: { alerts?: { count: number | null; to: string } | un
       */}
       {/* ml-auto keeps it at the right edge when it has the first row to itself. */}
       <div className="header-who ml-auto">
-        {alerts ? <AlertBell alerts={alerts} /> : null}
+        {alerts ? <NoticesBell alerts={alerts} source={notices} /> : null}
 
         <ProfileMenu />
       </div>
