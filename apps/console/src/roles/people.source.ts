@@ -63,6 +63,17 @@ export interface NewPerson {
   reach?: Reach;
 }
 
+/** A new person, and the one-time password when the login has an email to sign in with. */
+export interface CreatedPerson extends Person {
+  temporaryPassword?: string | null;
+}
+
+/** The new sign-in after a reset: shown once, never stored. */
+export interface PasswordReset {
+  temporaryPassword: string;
+  login: string;
+}
+
 /** Only what changed; `null` clears the phone or email. */
 export interface PersonChanges {
   name?: string;
@@ -88,7 +99,12 @@ export interface PeopleSource {
   grantableRoles(): Promise<GrantableRole[]>;
   /** Classes of the current year, for "particular classes". Empty when unavailable. */
   classes(): Promise<ClassChoice[]>;
-  create(body: NewPerson): Promise<Person>;
+  create(body: NewPerson): Promise<CreatedPerson>;
+  /** Signs them out everywhere and returns a new temporary password. `no_email`: nothing to sign in with. */
+  resetPassword(userId: string): Promise<PasswordReset>;
+  /** Stops the login working and signs them out. `last_admin`, `not_yourself`, `above_your_own`. */
+  disable(userId: string): Promise<Person>;
+  enable(userId: string): Promise<Person>;
   /** Name, mobile and email; `null` clears one. Changing a mobile or email signs them out everywhere. */
   update(userId: string, body: PersonChanges): Promise<Person>;
   grant(userId: string, body: NewGrant): Promise<Grant>;
@@ -160,7 +176,10 @@ export function apiPeopleSource(fetcher: Fetcher, client?: ApiClient, base = '/v
         return [];
       }
     },
-    create: (body) => call<Person>(base, json(body)),
+    create: (body) => call<CreatedPerson>(base, json(body)),
+    resetPassword: (userId) => call<PasswordReset>(`${base}/${encodeURIComponent(userId)}/password-reset`, { method: 'POST' }),
+    disable: (userId) => call<Person>(`${base}/${encodeURIComponent(userId)}/disable`, { method: 'POST' }),
+    enable: (userId) => call<Person>(`${base}/${encodeURIComponent(userId)}/enable`, { method: 'POST' }),
     update: (userId, body) => call<Person>(`${base}/${encodeURIComponent(userId)}`, { method: 'PATCH', body: JSON.stringify(body) }),
     grant: (userId, body) => call<Grant>(`${base}/${encodeURIComponent(userId)}/grants`, json(body)),
     async revoke(userId, grantId) {

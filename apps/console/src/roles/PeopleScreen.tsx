@@ -1,4 +1,4 @@
-import { Check, Pencil, Plus, UserPlus, X } from 'lucide-react';
+import { Check, KeyRound, Pencil, Plus, UserCheck, UserPlus, UserX, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -28,6 +28,8 @@ import { useModules } from '../shell/modules-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
 import { day } from '../platform/PlatformTenantsScreen.js';
+import { HandoverPanel } from './HandoverPanel.js';
+import type { Handover } from './HandoverPanel.js';
 import { PeopleError } from './people.source.js';
 import type { ClassChoice, Grant, GrantableRole, PeopleSource, Person, PersonChanges, Reach } from './people.source.js';
 
@@ -42,6 +44,12 @@ export interface PeopleScreenProps {
   source: PeopleSource;
   /** Overrides the school-side roles_audit gate; the platform passes its own platform_tenants level. */
   mayWrite?: boolean;
+  /**
+   * Where the people being added sign in. The school side knows its own address
+   * and code; the platform works inside another school, so it passes that
+   * school's console address and code (blank while the code is not known).
+   */
+  signIn?: { address: string; code: string };
 }
 
 type T = Strings['people'];
@@ -75,10 +83,11 @@ export function reachText(grant: Grant, t: T): string {
   return grant.campusName ?? t.wholeSchool;
 }
 
-export function PeopleScreen({ source, mayWrite: mayWriteProp }: PeopleScreenProps) {
+export function PeopleScreen({ source, mayWrite: mayWriteProp, signIn }: PeopleScreenProps) {
   const t = useStrings().people;
   const locale = useLanguage()?.locale ?? 'en';
-  const { user } = useTenant();
+  const { user, school } = useTenant();
+  const where = signIn ?? { address: typeof window === 'undefined' ? '' : window.location.origin, code: school.slug };
   // Reading is roles_audit R; giving and taking roles is W. Somebody who may only
   // read sees the list without the buttons the API would refuse.
   const level = useModules()?.modules.find((m) => m.key === 'roles_audit')?.level;
@@ -92,6 +101,8 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp }: PeopleScreenPro
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Person | null>(null);
   const [removing, setRemoving] = useState<{ person: Person; grant: Grant } | null>(null);
+  const [resetting, setResetting] = useState<Person | null>(null);
+  const [switching, setSwitching] = useState<{ person: Person; to: 'disable' | 'enable' } | null>(null);
   const token = useRef(0);
 
   const load = useCallback(
@@ -221,6 +232,10 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp }: PeopleScreenPro
                         onGive={mayWrite ? () => setGiving(p) : undefined}
                         onEdit={mayWrite ? () => setEditing(p) : undefined}
                         onRemove={mayWrite ? (grant) => setRemoving({ person: p, grant }) : undefined}
+                        // Never on your own card: the API refuses both, and a button that cannot work is noise.
+                        onReset={mayWrite && p.userId !== user.id && p.status !== 'disabled' ? () => setResetting(p) : undefined}
+                        onDisable={mayWrite && p.userId !== user.id && p.status !== 'disabled' ? () => setSwitching({ person: p, to: 'disable' }) : undefined}
+                        onEnable={mayWrite && p.userId !== user.id && p.status === 'disabled' ? () => setSwitching({ person: p, to: 'enable' }) : undefined}
                       />
                     </motion.li>
                   ))}
@@ -291,6 +306,8 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp }: PeopleScreenPro
             <AddLoginForm
               source={source}
               t={t}
+              where={where}
+              onCreated={changed}
               onCancel={() => setAdding(false)}
               onDone={(said) => {
                 setAdding(false);
@@ -301,6 +318,44 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp }: PeopleScreenPro
                 const found = people?.find((p) => p.userId === userId);
                 if (found) setGiving(found);
                 else load(q.trim());
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={resetting !== null} onOpenChange={(open) => (open ? undefined : setResetting(null))}>
+        <DialogContent
+          className="flex max-h-[min(90vh,720px)] w-[calc(100vw-2rem)] max-w-[560px] flex-col gap-0 overflow-hidden p-0"
+          data-dialog="reset-password"
+        >
+          {resetting ? (
+            <ResetPasswordForm
+              key={resetting.userId}
+              person={resetting}
+              source={source}
+              t={t}
+              where={where}
+              onClose={() => setResetting(null)}
+              onReset={(said) => changed(said)}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={switching !== null} onOpenChange={(open) => (open ? undefined : setSwitching(null))}>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-[480px]" data-dialog="switch-login">
+          {switching ? (
+            <SwitchLoginForm
+              key={`${switching.person.userId}-${switching.to}`}
+              person={switching.person}
+              to={switching.to}
+              source={source}
+              t={t}
+              onCancel={() => setSwitching(null)}
+              onDone={(said) => {
+                setSwitching(null);
+                changed(said);
               }}
             />
           ) : null}
@@ -336,10 +391,16 @@ function PersonCard({
   onGive,
   onEdit,
   onRemove,
+  onReset,
+  onDisable,
+  onEnable,
 }: {
   person: Person;
   t: T;
   locale: string;
+  onReset?: (() => void) | undefined;
+  onDisable?: (() => void) | undefined;
+  onEnable?: (() => void) | undefined;
   /** Absent for somebody who may only read: no button the API would refuse. */
   onGive?: (() => void) | undefined;
   onEdit?: (() => void) | undefined;
@@ -347,8 +408,12 @@ function PersonCard({
 }) {
   const contact = [person.phone, person.email].filter(Boolean).join(' · ');
   return (
-    <Card pad="default" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-      <span className="flex min-w-0 flex-1 items-center gap-3">
+    <Card
+      pad="default"
+      className={cn('flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4', person.status === 'disabled' && 'bg-muted/60')}
+      data-status={person.status}
+    >
+      <span className={cn('flex min-w-0 flex-1 items-center gap-3', person.status === 'disabled' && 'opacity-70')}>
         <Avatar name={person.name} size="lg" />
         <span className="flex min-w-0 flex-col">
           <span className="flex items-center gap-2">
@@ -356,7 +421,9 @@ function PersonCard({
               {person.name}
             </strong>
             {person.status === 'disabled' ? (
-              <span className="rounded-chip bg-muted px-2 py-0.5 text-meta text-muted-foreground">{t.disabled}</span>
+              <span className="rounded-chip bg-muted px-2 py-0.5 text-meta font-semibold text-muted-foreground" data-part="disabled-badge" title={t.disabledNote}>
+                {t.disabled}
+              </span>
             ) : null}
           </span>
           {contact ? <span className="truncate text-meta text-muted-foreground">{contact}</span> : null}
@@ -392,8 +459,14 @@ function PersonCard({
           </span>
         ))}
       </span>
-      {onGive || onEdit ? (
+      {onGive || onEdit || onReset || onDisable || onEnable ? (
         <span className="flex flex-none flex-wrap items-center gap-2">
+          {onEnable ? (
+            <Button variant="default" size="sm" data-part="enable-login" onClick={onEnable}>
+              <UserCheck aria-hidden="true" />
+              {t.enableLogin}
+            </Button>
+          ) : null}
           {onEdit ? (
             <Button variant="ghost" size="sm" data-part="edit-details" onClick={onEdit}>
               <Pencil aria-hidden="true" />
@@ -404,6 +477,22 @@ function PersonCard({
             <Button variant="outline" size="sm" data-part="give-role" onClick={onGive}>
               <Plus aria-hidden="true" />
               {t.giveRole}
+            </Button>
+          ) : null}
+          {/*
+            Plain buttons, not a menu: a dialog opened from a Radix menu item
+            fights the closing menu for focus. Each opens its own confirm dialog.
+          */}
+          {onReset ? (
+            <Button variant="ghost" size="sm" data-part="reset-password" aria-label={`${t.resetPassword}: ${person.name}`} onClick={onReset}>
+              <KeyRound aria-hidden="true" />
+              {t.resetPassword}
+            </Button>
+          ) : null}
+          {onDisable ? (
+            <Button variant="ghost" size="sm" className="text-destructive" data-part="disable-login" aria-label={`${t.disableLogin}: ${person.name}`} onClick={onDisable}>
+              <UserX aria-hidden="true" />
+              {t.disableLogin}
             </Button>
           ) : null}
         </span>
@@ -789,12 +878,17 @@ function RemoveForm({
 function AddLoginForm({
   source,
   t,
+  where,
+  onCreated,
   onCancel,
   onDone,
   onExisting,
 }: {
   source: PeopleSource;
   t: T;
+  where: { address: string; code: string };
+  /** The login exists and the list should refresh, but the dialog stays open on the sign-in to hand over. */
+  onCreated: (said: string) => void;
   onCancel: () => void;
   onDone: (said: string) => void;
   onExisting: (userId: string) => void;
@@ -809,6 +903,7 @@ function AddLoginForm({
   const [problem, setProblem] = useState<string | null>(null);
   const [existing, setExisting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [issued, setIssued] = useState<Handover | null>(null);
   const roleChosen = useMemo(() => roleId !== null, [roleId]);
 
   const submit = async () => {
@@ -820,14 +915,19 @@ function AddLoginForm({
     setProblem(null);
     setBusy(true);
     try {
-      await source.create({
+      const made = await source.create({
         name: name.trim(),
         ...(phone.trim() ? { phone: phone.trim() } : {}),
         ...(email.trim() ? { email: email.trim() } : {}),
         ...(roleId ? { roleId } : {}),
         ...(roleId && reach ? { reach } : {}),
       });
-      onDone(t.created(name.trim()));
+      if (made.temporaryPassword) {
+        // A login by email starts with a password only this screen will ever see.
+        setIssued({ name: name.trim(), address: where.address, code: where.code, login: made.email ?? email.trim(), password: made.temporaryPassword });
+        setBusy(false);
+        onCreated(t.created(name.trim()));
+      } else onDone(t.created(name.trim()));
     } catch (error) {
       if (error instanceof PeopleError && error.code === 'person_exists') {
         setProblem(t.personExists);
@@ -836,6 +936,22 @@ function AddLoginForm({
       setBusy(false);
     }
   };
+
+  if (issued) {
+    return (
+      <DialogFrame
+        title={t.handoverTitle(issued.name)}
+        lead={t.created(issued.name)}
+        footer={
+          <Button data-part="handover-done" onClick={onCancel}>
+            {t.done}
+          </Button>
+        }
+      >
+        <HandoverPanel handover={issued} t={t} />
+      </DialogFrame>
+    );
+  }
 
   return (
     <DialogFrame
@@ -979,5 +1095,131 @@ function EditDetailsForm({
       </p>
       {problem ? <Problem>{problem}</Problem> : null}
     </DialogFrame>
+  );
+}
+
+/**
+ * Reset a password (S4-WEB-65): confirm first, because it signs them out of
+ * every device, then the same dialog turns into the sign-in to hand over. The
+ * new password is held in this component's state only.
+ */
+function ResetPasswordForm({
+  person,
+  source,
+  t,
+  where,
+  onClose,
+  onReset,
+}: {
+  person: Person;
+  source: PeopleSource;
+  t: T;
+  where: { address: string; code: string };
+  onClose: () => void;
+  onReset: (said: string) => void;
+}) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [issued, setIssued] = useState<Handover | null>(null);
+  const noEmail = !person.email;
+
+  const go = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const result = await source.resetPassword(person.userId);
+      setIssued({ name: person.name, address: where.address, code: where.code, login: result.login || (person.email ?? ''), password: result.temporaryPassword });
+      setBusy(false);
+      onReset(t.resetDone(person.name));
+    } catch (error) {
+      setProblem(sayError(error, t));
+      setBusy(false);
+    }
+  };
+
+  if (issued) {
+    return (
+      <DialogFrame
+        title={t.handoverTitle(person.name)}
+        lead={t.resetDoneLead}
+        footer={
+          <Button data-part="handover-done" onClick={onClose}>
+            {t.done}
+          </Button>
+        }
+      >
+        <HandoverPanel handover={issued} t={t} />
+      </DialogFrame>
+    );
+  }
+
+  return (
+    <DialogFrame
+      title={t.resetTitle(person.name)}
+      lead={t.resetBody}
+      footer={
+        <>
+          <Button variant="secondary" data-part="cancel" onClick={onClose}>
+            {t.cancel}
+          </Button>
+          <Button data-part="confirm-reset" disabled={busy || noEmail} onClick={go}>
+            {busy ? t.resetting : t.resetPassword}
+          </Button>
+        </>
+      }
+    >
+      {noEmail ? <Problem>{t.resetNoEmail}</Problem> : null}
+      {problem ? <Problem>{problem}</Problem> : null}
+    </DialogFrame>
+  );
+}
+
+/** Disable or enable a login: a confirm that names the person, then one call. */
+function SwitchLoginForm({
+  person,
+  to,
+  source,
+  t,
+  onCancel,
+  onDone,
+}: {
+  person: Person;
+  to: 'disable' | 'enable';
+  source: PeopleSource;
+  t: T;
+  onCancel: () => void;
+  onDone: (said: string) => void;
+}) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const disabling = to === 'disable';
+  const go = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      if (disabling) await source.disable(person.userId);
+      else await source.enable(person.userId);
+      onDone(disabling ? t.disabledDone(person.name) : t.enabledDone(person.name));
+    } catch (error) {
+      setProblem(sayError(error, t));
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <DialogHeader>
+        <DialogTitle>{disabling ? t.disableTitle(person.name) : t.enableTitle(person.name)}</DialogTitle>
+        <DialogDescription>{disabling ? t.disableBody : t.enableBody}</DialogDescription>
+      </DialogHeader>
+      {problem ? <Problem>{problem}</Problem> : null}
+      <DialogFooter>
+        <Button variant="secondary" data-part="cancel" onClick={onCancel}>
+          {t.cancel}
+        </Button>
+        <Button variant={disabling ? 'destructive' : 'default'} data-part={disabling ? 'confirm-disable' : 'confirm-enable'} disabled={busy} onClick={go}>
+          {disabling ? (busy ? t.disabling : t.disableLogin) : busy ? t.enabling : t.enableLogin}
+        </Button>
+      </DialogFooter>
+    </div>
   );
 }

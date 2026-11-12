@@ -705,6 +705,29 @@ export interface Strings {
      */
     changeContext: (campus: string, term: string) => string;
     signOut: string;
+    password: {
+      menu: string;
+      title: string;
+      lead: string;
+      current: string;
+      currentHint: string;
+      next: string;
+      nextHint: string;
+      confirm: string;
+      save: string;
+      saving: string;
+      cancel: string;
+      done: string;
+      changed: string;
+      errors: {
+        too_short: string;
+        mismatch: string;
+        same: string;
+        wrong_current: string;
+        offline: string;
+        generic: string;
+      };
+    };
     language: string;
     noRole: string;
     awaiting: (count: number) => string;
@@ -2736,6 +2759,40 @@ export interface Strings {
     save: string;
     saving: string;
     saved: (name: string) => string;
+    moreActions: (name: string) => string;
+    resetPassword: string;
+    resetTitle: (name: string) => string;
+    resetBody: string;
+    resetNoEmail: string;
+    resetting: string;
+    resetDone: (name: string) => string;
+    resetDoneLead: string;
+    disableLogin: string;
+    disableTitle: (name: string) => string;
+    disableBody: string;
+    disabling: string;
+    disabledDone: (name: string) => string;
+    enableLogin: string;
+    enableTitle: (name: string) => string;
+    enableBody: string;
+    enabling: string;
+    enabledDone: (name: string) => string;
+    disabledNote: string;
+    handoverTitle: (name: string) => string;
+    handoverLead: string;
+    handoverOnce: string;
+    handoverAddress: string;
+    handoverCode: string;
+    handoverLogin: string;
+    handoverPassword: string;
+    handoverMustChange: string;
+    copy: string;
+    copied: string;
+    copyAll: string;
+    copiedAll: string;
+    copyFailed: string;
+    handoverMessage: (name: string, address: string, code: string, login: string, password: string) => string;
+    done: string;
     editErrors: {
       phone_taken: string;
       email_taken: string;
@@ -2751,6 +2808,9 @@ export interface Strings {
       bad_reach: string;
       last_admin: string;
       own_admin: string;
+      no_email: string;
+      use_change_password: string;
+      not_yourself: string;
       forbidden: string;
       staff_has_login: string;
       pupil_login: string;
@@ -6013,6 +6073,29 @@ const en: Strings = {
     noTerms: 'No terms yet',
     changeContext: (campus, term) => `Campus: ${campus}. Term: ${term}. Change`,
     signOut: 'Sign out',
+    password: {
+      menu: 'Change password',
+      title: 'Change your password',
+      lead: 'Choose a new password. You stay signed in here; every other device is signed out.',
+      current: 'Current password',
+      currentHint: 'Leave blank if you have never set a password.',
+      next: 'New password',
+      nextHint: 'At least 10 characters.',
+      confirm: 'Type the new password again',
+      save: 'Change password',
+      saving: 'Changing...',
+      cancel: 'Cancel',
+      done: 'Done',
+      changed: 'Password changed. Other devices are signed out.',
+      errors: {
+        too_short: 'The new password needs at least 10 characters.',
+        mismatch: 'The two new passwords are not the same.',
+        same: 'The new password has to be different from the current one.',
+        wrong_current: 'The current password is not right.',
+        offline: 'You are offline. Your password was not changed.',
+        generic: 'That did not work and your password was not changed. Try again.',
+      },
+    },
     language: 'Language',
     noRole: 'No role',
     awaiting: (count) => `${count} awaiting you`,
@@ -8774,6 +8857,41 @@ const en: Strings = {
     save: 'Save',
     saving: 'Saving...',
     saved: (name) => `Details saved for ${name}.`,
+    moreActions: (name) => `More actions for ${name}`,
+    resetPassword: 'Reset password',
+    resetTitle: (name) => `Reset the password for ${name}?`,
+    resetBody: 'They are signed out of every device and get a new temporary password. The old password stops working straight away.',
+    resetNoEmail: 'This person signs in with a mobile number only, so there is no password to reset. Add an email in Edit details first.',
+    resetting: 'Resetting...',
+    resetDone: (name) => `Password reset for ${name}.`,
+    resetDoneLead: 'Send them these sign-in details. They should change the password after signing in.',
+    disableLogin: 'Disable login',
+    disableTitle: (name) => `Disable the login for ${name}?`,
+    disableBody: 'They are signed out everywhere and cannot sign in again until you enable the login. Their roles and records are kept.',
+    disabling: 'Disabling...',
+    disabledDone: (name) => `${name} can no longer sign in.`,
+    enableLogin: 'Enable',
+    enableTitle: (name) => `Enable the login for ${name}?`,
+    enableBody: 'They can sign in again with the roles they already hold.',
+    enabling: 'Enabling...',
+    enabledDone: (name) => `${name} can sign in again.`,
+    disabledNote: 'This login is disabled. Enable it to let them sign in again.',
+    handoverTitle: (name) => `Sign-in for ${name}`,
+    handoverLead: 'Send these four things to them. Anyone with the password can sign in as them until it is changed.',
+    handoverOnce: 'You will not see this password again. Copy it now.',
+    handoverAddress: 'Console address',
+    handoverCode: 'School code',
+    handoverLogin: 'Login (email)',
+    handoverPassword: 'Temporary password',
+    handoverMustChange: 'Change it after signing in.',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyAll: 'Copy all as a message',
+    copiedAll: 'Message copied',
+    copyFailed: 'Copying is not allowed here. Select the text and copy it by hand.',
+    handoverMessage: (name, address, code, login, password) =>
+      `Campus OS sign-in for ${name}: ${address} · School code ${code} · ${login} · Temporary password ${password} — change it after signing in.`,
+    done: 'Done',
     editErrors: {
       phone_taken: 'Someone else already uses that mobile number.',
       email_taken: 'Someone else already uses that email.',
@@ -8789,6 +8907,9 @@ const en: Strings = {
       bad_reach: 'That campus or class is not part of this school.',
       last_admin: 'This is the last administrator. Give the role to someone else first.',
       own_admin: 'You cannot remove your own administrator role.',
+      no_email: 'This person has no email, so there is no password to reset. Add an email in Edit details first.',
+      use_change_password: 'That is your own login. Use Change password in your profile menu instead.',
+      not_yourself: 'You cannot disable your own login.',
       forbidden: 'You are not allowed to change who has access.',
       staff_has_login: 'That member of staff already has a login. Give it a role instead.',
       pupil_login: 'That is a pupil’s own login. Pupils get their access from the student’s app access.',
@@ -12348,6 +12469,29 @@ const hi: Strings = {
     noTerms: 'अभी कोई सत्र नहीं',
     changeContext: (campus, term) => `कैंपस: ${campus}। सत्र: ${term}। बदलें`,
     signOut: 'साइन आउट',
+    password: {
+      menu: 'पासवर्ड बदलें',
+      title: 'अपना पासवर्ड बदलें',
+      lead: 'नया पासवर्ड चुनें। आप यहाँ साइन इन रहेंगे; बाकी हर डिवाइस से साइन आउट हो जाएगा।',
+      current: 'मौजूदा पासवर्ड',
+      currentHint: 'यदि आपने कभी पासवर्ड नहीं बनाया है तो खाली छोड़ें।',
+      next: 'नया पासवर्ड',
+      nextHint: 'कम से कम 10 अक्षर।',
+      confirm: 'नया पासवर्ड फिर से लिखें',
+      save: 'पासवर्ड बदलें',
+      saving: 'बदल रहे हैं...',
+      cancel: 'रद्द करें',
+      done: 'हो गया',
+      changed: 'पासवर्ड बदल गया। बाकी डिवाइस साइन आउट हो गए हैं।',
+      errors: {
+        too_short: 'नए पासवर्ड में कम से कम 10 अक्षर होने चाहिए।',
+        mismatch: 'दोनों नए पासवर्ड एक जैसे नहीं हैं।',
+        same: 'नया पासवर्ड मौजूदा पासवर्ड से अलग होना चाहिए।',
+        wrong_current: 'मौजूदा पासवर्ड सही नहीं है।',
+        offline: 'आप ऑफ़लाइन हैं। आपका पासवर्ड नहीं बदला।',
+        generic: 'यह नहीं हो सका और आपका पासवर्ड नहीं बदला। फिर कोशिश करें।',
+      },
+    },
     language: 'भाषा',
     noRole: 'कोई भूमिका नहीं',
     awaiting: (count) => `${count} आपकी प्रतीक्षा में`,
@@ -15131,6 +15275,41 @@ const hi: Strings = {
     save: 'सहेजें',
     saving: 'सहेज रहे हैं...',
     saved: (name) => `${name} का विवरण सहेज लिया गया।`,
+    moreActions: (name) => `${name} के लिए और कार्य`,
+    resetPassword: 'पासवर्ड रीसेट करें',
+    resetTitle: (name) => `${name} का पासवर्ड रीसेट करें?`,
+    resetBody: 'वे हर डिवाइस से साइन आउट हो जाएँगे और उन्हें नया अस्थायी पासवर्ड मिलेगा। पुराना पासवर्ड तुरंत बंद हो जाएगा।',
+    resetNoEmail: 'यह व्यक्ति केवल मोबाइल नंबर से साइन इन करता है, इसलिए रीसेट करने के लिए कोई पासवर्ड नहीं है। पहले "विवरण बदलें" में ईमेल जोड़ें।',
+    resetting: 'रीसेट हो रहा है...',
+    resetDone: (name) => `${name} का पासवर्ड रीसेट हो गया।`,
+    resetDoneLead: 'ये साइन-इन विवरण उन्हें भेजें। साइन इन करने के बाद उन्हें पासवर्ड बदल लेना चाहिए।',
+    disableLogin: 'लॉगिन बंद करें',
+    disableTitle: (name) => `${name} का लॉगिन बंद करें?`,
+    disableBody: 'वे हर जगह से साइन आउट हो जाएँगे और लॉगिन चालू करने तक फिर साइन इन नहीं कर सकेंगे। उनकी भूमिकाएँ और रिकॉर्ड बने रहेंगे।',
+    disabling: 'बंद हो रहा है...',
+    disabledDone: (name) => `${name} अब साइन इन नहीं कर सकते।`,
+    enableLogin: 'चालू करें',
+    enableTitle: (name) => `${name} का लॉगिन चालू करें?`,
+    enableBody: 'वे अपनी मौजूदा भूमिकाओं के साथ फिर साइन इन कर सकेंगे।',
+    enabling: 'चालू हो रहा है...',
+    enabledDone: (name) => `${name} फिर साइन इन कर सकते हैं।`,
+    disabledNote: 'यह लॉगिन बंद है। फिर साइन इन करने देने के लिए इसे चालू करें।',
+    handoverTitle: (name) => `${name} का साइन-इन`,
+    handoverLead: 'ये चार बातें उन्हें भेजें। पासवर्ड बदले जाने तक जिसके पास भी यह पासवर्ड है, वह उनके रूप में साइन इन कर सकता है।',
+    handoverOnce: 'यह पासवर्ड आपको दोबारा नहीं दिखेगा। अभी कॉपी कर लें।',
+    handoverAddress: 'कंसोल का पता',
+    handoverCode: 'स्कूल कोड',
+    handoverLogin: 'लॉगिन (ईमेल)',
+    handoverPassword: 'अस्थायी पासवर्ड',
+    handoverMustChange: 'साइन इन करने के बाद इसे बदल लें।',
+    copy: 'कॉपी करें',
+    copied: 'कॉपी हो गया',
+    copyAll: 'संदेश के रूप में सब कॉपी करें',
+    copiedAll: 'संदेश कॉपी हो गया',
+    copyFailed: 'यहाँ कॉपी की अनुमति नहीं है। टेक्स्ट चुनकर हाथ से कॉपी करें।',
+    handoverMessage: (name, address, code, login, password) =>
+      `${name} के लिए Campus OS साइन-इन: ${address} · स्कूल कोड ${code} · ${login} · अस्थायी पासवर्ड ${password} — साइन इन करने के बाद इसे बदल लें।`,
+    done: 'हो गया',
     editErrors: {
       phone_taken: 'यह मोबाइल नंबर कोई और इस्तेमाल कर रहा है।',
       email_taken: 'यह ईमेल कोई और इस्तेमाल कर रहा है।',
@@ -15146,6 +15325,9 @@ const hi: Strings = {
       bad_reach: 'वह कैंपस या कक्षा इस स्कूल की नहीं है।',
       last_admin: 'यह आख़िरी एडमिन है। पहले यह भूमिका किसी और को दें।',
       own_admin: 'आप अपनी एडमिन भूमिका खुद नहीं हटा सकते।',
+      no_email: 'इस व्यक्ति का ईमेल नहीं है, इसलिए रीसेट करने के लिए कोई पासवर्ड नहीं है। पहले "विवरण बदलें" में ईमेल जोड़ें।',
+      use_change_password: 'यह आपका अपना लॉगिन है। इसके बजाय प्रोफ़ाइल मेनू में "पासवर्ड बदलें" का उपयोग करें।',
+      not_yourself: 'आप अपना लॉगिन खुद बंद नहीं कर सकते।',
       forbidden: 'आपको पहुँच बदलने की अनुमति नहीं है।',
       staff_has_login: 'इस स्टाफ़ सदस्य का लॉगिन पहले से है। उसे भूमिका दें।',
       pupil_login: 'यह छात्र का अपना लॉगिन है। छात्रों की पहुँच छात्र के ऐप एक्सेस से मिलती है।',

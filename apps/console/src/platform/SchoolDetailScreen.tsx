@@ -20,6 +20,7 @@ import type { CampusesSource } from '../settings/CampusesPanel.js';
 import type { Plan } from './plans.source.js';
 import type { ProductsSource } from './products.source.js';
 import { SchoolProductsPanel } from './ProductsPanel.js';
+import { schoolsAddress } from '../auth/portal.js';
 import { PeopleScreen } from '../roles/PeopleScreen.js';
 import type { PeopleSource } from '../roles/people.source.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
@@ -157,7 +158,12 @@ export function SchoolDetailScreen({
           ))}
         </div>
       ) : null}
-      {tab === 'people' && people ? <PeopleScreen source={people} mayWrite={mayWrite} /> : null}
+      {tab === 'people' && people ? <PeopleScreen
+          source={people}
+          mayWrite={mayWrite}
+          // They sign in at the school's own door, not this one, with this school's code.
+          signIn={{ address: typeof window === 'undefined' ? '' : schoolsAddress(window.location), code: loaded?.profile.slug ?? '' }}
+        /> : null}
       {tab === 'roles' && roles ? <PermissionDesigner load={roles.load} save={roles.save} /> : null}
       {tab === 'overview' ? (
       <Screen

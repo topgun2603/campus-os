@@ -11,7 +11,10 @@ import { ACCENTS, DEFAULT_ACCENT, useAccent } from './accent.js';
 import type { Accent } from './accent.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import { LOCALES, LOCALE_NAMES } from '../i18n/strings.js';
-import type { Locale } from '../i18n/strings.js';
+import type { Locale, Strings } from '../i18n/strings.js';
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, Input } from '../ui/index.js';
+import { changeMyPassword, PasswordError } from '../auth/change-password.js';
+import type { ChangePassword } from '../auth/change-password.js';
 
 /**
  * Who you are, and how you stop being them - in one control instead of four.
@@ -166,15 +169,135 @@ function AccentChoices() {
   );
 }
 
-export function ProfileMenu() {
+export const MIN_PASSWORD = 10;
+
+/** What the dialog says for the API's refusals; anything else is the generic sentence. */
+export function sayPasswordError(error: unknown, t: Strings['shell']['password']): string {
+  if (error instanceof PasswordError) {
+    if (error.status === 0) return t.errors.offline;
+    if (error.code === 'wrong_current' || error.code === 'too_short' || error.code === 'same') return t.errors[error.code];
+  }
+  return t.errors.generic;
+}
+
+/**
+ * Change my password (S4-WEB-65). The current password is always asked for,
+ * with a hint to leave it blank for a login that never had one; the checks that
+ * need no server (length, match, different) run first and read as sentences.
+ */
+function ChangePasswordDialog({ open, onOpenChange, change }: { open: boolean; onOpenChange: (open: boolean) => void; change: ChangePassword }) {
+  const t = useStrings().shell.password;
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const close = (value: boolean) => {
+    onOpenChange(value);
+    if (!value) {
+      setCurrent('');
+      setNext('');
+      setAgain('');
+      setProblem(null);
+      setBusy(false);
+      setDone(false);
+    }
+  };
+
+  const submit = async () => {
+    if (next.length < MIN_PASSWORD) return setProblem(t.errors.too_short);
+    if (next !== again) return setProblem(t.errors.mismatch);
+    if (current && next === current) return setProblem(t.errors.same);
+    setProblem(null);
+    setBusy(true);
+    try {
+      await change({ ...(current ? { current } : {}), next });
+      setDone(true);
+      setCurrent('');
+      setNext('');
+      setAgain('');
+    } catch (error) {
+      setProblem(sayPasswordError(error, t));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent
+        className="flex max-h-[min(90vh,640px)] w-[calc(100vw-2rem)] max-w-[480px] flex-col gap-0 overflow-hidden p-0"
+        data-dialog="change-password"
+      >
+        <DialogHeader className="border-b border-border px-6 pb-4 pt-5">
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">{t.title}</DialogTitle>
+          <DialogDescription>{t.lead}</DialogDescription>
+        </DialogHeader>
+        <form
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!done && !busy) void submit();
+          }}
+        >
+          {done ? (
+            <p className="m-0 flex items-center gap-2 rounded-2xl bg-[var(--cos-tint-green-bg)] px-4 py-3 text-body text-[var(--cos-tint-green-ink)]" role="status" data-part="password-changed">
+              <Check className="size-4 shrink-0" aria-hidden="true" />
+              {t.changed}
+            </p>
+          ) : (
+            <>
+              <Field label={t.current} hint={t.currentHint}>
+                <Input type="password" value={current} data-field="current" autoComplete="current-password" onChange={(e) => setCurrent(e.target.value)} />
+              </Field>
+              <Field label={t.next} hint={t.nextHint}>
+                <Input type="password" value={next} data-field="next" autoComplete="new-password" onChange={(e) => setNext(e.target.value)} />
+              </Field>
+              <Field label={t.confirm}>
+                <Input type="password" value={again} data-field="confirm" autoComplete="new-password" onChange={(e) => setAgain(e.target.value)} />
+              </Field>
+              {problem ? (
+                <p className="m-0 rounded-2xl bg-[var(--cos-tint-rose-bg)] px-4 py-3 text-body text-[var(--cos-tint-rose-ink)]" role="alert" data-part="problem">
+                  {problem}
+                </p>
+              ) : null}
+            </>
+          )}
+        </form>
+        <DialogFooter className="border-t border-border px-6 py-4">
+          {done ? (
+            <Button data-part="password-done" onClick={() => close(false)}>
+              {t.done}
+            </Button>
+          ) : (
+            <>
+              <Button variant="secondary" data-part="cancel" onClick={() => close(false)}>
+                {t.cancel}
+              </Button>
+              <Button data-part="submit-password" disabled={busy} onClick={() => void submit()}>
+                {busy ? t.saving : t.save}
+              </Button>
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function ProfileMenu({ changePassword = changeMyPassword }: { changePassword?: ChangePassword } = {}) {
   const { school, user } = useTenant();
   const modules = useModules();
   const t = useStrings();
   const [open, setOpen] = useState(false);
+  const [changing, setChanging] = useState(false);
 
   const roles = user.roles.length ? user.roles.join(' · ') : t.shell.noRole;
 
   return (
+    <>
+    <ChangePasswordDialog open={changing} onOpenChange={setChanging} change={changePassword} />
     <DropdownMenu.Root open={open} onOpenChange={setOpen}>
       <DropdownMenu.Trigger asChild>
         <motion.button
@@ -235,9 +358,17 @@ export function ProfileMenu() {
                 <AccentChoices />
                 <LanguageChoices />
 
+                <DropdownMenu.Separator className="profile-rule" />
+                <DropdownMenu.Item className="profile-item" data-part="change-password" onSelect={() => {
+                    // After the menu has finished leaving: a dialog opened while it
+                    // still holds focus fights it for the focus trap.
+                    setTimeout(() => setChanging(true), 250);
+                  }}>
+                  {t.shell.password.menu}
+                </DropdownMenu.Item>
+
                 {modules ? (
                   <>
-                    <DropdownMenu.Separator className="profile-rule" />
                     <DropdownMenu.Item className="profile-item" onSelect={modules.signOut}>
                       {t.shell.signOut}
                     </DropdownMenu.Item>
@@ -249,5 +380,6 @@ export function ProfileMenu() {
         ) : null}
       </AnimatePresence>
     </DropdownMenu.Root>
+    </>
   );
 }
