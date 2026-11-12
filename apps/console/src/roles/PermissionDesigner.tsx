@@ -7,8 +7,8 @@ import { useStrings } from '../i18n/context.js';
 import { api } from '../auth/session.js';
 import type { components } from '@campus-os/api-client';
 
-type RoleList = components['schemas']['RoleList'];
-type Role = components['schemas']['RoleDto'];
+export type RoleList =components['schemas']['RoleList'];
+export type Role =components['schemas']['RoleDto'];
 type Cell = components['schemas']['RolePermissionDto'];
 type Level = Cell['level'];
 

@@ -40,6 +40,8 @@ import type { ClassChoice, Grant, GrantableRole, PeopleSource, Person, Reach } f
  */
 export interface PeopleScreenProps {
   source: PeopleSource;
+  /** Overrides the school-side roles_audit gate; the platform passes its own platform_tenants level. */
+  mayWrite?: boolean;
 }
 
 type T = Strings['people'];
@@ -73,14 +75,14 @@ export function reachText(grant: Grant, t: T): string {
   return grant.campusName ?? t.wholeSchool;
 }
 
-export function PeopleScreen({ source }: PeopleScreenProps) {
+export function PeopleScreen({ source, mayWrite: mayWriteProp }: PeopleScreenProps) {
   const t = useStrings().people;
   const locale = useLanguage()?.locale ?? 'en';
   const { user } = useTenant();
   // Reading is roles_audit R; giving and taking roles is W. Somebody who may only
   // read sees the list without the buttons the API would refuse.
   const level = useModules()?.modules.find((m) => m.key === 'roles_audit')?.level;
-  const mayWrite = level === undefined || level === 'W' || level === 'A';
+  const mayWrite = mayWriteProp ?? (level === undefined || level === 'W' || level === 'A');
   const [q, setQ] = useState('');
   const [people, setPeople] = useState<Person[] | null>(null);
   const [next, setNext] = useState<string | null>(null);

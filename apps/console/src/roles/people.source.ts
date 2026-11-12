@@ -110,7 +110,7 @@ type Fetcher = (path: string, init?: RequestInit) => Promise<Response>;
  * bearer token and a refreshed session are the console's own. `client` is
  * only used for the classes read, which is generated.
  */
-export function apiPeopleSource(fetcher: Fetcher, client?: ApiClient): PeopleSource {
+export function apiPeopleSource(fetcher: Fetcher, client?: ApiClient, base = '/v1/people'): PeopleSource {
   async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     let response: Response;
     try {
@@ -137,10 +137,10 @@ export function apiPeopleSource(fetcher: Fetcher, client?: ApiClient): PeopleSou
       if (cursor) params.set('cursor', cursor);
       if (limit) params.set('limit', String(limit));
       const qs = params.toString();
-      return call<PeoplePage>(`/v1/people${qs ? `?${qs}` : ''}`);
+      return call<PeoplePage>(`${base}${qs ? `?${qs}` : ''}`);
     },
     async grantableRoles() {
-      return (await call<{ items: GrantableRole[] }>('/v1/people/grantable-roles')).items;
+      return (await call<{ items: GrantableRole[] }>(`${base}/grantable-roles`)).items;
     },
     async classes() {
       if (!client) return [];
@@ -151,10 +151,21 @@ export function apiPeopleSource(fetcher: Fetcher, client?: ApiClient): PeopleSou
         return [];
       }
     },
-    create: (body) => call<Person>('/v1/people', json(body)),
-    grant: (userId, body) => call<Grant>(`/v1/people/${encodeURIComponent(userId)}/grants`, json(body)),
+    create: (body) => call<Person>(base, json(body)),
+    grant: (userId, body) => call<Grant>(`${base}/${encodeURIComponent(userId)}/grants`, json(body)),
     async revoke(userId, grantId) {
-      await call<void>(`/v1/people/${encodeURIComponent(userId)}/grants/${encodeURIComponent(grantId)}`, { method: 'DELETE' });
+      await call<void>(`${base}/${encodeURIComponent(userId)}/grants/${encodeURIComponent(grantId)}`, { method: 'DELETE' });
     },
   };
+}
+
+/**
+ * People of one school, from the platform (S4-PLT-66): the same shapes under
+ * `/v1/platform/schools/{id}/people`, on the operator's own token. Classes are
+ * empty: `/v1/academic` answers with the caller's own school, which is not this
+ * one, so the class picker says none are set up until the platform API offers
+ * them.
+ */
+export function platformSchoolPeopleSource(fetcher: Fetcher, schoolId: string): PeopleSource {
+  return apiPeopleSource(fetcher, undefined, `/v1/platform/schools/${encodeURIComponent(schoolId)}/people`);
 }

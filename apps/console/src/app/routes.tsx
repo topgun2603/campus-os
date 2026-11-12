@@ -68,7 +68,8 @@ import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
 import { AuditScreen } from '../audit/AuditScreen.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
 import { PeopleScreen } from '../roles/PeopleScreen.js';
-import { apiPeopleSource } from '../roles/people.source.js';
+import { apiPeopleSource, platformSchoolPeopleSource } from '../roles/people.source.js';
+import { platformSchoolRolesSource } from '../platform/school-roles.source.js';
 import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
 import { CalendarScreen } from '../calendar/CalendarScreen.js';
@@ -1210,11 +1211,15 @@ function SchoolPage() {
   const navigate = useNavigate();
   // One source per school, not per render: the panel reloads when its source changes.
   const campuses = useMemo(() => apiSchoolCampusesSource(api, schoolId), [schoolId]);
+  const people = useMemo(() => platformSchoolPeopleSource((path, init) => authedFetch(path, init), schoolId), [schoolId]);
+  const roles = useMemo(() => platformSchoolRolesSource((path, init) => authedFetch(path, init), schoolId), [schoolId]);
   return (
     <Gated path="/platform/tenants">
       <SchoolDetailScreen
         schoolId={schoolId}
         campuses={campuses}
+        people={people}
+        roles={roles}
         schools={schoolsSource}
         plans={plansSource}
         products={productsSource}

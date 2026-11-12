@@ -2515,6 +2515,8 @@ export interface Strings {
     offline: string;
   };
   platformSchool: {
+    tabsLabel: string;
+    tabs: { overview: string; people: string; roles: string };
     applyTemplate: string;
     add: string;
     formTitle: string;
@@ -8524,6 +8526,8 @@ const en: Strings = {
     offline: 'You are offline, so the products could not be loaded.',
   },
   platformSchool: {
+    tabsLabel: 'School sections',
+    tabs: { overview: 'Overview', people: 'People', roles: 'Roles' },
     applyTemplate: "Set up the board's classes, subjects and grading, and the state's holidays, now",
     add: 'Add a school',
     formTitle: 'Add a school',
@@ -14849,6 +14853,8 @@ const hi: Strings = {
     offline: 'आप ऑफ़लाइन हैं, इसलिए उत्पाद लोड नहीं हो सके।',
   },
   platformSchool: {
+    tabsLabel: 'स्कूल के अनुभाग',
+    tabs: { overview: 'सारांश', people: 'लोग', roles: 'भूमिकाएँ' },
     applyTemplate: 'बोर्ड की कक्षाएँ, विषय और ग्रेडिंग, और राज्य की छुट्टियाँ अभी लगाएँ',
     add: 'स्कूल जोड़ें',
     formTitle: 'स्कूल जोड़ें',

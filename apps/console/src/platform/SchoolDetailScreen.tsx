@@ -20,6 +20,11 @@ import type { CampusesSource } from '../settings/CampusesPanel.js';
 import type { Plan } from './plans.source.js';
 import type { ProductsSource } from './products.source.js';
 import { SchoolProductsPanel } from './ProductsPanel.js';
+import { PeopleScreen } from '../roles/PeopleScreen.js';
+import type { PeopleSource } from '../roles/people.source.js';
+import { PermissionDesigner } from '../roles/PermissionDesigner.js';
+import type { SchoolRolesSource } from './school-roles.source.js';
+import { useModules } from '../shell/modules-context.js';
 
 /**
  * One school, for the platform (owner, 2026-11-01: "a school detail page",
@@ -36,6 +41,10 @@ export interface SchoolDetailScreenProps {
   campuses?: CampusesSource;
   /** Selling products to the school (S4-PLT-07). Absent, no products panel. */
   products?: ProductsSource;
+  /** The school's people, for the People tab (S4-PLT-66). Absent, no tab. */
+  people?: PeopleSource;
+  /** The school's roles, for the Roles tab (S4-PLT-66). Absent, no tab. */
+  roles?: SchoolRolesSource;
   onBack?: () => void;
   onManagePlans?: () => void;
   onManageClaude?: () => void;
@@ -55,6 +64,8 @@ export function SchoolDetailScreen({
   addon,
   campuses,
   products,
+  people,
+  roles,
   onBack,
   onManagePlans,
   onManageClaude,
@@ -65,6 +76,11 @@ export function SchoolDetailScreen({
   const [failure, setFailure] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const token = useRef(0);
+  const [tab, setTab] = useState<'overview' | 'people' | 'roles'>('overview');
+  // Reading is platform_tenants R; giving roles or changing them is W.
+  const level = useModules()?.modules.find((m) => m.key === 'platform_tenants')?.level;
+  const mayWrite = level === undefined || level === 'W' || level === 'A';
+  const tabs = (['overview', ...(people ? ['people'] : []), ...(roles ? ['roles'] : [])]) as ('overview' | 'people' | 'roles')[];
 
   const load = useCallback(() => {
     const mine = ++token.current;
@@ -124,6 +140,26 @@ export function SchoolDetailScreen({
           {message}
         </p>
       ) : null}
+      {tabs.length > 1 ? (
+        <div role="tablist" aria-label={t.platformSchool.tabsLabel} className="flex flex-wrap gap-2">
+          {tabs.map((x) => (
+            <Button
+              key={x}
+              role="tab"
+              aria-selected={tab === x}
+              variant={tab === x ? 'default' : 'secondary'}
+              size="sm"
+              data-tab={x}
+              onClick={() => setTab(x)}
+            >
+              {t.platformSchool.tabs[x]}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      {tab === 'people' && people ? <PeopleScreen source={people} mayWrite={mayWrite} /> : null}
+      {tab === 'roles' && roles ? <PermissionDesigner load={roles.load} save={roles.save} /> : null}
+      {tab === 'overview' ? (
       <Screen
         status={status}
         skeleton={
@@ -162,7 +198,8 @@ export function SchoolDetailScreen({
           />
         ) : null}
       </Screen>
-      {loaded && campuses ? <CampusesPanel source={campuses} /> : null}
+      ) : null}
+      {tab === 'overview' && loaded && campuses ? <CampusesPanel source={campuses} /> : null}
     </div>
   );
 }
