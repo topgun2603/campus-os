@@ -76,6 +76,8 @@ test('adding a product: refused without a reason, checked as a dry run, then sen
   const m = await mount(h(ProductSalesPanel, { source }));
   await click(m.q('[data-school="rd"] [data-chip="transport"] [data-part="add-product"]'));
   assert.match(m.q('[data-form="change-product"]').textContent, /Add Transport to Riverdale High/);
+  assert.equal(m.container.querySelector('[data-form="change-product"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="change-product"]'), 'it is in a dialog');
   await click(m.q('[data-part="submit-change"]'));
   assert.match(m.q('[data-part="refused"]').textContent, /Say why/);
   assert.equal(calls.change.length, 0);
@@ -159,9 +161,11 @@ test('setting a price: rupees in, paise out; nonsense refused', async () => {
   const { source, calls } = fake();
   const m = await mount(h(ProductSalesPanel, { source }));
   await click(m.q('[data-product="lms"] [data-part="set-price"]'));
+  assert.equal(m.container.querySelector('[data-form="product-price"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="product-price"]'), 'it is in a dialog');
   await type(m.q('[data-product="lms"] [data-field="price"]'), 'abc');
   await click(m.q('[data-product="lms"] [data-part="save-price"]'));
-  assert.match(m.q('[data-part="price-refused"]').textContent, /Enter a price/);
+  assert.match(m.q('[data-part="refused"]').textContent, /Enter a price/);
   await type(m.q('[data-product="lms"] [data-field="price"]'), '35.5');
   await click(m.q('[data-product="lms"] [data-part="save-price"]'));
   await settle();

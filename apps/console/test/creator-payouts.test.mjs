@@ -65,8 +65,12 @@ async function mount(element, { locale } = {}) {
   await settle();
   return {
     container,
-    q: (sel) => container.querySelector(sel),
-    all: (sel) => [...container.querySelectorAll(sel)],
+    // A form opens in a dialog, which is a portal: look in the page first, then in the dialog (S4-PLT-65).
+    q: (sel) => container.querySelector(sel) ?? window.document.querySelector(`[role="dialog"] ${sel}`),
+    all: (sel) => {
+      const own = [...container.querySelectorAll(sel)];
+      return own.length ? own : [...window.document.querySelectorAll(`[role="dialog"] ${sel}`)];
+    },
     unmount: async () => {
       await act(async () => root.unmount());
       container.remove();
@@ -186,6 +190,8 @@ test('a flag needs a note before anything is sent, then sends it', async () => {
   const source = fakeSource();
   const ui = await mount(h(CreatorPayoutsScreen, { source }));
   await click(ui.q('[data-part="flag"]'));
+  assert.equal(ui.container.querySelector('[data-form="flag"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="flag"]'), 'it is in a dialog');
   await settle();
   await click(ui.q('[data-form="flag"] [data-part="confirm"]'));
   assert.match(ui.q('[data-part="refused"]').textContent, /at least 3/);

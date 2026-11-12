@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ArrowLeft, BadgeIndianRupee, Flag, Hourglass } from 'lucide-react';
 import { DataTable, Screen, Skeleton, type Column, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardTitle, Label, StatCard, StatRow, Textarea } from '../ui/index.js';
@@ -8,6 +7,7 @@ import type { CreatorPayoutsStrings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { rupees } from './MarketplaceScreen.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import { FLAG_MIN, PayoutsError } from './payouts.source.js';
 import type { CreatorPayout, PayoutState, PayoutsSource } from './payouts.source.js';
 
@@ -283,30 +283,23 @@ export function CreatorPayoutsScreen({ source }: CreatorPayoutsScreenProps) {
         </p>
       ) : null}
 
-      <AnimatePresence initial={false}>
+      {/* Flagging a line opens over the list, never above it (S4-PLT-65). */}
+      <FormDialog open={flagging !== null} onClose={() => setFlagging(null)} name="flag" width={520}>
         {flagging ? (
-          <motion.div
+          <FlagForm
             key={flagging.id}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
-          >
-            <FlagForm
-              line={flagging}
-              source={source}
-              t={t}
-              onCancel={() => setFlagging(null)}
-              onDone={(said) => {
-                setFlagging(null);
-                setMessage(said);
-                load(tab, creator);
-              }}
-            />
-          </motion.div>
+            line={flagging}
+            source={source}
+            t={t}
+            onCancel={() => setFlagging(null)}
+            onDone={(said) => {
+              setFlagging(null);
+              setMessage(said);
+              load(tab, creator);
+            }}
+          />
         ) : null}
-      </AnimatePresence>
+      </FormDialog>
 
       <Screen
         status={status}
@@ -373,35 +366,35 @@ function FlagForm({
   };
 
   return (
-    <section className="flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form="flag">
-      <h2 className="cos-type-section-label m-0">{t.flagTitle(line.sellerName)}</h2>
-      <p className="m-0 text-meta text-muted-foreground">
-        {t.states[line.state]} · {rupees(line.netPaise)} · {t.flagLead}
-      </p>
-      <Label htmlFor={`flag-${line.id}`}>{t.noteLabel}</Label>
-      <Textarea
-        id={`flag-${line.id}`}
-        rows={2}
-        value={note}
-        maxLength={500}
-        required
-        aria-invalid={refused ? true : undefined}
-        data-field="note"
-        onChange={(e) => setNote(e.target.value)}
-      />
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex justify-end gap-2">
-        <Button variant="secondary" size="sm" onClick={onCancel}>
-          {t.cancel}
-        </Button>
-        <Button size="sm" disabled={busy} data-part="confirm" onClick={() => void submit()}>
-          {busy ? t.flagging : t.confirmFlag}
-        </Button>
-      </span>
-    </section>
+    <FormFrame
+      form="flag"
+      title={t.flagTitle(line.sellerName)}
+      description={`${t.states[line.state]} · ${rupees(line.netPaise)} · ${t.flagLead}`}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onCancel}>
+            {t.cancel}
+          </Button>
+          <Button disabled={busy} className="font-bold" data-part="confirm" onClick={() => void submit()}>
+            {busy ? t.flagging : t.confirmFlag}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={'flag-' + line.id}>{t.noteLabel}</Label>
+        <Textarea
+          id={'flag-' + line.id}
+          rows={4}
+          value={note}
+          maxLength={500}
+          required
+          aria-invalid={refused ? true : undefined}
+          data-field="note"
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+    </FormFrame>
   );
 }

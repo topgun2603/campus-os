@@ -72,8 +72,12 @@ async function mount(element, { locale } = {}) {
   await settle();
   return {
     container,
-    q: (sel) => container.querySelector(sel),
-    all: (sel) => [...container.querySelectorAll(sel)],
+    // A form opens in a dialog, which is a portal: look in the page first, then in the dialog (S4-PLT-65).
+    q: (sel) => container.querySelector(sel) ?? window.document.querySelector(`[role="dialog"] ${sel}`),
+    all: (sel) => {
+      const own = [...container.querySelectorAll(sel)];
+      return own.length ? own : [...window.document.querySelectorAll(`[role="dialog"] ${sel}`)];
+    },
     unmount: () => act(async () => root.unmount()),
   };
 }
@@ -473,6 +477,8 @@ test('managing a school shows its dated history and this month', async () => {
   await click(m.q('[data-school="sch-1"] [data-part="manage"]'));
   await settle();
   const detail = m.q('[data-part="detail"]');
+  assert.equal(m.container.querySelector('[data-part="detail"]'), null, 'the add-on is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-part="detail"]'), 'the add-on is in a dialog');
   assert.ok(detail);
   assert.equal(detail.querySelectorAll('[data-switch]').length, 1);
   assert.match(detail.textContent, /Signed the order form/);

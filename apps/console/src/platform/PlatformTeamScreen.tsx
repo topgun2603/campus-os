@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import { Button, Card, Field, Input, Skeleton, Textarea } from '../ui/index.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -86,11 +87,9 @@ export function PlatformTeamScreen({ source }: PlatformTeamScreenProps) {
               {s.counts(active, team.members.length - active)}
             </span>
           ) : null}
-          {!adding ? (
-            <Button data-part="add-member" onClick={() => setAdding(true)}>
-              {s.add}
-            </Button>
-          ) : null}
+          <Button data-part="add-member" onClick={() => setAdding(true)}>
+            {s.add}
+          </Button>
         </span>
       </header>
       {message ? (
@@ -113,26 +112,26 @@ export function PlatformTeamScreen({ source }: PlatformTeamScreenProps) {
         {team ? (
           <div className="flex flex-col gap-4">
             <AnimatePresence initial={false}>
+              {/* The one-time password is a result, not a form: it stays on the page. */}
               {invited ? (
                 <motion.div key="invited" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
                   <Invited invited={invited} t={t} onDone={() => setInvited(null)} />
                 </motion.div>
-              ) : adding ? (
-                <motion.div key="adding" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                  <InviteForm
-                    source={source}
-                    roles={team.roles}
-                    t={t}
-                    onCancel={() => setAdding(false)}
-                    onInvited={(made) => {
-                      setAdding(false);
-                      setInvited(made);
-                      load();
-                    }}
-                  />
-                </motion.div>
               ) : null}
             </AnimatePresence>
+            <FormDialog open={adding} onClose={() => setAdding(false)} name="invite" width={640}>
+              <InviteForm
+                source={source}
+                roles={team.roles}
+                t={t}
+                onCancel={() => setAdding(false)}
+                onInvited={(made) => {
+                  setAdding(false);
+                  setInvited(made);
+                  load();
+                }}
+              />
+            </FormDialog>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {team.members.map((m) => (
                 <MemberCard
@@ -230,9 +229,23 @@ function InviteForm({
   };
 
   return (
-    <Card pad="default" className="flex flex-col gap-4 rounded-[20px]" data-form="invite">
-      <h2 className="m-0 text-[18px] font-bold text-foreground">{s.formTitle}</h2>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <FormFrame
+      form="invite"
+      title={s.formTitle}
+      description={s.passwordOnce}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" disabled={busy} onClick={onCancel}>
+            {s.cancel}
+          </Button>
+          <Button disabled={busy} className="font-bold" data-part="invite" onClick={() => void submit()}>
+            {busy ? s.inviting : s.invite}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={s.name}>
           <Input value={name} maxLength={120} data-field="name" onChange={(e) => setName(e.target.value)} />
         </Field>
@@ -249,20 +262,7 @@ function InviteForm({
         t={t}
         onToggle={(k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))}
       />
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex justify-end gap-2">
-        <Button variant="secondary" disabled={busy} onClick={onCancel}>
-          {s.cancel}
-        </Button>
-        <Button disabled={busy} data-part="invite" onClick={() => void submit()}>
-          {busy ? s.inviting : s.invite}
-        </Button>
-      </span>
-    </Card>
+    </FormFrame>
   );
 }
 
@@ -320,6 +320,13 @@ function MemberCard({
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const disabled = member.status === 'disabled';
+
+  const open = (next: 'roles' | 'status' | 'twoFactor') => {
+    setRefused(null);
+    setReason('');
+    setPicked(member.roles as TeamRoleKey[]);
+    setMode(next);
+  };
 
   const run = async (act: () => Promise<unknown>, said: string) => {
     if (isOffline()) return setRefused(s.offline);
@@ -405,97 +412,120 @@ function MemberCard({
         </span>
       </dl>
 
-      {mode === 'roles' ? (
-        <div className="flex flex-col gap-3">
-          <RolePicker roles={roles} picked={picked} t={t} onToggle={(k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))} />
-          <span className="flex justify-end gap-2">
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => setMode('view')}>
-              {s.cancel}
-            </Button>
-            <Button
-              size="sm"
-              disabled={busy}
-              data-part="save-roles"
-              onClick={() => (picked.length === 0 ? setRefused(s.pickRole) : void run(() => source.setRoles(member.id, picked), s.saved(member.name)))}
-            >
-              {s.saveRoles}
-            </Button>
-          </span>
-        </div>
-      ) : mode === 'status' ? (
-        <div className="flex flex-col gap-3">
-          <Field label={s.reason}>
-            <Textarea rows={2} maxLength={500} value={reason} data-field="member-reason" onChange={(e) => setReason(e.target.value)} />
-          </Field>
-          <span className="flex justify-end gap-2">
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => setMode('view')}>
-              {s.cancel}
-            </Button>
-            <Button
-              size="sm"
-              variant={disabled ? 'default' : 'destructive'}
-              disabled={busy}
-              data-part="confirm-status"
-              onClick={() =>
-                reason.trim().length < 3
-                  ? setRefused(s.reasonShort)
-                  : void run(
-                      () => source.setStatus(member.id, disabled ? 'active' : 'disabled', reason.trim()),
-                      disabled ? s.enabledSaid(member.name) : s.disabledSaid(member.name),
-                    )
-              }
-            >
-              {disabled ? s.enable : s.disable}
-            </Button>
-          </span>
-        </div>
-      ) : mode === 'twoFactor' ? (
-        <div className="flex flex-col gap-3">
-          <p className="m-0 text-meta text-muted-foreground">{s.resetTwoFactorLead}</p>
-          <Field label={s.reason}>
-            <Textarea rows={2} maxLength={500} value={reason} data-field="reset-reason" onChange={(e) => setReason(e.target.value)} />
-          </Field>
-          <span className="flex justify-end gap-2">
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => setMode('view')}>
-              {s.cancel}
-            </Button>
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={busy}
-              data-part="confirm-reset"
-              onClick={() =>
-                reason.trim().length < 3
-                  ? setRefused(s.reasonShort)
-                  : void run(() => source.resetTwoFactor(member.id, reason.trim()), s.resetTwoFactorSaid(member.name))
-              }
-            >
-              {s.resetTwoFactor}
-            </Button>
-          </span>
-        </div>
-      ) : member.isYou ? null : (
+      {member.isYou ? null : (
         <span className="mt-auto flex flex-wrap gap-2 border-t border-dashed border-border pt-4">
           {!disabled ? (
-            <Button size="sm" variant="secondary" data-part="edit-roles" onClick={() => setMode('roles')}>
+            <Button size="sm" variant="secondary" data-part="edit-roles" onClick={() => open('roles')}>
               {s.editRoles}
             </Button>
           ) : null}
-          <Button size="sm" variant={disabled ? 'default' : 'ghost'} data-part="toggle-status" onClick={() => setMode('status')}>
+          <Button size="sm" variant={disabled ? 'default' : 'ghost'} data-part="toggle-status" onClick={() => open('status')}>
             {disabled ? s.enable : s.disable}
           </Button>
           {member.twoFactor ? (
-            <Button size="sm" variant="ghost" data-part="reset-two-factor" onClick={() => setMode('twoFactor')}>
+            <Button size="sm" variant="ghost" data-part="reset-two-factor" onClick={() => open('twoFactor')}>
               {s.resetTwoFactor}
             </Button>
           ) : null}
         </span>
       )}
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
+
+      {/* Each change opens in a dialog over the page, not under the card (S4-PLT-65). */}
+      <FormDialog open={mode === 'roles'} onClose={() => setMode('view')} name="member-roles" width={560}>
+        <FormFrame
+          form="member-roles"
+          attrs={{ 'data-member': member.id }}
+          title={s.editRoles}
+          description={member.name}
+          refused={refused}
+          actions={
+            <>
+              <Button variant="secondary" disabled={busy} onClick={() => setMode('view')}>
+                {s.cancel}
+              </Button>
+              <Button
+                disabled={busy}
+                className="font-bold"
+                data-part="save-roles"
+                onClick={() => (picked.length === 0 ? setRefused(s.pickRole) : void run(() => source.setRoles(member.id, picked), s.saved(member.name)))}
+              >
+                {s.saveRoles}
+              </Button>
+            </>
+          }
+        >
+          <RolePicker roles={roles} picked={picked} t={t} onToggle={(k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))} />
+        </FormFrame>
+      </FormDialog>
+      <FormDialog open={mode === 'status'} onClose={() => setMode('view')} name="member-status" width={520}>
+        <FormFrame
+          form="member-status"
+          attrs={{ 'data-member': member.id }}
+          title={disabled ? s.enable : s.disable}
+          description={member.name}
+          refused={refused}
+          actions={
+            <>
+              <Button variant="secondary" disabled={busy} onClick={() => setMode('view')}>
+                {s.cancel}
+              </Button>
+              <Button
+                variant={disabled ? 'default' : 'destructive'}
+                disabled={busy}
+                className="font-bold"
+                data-part="confirm-status"
+                onClick={() =>
+                  reason.trim().length < 3
+                    ? setRefused(s.reasonShort)
+                    : void run(
+                        () => source.setStatus(member.id, disabled ? 'active' : 'disabled', reason.trim()),
+                        disabled ? s.enabledSaid(member.name) : s.disabledSaid(member.name),
+                      )
+                }
+              >
+                {disabled ? s.enable : s.disable}
+              </Button>
+            </>
+          }
+        >
+          <Field label={s.reason}>
+            <Textarea rows={3} maxLength={500} value={reason} data-field="member-reason" onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </FormFrame>
+      </FormDialog>
+      <FormDialog open={mode === 'twoFactor'} onClose={() => setMode('view')} name="member-two-factor" width={520}>
+        <FormFrame
+          form="member-two-factor"
+          attrs={{ 'data-member': member.id }}
+          title={s.resetTwoFactor}
+          description={s.resetTwoFactorLead}
+          refused={refused}
+          actions={
+            <>
+              <Button variant="secondary" disabled={busy} onClick={() => setMode('view')}>
+                {s.cancel}
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={busy}
+                className="font-bold"
+                data-part="confirm-reset"
+                onClick={() =>
+                  reason.trim().length < 3
+                    ? setRefused(s.reasonShort)
+                    : void run(() => source.resetTwoFactor(member.id, reason.trim()), s.resetTwoFactorSaid(member.name))
+                }
+              >
+                {s.resetTwoFactor}
+              </Button>
+            </>
+          }
+        >
+          <Field label={s.reason}>
+            <Textarea rows={3} maxLength={500} value={reason} data-field="reset-reason" onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </FormFrame>
+      </FormDialog>
     </article>
   );
 }

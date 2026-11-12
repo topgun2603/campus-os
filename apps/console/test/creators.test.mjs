@@ -72,8 +72,12 @@ async function mount(element, { locale } = {}) {
   await settle();
   return {
     container,
-    q: (sel) => container.querySelector(sel),
-    all: (sel) => [...container.querySelectorAll(sel)],
+    // A form opens in a dialog, which is a portal: look in the page first, then in the dialog (S4-PLT-65).
+    q: (sel) => container.querySelector(sel) ?? window.document.querySelector(`[role="dialog"] ${sel}`),
+    all: (sel) => {
+      const own = [...container.querySelectorAll(sel)];
+      return own.length ? own : [...window.document.querySelectorAll(`[role="dialog"] ${sel}`)];
+    },
     unmount: () => act(async () => root.unmount()),
   };
 }
@@ -337,6 +341,8 @@ test('reject with a reason sends it with the revision read, and shows the new st
   const { source, calls } = fakeKyc();
   const m = await profile(source);
   await click(m.q('[data-part="decide-reject"]'));
+  assert.equal(m.container.querySelector('[data-form="reject"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="reject"]'), 'it is in a dialog');
   await type(m.q('[data-field="reason"]'), 'The PAN is not in the name on the bank account.');
   await click(m.q('[data-part="confirm"]'));
   await settle();

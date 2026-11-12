@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardTitle, Label, Skeleton, Textarea } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import { DisputeError, NOTE_MIN } from './disputes.source.js';
 import type { DisputeSource, RefundDispute } from './disputes.source.js';
 
@@ -107,35 +108,29 @@ export function DisputesScreen({ source }: DisputesScreenProps) {
                   setOpen({ kind, dispute });
                 }}
               />
-              <AnimatePresence initial={false}>
-                {open && open.dispute.id === dispute.id ? (
-                  <motion.div
-                    key={open.kind}
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    className="overflow-hidden"
-                  >
-                    <DecisionForm
-                      kind={open.kind}
-                      dispute={dispute}
-                      source={source}
-                      t={t}
-                      onCancel={() => setOpen(null)}
-                      onDecided={(outcome) => {
-                        setOpen(null);
-                        setMessage(outcome === 'stale' ? t.disputes.stale : t.disputes.decided[outcome]);
-                        load();
-                      }}
-                    />
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
             </motion.li>
           ))}
         </ul>
       </Screen>
+
+      {/* Approving or refusing opens over the queue, never under a row (S4-PLT-65). */}
+      <FormDialog open={open !== null} onClose={() => setOpen(null)} name="dispute" width={600}>
+        {open ? (
+          <DecisionForm
+            key={`${open.kind}-${open.dispute.id}`}
+            kind={open.kind}
+            dispute={open.dispute}
+            source={source}
+            t={t}
+            onCancel={() => setOpen(null)}
+            onDecided={(outcome) => {
+              setOpen(null);
+              setMessage(outcome === 'stale' ? t.disputes.stale : t.disputes.decided[outcome]);
+              load();
+            }}
+          />
+        ) : null}
+      </FormDialog>
     </div>
   );
 }
@@ -269,50 +264,48 @@ export function DecisionForm({
   };
 
   return (
-    <section className="mt-2 flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form={kind}>
-      <h2 className="cos-type-section-label m-0">
-        {refusing ? t.disputes.refuseTitle(dispute.courseTitle) : t.disputes.approveTitle(dispute.courseTitle)}
-      </h2>
-      <Label htmlFor={`note-${dispute.id}`}>{refusing ? t.disputes.refuseNoteLabel : t.disputes.approveNoteLabel}</Label>
-      <Textarea
-        id={`note-${dispute.id}`}
-        rows={3}
-        value={note}
-        maxLength={1000}
-        required={refusing}
-        aria-invalid={refused && refusing ? true : undefined}
-        data-field="note"
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <span className="text-meta text-muted-foreground">
-        {refusing ? t.disputes.refuseNoteHint : t.disputes.approveNoteHint(rupees(dispute.totalPaise))}
-      </span>
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex justify-end gap-2">
-        <Button variant="secondary" size="sm" onClick={onCancel}>
-          {t.disputes.cancel}
-        </Button>
-        <Button
-          size="sm"
-          variant={refusing ? 'destructive' : 'default'}
-          disabled={busy}
-          data-part="confirm"
-          onClick={() => void submit()}
-        >
-          {refusing
-            ? busy
-              ? t.disputes.refusing
-              : t.disputes.confirmRefuse
-            : busy
-              ? t.disputes.approving
-              : t.disputes.confirmApprove}
-        </Button>
-      </span>
-    </section>
+    <FormFrame
+      form={kind}
+      title={refusing ? t.disputes.refuseTitle(dispute.courseTitle) : t.disputes.approveTitle(dispute.courseTitle)}
+      description={refusing ? t.disputes.refuseNoteHint : t.disputes.approveNoteHint(rupees(dispute.totalPaise))}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onCancel}>
+            {t.disputes.cancel}
+          </Button>
+          <Button
+            variant={refusing ? 'destructive' : 'default'}
+            disabled={busy}
+            className="font-bold"
+            data-part="confirm"
+            onClick={() => void submit()}
+          >
+            {refusing
+              ? busy
+                ? t.disputes.refusing
+                : t.disputes.confirmRefuse
+              : busy
+                ? t.disputes.approving
+                : t.disputes.confirmApprove}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`note-${dispute.id}`}>{refusing ? t.disputes.refuseNoteLabel : t.disputes.approveNoteLabel}</Label>
+        <Textarea
+          id={`note-${dispute.id}`}
+          rows={4}
+          value={note}
+          maxLength={1000}
+          required={refusing}
+          aria-invalid={refused && refusing ? true : undefined}
+          data-field="note"
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+    </FormFrame>
   );
 }
 

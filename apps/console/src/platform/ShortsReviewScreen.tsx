@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { CheckCircle2, Clapperboard, Flag, Play, XCircle } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import {
@@ -23,6 +23,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { canPlayHls, loadHlsJs, type HlsInstance, type HlsLoader } from '../lms/hls.js';
 import { REASON_MIN, ShortsError } from './shorts.source.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import type { PlatformShort, ShortStatus, ShortsSource } from './shorts.source.js';
 
 /**
@@ -205,35 +206,29 @@ export function ShortsReviewScreen({ source, loadHls = loadHlsJs }: ShortsReview
                   setOpen({ kind, short });
                 }}
               />
-              <AnimatePresence initial={false}>
-                {open && open.short.id === short.id ? (
-                  <motion.div
-                    key={open.kind}
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    className="overflow-hidden"
-                  >
-                    <ReasonForm
-                      kind={open.kind}
-                      short={short}
-                      source={source}
-                      t={t}
-                      onCancel={() => setOpen(null)}
-                      onDone={(outcome) => {
-                        setOpen(null);
-                        setMessage(outcome === 'stale' ? t.stale : t.done[outcome]);
-                        load(tab);
-                      }}
-                    />
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
             </motion.li>
           ))}
         </ul>
       </Screen>
+
+      {/* Rejecting or taking down opens over the queue, never under a card (S4-PLT-65). */}
+      <FormDialog open={open !== null} onClose={() => setOpen(null)} name="short-reason" width={560}>
+        {open ? (
+          <ReasonForm
+            key={`${open.kind}-${open.short.id}`}
+            kind={open.kind}
+            short={open.short}
+            source={source}
+            t={t}
+            onCancel={() => setOpen(null)}
+            onDone={(outcome) => {
+              setOpen(null);
+              setMessage(outcome === 'stale' ? t.stale : t.done[outcome]);
+              load(tab);
+            }}
+          />
+        ) : null}
+      </FormDialog>
 
       <Dialog open={watching !== null} onOpenChange={(o) => (o ? undefined : setWatching(null))}>
         <DialogContent className="max-w-sm">
@@ -415,34 +410,36 @@ function ReasonForm({
   };
 
   return (
-    <section className="mt-2 flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form={kind}>
-      <h2 className="cos-type-section-label m-0">{rejecting ? t.rejectTitle(short.caption) : t.delistTitle(short.caption)}</h2>
-      <Label htmlFor={`reason-${short.id}`}>{t.reasonLabel}</Label>
-      <Textarea
-        id={`reason-${short.id}`}
-        rows={3}
-        value={reason}
-        maxLength={500}
-        required
-        aria-invalid={refused ? true : undefined}
-        data-field="reason"
-        onChange={(e) => setReason(e.target.value)}
-      />
-      <span className="text-meta text-muted-foreground">{t.reasonHint}</span>
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex justify-end gap-2">
-        <Button variant="secondary" size="sm" onClick={onCancel}>
-          {t.cancel}
-        </Button>
-        <Button size="sm" variant="destructive" disabled={busy} data-part="confirm" onClick={() => void submit()}>
-          {rejecting ? (busy ? t.rejecting : t.confirmReject) : busy ? t.delisting : t.confirmDelist}
-        </Button>
-      </span>
-    </section>
+    <FormFrame
+      form={kind}
+      title={rejecting ? t.rejectTitle(short.caption) : t.delistTitle(short.caption)}
+      description={t.reasonHint}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onCancel}>
+            {t.cancel}
+          </Button>
+          <Button variant="destructive" disabled={busy} className="font-bold" data-part="confirm" onClick={() => void submit()}>
+            {rejecting ? (busy ? t.rejecting : t.confirmReject) : busy ? t.delisting : t.confirmDelist}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`reason-${short.id}`}>{t.reasonLabel}</Label>
+        <Textarea
+          id={`reason-${short.id}`}
+          rows={4}
+          value={reason}
+          maxLength={500}
+          required
+          aria-invalid={refused ? true : undefined}
+          data-field="reason"
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </div>
+    </FormFrame>
   );
 }
 

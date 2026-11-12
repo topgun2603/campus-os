@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Badge,
   Button,
   Card,
   CardTitle,
   DatePicker,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
   Field,
   Input,
   Screen,
@@ -27,6 +30,7 @@ import { PRODUCT_TONES } from './product-tones.js';
 import { MODULE_ICONS, PRODUCT_ORDER } from './ModuleTiles.js';
 import type { PlugInModuleKey } from './modules.source.js';
 import type { ProductKey } from './products.source.js';
+import { FormDialog } from './FormDialog.js';
 import { QuotesError } from './quotes.source.js';
 import type { CreateQuote, Quote, QuoteBuilderData, QuotesSource } from './quotes.source.js';
 
@@ -233,20 +237,10 @@ export function QuoteBuilderScreen({ source }: QuoteBuilderProps) {
               <Builder data={loaded} draft={draft} setDraft={setDraft} t={t} onProduct={toggleProduct} onModule={toggleModule} />
               <Summary priced={priced} students={Number(draft.students) || 0} t={t} busy={busy} refused={refused} onSave={() => void save()} />
             </div>
-            <AnimatePresence initial={false}>
-              {printing ? (
-                <motion.div
-                  key={printing.id}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <QuoteSheet quote={printing} catalogue={loaded.catalogue} onClose={() => setPrinting(null)} />
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+            {/* The sheet opens over the page to read and print, never under the list (S4-PLT-65). */}
+            <FormDialog open={printing !== null} onClose={() => setPrinting(null)} name="quote-sheet" width={900}>
+              {printing ? <QuoteSheet key={printing.id} quote={printing} catalogue={loaded.catalogue} onClose={() => setPrinting(null)} /> : null}
+            </FormDialog>
             <Saved data={loaded} t={t} onPrint={(q) => setPrinting(q)} />
           </motion.div>
         ) : null}
@@ -261,6 +255,8 @@ const PRINT_CSS = `@media print {
   [data-print-sheet], [data-print-sheet] * { visibility: visible !important; }
   [data-print-sheet] { position: absolute; inset: 0 auto auto 0; width: 100%; box-shadow: none !important; border: 0 !important; }
   [data-print-sheet] [data-noprint] { display: none !important; }
+  [data-dialog="quote-sheet"] { position: static !important; transform: none !important; max-height: none !important; max-width: none !important; width: 100% !important; overflow: visible !important; border: 0 !important; box-shadow: none !important; }
+  [data-dialog="quote-sheet"] * { overflow: visible !important; max-height: none !important; }
 }`;
 
 function QuotesSkeleton() {
@@ -624,15 +620,15 @@ export function QuoteSheet({
   const included = (product: ProductKey) =>
     catalogue.items.filter((m) => m.core && m.product === product).map((m) => s.moduleTiles.names[m.key]);
   return (
+    <div className="flex min-h-0 flex-1 flex-col" data-part="quote-sheet">
+      <DialogHeader className="border-b border-border px-6 pb-4 pt-5" data-noprint="">
+        <DialogTitle className="text-[20px] font-extrabold tracking-tight">
+          {s.quotes.sheet.title} {quote.number}
+        </DialogTitle>
+        <DialogDescription>{quote.recipientName}</DialogDescription>
+      </DialogHeader>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
     <Card pad="default" className="flex flex-col gap-5 bg-white" data-print-sheet="" data-sheet={quote.number} lang={quote.language}>
-      <span className="flex flex-wrap items-center justify-end gap-2" data-noprint="">
-        <Button size="sm" variant="secondary" onClick={onClose}>
-          {ui.quotes.closeSheet}
-        </Button>
-        <Button size="sm" data-part="print-now" onClick={() => window.print()}>
-          {ui.quotes.printNow}
-        </Button>
-      </span>
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <span className="flex flex-col gap-1">
           <span className="text-[22px] font-extrabold text-[#0B1E4A]">Campus OS</span>
@@ -690,6 +686,16 @@ export function QuoteSheet({
       {quote.note ? <p className="m-0 rounded-xl bg-[#F6F8FC] px-4 py-3 text-meta text-foreground">{quote.note}</p> : null}
       <p className="m-0 text-[11px] leading-snug text-muted-foreground">{s.quotes.sheet.terms}</p>
     </Card>
+      </div>
+      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-card px-6 py-4" data-noprint="">
+        <Button variant="secondary" onClick={onClose}>
+          {ui.quotes.closeSheet}
+        </Button>
+        <Button className="font-bold" data-part="print-now" onClick={() => window.print()}>
+          {ui.quotes.printNow}
+        </Button>
+      </footer>
+    </div>
   );
 }
 

@@ -98,6 +98,8 @@ test('saved quotes: validity shown, and the sheet prints in the quote’s own la
   assert.match(m.q('[data-quote="Q-2026-0000"] [data-part="validity"]').textContent, /Expired/);
   assert.match(m.q('[data-part="quote-stats"]').textContent, /Still valid.*1/);
   await click(m.q('[data-quote="Q-2026-0001"] [data-part="print"]'));
+  assert.equal(m.container.querySelector('[data-print-sheet]'), null, 'the sheet is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-print-sheet]'), 'the sheet is in a dialog');
   const sheet = m.q('[data-sheet="Q-2026-0001"]');
   assert.equal(sheet.getAttribute('lang'), 'hi');
   assert.match(sheet.textContent, /कोटेशन/);

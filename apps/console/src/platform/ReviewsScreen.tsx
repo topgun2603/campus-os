@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardTitle, Label, Skeleton, Textarea } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import { NOTE_MIN, PREVIEW_MINUTES, ReviewError } from './reviews.source.js';
 import type { NetworkReview, ReviewDecision, ReviewSource, SellerKind } from './reviews.source.js';
 import { KYC_TONE, kycByCreator } from './creators.source.js';
@@ -215,53 +216,48 @@ export function ReviewsScreen({ source, onPreview, kyc, onCreator }: ReviewsScre
                   setOpen({ kind, review });
                 }}
               />
-              <AnimatePresence initial={false}>
-                {open && open.review.id === review.id ? (
-                  <motion.div
-                    key={open.kind}
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    className="overflow-hidden"
-                  >
-                    {open.kind === 'preview' ? (
-                      <PreviewForm
-                        review={review}
-                        source={source}
-                        t={t}
-                        onCancel={() => setOpen(null)}
-                        onOpened={(preview) => {
-                          setOpen(null);
-                          onPreview(preview, review);
-                        }}
-                        onStale={() => {
-                          setOpen(null);
-                          setMessage(t.reviews.previewClosed);
-                          load(decision, seller);
-                        }}
-                      />
-                    ) : (
-                      <DecisionForm
-                        kind={open.kind}
-                        review={review}
-                        source={source}
-                        t={t}
-                        onCancel={() => setOpen(null)}
-                        onDecided={(outcome) => {
-                          setOpen(null);
-                          setMessage(outcome === 'stale' ? t.reviews.stale : t.reviews.decided[outcome]);
-                          load(decision, seller);
-                        }}
-                      />
-                    )}
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
             </motion.li>
           ))}
         </ul>
       </Screen>
+
+      {/* Previewing, approving and rejecting open over the queue, never under a row (S4-PLT-65). */}
+      <FormDialog open={open !== null} onClose={() => setOpen(null)} name="review" width={600}>
+        {open ? (
+          open.kind === 'preview' ? (
+            <PreviewForm
+              key={`preview-${open.review.id}`}
+              review={open.review}
+              source={source}
+              t={t}
+              onCancel={() => setOpen(null)}
+              onOpened={(preview) => {
+                setOpen(null);
+                onPreview(preview, open.review);
+              }}
+              onStale={() => {
+                setOpen(null);
+                setMessage(t.reviews.previewClosed);
+                load(decision, seller);
+              }}
+            />
+          ) : (
+            <DecisionForm
+              key={`${open.kind}-${open.review.id}`}
+              kind={open.kind}
+              review={open.review}
+              source={source}
+              t={t}
+              onCancel={() => setOpen(null)}
+              onDecided={(outcome) => {
+                setOpen(null);
+                setMessage(outcome === 'stale' ? t.reviews.stale : t.reviews.decided[outcome]);
+                load(decision, seller);
+              }}
+            />
+          )
+        ) : null}
+      </FormDialog>
     </div>
   );
 }
@@ -410,32 +406,34 @@ export function PreviewForm({
   };
 
   return (
-    <section className="mt-2 flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form="preview">
-      <h2 className="cos-type-section-label m-0">{t.reviews.previewTitle(review.courseTitle)}</h2>
-      <p className="cos-type-body m-0">{t.reviews.previewLead(PREVIEW_MINUTES)}</p>
-      <Label htmlFor={`reason-${review.id}`}>{t.reviews.previewReasonLabel}</Label>
-      <Textarea
-        id={`reason-${review.id}`}
-        rows={2}
-        value={reason}
-        maxLength={500}
-        data-field="reason"
-        onChange={(e) => setReason(e.target.value)}
-      />
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex justify-end gap-2">
-        <Button variant="secondary" size="sm" onClick={onCancel}>
-          {t.reviews.cancel}
-        </Button>
-        <Button size="sm" disabled={busy} data-part="open-preview" onClick={() => void submit()}>
-          {busy ? t.reviews.previewOpening : t.reviews.previewOpen}
-        </Button>
-      </span>
-    </section>
+    <FormFrame
+      form="preview"
+      title={t.reviews.previewTitle(review.courseTitle)}
+      description={t.reviews.previewLead(PREVIEW_MINUTES)}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onCancel}>
+            {t.reviews.cancel}
+          </Button>
+          <Button disabled={busy} className="font-bold" data-part="open-preview" onClick={() => void submit()}>
+            {busy ? t.reviews.previewOpening : t.reviews.previewOpen}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`reason-${review.id}`}>{t.reviews.previewReasonLabel}</Label>
+        <Textarea
+          id={`reason-${review.id}`}
+          rows={3}
+          value={reason}
+          maxLength={500}
+          data-field="reason"
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </div>
+    </FormFrame>
   );
 }
 
@@ -498,52 +496,50 @@ export function DecisionForm({
   };
 
   return (
-    <section className="mt-2 flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form={kind}>
-      <h2 className="cos-type-section-label m-0">
-        {rejecting ? t.reviews.rejectTitle(review.courseTitle) : t.reviews.approveTitle(review.courseTitle)}
-      </h2>
-      <Label htmlFor={`note-${review.id}`}>
-        {rejecting ? t.reviews.rejectNoteLabel : t.reviews.approveNoteLabel}
-      </Label>
-      <Textarea
-        id={`note-${review.id}`}
-        rows={3}
-        value={note}
-        maxLength={1000}
-        required={rejecting}
-        aria-invalid={refused && rejecting ? true : undefined}
-        data-field="note"
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <span className="text-meta text-muted-foreground">
-        {rejecting ? t.reviews.rejectNoteHint : t.reviews.approveNoteHint}
-      </span>
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex justify-end gap-2">
-        <Button variant="secondary" size="sm" onClick={onCancel}>
-          {t.reviews.cancel}
-        </Button>
-        <Button
-          size="sm"
-          variant={rejecting ? 'destructive' : 'default'}
-          disabled={busy}
-          data-part="confirm"
-          onClick={() => void submit()}
-        >
-          {rejecting
-            ? busy
-              ? t.reviews.rejecting
-              : t.reviews.confirmReject
-            : busy
-              ? t.reviews.approving
-              : t.reviews.confirmApprove}
-        </Button>
-      </span>
-    </section>
+    <FormFrame
+      form={kind}
+      title={rejecting ? t.reviews.rejectTitle(review.courseTitle) : t.reviews.approveTitle(review.courseTitle)}
+      description={rejecting ? t.reviews.rejectNoteHint : t.reviews.approveNoteHint}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onCancel}>
+            {t.reviews.cancel}
+          </Button>
+          <Button
+            variant={rejecting ? 'destructive' : 'default'}
+            disabled={busy}
+            className="font-bold"
+            data-part="confirm"
+            onClick={() => void submit()}
+          >
+            {rejecting
+              ? busy
+                ? t.reviews.rejecting
+                : t.reviews.confirmReject
+              : busy
+                ? t.reviews.approving
+                : t.reviews.confirmApprove}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`note-${review.id}`}>
+          {rejecting ? t.reviews.rejectNoteLabel : t.reviews.approveNoteLabel}
+        </Label>
+        <Textarea
+          id={`note-${review.id}`}
+          rows={4}
+          value={note}
+          maxLength={1000}
+          required={rejecting}
+          aria-invalid={refused && rejecting ? true : undefined}
+          data-field="note"
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+    </FormFrame>
   );
 }
 

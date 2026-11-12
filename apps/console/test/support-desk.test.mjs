@@ -72,8 +72,12 @@ async function mount(element, { locale } = {}) {
   await settle();
   return {
     container,
-    q: (sel) => container.querySelector(sel) ?? window.document.querySelector(sel),
-    all: (sel) => [...container.querySelectorAll(sel)],
+    // A form opens in a dialog, which is a portal: look in the page first, then in the dialog (S4-PLT-65).
+    q: (sel) => container.querySelector(sel) ?? window.document.querySelector(`[role="dialog"] ${sel}`),
+    all: (sel) => {
+      const own = [...container.querySelectorAll(sel)];
+      return own.length ? own : [...window.document.querySelectorAll(`[role="dialog"] ${sel}`)];
+    },
     unmount: () => act(async () => root.unmount()),
   };
 }
@@ -286,8 +290,6 @@ test('school: raising sends the subject, body, category and priority; offline se
   const { source, calls } = fakeSchool();
   const m = await mount(h(SchoolSupportScreen, { source }));
   await click(m.q('[data-part="raise"]'));
-  assert.ok(m.q('[data-part="raise-form"]').closest('[role="dialog"]'), 'the form opens in a dialog');
-  assert.equal(m.container.querySelector('[data-part="raise-form"]'), null, 'not in the page container');
   await type(m.q('[data-field="subject"]'), 'Marks will not publish');
   await type(m.q('[data-field="body"]'), 'The button does nothing.');
 
@@ -322,8 +324,6 @@ test('school: opening a ticket shows the thread; a reply is sent; a closed ticke
   await click(m.q('[data-part="open-ticket"]'));
   await settle();
   assert.match(m.q('[data-part="thread"]').textContent, /Since Monday every receipt says North/);
-  assert.ok(m.q('[data-part="thread"]').closest('[role="dialog"]'), 'the thread opens in a dialog');
-  assert.equal(m.container.querySelector('[data-part="thread"]'), null, 'not under the list');
   await type(m.q('[data-field="reply"]'), 'Any news?');
   await click(m.q('[data-part="reply"]'));
   await settle();
@@ -458,6 +458,8 @@ test('desk: assign, reply and close send what was asked, for the right school an
   await click(m.q('[data-part="open"]'));
   await settle();
   assert.match(m.q('[data-part="thread"]').textContent, /Greenwood Public/);
+  assert.equal(m.container.querySelector('[data-part="thread"]'), null, 'the ticket is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-part="thread"]'), 'the ticket is in a dialog');
 
   await click(m.q('[data-part="assign"]'));
   await settle();

@@ -70,8 +70,12 @@ async function mount(element, { locale } = {}) {
   await settle();
   return {
     container,
-    q: (sel) => container.querySelector(sel),
-    all: (sel) => [...container.querySelectorAll(sel)],
+    // A form opens in a dialog, which is a portal: look in the page first, then in the dialog (S4-PLT-65).
+    q: (sel) => container.querySelector(sel) ?? window.document.querySelector(`[role="dialog"] ${sel}`),
+    all: (sel) => {
+      const own = [...container.querySelectorAll(sel)];
+      return own.length ? own : [...window.document.querySelectorAll(`[role="dialog"] ${sel}`)];
+    },
     unmount: async () => {
       await act(async () => root.unmount());
       container.remove();
@@ -188,16 +192,13 @@ function fakeSchools({ fail = null } = {}) {
   };
 }
 
-/** A Select is opened by keyboard - jsdom lays out no pointer target - and chosen from its portal. */
-async function openSelect(scope, label) {
-  const trigger = scope.querySelector(`[role="combobox"][aria-label="${label}"]`);
+/** A native list: set the value as the browser does, then tell React. */
+async function choose(select, value) {
   await act(async () => {
-    trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set.call(select, value);
+    select.dispatchEvent(new window.Event('change', { bubbles: true }));
   });
-  return [...window.document.querySelectorAll('[role="option"]')];
 }
-
-const pick = async (options, text) => click(options.find((o) => o.textContent.startsWith(text)));
 
 const rowOf = (ui, name) => ui.all('tr').find((tr) => tr.textContent.includes(name));
 
@@ -264,6 +265,8 @@ test('a new brand needs a seller before anything is sent', async () => {
   const source = fakeSource();
   const ui = await mount(h(BrandsScreen, { source }));
   await click(ui.q('[data-part="add"]'));
+  assert.equal(ui.container.querySelector('[data-form="brand"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="brand"]'), 'it is in a dialog');
   await settle();
   assert.ok(ui.q('[data-form="brand"]'));
   await click(ui.q('[data-form="brand"] [data-part="save"]'));
@@ -366,12 +369,13 @@ test('the seller list leaves out who has a brand, says who sells nothing yet, an
   const ui = await mount(h(BrandsScreen, { source }));
   await click(ui.q('[data-part="add"]'));
   await settle();
-  const options = await openSelect(ui.q('[data-form="brand"]'), 'Seller');
+  // The seller is a pick from the browser's own list: a dropdown inside a dialog is a layer too many.
+  const seller = ui.q('[data-form="brand"] select[aria-label="Seller"]');
   assert.deepEqual(
-    options.map((o) => o.textContent),
+    [...seller.options].filter((o) => o.value).map((o) => o.textContent),
     ['Kaveri Tutors', 'Lotus Academy - nothing on sale yet'],
   );
-  await pick(options, 'Lotus Academy');
+  await choose(seller, [...seller.options].find((o) => o.textContent.startsWith('Lotus Academy')).value);
   await settle();
   assert.equal(ui.q('[data-field="name"]').value, 'Lotus Academy', 'the name starts as the seller’s');
   await click(ui.q('[data-form="brand"] [data-part="save"]'));
@@ -420,7 +424,8 @@ test('a customer not on the platform is opened from the brand form, shown their 
   assert.equal(ui.q('[data-part="opened"]'), null);
 
   // Back on the brand, with the new customer chosen.
-  assert.match(ui.q('[data-form="brand"] [role="combobox"][aria-label="Seller"]').textContent, /Trusta Learning - nothing on sale yet/);
+  const chosen = ui.q('[data-form="brand"] select[aria-label="Seller"]');
+  assert.match(chosen.selectedOptions[0].textContent, /Trusta Learning - nothing on sale yet/);
   await click(ui.q('[data-form="brand"] [data-part="save"]'));
   await settle();
   const [, body] = source.calls.find((c) => c[0] === 'create');

@@ -8,6 +8,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { GoLink } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 
 /**
  * Renewals (owner, 2026-11-02, S4-PLT-27): who is due in the window, what they
@@ -293,17 +294,45 @@ function RenewalRow({ item, source, locale, onChanged }: { item: Renewal; source
           {item.lastRemindedAt ? <span className="ml-2 font-semibold text-[#0A66FF]" data-part="reminded">· {r.remindedOn(day(item.lastRemindedAt))}</span> : null}
         </span>
         <span className="flex gap-2">
-          <Button size="sm" variant="secondary" data-part="open-log" onClick={() => setOpen(open === 'log' ? null : 'log')}>
+          <Button size="sm" variant="secondary" data-part="open-log" onClick={() => { setRefused(null); setOpen('log'); }}>
             {r.logOutreach}
           </Button>
-          <Button size="sm" data-part="open-remind" onClick={() => setOpen(open === 'remind' ? null : 'remind')}>
+          <Button size="sm" data-part="open-remind" onClick={() => { setRefused(null); setOpen('remind'); }}>
             {r.remind}
           </Button>
         </span>
       </div>
 
-      {open === 'log' ? (
-        <div className="flex flex-col gap-2 rounded-2xl bg-muted/50 p-3" data-part="log-form">
+      {/* Logging and reminding open over the board, never under the row (S4-PLT-65). */}
+      <FormDialog open={open === 'log'} onClose={() => setOpen(null)} name="renewal-log" width={520}>
+        <FormFrame
+          form="log"
+          attrs={{ 'data-part': 'log-form', 'data-renewal': item.schoolId }}
+          title={r.logOutreach}
+          description={item.schoolName}
+          refused={refused}
+          actions={
+            <>
+              <Button variant="secondary" onClick={() => setOpen(null)}>
+                {r.cancel}
+              </Button>
+              <Button
+                className="font-bold"
+                data-part="save-log"
+                disabled={busy}
+                onClick={() => {
+                  if (outcome === 'note' && !note.trim()) {
+                    setRefused(r.noteNeedsWords);
+                    return;
+                  }
+                  void run(() => source.log(item.schoolId, outcome, note));
+                }}
+              >
+                {busy ? r.saving : r.save}
+              </Button>
+            </>
+          }
+        >
           <span className="flex flex-wrap gap-1.5" role="group">
             {(['contacted', 'committed', 'at_risk', 'lost', 'note'] as const).map((o) => (
               <button
@@ -318,49 +347,31 @@ function RenewalRow({ item, source, locale, onChanged }: { item: Renewal; source
               </button>
             ))}
           </span>
-          <Textarea rows={2} maxLength={1000} placeholder={r.notePlaceholder} value={note} data-field="note" onChange={(e) => setNote(e.currentTarget.value)} />
-          <span className="flex gap-2">
-            <Button
-              size="sm"
-              data-part="save-log"
-              disabled={busy}
-              onClick={() => {
-                if (outcome === 'note' && !note.trim()) {
-                  setRefused(r.noteNeedsWords);
-                  return;
-                }
-                void run(() => source.log(item.schoolId, outcome, note));
-              }}
-            >
-              {busy ? r.saving : r.save}
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => setOpen(null)}>
-              {r.cancel}
-            </Button>
-          </span>
-        </div>
-      ) : null}
+          <Textarea rows={4} maxLength={1000} placeholder={r.notePlaceholder} value={note} data-field="note" onChange={(e) => setNote(e.currentTarget.value)} />
+        </FormFrame>
+      </FormDialog>
 
-      {open === 'remind' ? (
-        <div className="flex flex-col gap-2 rounded-2xl bg-[#EFF6FF] p-3" data-part="remind-form">
-          <span className="text-meta text-[#1E3A8A]">{r.remindHow(item.schoolName)}</span>
-          <Textarea rows={3} maxLength={600} placeholder={r.messagePlaceholder} value={message} data-field="message" onChange={(e) => setMessage(e.currentTarget.value)} />
-          <span className="flex gap-2">
-            <Button size="sm" data-part="send-remind" disabled={busy} onClick={() => void run(() => source.remind(item.schoolId, message))}>
-              {busy ? r.saving : r.sendRemind}
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => setOpen(null)}>
-              {r.cancel}
-            </Button>
-          </span>
-        </div>
-      ) : null}
-
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
+      <FormDialog open={open === 'remind'} onClose={() => setOpen(null)} name="renewal-remind" width={520}>
+        <FormFrame
+          form="remind"
+          attrs={{ 'data-part': 'remind-form', 'data-renewal': item.schoolId }}
+          title={r.remind}
+          description={r.remindHow(item.schoolName)}
+          refused={refused}
+          actions={
+            <>
+              <Button variant="secondary" onClick={() => setOpen(null)}>
+                {r.cancel}
+              </Button>
+              <Button className="font-bold" data-part="send-remind" disabled={busy} onClick={() => void run(() => source.remind(item.schoolId, message))}>
+                {busy ? r.saving : r.sendRemind}
+              </Button>
+            </>
+          }
+        >
+          <Textarea rows={4} maxLength={600} placeholder={r.messagePlaceholder} value={message} data-field="message" onChange={(e) => setMessage(e.currentTarget.value)} />
+        </FormFrame>
+      </FormDialog>
     </article>
   );
 }

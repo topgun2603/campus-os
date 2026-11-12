@@ -179,7 +179,8 @@ test('team: your own card has no actions; disabling needs a reason and sends it;
     root.render(h(TenantProvider, { value: tenant({ user: { id: 'me', name: 'Priya', roles: ['platform_operator'] } }) }, h(PlatformTeamScreen, { source })));
   });
   await settle();
-  const q = (sel) => container.querySelector(sel);
+  // The forms open in dialogs, which are portals: the page first, then the dialog (S4-PLT-65).
+  const q = (sel) => container.querySelector(sel) ?? window.document.querySelector(`[role="dialog"] ${sel}`);
   const click = (el) => act(async () => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   const type = async (el, v) => {
     const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement : window.HTMLInputElement;
@@ -190,6 +191,8 @@ test('team: your own card has no actions; disabling needs a reason and sends it;
   };
   assert.equal(q('[data-member="me"] [data-part="toggle-status"]'), null, 'no actions on your own card');
   await click(q('[data-member="k"] [data-part="toggle-status"]'));
+  assert.equal(container.querySelector('[data-form="member-status"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="member-status"]'), 'it is in a dialog');
   await click(q('[data-member="k"] [data-part="confirm-status"]'));
   assert.match(q('[data-member="k"] [data-part="refused"]').textContent, /Say why/);
   await type(q('[data-member="k"] [data-field="member-reason"]'), 'Left the company');
@@ -199,6 +202,8 @@ test('team: your own card has no actions; disabling needs a reason and sends it;
   assert.match(q('[data-member="k"] [data-part="member-status"]').textContent, /Disabled/);
 
   await click(q('[data-part="add-member"]'));
+  assert.equal(container.querySelector('[data-form="invite"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="invite"]'), 'it is in a dialog');
   await type(q('[data-form="invite"] [data-field="name"]'), 'Arjun Pillai');
   await type(q('[data-form="invite"] [data-field="email"]'), 'arjun@x.example');
   await click(q('[data-part="invite"]'));
@@ -284,12 +289,15 @@ test('billing: periods mean India-time spans, the year by default; paying needs 
     root.render(h(TenantProvider, { value: tenant({ user: { id: 'op', name: 'Priya', roles: ['platform_operator'] } }) }, h(BillingScreen, { source })));
   });
   await settle();
-  const q = (sel) => container.querySelector(sel);
+  // Marking paid opens in a dialog, a portal: the page first, then the dialog (S4-PLT-65).
+  const q = (sel) => container.querySelector(sel) ?? window.document.querySelector(`[role="dialog"] ${sel}`);
   const click = (el) => act(async () => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   assert.equal(asked[0][0].slice(5), '01-01', 'this year by default');
   assert.match(q('[data-part="tile-overdue"]').textContent, /1 school overdue/);
   assert.match(q('[data-invoice="i1"] [data-part="status"]').textContent, /Overdue/);
   await click(q('[data-part="mark-paid"]'));
+  assert.equal(container.querySelector('[data-form="mark-paid"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="mark-paid"]'), 'it is in a dialog');
   await click(q('[data-part="confirm"]'));
   assert.match(q('[data-part="refused"]').textContent, /payment reference/);
   await act(async () => {
@@ -334,5 +342,21 @@ test('flags: a school switched on sends exactly that, and the count follows', as
   await settle();
   assert.deepEqual(sent, [['new_report_card', 'b', 'on']]);
   assert.match(q('[data-part="on-for"]').textContent, /On for 1 of 2/);
+  await act(async () => root.unmount());
+});
+
+test('flags: the new-flag form opens in a dialog over the list, not in the page under it', async () => {
+  const flag = { key: 'k', name: 'K', description: '', defaultOn: false, onFor: 0, createdAt: '2026-11-01T00:00:00Z', schools: [] };
+  const source = { list: async () => [flag], create: async () => flag, setDefault: async () => flag, setForSchool: async () => flag };
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(h(TenantProvider, { value: tenant({ user: { id: 'op', name: 'Priya', roles: ['platform_operator'] } }) }, h(FlagsScreen, { source })));
+  });
+  await settle();
+  await act(async () => container.querySelector('[data-part="add-flag"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  assert.equal(container.querySelector('[data-form="flag"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="flag"]'), 'it is in a dialog');
   await act(async () => root.unmount());
 });

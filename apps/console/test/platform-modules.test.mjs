@@ -45,7 +45,11 @@ function fakePlatform(over = {}) {
     },
   };
 }
-const panel = (source) => h(SchoolModulesPanel, { schoolId: 'gw', schoolName: 'Greenwood', source, onClose: () => undefined });
+// The panel opens in a dialog (S4-PLT-65), a portal: its text is the dialog's.
+const { FormDialog } = await import('../dist-test/platform/FormDialog.js');
+const panel = (source) =>
+  h(FormDialog, { open: true, onClose: () => undefined, name: 'school-modules', width: 1080 }, h(SchoolModulesPanel, { schoolId: 'gw', schoolName: 'Greenwood', source, onClose: () => undefined }));
+const dialogText = () => window.document.querySelector('[data-dialog="school-modules"]').textContent;
 
 test('tiles grouped by product: core included, optional on or off with its price, needs and schedule', async () => {
   const m = await mount(panel(fakePlatform().source));
@@ -67,6 +71,8 @@ test('switching off shows the price before and after, needs a reason, and is sen
   const { source, calls } = fakePlatform();
   const m = await mount(panel(source));
   await click(m.q('[data-tile="events"] [data-part="switch-off"]'));
+  assert.equal(m.container.querySelector('[data-form="switch-module"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="switch-module"]'), 'it is in a dialog');
   assert.match(m.q('[data-part="price-now"]').textContent, /₹120/);
   assert.match(m.q('[data-part="price-after"]').textContent, /₹110/);
   await click(m.q('[data-part="submit-switch"]'));
@@ -106,13 +112,13 @@ test('the operator panel: loading, error, offline, no permission, and a school o
   assert.ok(loading.q('[data-skeleton="school-modules"]'));
   await loading.unmount();
   const broken = await mount(panel(fakePlatform({ ofSchool: failing(ModulesError, 500) }).source));
-  assert.match(broken.container.textContent, /could not be loaded/);
+  assert.match(dialogText(), /could not be loaded/);
   await broken.unmount();
   const offline = await mount(panel(fakePlatform({ ofSchool: failing(ModulesError, 0) }).source));
-  assert.match(offline.container.textContent, /You are offline/);
+  assert.match(dialogText(), /You are offline/);
   await offline.unmount();
   const refused = await mount(panel(fakePlatform({ ofSchool: failing(ModulesError, 403) }).source));
-  assert.match(refused.container.textContent, /Schools and plans \(platform\)/);
+  assert.match(dialogText(), /Schools and plans \(platform\)/);
   await refused.unmount();
   const plan = await mount(panel(fakePlatform({ ofSchool: async () => school({ byProducts: false }) }).source));
   assert.ok(plan.q('[data-part="on-plan-note"]'));
@@ -139,7 +145,8 @@ test("the school's tiles: read-only, counts, and asking for a module raises a ti
   assert.equal(m.all('[data-part="ask"]').length, 1, 'only an off module can be asked for');
   await click(m.q('[data-tile="library"] [data-part="ask"]'));
   assert.ok(window.document.querySelector('[data-dialog="ask-module"] [data-form="ask-module"]'), 'the ask form opens in a dialog, not under the tiles');
-  assert.equal(m.q('[data-form="ask-module"]'), null);
+  // The page itself, not the harness's q(), which also looks in dialogs (S4-PLT-65).
+  assert.equal(m.container.querySelector('[data-form="ask-module"]'), null);
   await type(window.document.querySelector('[data-dialog="ask-module"] [data-field="note"]'), 'For the new block.');
   await click(window.document.querySelector('[data-dialog="ask-module"] [data-part="send-ask"]'));
   await settle();

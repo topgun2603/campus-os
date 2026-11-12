@@ -8,6 +8,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { GoLink } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 
 /**
  * Overdue follow-up (owner, 2026-11-02, S4-PLT-32): who owes the platform
@@ -232,6 +233,12 @@ function SchoolRow({ school, suspendAfter, source, onChanged }: { school: Overdu
   const [refused, setRefused] = useState<string | null>(null);
   const when = (iso: string) => new Date(iso).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' });
 
+  const openForm = (kind: 'remind' | 'snooze' | 'suspend') => {
+    setRefused(null);
+    setText('');
+    setOpen(kind);
+  };
+
   const run = async (call: () => Promise<DunningBoard>, check?: () => string | null) => {
     const problem = check?.() ?? null;
     if (problem) {
@@ -285,78 +292,105 @@ function SchoolRow({ school, suspendAfter, source, onChanged }: { school: Overdu
 
       {school.state !== 'suspended' ? (
         <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-          <Button size="sm" data-part="open-remind" onClick={() => setOpen(open === 'remind' ? null : 'remind')}>
+          <Button size="sm" data-part="open-remind" onClick={() => openForm('remind')}>
             {o.remind}
           </Button>
-          <Button size="sm" variant="secondary" data-part="open-snooze" onClick={() => setOpen(open === 'snooze' ? null : 'snooze')}>
+          <Button size="sm" variant="secondary" data-part="open-snooze" onClick={() => openForm('snooze')}>
             {o.snooze}
           </Button>
           {school.state === 'propose_suspension' ? (
-            <Button size="sm" variant="destructive" data-part="open-suspend" onClick={() => setOpen(open === 'suspend' ? null : 'suspend')}>
+            <Button size="sm" variant="destructive" data-part="open-suspend" onClick={() => openForm('suspend')}>
               {o.suspend}
             </Button>
           ) : null}
         </div>
       ) : null}
 
-      {open === 'remind' ? (
-        <div className="flex flex-col gap-2 rounded-2xl bg-[#EFF6FF] p-3" data-part="remind-form">
-          <span className="text-meta text-[#1E3A8A]">{o.remindHow(school.schoolName)}</span>
-          <Textarea rows={2} maxLength={600} placeholder={o.messagePlaceholder} value={text} data-field="message" onChange={(e) => setText(e.currentTarget.value)} />
-          <span>
-            <Button size="sm" data-part="send-remind" disabled={busy} onClick={() => void run(() => source.remind(school.schoolId, text))}>
-              {busy ? o.saving : o.sendRemind}
-            </Button>
-          </span>
-        </div>
-      ) : null}
-      {open === 'snooze' ? (
-        <div className="flex flex-col gap-2 rounded-2xl bg-[#F5F3FF] p-3" data-part="snooze-form">
-          <span className="flex items-center gap-2 text-meta">
+      {/* Each action opens over the board, never under the row (S4-PLT-65). */}
+      <FormDialog open={open === 'remind'} onClose={() => setOpen(null)} name="overdue-remind" width={520}>
+        <FormFrame
+          form="remind"
+          attrs={{ 'data-part': 'remind-form', 'data-school': school.schoolId }}
+          title={o.remind}
+          description={o.remindHow(school.schoolName)}
+          refused={refused}
+          actions={
+            <>
+              <Button variant="secondary" disabled={busy} onClick={() => setOpen(null)}>
+                {o.cancel}
+              </Button>
+              <Button className="font-bold" data-part="send-remind" disabled={busy} onClick={() => void run(() => source.remind(school.schoolId, text))}>
+                {busy ? o.saving : o.sendRemind}
+              </Button>
+            </>
+          }
+        >
+          <Textarea rows={4} maxLength={600} placeholder={o.messagePlaceholder} value={text} data-field="message" onChange={(e) => setText(e.currentTarget.value)} />
+        </FormFrame>
+      </FormDialog>
+      <FormDialog open={open === 'snooze'} onClose={() => setOpen(null)} name="overdue-snooze" width={520}>
+        <FormFrame
+          form="snooze"
+          attrs={{ 'data-part': 'snooze-form', 'data-school': school.schoolId }}
+          title={o.snooze}
+          description={school.schoolName}
+          refused={refused}
+          actions={
+            <>
+              <Button variant="secondary" disabled={busy} onClick={() => setOpen(null)}>
+                {o.cancel}
+              </Button>
+              <Button
+                className="font-bold"
+                data-part="save-snooze"
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    () => source.snooze(school.schoolId, Number(days), text.trim()),
+                    () => (!/^\d+$/.test(days.trim()) || Number(days) < 1 || Number(days) > 60 ? o.snoozeDays : text.trim().length < 3 ? o.snoozeWhy : null),
+                  )
+                }
+              >
+                {busy ? o.saving : o.snooze}
+              </Button>
+            </>
+          }
+        >
+          <span className="flex items-center gap-2 text-body">
             {o.snoozeFor}
             <Input className="w-20" inputMode="numeric" value={days} data-field="days" onChange={(e) => setDays(e.currentTarget.value)} />
             {o.daysWord}
           </span>
-          <Textarea rows={2} maxLength={500} placeholder={o.snoozePlaceholder} value={text} data-field="note" onChange={(e) => setText(e.currentTarget.value)} />
-          <span>
-            <Button
-              size="sm"
-              data-part="save-snooze"
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  () => source.snooze(school.schoolId, Number(days), text.trim()),
-                  () => (!/^\d+$/.test(days.trim()) || Number(days) < 1 || Number(days) > 60 ? o.snoozeDays : text.trim().length < 3 ? o.snoozeWhy : null),
-                )
-              }
-            >
-              {busy ? o.saving : o.snooze}
-            </Button>
-          </span>
-        </div>
-      ) : null}
-      {open === 'suspend' ? (
-        <div className="flex flex-col gap-2 rounded-2xl bg-[#FFF1F2] p-3" data-part="suspend-form">
-          <span className="text-meta font-semibold text-[#9F1239]">{o.suspendWarn(school.schoolName)}</span>
-          <Textarea rows={2} maxLength={500} placeholder={o.suspendPlaceholder} value={text} data-field="reason" onChange={(e) => setText(e.currentTarget.value)} />
-          <span>
-            <Button
-              size="sm"
-              variant="destructive"
-              data-part="confirm-suspend"
-              disabled={busy}
-              onClick={() => void run(() => source.suspend(school.schoolId, text.trim()), () => (text.trim().length < 8 ? o.suspendWhy : null))}
-            >
-              {busy ? o.saving : o.confirmSuspend(school.schoolName)}
-            </Button>
-          </span>
-        </div>
-      ) : null}
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
+          <Textarea rows={4} maxLength={500} placeholder={o.snoozePlaceholder} value={text} data-field="note" onChange={(e) => setText(e.currentTarget.value)} />
+        </FormFrame>
+      </FormDialog>
+      <FormDialog open={open === 'suspend'} onClose={() => setOpen(null)} name="overdue-suspend" width={520}>
+        <FormFrame
+          form="suspend"
+          attrs={{ 'data-part': 'suspend-form', 'data-school': school.schoolId }}
+          title={o.suspend}
+          description={o.suspendWarn(school.schoolName)}
+          refused={refused}
+          actions={
+            <>
+              <Button variant="secondary" disabled={busy} onClick={() => setOpen(null)}>
+                {o.cancel}
+              </Button>
+              <Button
+                variant="destructive"
+                className="font-bold"
+                data-part="confirm-suspend"
+                disabled={busy}
+                onClick={() => void run(() => source.suspend(school.schoolId, text.trim()), () => (text.trim().length < 8 ? o.suspendWhy : null))}
+              >
+                {busy ? o.saving : o.confirmSuspend(school.schoolName)}
+              </Button>
+            </>
+          }
+        >
+          <Textarea rows={4} maxLength={500} placeholder={o.suspendPlaceholder} value={text} data-field="reason" onChange={(e) => setText(e.currentTarget.value)} />
+        </FormFrame>
+      </FormDialog>
     </article>
   );
 }

@@ -75,6 +75,8 @@ test('remind, snooze with a reason, and suspend with a reason', async () => {
   const { source, calls } = fake();
   const m = await mount(h(OverdueScreen, { source }));
   await click(m.q('[data-school="due"] [data-part="open-remind"]'));
+  assert.equal(m.container.querySelector('[data-form="remind"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="remind"]'), 'it is in a dialog');
   await click(m.q('[data-school="due"] [data-part="send-remind"]'));
   await settle();
   assert.deepEqual(calls.remind, [['due', '']]);
@@ -88,7 +90,7 @@ test('remind, snooze with a reason, and suspend with a reason', async () => {
   assert.deepEqual(calls.snooze, [['due', 7, 'Cheque on the 15th']]);
 
   await click(m.q('[data-school="late"] [data-part="open-suspend"]'));
-  assert.match(m.q('[data-school="late"] [data-part="suspend-form"]').textContent, /Sunrise loses access.*data is kept/);
+  assert.match(m.q('[data-part="suspend-form"][data-school="late"]').textContent, /Sunrise loses access.*data is kept/);
   await click(m.q('[data-school="late"] [data-part="confirm-suspend"]'));
   assert.match(m.q('[data-school="late"] [data-part="refused"]').textContent, /reason/);
   assert.equal(calls.suspend.length, 0);

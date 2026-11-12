@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import { CircleCheck, Eye, Hourglass, Lock, MessageSquareText, Pencil, Plus, RotateCcw, Send, Trash2, UserCheck } from 'lucide-react';
-import { Badge, Button, Card, CardTitle, DataTable, DatePicker, Field, FilterPills, Input, SearchBox, Select, Skeleton, Textarea, usePaged, withinDays, type Column } from '../ui/index.js';
+import { Badge, Button, Card, DataTable, DatePicker, DialogDescription, DialogHeader, DialogTitle, Field, FilterPills, Input, SearchBox, Skeleton, Textarea, usePaged, withinDays, type Column } from '../ui/index.js';
+import { FormDialog, FormFrame, NativeSelect } from './FormDialog.js';
 import { cn } from '../lib/cn.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -160,9 +161,8 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
           <Button
             size="sm"
             variant="secondary"
-            aria-pressed={chosen?.id === row.original.id}
             data-part="open"
-            onClick={() => setChosen(chosen?.id === row.original.id ? null : row.original)}
+            onClick={() => setChosen(row.original)}
           >
             <Eye aria-hidden="true" className="size-4" />
             {t.supportDesk.open}
@@ -170,7 +170,7 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
         ),
       },
     ],
-    [t, chosen, late],
+    [t, late],
   );
 
   return (
@@ -193,7 +193,9 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
           </Button>
         </span>
       ) : null}
-      {showReplies ? <RepliesManager source={source} t={t} /> : null}
+      <FormDialog open={showReplies} onClose={() => setShowReplies(false)} name="saved-replies" width={760}>
+        <RepliesManager source={source} t={t} />
+      </FormDialog>
 
       {message ? (
         <p className="m-0 text-body text-foreground" role="status" data-part="desk-message">
@@ -265,42 +267,38 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
               <DataTable label={t.supportDesk.title} columns={columns} data={shown} pager={pager} rowData={(r) => ({ 'data-ticket': r.id, 'data-status': r.status })} />
             )}
 
-            <AnimatePresence initial={false} mode="wait">
+            {/* A ticket opens over the desk, never under the list (S4-PLT-65). */}
+            <FormDialog open={chosen !== null} onClose={() => setChosen(null)} name="ticket" width={920}>
               {chosen ? (
-                <motion.div
+                <Detail
                   key={chosen.id}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <Detail
-                    summary={chosen}
-                    t={t}
-                    source={source}
-                    onDone={(said, reload) => {
-                      setMessage(said);
-                      if (reload) load();
-                    }}
-                    onChanged={(next) =>
-                      setQueue((q) =>
-                        q
-                          ? {
-                              ...q,
-                              items: q.items.map((i) =>
-                                i.id === next.id
-                                  ? { ...i, status: next.status, assignedTo: next.assignedTo, lastActivityAt: next.lastActivityAt }
-                                  : i,
-                              ),
-                            }
-                          : q,
-                      )
+                  summary={chosen}
+                  t={t}
+                  source={source}
+                  onDone={(said, reload) => {
+                    setMessage(said);
+                    if (reload) {
+                      setChosen(null);
+                      load();
                     }
-                  />
-                </motion.div>
+                  }}
+                  onChanged={(next) =>
+                    setQueue((q) =>
+                      q
+                        ? {
+                            ...q,
+                            items: q.items.map((i) =>
+                              i.id === next.id
+                                ? { ...i, status: next.status, assignedTo: next.assignedTo, lastActivityAt: next.lastActivityAt }
+                                : i,
+                            ),
+                          }
+                        : q,
+                    )
+                  }
+                />
               ) : null}
-            </AnimatePresence>
+            </FormDialog>
           </motion.div>
         ) : null}
       </Screen>
@@ -346,12 +344,25 @@ function Detail({
     };
   }, [summary.id, summary.schoolId, source]);
 
-  if (ticket === null) return <Skeleton style={{ width: '100%', height: 120 }} />;
-  if (ticket === 'failed') {
+  if (ticket === null || ticket === 'failed') {
     return (
-      <p className="m-0 text-body text-destructive" role="alert" data-part="thread-failed">
-        {t.supportDesk.threadFailed}
-      </p>
+      <div className="flex min-h-0 flex-1 flex-col" data-part="thread-pending">
+        <DialogHeader className="border-b border-border px-6 pb-4 pt-5">
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">
+            {summary.schoolName} · #{summary.number}: {summary.subject}
+          </DialogTitle>
+          <DialogDescription>{t.supportDesk.lead}</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-3 p-6">
+          {ticket === null ? (
+            <Skeleton style={{ width: '100%', height: 120 }} />
+          ) : (
+            <p className="m-0 text-body text-destructive" role="alert" data-part="thread-failed">
+              {t.supportDesk.threadFailed}
+            </p>
+          )}
+        </div>
+      </div>
     );
   }
 
@@ -378,16 +389,19 @@ function Detail({
   const closed = ticket.status === 'closed';
   const sd = t.supportDesk;
   return (
-    <Card pad="default" className="flex flex-col gap-3" data-part="thread" data-ticket={ticket.id}>
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <CardTitle>
+    <div className="flex min-h-0 flex-1 flex-col" data-part="thread" data-ticket={ticket.id}>
+      <DialogHeader className="border-b border-border px-6 pb-4 pt-5">
+        <DialogTitle className="text-[20px] font-extrabold tracking-tight">
           {ticket.schoolName} · #{ticket.number}: {ticket.subject}
-        </CardTitle>
-        <span className="flex flex-wrap items-center gap-2">
-          <Badge tone={TONE[ticket.status]}>{statusLabel(t, ticket.status)}</Badge>
-          {ticket.assignedTo ? <span className="text-meta text-muted-foreground">{sd.assignedTo(ticket.assignedTo)}</span> : null}
-        </span>
-      </header>
+        </DialogTitle>
+        <DialogDescription asChild>
+          <span className="flex flex-wrap items-center gap-2">
+            <Badge tone={TONE[ticket.status]}>{statusLabel(t, ticket.status)}</Badge>
+            {ticket.assignedTo ? <span className="text-meta text-muted-foreground">{sd.assignedTo(ticket.assignedTo)}</span> : null}
+          </span>
+        </DialogDescription>
+      </DialogHeader>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       {source.setPriority && !closed ? (
         <span className="flex flex-wrap items-center gap-2 text-meta" data-part="priority-set">
           <span className="font-semibold text-muted-foreground">{sd.priorityLabel}</span>
@@ -454,11 +468,6 @@ function Detail({
               </span>
             </div>
           ) : null}
-          {refused ? (
-            <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-              {refused}
-            </p>
-          ) : null}
         </div>
       ) : (
         <>
@@ -466,7 +475,7 @@ function Detail({
             <span className="flex flex-wrap items-center gap-2" data-part="saved-replies">
               <MessageSquareText aria-hidden="true" className="size-4 text-muted-foreground" />
               {replies && replies.length ? (
-                <Select
+                <NativeSelect
                   className="w-72"
                   label={sd.savedReplies}
                   placeholder={sd.savedReplies}
@@ -488,92 +497,95 @@ function Detail({
           <Field label={sd.closeNoteLabel}>
             <Textarea rows={2} maxLength={5000} value={note} data-field="note" onChange={(e) => setNote(e.target.value)} />
           </Field>
+        </>
+      )}
+      </div>
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-6 py-4">
+        <span className="min-w-0 flex-1">
           {refused ? (
-            <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
+            <p className="m-0 text-meta font-medium text-destructive" role="alert" data-part="refused">
               {refused}
             </p>
           ) : null}
-          <span className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex flex-wrap items-center gap-2">
+        </span>
+        {closed ? null : (
+          <span className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              data-part="assign"
+              onClick={() => void act(() => source.assign(ticket.schoolId, ticket.id), sd.assigned)}
+            >
+              <UserCheck aria-hidden="true" className="size-4" />
+              {sd.assignToMe}
+            </Button>
+            {source.assignTo && operators && operators.length ? (
+              <NativeSelect
+                className="w-48"
+                label={sd.assignTo}
+                placeholder={sd.assignTo}
+                value=""
+                onChange={(id) => {
+                  const who = operators.find((o) => o.id === id);
+                  if (who) void act(() => source.assignTo!(ticket.schoolId, ticket.id, id), sd.assignedTo(who.name));
+                }}
+                options={operators.map((o) => ({ value: o.id, label: o.name }))}
+              />
+            ) : null}
+            {source.waiting && ticket.status !== 'waiting_on_school' ? (
+              <Button size="sm" variant="secondary" disabled={busy} data-part="waiting" onClick={() => void act(() => source.waiting!(ticket.schoolId, ticket.id), sd.markedWaiting)}>
+                <Hourglass aria-hidden="true" className="size-4" />
+                {sd.markWaiting}
+              </Button>
+            ) : null}
+            {source.note ? (
               <Button
                 size="sm"
                 variant="secondary"
-                disabled={busy}
-                data-part="assign"
-                onClick={() => void act(() => source.assign(ticket.schoolId, ticket.id), sd.assigned)}
-              >
-                <UserCheck aria-hidden="true" className="size-4" />
-                {sd.assignToMe}
-              </Button>
-              {source.assignTo && operators && operators.length ? (
-                <Select
-                  className="w-48"
-                  label={sd.assignTo}
-                  placeholder={sd.assignTo}
-                  value=""
-                  onChange={(id) => {
-                    const who = operators.find((o) => o.id === id);
-                    if (who) void act(() => source.assignTo!(ticket.schoolId, ticket.id, id), sd.assignedTo(who.name));
-                  }}
-                  options={operators.map((o) => ({ value: o.id, label: o.name }))}
-                />
-              ) : null}
-              {source.waiting && ticket.status !== 'waiting_on_school' ? (
-                <Button size="sm" variant="secondary" disabled={busy} data-part="waiting" onClick={() => void act(() => source.waiting!(ticket.schoolId, ticket.id), sd.markedWaiting)}>
-                  <Hourglass aria-hidden="true" className="size-4" />
-                  {sd.markWaiting}
-                </Button>
-              ) : null}
-            </span>
-            <span className="flex flex-wrap gap-2">
-              {source.note ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy || reply.trim() === ''}
-                  data-part="add-note"
-                  onClick={() =>
-                    void act(async () => {
-                      const next = await source.note!(ticket.schoolId, ticket.id, reply.trim());
-                      setReply('');
-                      return next;
-                    }, sd.noteAdded)
-                  }
-                >
-                  <Lock aria-hidden="true" className="size-4" />
-                  {sd.addNote}
-                </Button>
-              ) : null}
-              <Button
-                size="sm"
                 disabled={busy || reply.trim() === ''}
-                data-part="reply"
+                data-part="add-note"
                 onClick={() =>
                   void act(async () => {
-                    const next = await source.reply(ticket.schoolId, ticket.id, reply.trim());
+                    const next = await source.note!(ticket.schoolId, ticket.id, reply.trim());
                     setReply('');
                     return next;
-                  }, sd.replySend)
+                  }, sd.noteAdded)
                 }
               >
-                <Send aria-hidden="true" className="size-4" />
-                {sd.replySend}
+                <Lock aria-hidden="true" className="size-4" />
+                {sd.addNote}
               </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={busy}
-                data-part="close"
-                onClick={() => void act(() => source.close(ticket.schoolId, ticket.id, note), sd.closeTicket)}
-              >
-                <CircleCheck aria-hidden="true" className="size-4" />
-                {sd.closeTicket}
-              </Button>
-            </span>
+            ) : null}
+            <Button
+              size="sm"
+              disabled={busy || reply.trim() === ''}
+              data-part="reply"
+              onClick={() =>
+                void act(async () => {
+                  const next = await source.reply(ticket.schoolId, ticket.id, reply.trim());
+                  setReply('');
+                  return next;
+                }, sd.replySend)
+              }
+            >
+              <Send aria-hidden="true" className="size-4" />
+              {sd.replySend}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              data-part="close"
+              onClick={() => void act(() => source.close(ticket.schoolId, ticket.id, note), sd.closeTicket)}
+            >
+              <CircleCheck aria-hidden="true" className="size-4" />
+              {sd.closeTicket}
+            </Button>
           </span>
-        </>
-      )}
-    </Card>
+        )}
+      </footer>
+    </div>
   );
 }
 
@@ -600,69 +612,81 @@ function RepliesManager({ source, t }: { source: PlatformSupportSource; t: Strin
     }
   };
   return (
-    <Card pad="default" className="flex flex-col gap-3" data-part="replies-manager">
-      <span className="flex flex-wrap items-start justify-between gap-2">
-        <span className="flex flex-col gap-0.5">
-          <CardTitle>{sd.repliesTitle}</CardTitle>
-          <span className="text-meta text-muted-foreground">{sd.repliesLead}</span>
+    <div className="flex min-h-0 flex-1 flex-col" data-part="replies-manager">
+      <DialogHeader className="border-b border-border px-6 pb-4 pt-5">
+        <DialogTitle className="text-[20px] font-extrabold tracking-tight">{sd.repliesTitle}</DialogTitle>
+        <DialogDescription>{sd.repliesLead}</DialogDescription>
+      </DialogHeader>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-6">
+        {list === null ? (
+          <Skeleton style={{ width: '100%', height: 40 }} />
+        ) : list.length === 0 ? (
+          <p className="m-0 text-meta text-muted-foreground">{sd.noSavedReplies}</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {list.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-start gap-3 rounded-2xl bg-muted/40 px-3 py-2" data-reply={r.id}>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-semibold text-foreground">{r.title}</span>
+                  <span className="line-clamp-2 text-meta text-muted-foreground">{r.body}</span>
+                </span>
+                <span className="flex gap-1">
+                  <Button size="sm" variant="ghost" data-part="edit-reply" onClick={() => setEditing({ id: r.id, title: r.title, body: r.body })}>
+                    <Pencil aria-hidden="true" className="size-4" />
+                    {sd.editReply}
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={busy} data-part="delete-reply" onClick={() => void run(() => source.deleteReply!(r.id))}>
+                    <Trash2 aria-hidden="true" className="size-4" />
+                    {sd.deleteReply}
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-6 py-4">
+        <span className="min-w-0 flex-1">
+          {refused && !editing ? (
+            <p className="m-0 text-meta font-medium text-destructive" role="alert">
+              {refused}
+            </p>
+          ) : null}
         </span>
-        <Button size="sm" data-part="new-reply" onClick={() => setEditing({ id: null, title: '', body: '' })}>
+        <Button data-part="new-reply" onClick={() => setEditing({ id: null, title: '', body: '' })}>
           <Plus aria-hidden="true" className="size-4" />
           {sd.newReply}
         </Button>
-      </span>
-      {editing ? (
-        <div className="flex flex-col gap-2 rounded-2xl bg-muted/50 p-3" data-part="reply-form">
-          <Field label={sd.replyTitle}>
-            <Input maxLength={80} value={editing.title} data-field="reply-title" onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
-          </Field>
-          <Field label={sd.replyBody}>
-            <Textarea rows={3} maxLength={5000} value={editing.body} data-field="reply-body" onChange={(e) => setEditing({ ...editing, body: e.target.value })} />
-          </Field>
-          <span>
-            <Button
-              size="sm"
-              disabled={busy || editing.title.trim().length < 2 || editing.body.trim().length < 2}
-              data-part="save-reply"
-              onClick={() => void run(() => source.saveReply!(editing.id, editing.title.trim(), editing.body.trim()))}
-            >
-              {sd.saveReply}
-            </Button>
-          </span>
-        </div>
-      ) : null}
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert">
-          {refused}
-        </p>
-      ) : null}
-      {list === null ? (
-        <Skeleton style={{ width: '100%', height: 40 }} />
-      ) : list.length === 0 ? (
-        <p className="m-0 text-meta text-muted-foreground">{sd.noSavedReplies}</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {list.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-start gap-3 rounded-2xl bg-muted/40 px-3 py-2" data-reply={r.id}>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-semibold text-foreground">{r.title}</span>
-                <span className="line-clamp-2 text-meta text-muted-foreground">{r.body}</span>
-              </span>
-              <span className="flex gap-1">
-                <Button size="sm" variant="ghost" data-part="edit-reply" onClick={() => setEditing({ id: r.id, title: r.title, body: r.body })}>
-                  <Pencil aria-hidden="true" className="size-4" />
-                  {sd.editReply}
-                </Button>
-                <Button size="sm" variant="ghost" disabled={busy} data-part="delete-reply" onClick={() => void run(() => source.deleteReply!(r.id))}>
-                  <Trash2 aria-hidden="true" className="size-4" />
-                  {sd.deleteReply}
-                </Button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+      </footer>
+      <FormDialog open={editing !== null} onClose={() => setEditing(null)} name="reply-form" width={560}>
+        {editing ? (
+          <FormFrame
+            form="reply-form"
+            attrs={{ 'data-part': 'reply-form' }}
+            title={sd.newReply}
+            description={sd.repliesLead}
+            refused={refused}
+            actions={
+              <Button
+                disabled={busy || editing.title.trim().length < 2 || editing.body.trim().length < 2}
+                className="font-bold"
+                data-part="save-reply"
+                onClick={() => void run(() => source.saveReply!(editing.id, editing.title.trim(), editing.body.trim()))}
+              >
+                {sd.saveReply}
+              </Button>
+            }
+          >
+            <Field label={sd.replyTitle}>
+              <Input maxLength={80} value={editing.title} data-field="reply-title" onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+            </Field>
+            <Field label={sd.replyBody}>
+              <Textarea rows={4} maxLength={5000} value={editing.body} data-field="reply-body" onChange={(e) => setEditing({ ...editing, body: e.target.value })} />
+            </Field>
+          </FormFrame>
+        ) : null}
+      </FormDialog>
+    </div>
   );
 }
 

@@ -4,6 +4,7 @@ import type { ScreenStatus } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { PlatformError } from './platform.source.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import type { PlatformSource, School, SupportSession } from './platform.source.js';
 
 /**
@@ -101,19 +102,23 @@ export function OpsScreen({ source, onOpened }: OpsScreenProps) {
         </ul>
       </Screen>
 
-      {chosen ? (
-        <OpsForm
-          school={chosen}
-          source={source}
-          t={t}
-          onCancel={() => setChosen(null)}
-          onOpened={(session) => {
-            setChosen(null);
-            load();
-            onOpened(session);
-          }}
-        />
-      ) : null}
+      {/* The reason is asked over the list, never under it (S4-PLT-65). */}
+      <FormDialog open={chosen !== null} onClose={() => setChosen(null)} name="ops-open" width={560}>
+        {chosen ? (
+          <OpsForm
+            key={chosen.id}
+            school={chosen}
+            source={source}
+            t={t}
+            onCancel={() => setChosen(null)}
+            onOpened={(session) => {
+              setChosen(null);
+              load();
+              onOpened(session);
+            }}
+          />
+        ) : null}
+      </FormDialog>
     </div>
   );
 }
@@ -160,51 +165,38 @@ export function OpsForm({
   };
 
   return (
-    // The form is the serious half of the screen, so it is the only thing
-    // here with a border that draws the eye.
-    <section
-      className="flex flex-col gap-[var(--cos-space-base)] rounded-card border border-border-strong bg-card p-[var(--cos-space-loose)]"
-      aria-labelledby="ops-form-title"
+    <FormFrame
+      form="ops-open"
+      title={t.ops.openTitle(school.name)}
+      description={t.ops.openLead}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onCancel}>
+            {t.ops.cancel}
+          </Button>
+          <Button
+            variant="default"
+            className="font-bold"
+            // Eight characters is the API's own floor. Checked here so the
+            // button is plainly unavailable rather than pressable and refused.
+            disabled={busy || reason.trim().length < 8}
+            onClick={() => void submit()}
+          >
+            {busy ? t.ops.opening : t.ops.confirm(school.name)}
+          </Button>
+        </>
+      }
     >
-      <h2 id="ops-form-title" className="cos-type-section-label m-0">
-        {t.ops.openTitle(school.name)}
-      </h2>
-      <p className="cos-type-body m-0 max-w-[62ch] text-muted-foreground">{t.ops.openLead}</p>
-
       <Field label={t.ops.reasonLabel}>
         <Textarea
-          rows={3}
+          rows={4}
           value={reason}
           placeholder={t.ops.reasonPlaceholder}
           onChange={(event) => setReason(event.target.value)}
         />
       </Field>
-
-      {refused ? (
-        <p
-          className="cos-type-body m-0 rounded-inner bg-[var(--cos-state-error-bg)] p-[var(--cos-space-base)] text-[var(--cos-state-error-ink)]"
-          role="status"
-          data-state="refused"
-        >
-          {refused}
-        </p>
-      ) : null}
-
-      <div className="flex flex-wrap justify-end gap-[var(--cos-space-tight)]">
-        <Button variant="secondary" onClick={onCancel}>
-          {t.ops.cancel}
-        </Button>
-        <Button
-          variant="default"
-          // Eight characters is the API's own floor. Checked here so the
-          // button is plainly unavailable rather than pressable and refused.
-          disabled={busy || reason.trim().length < 8}
-          onClick={() => void submit()}
-        >
-          {busy ? t.ops.opening : t.ops.confirm(school.name)}
-        </Button>
-      </div>
-    </section>
+    </FormFrame>
   );
 }
 

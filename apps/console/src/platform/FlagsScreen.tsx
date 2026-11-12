@@ -7,6 +7,7 @@ import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 
 /**
  * Feature flags per school (owner, 2026-11-01, S4-PLT-19): define a flag
@@ -95,18 +96,16 @@ export function FlagsScreen({ source }: { source: FlagsSource }) {
           <h1 className="cos-type-page-title m-0">{f.title}</h1>
           <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{f.lead}</p>
         </span>
-        {!adding ? (
-          <Button data-part="add-flag" onClick={() => setAdding(true)}>
-            {f.add}
-          </Button>
-        ) : null}
+        <Button data-part="add-flag" onClick={() => setAdding(true)}>
+          {f.add}
+        </Button>
       </header>
       {message ? (
         <p className="m-0 rounded-2xl bg-[#EEF2FF] px-4 py-3 text-body text-[#3730A3]" role="status" data-part="flags-message">
           {message}
         </p>
       ) : null}
-      {adding ? (
+      <FormDialog open={adding} onClose={() => setAdding(false)} name="flag" width={640}>
         <NewFlag
           source={source}
           t={t}
@@ -117,7 +116,7 @@ export function FlagsScreen({ source }: { source: FlagsSource }) {
             setMessage(f.saved);
           }}
         />
-      ) : null}
+      </FormDialog>
       <Screen
         status={status}
         skeleton={
@@ -175,36 +174,38 @@ function NewFlag({
     }
   };
   return (
-    <Card pad="default" className="flex flex-col gap-4 rounded-[20px]" data-form="flag">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <FormFrame
+      form="flag"
+      title={f.add}
+      description={f.lead}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" disabled={busy} onClick={onCancel}>
+            {f.cancel}
+          </Button>
+          <Button disabled={busy} className="font-bold" data-part="create-flag" onClick={() => void submit()}>
+            {f.create}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={f.key} hint={f.keyHint}>
           <Input value={key} maxLength={48} data-field="key" onChange={(e) => setKey(e.target.value.toLowerCase())} />
         </Field>
         <Field label={f.name}>
           <Input value={name} maxLength={80} data-field="name" onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label={f.description}>
-          <Input value={description} maxLength={400} data-field="description" onChange={(e) => setDescription(e.target.value)} />
-        </Field>
       </div>
+      <Field label={f.description}>
+        <Input value={description} maxLength={400} data-field="description" onChange={(e) => setDescription(e.target.value)} />
+      </Field>
       <label className="flex items-center gap-2 text-body">
         <input type="checkbox" checked={defaultOn} data-field="default-on" onChange={() => setDefaultOn((v) => !v)} />
         {f.defaultOn}
       </label>
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex justify-end gap-2">
-        <Button variant="secondary" disabled={busy} onClick={onCancel}>
-          {f.cancel}
-        </Button>
-        <Button disabled={busy} data-part="create-flag" onClick={() => void submit()}>
-          {f.create}
-        </Button>
-      </span>
-    </Card>
+    </FormFrame>
   );
 }
 

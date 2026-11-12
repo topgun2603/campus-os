@@ -43,6 +43,7 @@ import type {
   CreatorKycState,
 } from './creators.source.js';
 import { ReviewError } from './reviews.source.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import type { NetworkReview, ReviewSource } from './reviews.source.js';
 
 /**
@@ -473,36 +474,29 @@ export function CreatorProfileScreen({ source, id, reviews, onBack, onOpenReview
                   setOpen(kind);
                 }}
               />
-              <AnimatePresence initial={false}>
+              {/* A decision opens over the profile, never under the buttons (S4-PLT-65). */}
+              <FormDialog open={open !== null} onClose={() => setOpen(null)} name="creator-decision" width={560}>
                 {open ? (
-                  <motion.div
+                  <DecisionForm
                     key={open}
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.18, ease: EASE }}
-                    className="overflow-hidden"
-                  >
-                    <DecisionForm
-                      kind={open}
-                      creator={creator}
-                      source={source}
-                      t={t}
-                      onCancel={() => setOpen(null)}
-                      onDecided={(outcome, row) => {
-                        setOpen(null);
-                        if (outcome === 'stale') {
-                          setMessage(t.creators.stale);
-                          load();
-                        } else {
-                          setMessage(t.creators.decided[outcome]);
-                          if (row) setCreator(row);
-                        }
-                      }}
-                    />
-                  </motion.div>
+                    kind={open}
+                    creator={creator}
+                    source={source}
+                    t={t}
+                    onCancel={() => setOpen(null)}
+                    onDecided={(outcome, row) => {
+                      setOpen(null);
+                      if (outcome === 'stale') {
+                        setMessage(t.creators.stale);
+                        load();
+                      } else {
+                        setMessage(t.creators.decided[outcome]);
+                        if (row) setCreator(row);
+                      }
+                    }}
+                  />
                 ) : null}
-              </AnimatePresence>
+              </FormDialog>
             </Card>
 
             {reviews ? <CoursesCard courses={courses} t={t} onOpenReviews={onOpenReviews} /> : null}
@@ -847,14 +841,34 @@ export function DecisionForm({
   };
 
   return (
-    <section className="mt-1 flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form={kind}>
-      <h2 className="cos-type-section-label m-0">{t.creators.decisionTitle[kind](creator.displayName)}</h2>
-      {kind !== 'approve' ? (
+    <FormFrame
+      form={kind}
+      title={t.creators.decisionTitle[kind](creator.displayName)}
+      description={kind === 'approve' ? t.creators.approveHint : t.creators.reasonHint}
+      refused={refused}
+      actions={
         <>
+          <Button variant="secondary" onClick={onCancel}>
+            {t.creators.cancel}
+          </Button>
+          <Button
+            variant={kind === 'approve' || kind === 'ask_for_info' ? 'default' : 'destructive'}
+            disabled={busy}
+            className="font-bold"
+            data-part="confirm"
+            onClick={() => void submit()}
+          >
+            {busy ? t.creators.deciding : t.creators.confirm[kind]}
+          </Button>
+        </>
+      }
+    >
+      {kind !== 'approve' ? (
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor={`reason-${creator.id}`}>{t.creators.reasonLabel[kind]}</Label>
           <Textarea
             id={`reason-${creator.id}`}
-            rows={3}
+            rows={4}
             value={reason}
             maxLength={1000}
             required
@@ -862,31 +876,9 @@ export function DecisionForm({
             data-field="reason"
             onChange={(e) => setReason(e.target.value)}
           />
-          <span className="text-meta text-muted-foreground">{t.creators.reasonHint}</span>
-        </>
-      ) : (
-        <p className="m-0 text-body text-muted-foreground">{t.creators.approveHint}</p>
-      )}
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
+        </div>
       ) : null}
-      <span className="flex justify-end gap-2">
-        <Button variant="secondary" size="sm" onClick={onCancel}>
-          {t.creators.cancel}
-        </Button>
-        <Button
-          size="sm"
-          variant={kind === 'approve' || kind === 'ask_for_info' ? 'default' : 'destructive'}
-          disabled={busy}
-          data-part="confirm"
-          onClick={() => void submit()}
-        >
-          {busy ? t.creators.deciding : t.creators.confirm[kind]}
-        </Button>
-      </span>
-    </section>
+    </FormFrame>
   );
 }
 

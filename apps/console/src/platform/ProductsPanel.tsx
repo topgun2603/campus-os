@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import {
   Badge,
@@ -26,6 +26,7 @@ import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
 import { day, rupees } from './PlatformTenantsScreen.js';
 import { ChangeForm, type Pending } from './ProductSales.js';
+import { FormDialog } from './FormDialog.js';
 import {
   PRODUCT_ORDER,
   ProductsError,
@@ -188,31 +189,23 @@ export function SchoolProductsPanel({ schoolId, source, onChanged }: SchoolProdu
                 );
               })}
             </div>
-            <AnimatePresence initial={false}>
+            <FormDialog open={changing !== null} onClose={() => setChanging(null)} name="change-product" width={760}>
               {changing ? (
-                <motion.div
+                <ChangeForm
                   key={`${changing.product}-${String(changing.held)}`}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease }}
-                  className="overflow-hidden"
-                >
-                  <ChangeForm
-                    pending={changing}
-                    source={source}
-                    t={t}
-                    onCancel={() => setChanging(null)}
-                    onDone={(said) => {
-                      setChanging(null);
-                      setMessage(said);
-                      load();
-                      onChanged?.();
-                    }}
-                  />
-                </motion.div>
+                  pending={changing}
+                  source={source}
+                  t={t}
+                  onCancel={() => setChanging(null)}
+                  onDone={(said) => {
+                    setChanging(null);
+                    setMessage(said);
+                    load();
+                    onChanged?.();
+                  }}
+                />
               ) : null}
-            </AnimatePresence>
+            </FormDialog>
             <p className="m-0 text-meta text-muted-foreground" data-part="shared-modules">
               {p.shared(loaded.overview.sharedModules.map((m) => moduleName(t, m)).join(', '))}
             </p>

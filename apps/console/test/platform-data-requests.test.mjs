@@ -66,6 +66,8 @@ test('the platform: what each kind means, the counts, the table with its countdo
   assert.match(m.q('[data-request="a"]').textContent, /Greenwood/);
   await click(m.q('[data-filter="closed"]'));
   await click(m.q('[data-request="d"] [data-part="view"]'));
+  assert.equal(m.container.querySelector('[data-part="detail"]'), null, 'the request is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-part="detail"]'), 'the request is in a dialog');
   assert.match(m.q('[data-part="detail"]').textContent, /Fee records must be kept/);
   assert.match(m.q('[data-part="timeline"]').textContent, /Asked .* due .* closed/);
   assert.equal(m.q('[data-part="mark-done"]'), null, 'the platform watches; it does not answer');

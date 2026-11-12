@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Copy, Globe, Hourglass, PauseCircle, Pencil, Plus, Palette, RefreshCw, UserPlus } from 'lucide-react';
 import { DataTable, Screen, Skeleton, type Column, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, Checkbox, Field, Input, Select, StatCard, StatRow } from '../ui/index.js';
+import { Badge, Button, Card, Checkbox, Field, Input, StatCard, StatRow } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { BrandsStrings, Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { BrandsError } from './brands.source.js';
+import { FormDialog, FormFrame, NativeSelect } from './FormDialog.js';
 import type { Brand, BrandColours, BrandsSource, Seller } from './brands.source.js';
 import { OpenSchoolForm, OpenedCard } from './OpenSchoolForm.js';
 import type { Plan } from './plans.source.js';
@@ -245,33 +245,26 @@ export function BrandsScreen({ source, schools, plans }: BrandsScreenProps) {
         </p>
       ) : null}
 
-      <AnimatePresence initial={false}>
+      {/* A brand opens over the list to add or edit, never above it (S4-PLT-65). */}
+      <FormDialog open={editing !== null} onClose={() => setEditing(null)} name="brand" width={1080}>
         {editing ? (
-          <motion.div
+          <BrandForm
             key={editing.kind === 'edit' ? editing.brand.id : 'new'}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
-          >
-            <BrandForm
-              editing={editing}
-              source={source}
-              t={t}
-              all={all}
-              schools={schools}
-              plans={plans}
-              onCancel={() => setEditing(null)}
-              onDone={(saved, said) => {
-                setEditing(null);
-                setMessage(said);
-                setBrands((rows) => (rows ? [saved, ...rows.filter((r) => r.id !== saved.id)] : [saved]));
-              }}
-            />
-          </motion.div>
+            editing={editing}
+            source={source}
+            t={t}
+            all={all}
+            schools={schools}
+            plans={plans}
+            onCancel={() => setEditing(null)}
+            onDone={(saved, said) => {
+              setEditing(null);
+              setMessage(said);
+              setBrands((rows) => (rows ? [saved, ...rows.filter((r) => r.id !== saved.id)] : [saved]));
+            }}
+          />
         ) : null}
-      </AnimatePresence>
+      </FormDialog>
 
       <Screen
         status={status}
@@ -400,8 +393,22 @@ function BrandForm({
   };
 
   return (
-    <Card pad="default" className="flex flex-col gap-4" data-form="brand">
-      <CardTitle>{before ? t.formEdit(before.name) : t.formNew}</CardTitle>
+    <FormFrame
+      form="brand"
+      title={before ? t.formEdit(before.name) : t.formNew}
+      description={t.lead}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onCancel}>
+            {t.cancel}
+          </Button>
+          <Button disabled={busy} className="font-bold" data-part="save" onClick={() => void submit()}>
+            {busy ? t.saving : t.save}
+          </Button>
+        </>
+      }
+    >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="flex flex-col gap-4">
           {before ? null : opening === 'form' && schools ? (
@@ -422,7 +429,7 @@ function BrandForm({
             <Field label={t.seller} hint={sellers && free.length === 0 ? t.sellerNone : t.sellerHint}>
               <span className="flex flex-wrap items-center gap-2">
                 <span className="min-w-0 flex-1">
-                  <Select
+                  <NativeSelect
                     label={t.seller}
                     value={sellerId}
                     onChange={(v) => {
@@ -554,19 +561,6 @@ function BrandForm({
         </div>
       </div>
 
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={onCancel}>
-          {t.cancel}
-        </Button>
-        <Button disabled={busy} data-part="save" onClick={() => void submit()}>
-          {busy ? t.saving : t.save}
-        </Button>
-      </span>
-    </Card>
+    </FormFrame>
   );
 }

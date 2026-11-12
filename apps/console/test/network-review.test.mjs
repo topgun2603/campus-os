@@ -73,8 +73,12 @@ async function mount(element, { locale } = {}) {
   await settle();
   return {
     container,
-    q: (sel) => container.querySelector(sel),
-    all: (sel) => [...container.querySelectorAll(sel)],
+    // A form opens in a dialog, which is a portal: look in the page first, then in the dialog (S4-PLT-65).
+    q: (sel) => container.querySelector(sel) ?? window.document.querySelector(`[role="dialog"] ${sel}`),
+    all: (sel) => {
+      const own = [...container.querySelectorAll(sel)];
+      return own.length ? own : [...window.document.querySelectorAll(`[role="dialog"] ${sel}`)];
+    },
     unmount: () => act(async () => root.unmount()),
   };
 }
@@ -270,6 +274,8 @@ test('reject without a note is refused, and nothing is sent', async () => {
   const { source, calls } = fakeReviews();
   const m = await queue(source);
   await click(m.q('[data-part="reject"]'));
+  assert.equal(m.container.querySelector('[data-form="reject"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="reject"]'), 'it is in a dialog');
   await click(m.q('[data-part="confirm"]'));
   assert.match(m.q('[data-part="refused"]').textContent, /A rejection needs a note/);
   assert.equal(calls.reject.length, 0, 'the API was never asked');
@@ -386,9 +392,11 @@ test('preview opens a read-only, time-boxed preview of the review, with the reas
   const { source, calls } = fakeReviews();
   const m = await queue(source, (preview, r) => seen.push([preview.id, r.id]));
   await click(m.q('[data-part="preview"]'));
-  assert.match(m.container.textContent, /read-only, 30-minute preview of this course’s lessons, and nothing else/);
-  assert.doesNotMatch(m.container.textContent, /support session/);
-  assert.match(m.container.textContent, /audit trail/);
+  // The preview form is in a dialog, a portal (S4-PLT-65).
+  const dialogText = window.document.querySelector('[data-dialog="review"]').textContent;
+  assert.match(dialogText, /read-only, 30-minute preview of this course’s lessons, and nothing else/);
+  assert.doesNotMatch(dialogText, /support session/);
+  assert.match(dialogText, /audit trail/);
   assert.equal(m.q('[data-field="reason"]').value, 'Network review of Algebra Foundations, revision 3.');
   await click(m.q('[data-part="open-preview"]'));
   await settle();

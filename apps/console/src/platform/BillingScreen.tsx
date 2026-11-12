@@ -12,6 +12,7 @@ import type { IconName } from '../shell/icons.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
 import { day, rupees } from './PlatformTenantsScreen.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import { MonthInput } from '../ui/index.js';
 
 /**
@@ -366,8 +367,12 @@ function InvoiceRow({
       if (mode === 'paid') await source.markPaid(i.id, text.trim());
       else await source.void(i.id, text.trim());
       onChanged(mode === 'paid' ? b.paidSaid(i.number) : b.voidSaid(i.number));
+      setMode('view');
     } catch (error) {
-      if ((error as { status?: number }).status === 409) onChanged(b.stale);
+      if ((error as { status?: number }).status === 409) {
+        onChanged(b.stale);
+        setMode('view');
+      }
       else setRefused(b.failed);
     } finally {
       setBusy(false);
@@ -405,43 +410,44 @@ function InvoiceRow({
         <td className="rounded-r-2xl px-3 py-3">
           {i.status === 'issued' && mode === 'view' ? (
             <span className="flex justify-end gap-1.5">
-              <Button size="sm" data-part="mark-paid" onClick={() => setMode('paid')}>
+              <Button size="sm" data-part="mark-paid" onClick={() => { setText(''); setRefused(null); setMode('paid'); }}>
                 {b.markPaid}
               </Button>
-              <Button size="sm" variant="ghost" data-part="void" onClick={() => setMode('void')}>
+              <Button size="sm" variant="ghost" data-part="void" onClick={() => { setText(''); setRefused(null); setMode('void'); }}>
                 {b.voidIt}
               </Button>
             </span>
           ) : null}
         </td>
       </tr>
-      {mode !== 'view' ? (
-        <tr>
-          <td colSpan={11} className="rounded-2xl bg-[#F6F8FC] px-4 py-3">
-            <span className="flex flex-wrap items-center gap-2">
-              <Input
-                className="max-w-sm"
-                value={text}
-                placeholder={mode === 'paid' ? b.referenceHint : b.reason}
-                aria-label={mode === 'paid' ? b.reference : b.reason}
-                data-field={mode === 'paid' ? 'reference' : 'void-reason'}
-                onChange={(e) => setText(e.target.value)}
-              />
-              <Button size="sm" variant={mode === 'void' ? 'destructive' : 'default'} disabled={busy} data-part="confirm" onClick={() => void submit()}>
-                {mode === 'paid' ? b.save : b.voidIt}
-              </Button>
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => { setMode('view'); setRefused(null); }}>
+      {/* Marking paid or voiding opens over the table, never under a row (S4-PLT-65). */}
+      <FormDialog open={mode !== 'view'} onClose={() => { setMode('view'); setRefused(null); }} name="invoice-action" width={520}>
+        <FormFrame
+          form={mode === 'paid' ? 'mark-paid' : 'void'}
+          attrs={{ 'data-invoice': i.id }}
+          title={mode === 'paid' ? b.markPaid : b.voidIt}
+          description={i.number}
+          refused={refused}
+          actions={
+            <>
+              <Button variant="secondary" disabled={busy} onClick={() => { setMode('view'); setRefused(null); }}>
                 {b.cancel}
               </Button>
-              {refused ? (
-                <span className="text-meta text-destructive" role="alert" data-part="refused">
-                  {refused}
-                </span>
-              ) : null}
-            </span>
-          </td>
-        </tr>
-      ) : null}
+              <Button variant={mode === 'void' ? 'destructive' : 'default'} className="font-bold" disabled={busy} data-part="confirm" onClick={() => void submit()}>
+                {mode === 'paid' ? b.save : b.voidIt}
+              </Button>
+            </>
+          }
+        >
+          <Input
+            value={text}
+            placeholder={mode === 'paid' ? b.referenceHint : b.reason}
+            aria-label={mode === 'paid' ? b.reference : b.reason}
+            data-field={mode === 'paid' ? 'reference' : 'void-reason'}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </FormFrame>
+      </FormDialog>
     </>
   );
 }

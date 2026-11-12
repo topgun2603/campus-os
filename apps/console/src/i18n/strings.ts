@@ -3514,6 +3514,7 @@ export interface Strings {
   overdue: {
     title: string;
     lead: string;
+    cancel: string;
     owed: string;
     remindDue: string;
     proposed: string;
@@ -9573,6 +9574,7 @@ const en: Strings = {
   overdue: {
     title: 'Overdue follow-up',
     lead: 'Schools with platform invoices past due: remind them, on a schedule or by hand, and suspend one only when a person decides to.',
+    cancel: 'Cancel',
     owed: 'Overdue',
     remindDue: 'Reminders due',
     proposed: 'Proposed for suspension',
@@ -15899,6 +15901,7 @@ const hi: Strings = {
   overdue: {
     title: 'बकाया अनुवर्ती',
     lead: 'जिन स्कूलों के प्लेटफ़ॉर्म इनवॉइस देय तिथि से पार हैं: उन्हें याद दिलाएँ, समय-सारणी से या हाथ से, और किसी को तभी निलंबित करें जब कोई व्यक्ति तय करे।',
+    cancel: 'रद्द करें',
     owed: 'बकाया',
     remindDue: 'याद दिलाना बाकी',
     proposed: 'निलंबन हेतु प्रस्तावित',

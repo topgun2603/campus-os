@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
-import { Button, Card, Field, Input, Skeleton, Textarea } from '../ui/index.js';
+import { Button, Card, DialogDescription, DialogHeader, DialogTitle, Field, Skeleton, Textarea } from '../ui/index.js';
+import { FormDialog } from './FormDialog.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -124,36 +125,29 @@ export function PlatformAddonScreen({ source, onSeeUsage }: PlatformAddonScreenP
                   loaded={addons[school.id]}
                   t={t}
                   active={school.id === selected}
-                  onManage={() => setSelected(school.id === selected ? null : school.id)}
+                  onManage={() => setSelected(school.id)}
                 />
               ))}
             </div>
 
-            <AnimatePresence initial={false} mode="wait">
+            {/* A school's add-on opens over the page, never under the cards (S4-PLT-65). */}
+            <FormDialog open={chosen !== null && typeof addons[chosen.id] === 'object'} onClose={() => setSelected(null)} name="addon" width={1080}>
               {chosen && typeof addons[chosen.id] === 'object' ? (
-                <motion.div
+                <Detail
                   key={chosen.id}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <Detail
-                    school={chosen}
-                    addon={addons[chosen.id] as ClaudeAddon}
-                    source={source}
-                    t={t}
-                    onDone={(said, reload) => {
-                      setMessage(said);
-                      if (reload) loadOne(chosen.id, token.current);
-                    }}
-                    onChanged={(next) => setAddons((a) => ({ ...a, [chosen.id]: next }))}
-                    onClose={() => setSelected(null)}
-                  />
-                </motion.div>
+                  school={chosen}
+                  addon={addons[chosen.id] as ClaudeAddon}
+                  source={source}
+                  t={t}
+                  onDone={(said, reload) => {
+                    setMessage(said);
+                    if (reload) loadOne(chosen.id, token.current);
+                  }}
+                  onChanged={(next) => setAddons((a) => ({ ...a, [chosen.id]: next }))}
+                  onClose={() => setSelected(null)}
+                />
               ) : null}
-            </AnimatePresence>
+            </FormDialog>
           </motion.div>
         ) : null}
       </Screen>
@@ -416,12 +410,12 @@ function Detail({
 
   const share = addon.monthlyCapUsd ? Math.min(1, addon.spentThisMonthUsd / addon.monthlyCapUsd) : null;
   return (
-    <Card
-      pad="default"
-      className="grid grid-cols-1 gap-6 rounded-[20px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
-      data-part="detail"
-      data-school={school.id}
-    >
+    <div className="flex min-h-0 flex-1 flex-col" data-part="detail" data-form="addon-switch" data-school={school.id}>
+      <DialogHeader className="border-b border-border px-6 pb-4 pt-5">
+        <DialogTitle className="text-[20px] font-extrabold tracking-tight">{school.name}</DialogTitle>
+        <DialogDescription>{t.platformAddon.formLead}</DialogDescription>
+      </DialogHeader>
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-y-auto p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex min-w-0 flex-col gap-5">
         <div
           className={cn(
@@ -501,15 +495,7 @@ function Detail({
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-[#FBFCFE] p-5">
-        <span className="flex items-start justify-between gap-2">
-          <span className="flex flex-col gap-1">
-            <h2 className="m-0 text-[16px] font-bold text-foreground">{t.platformAddon.formTitle}</h2>
-            <p className="m-0 text-meta text-muted-foreground">{t.platformAddon.formLead}</p>
-          </span>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            {t.platformAddon.close}
-          </Button>
-        </span>
+        <h2 className="m-0 text-[16px] font-bold text-foreground">{t.platformAddon.formTitle}</h2>
         <div role="radiogroup" aria-label={t.platformAddon.formTitle} className="grid grid-cols-2 gap-3">
           {[true, false].map((value) => {
             const picked = draft.enabled === value;
@@ -563,18 +549,26 @@ function Detail({
             onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
           />
         </Field>
-        {refused ? (
-          <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-            {refused}
-          </p>
-        ) : null}
-        <span className="flex justify-end">
-          <Button disabled={busy} data-part="apply" onClick={() => void submit()}>
+      </div>
+      </div>
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-6 py-4">
+        <span className="min-w-0 flex-1">
+          {refused ? (
+            <p className="m-0 text-meta font-medium text-destructive" role="alert" data-part="refused">
+              {refused}
+            </p>
+          ) : null}
+        </span>
+        <span className="flex gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            {t.platformAddon.close}
+          </Button>
+          <Button disabled={busy} className="font-bold" data-part="apply" onClick={() => void submit()}>
             {busy ? t.platformAddon.working : t.platformAddon.apply}
           </Button>
         </span>
-      </div>
-    </Card>
+      </footer>
+    </div>
   );
 }
 

@@ -10,6 +10,7 @@ import { Icon } from '../shell/icons.js';
 import type { IconName } from '../shell/icons.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import { day } from './PlatformTenantsScreen.js';
 
 /**
@@ -200,14 +201,14 @@ export function DataRequestsScreen({ source, seat }: { source: DataRequestsSourc
         id: 'view',
         header: () => <span className="sr-only">{d.view}</span>,
         cell: ({ row }) => (
-          <Button size="sm" variant="secondary" aria-pressed={chosen === row.original.id} data-part="view" onClick={() => setChosen(chosen === row.original.id ? null : row.original.id)}>
+          <Button size="sm" variant="secondary" data-part="view" onClick={() => setChosen(row.original.id)}>
             <Eye aria-hidden="true" className="size-4" />
             {d.view}
           </Button>
         ),
       },
     ],
-    [d, locale, seat, chosen],
+    [d, locale, seat],
   );
 
   const status: ScreenStatus =
@@ -312,18 +313,22 @@ export function DataRequestsScreen({ source, seat }: { source: DataRequestsSourc
             <DataTable label={seat === 'platform' ? d.platformTitle : d.schoolTitle} columns={columns} data={shown} pager={pager} rowData={(r) => ({ 'data-request': r.id })} />
           )}
 
-          {picked ? (
-            <RequestDetail
-              key={picked.id}
-              request={picked}
-              t={t}
-              source={seat === 'school' ? source : undefined}
-              onChanged={(said) => {
-                setMessage(said);
-                load();
-              }}
-            />
-          ) : null}
+          {/* A request opens over the list, never under it (S4-PLT-65). */}
+          <FormDialog open={picked !== null} onClose={() => setChosen(null)} name="request" width={760}>
+            {picked ? (
+              <RequestDetail
+                key={picked.id}
+                request={picked}
+                t={t}
+                source={seat === 'school' ? source : undefined}
+                onChanged={(said) => {
+                  setMessage(said);
+                  setChosen(null);
+                  load();
+                }}
+              />
+            ) : null}
+          </FormDialog>
         </div>
       </Screen>
     </div>
@@ -367,24 +372,55 @@ function RequestDetail({
       setBusy(false);
     }
   };
+  const canAnswer = Boolean(source?.answer) && open;
   return (
-    <section className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)]" data-part="detail" data-detail={r.id}>
-      <div className="flex flex-wrap items-start gap-3">
-        <span aria-hidden="true" className={cn('flex size-11 flex-none items-center justify-center rounded-2xl bg-gradient-to-br text-white [&_svg]:size-5', look.tone)}>
-          <Icon name={look.icon} />
+    <FormFrame
+      form="request-detail"
+      attrs={{ 'data-part': 'detail', 'data-detail': r.id }}
+      title={
+        <span className="flex flex-wrap items-center gap-2">
+          <span aria-hidden="true" className={cn('flex size-9 flex-none items-center justify-center rounded-xl bg-gradient-to-br text-white [&_svg]:size-5', look.tone)}>
+            <Icon name={look.icon} />
+          </span>
+          {d.kinds[r.kind]}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="text-[16px] font-bold text-foreground">{d.kinds[r.kind]}</span>
-            <span className={cn('rounded-full px-2.5 py-0.5 text-meta font-semibold', STATUS_PILL[shownStatus])}>{d.status[shownStatus]}</span>
-            {r.schoolName ? <span className="rounded-full bg-[#E0EAFF] px-2.5 py-0.5 text-meta font-semibold text-[#1D4ED8]">{r.schoolName}</span> : null}
-          </span>
-          <span className="text-body text-foreground">
-            {d.about(r.studentName)}, {d.by(r.requestedBy)}
-          </span>
-          <span className="text-meta text-muted-foreground" data-part="timeline">
-            {d.timeline(day(r.createdAt, locale), day(r.dueAt, locale), r.resolvedAt ? day(r.resolvedAt, locale) : null)}
-          </span>
+      }
+      description={`${d.about(r.studentName)}, ${d.by(r.requestedBy)}`}
+      refused={refused}
+      actions={
+        canAnswer ? (
+          closing ? (
+            <>
+              <Button variant="secondary" disabled={busy} onClick={() => setClosing(null)}>
+                {d.cancel}
+              </Button>
+              <Button variant={closing === 'refused' ? 'destructive' : 'default'} className="font-bold" disabled={busy} data-part="confirm" onClick={() => void act(closing, text)}>
+                {closing === 'done' ? d.done : d.refuse}
+              </Button>
+            </>
+          ) : (
+            <>
+              {r.status === 'open' ? (
+                <Button variant="secondary" disabled={busy} data-part="start" onClick={() => void act('in_progress')}>
+                  {d.start}
+                </Button>
+              ) : null}
+              <Button variant="ghost" disabled={busy} data-part="refuse" onClick={() => setClosing('refused')}>
+                {d.refuse}
+              </Button>
+              <Button className="font-bold" disabled={busy} data-part="mark-done" onClick={() => setClosing('done')}>
+                {d.done}
+              </Button>
+            </>
+          )
+        ) : null
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={cn('rounded-full px-2.5 py-0.5 text-meta font-semibold', STATUS_PILL[shownStatus])}>{d.status[shownStatus]}</span>
+        {r.schoolName ? <span className="rounded-full bg-[#E0EAFF] px-2.5 py-0.5 text-meta font-semibold text-[#1D4ED8]">{r.schoolName}</span> : null}
+        <span className="text-meta text-muted-foreground" data-part="timeline">
+          {d.timeline(day(r.createdAt, locale), day(r.dueAt, locale), r.resolvedAt ? day(r.resolvedAt, locale) : null)}
         </span>
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -397,40 +433,9 @@ function RequestDetail({
           <span className={cn('text-body', r.answer ? 'text-[#15803D]' : 'text-muted-foreground')}>{r.answer ?? d.noAnswerYet}</span>
         </div>
       </div>
-      {source?.answer && open ? (
-        closing ? (
-          <div className="flex flex-col gap-2 rounded-2xl bg-[#F6F8FC] p-3">
-            <Textarea rows={2} maxLength={1000} value={text} placeholder={d.answerHint} aria-label={d.answer} data-field="answer" onChange={(e) => setText(e.target.value)} />
-            <span className="flex flex-wrap justify-end gap-2">
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => setClosing(null)}>
-                {d.cancel}
-              </Button>
-              <Button size="sm" variant={closing === 'refused' ? 'destructive' : 'default'} disabled={busy} data-part="confirm" onClick={() => void act(closing, text)}>
-                {closing === 'done' ? d.done : d.refuse}
-              </Button>
-            </span>
-          </div>
-        ) : (
-          <span className="flex flex-wrap gap-2 border-t border-dashed border-border pt-3">
-            {r.status === 'open' ? (
-              <Button size="sm" variant="secondary" disabled={busy} data-part="start" onClick={() => void act('in_progress')}>
-                {d.start}
-              </Button>
-            ) : null}
-            <Button size="sm" disabled={busy} data-part="mark-done" onClick={() => setClosing('done')}>
-              {d.done}
-            </Button>
-            <Button size="sm" variant="ghost" disabled={busy} data-part="refuse" onClick={() => setClosing('refused')}>
-              {d.refuse}
-            </Button>
-          </span>
-        )
+      {canAnswer && closing ? (
+        <Textarea rows={4} maxLength={1000} value={text} placeholder={d.answerHint} aria-label={d.answer} data-field="answer" onChange={(e) => setText(e.target.value)} />
       ) : null}
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-    </section>
+    </FormFrame>
   );
 }

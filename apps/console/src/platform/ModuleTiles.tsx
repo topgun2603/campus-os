@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Button, Card, CardTitle, DateTimeInput, Field, Screen, Skeleton, Textarea } from '../ui/index.js';
+import { motion } from 'framer-motion';
+import { Button, DateTimeInput, DialogDescription, DialogHeader, DialogTitle, Field, Screen, Skeleton, Textarea } from '../ui/index.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import type { ScreenStatus } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -182,16 +183,12 @@ export function SchoolModulesPanel({
     keys.map((k) => t.moduleTiles.names[k as PlugInModuleKey] ?? k).join(', ');
 
   return (
-    <Card pad="default" className="flex flex-col gap-4" data-part="school-modules" data-school={schoolId}>
-      <span className="flex flex-wrap items-start justify-between gap-3">
-        <span className="flex flex-col gap-0.5">
-          <CardTitle>{t.moduleTiles.title(schoolName)}</CardTitle>
-          <span className="text-meta text-muted-foreground">{t.moduleTiles.lead}</span>
-        </span>
-        <Button size="sm" variant="secondary" data-part="close-modules" onClick={onClose}>
-          {t.moduleTiles.close}
-        </Button>
-      </span>
+    <div className="flex min-h-0 flex-1 flex-col" data-part="school-modules" data-school={schoolId}>
+      <DialogHeader className="border-b border-border px-6 pb-4 pt-5">
+        <DialogTitle className="text-[20px] font-extrabold tracking-tight">{t.moduleTiles.title(schoolName)}</DialogTitle>
+        <DialogDescription>{t.moduleTiles.lead}</DialogDescription>
+      </DialogHeader>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       {message ? (
         <p className="m-0 rounded-2xl bg-[#DCFCE7] px-4 py-2.5 text-body font-semibold text-[#166534]" role="status" data-part="modules-message">
           {message}
@@ -266,36 +263,34 @@ export function SchoolModulesPanel({
                 </ModuleTile>
               )}
             />
-            <AnimatePresence initial={false}>
+            <FormDialog open={pending !== null} onClose={() => setPending(null)} name="switch-module" width={720}>
               {pending ? (
-                <motion.div
+                <SwitchForm
                   key={`${pending.module.key}-${String(pending.enabled)}`}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <SwitchForm
-                    pending={pending}
-                    school={loaded}
-                    source={source}
-                    t={t}
-                    names={names}
-                    onCancel={() => setPending(null)}
-                    onDone={(said) => {
-                      setPending(null);
-                      setMessage(said);
-                      load();
-                    }}
-                  />
-                </motion.div>
+                  pending={pending}
+                  school={loaded}
+                  source={source}
+                  t={t}
+                  names={names}
+                  onCancel={() => setPending(null)}
+                  onDone={(said) => {
+                    setPending(null);
+                    setMessage(said);
+                    load();
+                  }}
+                />
               ) : null}
-            </AnimatePresence>
+            </FormDialog>
           </motion.div>
         ) : null}
       </Screen>
-    </Card>
+      </div>
+      <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-border bg-card px-6 py-4">
+        <Button variant="secondary" data-part="close-modules" onClick={onClose}>
+          {t.moduleTiles.close}
+        </Button>
+      </footer>
+    </div>
   );
 }
 
@@ -409,20 +404,30 @@ function SwitchForm({
     }
   };
 
-  const tone = PRODUCT_TONES[pending.module.product];
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-[#F8FAFF] p-4" data-form="switch-module" data-module={pending.module.key}>
-      <span className="flex items-center gap-3">
-        <span aria-hidden="true" className={cn('flex size-10 flex-none items-center justify-center rounded-xl bg-gradient-to-br text-white [&_svg]:size-5', tone.band)}>
-          <Icon name={MODULE_ICONS[pending.module.key]} />
-        </span>
-        <span className="flex flex-col">
-          <span className="text-body font-bold text-foreground">
-            {pending.enabled ? t.moduleTiles.switchTitleOn(name, school.name) : t.moduleTiles.switchTitleOff(name, school.name)}
-          </span>
-          <span className="text-meta text-muted-foreground">{pending.enabled ? t.moduleTiles.switchLeadOn : t.moduleTiles.switchLeadOff}</span>
-        </span>
-      </span>
+    <FormFrame
+      form="switch-module"
+      attrs={{ 'data-module': pending.module.key }}
+      title={pending.enabled ? t.moduleTiles.switchTitleOn(name, school.name) : t.moduleTiles.switchTitleOff(name, school.name)}
+      description={pending.enabled ? t.moduleTiles.switchLeadOn : t.moduleTiles.switchLeadOff}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" disabled={busy} data-part="cancel" onClick={onCancel}>
+            {t.moduleTiles.cancel}
+          </Button>
+          {needsAck.length > 0 ? (
+            <Button disabled={busy} className="font-bold" data-part="confirm-close" onClick={() => void submit(needsAck)}>
+              {busy ? t.moduleTiles.working : t.productSales.confirmClose}
+            </Button>
+          ) : (
+            <Button disabled={busy} className="font-bold" data-part="submit-switch" onClick={() => void submit([])}>
+              {busy ? t.moduleTiles.working : pending.enabled ? t.moduleTiles.switchOn : t.moduleTiles.switchOff}
+            </Button>
+          )}
+        </>
+      }
+    >
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-card px-4 py-3" data-part="price-effect">
         <span className="flex flex-col">
           <span className="text-meta text-muted-foreground">{t.moduleTiles.priceNow}</span>
@@ -458,26 +463,7 @@ function SwitchForm({
           <span className="text-meta text-[#92400E]">{t.moduleTiles.closesNote}</span>
         </div>
       ) : null}
-      {refused ? (
-        <p className="m-0 rounded-xl bg-[#FEF2F2] px-3 py-2 text-meta font-semibold text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" size="sm" disabled={busy} data-part="cancel" onClick={onCancel}>
-          {t.moduleTiles.cancel}
-        </Button>
-        {needsAck.length > 0 ? (
-          <Button size="sm" disabled={busy} data-part="confirm-close" onClick={() => void submit(needsAck)}>
-            {busy ? t.moduleTiles.working : t.productSales.confirmClose}
-          </Button>
-        ) : (
-          <Button size="sm" disabled={busy} data-part="submit-switch" onClick={() => void submit([])}>
-            {busy ? t.moduleTiles.working : pending.enabled ? t.moduleTiles.switchOn : t.moduleTiles.switchOff}
-          </Button>
-        )}
-      </span>
-    </div>
+    </FormFrame>
   );
 }
 

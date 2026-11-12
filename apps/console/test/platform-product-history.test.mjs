@@ -130,6 +130,8 @@ test('ending a product from the school page: a dry run lists what closes, every 
   const page = await mount(h(SchoolProductsPanel, { schoolId: SCHOOL, source, onChanged: () => (changed += 1) }));
   await click(page.q('[data-product="transport"] [data-part="end-product"]'));
   assert.ok(page.q('[data-form="change-product"]'));
+  assert.equal(page.container.querySelector('[data-form="change-product"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="change-product"]'), 'the form is in a dialog');
   await click(page.q('[data-part="submit-change"]'));
   assert.match(page.q('[data-part="refused"]').textContent, /Say why/);
   assert.equal(calls.length, 0);

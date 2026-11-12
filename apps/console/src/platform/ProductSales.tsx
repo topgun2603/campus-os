@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Badge, Button, Card, CardTitle, Checkbox, DateTimeInput, Field, Input, Screen, Skeleton, Textarea } from '../ui/index.js';
 import type { ScreenStatus } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -21,6 +21,7 @@ import type {
 } from './products.source.js';
 import { PRODUCT_TONES } from './product-tones.js';
 import { SchoolModulesPanel } from './ModuleTiles.js';
+import { FormDialog, FormFrame } from './FormDialog.js';
 import type { PlatformModulesSource } from './modules.source.js';
 
 export { PRODUCT_TONES };
@@ -114,42 +115,41 @@ export function ProductSalesPanel({ source, modules }: ProductSalesProps) {
               onPick={(school, product, held) => setPending({ school, product, held })}
               {...(modules ? { onModules: (school: SchoolProducts) => setTilesFor(school) } : {})}
             />
-            <AnimatePresence initial={false}>
+            {/* A school's modules and a product change open over the page, never under it (S4-PLT-65). */}
+            <FormDialog
+              open={tilesFor !== null && modules !== undefined}
+              onClose={() => {
+                setTilesFor(null);
+                load();
+              }}
+              name="school-modules"
+              width={1080}
+            >
               {tilesFor && modules ? (
-                <motion.div
-                  key={`tiles-${tilesFor.schoolId}`}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <SchoolModulesPanel
-                    schoolId={tilesFor.schoolId}
-                    schoolName={tilesFor.name}
-                    source={modules}
-                    onClose={() => {
-                      setTilesFor(null);
-                      load();
-                    }}
-                  />
-                </motion.div>
+                <SchoolModulesPanel
+                  key={tilesFor.schoolId}
+                  schoolId={tilesFor.schoolId}
+                  schoolName={tilesFor.name}
+                  source={modules}
+                  onClose={() => {
+                    setTilesFor(null);
+                    load();
+                  }}
+                />
               ) : null}
-            </AnimatePresence>
-            <AnimatePresence initial={false}>
+            </FormDialog>
+            <FormDialog open={pending !== null} onClose={() => setPending(null)} name="change-product" width={760}>
               {pending ? (
-                <motion.div
+                <ChangeForm
                   key={`${pending.school.schoolId}-${pending.product}-${String(pending.held)}`}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <ChangeForm pending={pending} source={source} t={t} onDone={done} onCancel={() => setPending(null)} />
-                </motion.div>
+                  pending={pending}
+                  source={source}
+                  t={t}
+                  onDone={done}
+                  onCancel={() => setPending(null)}
+                />
               ) : null}
-            </AnimatePresence>
+            </FormDialog>
           </motion.div>
         ) : null}
       </Screen>
@@ -319,8 +319,37 @@ function ProductCard({
           {stat(product.students, t.productSales.statStudents, 'product-students')}
           {stat(rupees(product.monthlyPaise), t.productSales.statMonthly, 'product-monthly')}
         </div>
-        {editing ? (
-          <div className="flex flex-col gap-2" data-form="product-price">
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-auto"
+          data-part="set-price"
+          onClick={() => {
+            setRupeesDraft(product.perStudentMonthPaise === null ? '' : String(product.perStudentMonthPaise / 100));
+            setRefused(null);
+            setEditing(true);
+          }}
+        >
+          {t.productSales.setPrice}
+        </Button>
+        <FormDialog open={editing} onClose={() => setEditing(false)} name="product-price" width={480}>
+          <FormFrame
+            form="product-price"
+            attrs={{ 'data-product': product.key }}
+            title={t.productSales.setPrice}
+            description={t.productSales.names[product.key]}
+            refused={refused}
+            actions={
+              <>
+                <Button variant="secondary" disabled={busy} onClick={() => setEditing(false)}>
+                  {t.productSales.cancel}
+                </Button>
+                <Button disabled={busy} className="font-bold" data-part="save-price" onClick={() => void save()}>
+                  {busy ? t.productSales.working : t.productSales.savePrice}
+                </Button>
+              </>
+            }
+          >
             <Field label={t.productSales.priceLabel} hint={t.productSales.priceHint}>
               <Input
                 inputMode="decimal"
@@ -329,35 +358,8 @@ function ProductCard({
                 onChange={(e) => setRupeesDraft(e.target.value)}
               />
             </Field>
-            {refused ? (
-              <p className="m-0 text-meta text-destructive" role="alert" data-part="price-refused">
-                {refused}
-              </p>
-            ) : null}
-            <span className="flex justify-end gap-2">
-              <Button size="xs" variant="secondary" disabled={busy} onClick={() => setEditing(false)}>
-                {t.productSales.cancel}
-              </Button>
-              <Button size="xs" disabled={busy} data-part="save-price" onClick={() => void save()}>
-                {busy ? t.productSales.working : t.productSales.savePrice}
-              </Button>
-            </span>
-          </div>
-        ) : (
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-auto"
-            data-part="set-price"
-            onClick={() => {
-              setRupeesDraft(product.perStudentMonthPaise === null ? '' : String(product.perStudentMonthPaise / 100));
-              setRefused(null);
-              setEditing(true);
-            }}
-          >
-            {t.productSales.setPrice}
-          </Button>
-        )}
+          </FormFrame>
+        </FormDialog>
       </div>
     </article>
   );
@@ -510,7 +512,6 @@ export function ChangeForm({
   const [preview, setPreview] = useState<ProductChange | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const name = t.productSales.names[pending.product];
-  const tone = PRODUCT_TONES[pending.product];
   const stale = () => {
     setPreview(null);
     setTicked(new Set());
@@ -574,21 +575,40 @@ export function ChangeForm({
   };
 
   return (
-    <Card pad="default" className="flex flex-col gap-4" data-form="change-product" data-school={pending.school.schoolId}>
-      <span className="flex items-center gap-3">
-        <span aria-hidden="true" className={cn('flex size-10 flex-none items-center justify-center rounded-xl bg-gradient-to-br text-white [&_svg]:size-5', tone.band)}>
-          <Icon name={tone.icon} />
-        </span>
-        <span className="flex flex-col">
-          <CardTitle>
-            {pending.held ? t.productSales.addTitle(name, pending.school.name) : t.productSales.endTitle(name, pending.school.name)}
-          </CardTitle>
-          <span className="text-meta text-muted-foreground">
-            {pending.held ? t.productSales.addLead : t.productSales.endLead}
-          </span>
-        </span>
-      </span>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <FormFrame
+      form="change-product"
+      attrs={{ 'data-school': pending.school.schoolId }}
+      title={pending.held ? t.productSales.addTitle(name, pending.school.name) : t.productSales.endTitle(name, pending.school.name)}
+      description={pending.held ? t.productSales.addLead : t.productSales.endLead}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" disabled={busy} data-part="cancel" onClick={onCancel}>
+            {t.productSales.cancel}
+          </Button>
+          {needsAck.length > 0 ? (
+            <Button disabled={busy} className="font-bold" data-part="confirm-close" onClick={() => void submit(needsAck)}>
+              {busy ? t.productSales.working : t.productSales.confirmClose}
+            </Button>
+          ) : preview ? (
+            <Button
+              variant={pending.held ? 'default' : 'destructive'}
+              disabled={busy || preview.closedModulesWithData.some((m) => !ticked.has(m))}
+              className="font-bold"
+              data-part="confirm-change"
+              onClick={() => void submit([...preview.closedModulesWithData])}
+            >
+              {busy ? t.productSales.working : t.platformProducts.confirm(pending.held ? 'add' : 'end')}
+            </Button>
+          ) : (
+            <Button disabled={busy} className="font-bold" data-part="submit-change" onClick={() => void check()}>
+              {busy ? t.platformProducts.reviewing : t.platformProducts.review}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={t.productSales.fromLabel} hint={t.productSales.fromHint}>
           <DateTimeInput
             value={draft.effectiveFrom}
@@ -626,36 +646,7 @@ export function ChangeForm({
           <span className="text-meta text-[#92400E]">{t.productSales.closesNote}</span>
         </div>
       ) : null}
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" size="sm" disabled={busy} data-part="cancel" onClick={onCancel}>
-          {t.productSales.cancel}
-        </Button>
-        {needsAck.length > 0 ? (
-          <Button size="sm" disabled={busy} data-part="confirm-close" onClick={() => void submit(needsAck)}>
-            {busy ? t.productSales.working : t.productSales.confirmClose}
-          </Button>
-        ) : preview ? (
-          <Button
-            size="sm"
-            variant={pending.held ? 'default' : 'destructive'}
-            disabled={busy || preview.closedModulesWithData.some((m) => !ticked.has(m))}
-            data-part="confirm-change"
-            onClick={() => void submit([...preview.closedModulesWithData])}
-          >
-            {busy ? t.productSales.working : t.platformProducts.confirm(pending.held ? 'add' : 'end')}
-          </Button>
-        ) : (
-          <Button size="sm" disabled={busy} data-part="submit-change" onClick={() => void check()}>
-            {busy ? t.platformProducts.reviewing : t.platformProducts.review}
-          </Button>
-        )}
-      </span>
-    </Card>
+    </FormFrame>
   );
 }
 

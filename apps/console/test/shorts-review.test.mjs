@@ -70,8 +70,12 @@ async function mount(element, { locale } = {}) {
   await settle();
   return {
     container,
-    q: (sel) => container.querySelector(sel),
-    all: (sel) => [...container.querySelectorAll(sel)],
+    // A form opens in a dialog, which is a portal: look in the page first, then in the dialog (S4-PLT-65).
+    q: (sel) => container.querySelector(sel) ?? window.document.querySelector(`[role="dialog"] ${sel}`),
+    all: (sel) => {
+      const own = [...container.querySelectorAll(sel)];
+      return own.length ? own : [...window.document.querySelectorAll(`[role="dialog"] ${sel}`)];
+    },
     unmount: () => act(async () => root.unmount()),
   };
 }
@@ -177,6 +181,8 @@ test('a rejection needs a reason before anything is sent, then sends it', async 
   const source = fakeSource();
   const ui = await mount(h(ShortsReviewScreen, { source }));
   await click(ui.q('[data-part="reject"]'));
+  assert.equal(ui.container.querySelector('[data-form="reject"]'), null, 'the form is not in the page');
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="reject"]'), 'it is in a dialog');
   await click(ui.q('[data-part="confirm"]'));
   assert.match(ui.q('[data-part="refused"]').textContent, /at least 5/);
   assert.equal(source.calls.filter((c) => c[0] === 'reject').length, 0);

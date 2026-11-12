@@ -173,8 +173,18 @@ async function mount(acting, { locale, onActing = noop } = {}) {
 async function openForm(m) {
   await click(m.q('[data-tenant="sch-1"] [data-part="act-as"]'));
   await settle();
-  return m.q('[data-form="act-as"]');
+  return window.document.querySelector('[data-dialog="act-as"] [data-form="act-as"]');
 }
+
+test('the act-as form opens in a dialog over the list, never in the page under it', async () => {
+  const { source } = fakeActing();
+  const m = await mount(source);
+  const form = await openForm(m);
+  assert.ok(form, 'the form opened');
+  assert.equal(m.q('[data-form="act-as"]'), null, 'nothing was added to the page');
+  assert.ok(form.closest('[role="dialog"]'), 'the form is in a dialog');
+  await m.unmount();
+});
 
 test('without an acting source the row offers no control at all', async () => {
   const m = await mount(undefined);
@@ -204,7 +214,7 @@ test('a good start sends login, reason and minutes, hands the session over, and 
   const form = await openForm(m);
   await type(form.querySelector('[data-field="login"]'), ' head@greenwood.example ');
   await type(form.querySelector('[data-field="reason"]'), 'Attendance screen empty, ticket 431.');
-  await choose(form, t.actingAs.minutesLabel, t.actingAs.minutes(60));
+  await click(form.querySelector('[data-option="60"]'));
   await click(form.querySelector('[data-part="start-acting"]'));
   await settle();
   assert.deepEqual(calls.start, [
@@ -216,7 +226,7 @@ test('a good start sends login, reason and minutes, hands the session over, and 
   await act(async () => {
     await new Promise((r) => setTimeout(r, 400));
   });
-  assert.ok(!m.q('[data-form="act-as"]'), 'the form closed');
+  assert.ok(!window.document.querySelector('[data-dialog="act-as"] [data-form="act-as"]'), 'the form closed');
 
   await click(m.q('[data-tenant="sch-1"] [data-part="stop-acting"]'));
   await settle();
@@ -239,7 +249,7 @@ test('a refusal from the API is said in its own words and keeps the form open', 
   await click(form.querySelector('[data-part="start-acting"]'));
   await settle();
   assert.match(form.querySelector('[data-part="refused"]').textContent, /switched off/);
-  assert.ok(m.q('[data-form="act-as"]'));
+  assert.ok(window.document.querySelector('[data-dialog="act-as"] [data-form="act-as"]'));
   await m.unmount();
 });
 

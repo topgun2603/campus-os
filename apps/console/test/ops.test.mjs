@@ -3,6 +3,31 @@ import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement as h } from 'react';
 
+/*
+ * The form opens in a dialog (S4-PLT-65), which is a portal: mounted in a
+ * DOM, not rendered to a string. The DOM is installed before the console's
+ * modules load, because Radix decides at load time whether it can lay out.
+ */
+const { JSDOM } = await import('jsdom');
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
+const { window } = dom;
+for (const name of Object.getOwnPropertyNames(window)) {
+  if (!(name in globalThis)) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: window[name] });
+}
+for (const name of ['window', 'document', 'navigator', 'Event', 'CustomEvent', 'localStorage', 'AbortController', 'AbortSignal']) {
+  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: name === 'window' ? window : window[name] });
+}
+window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+globalThis.matchMedia = window.matchMedia;
+globalThis.ResizeObserver = window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const { act } = await import('react');
+const { createRoot } = await import('react-dom/client');
+
 /**
  * The ops console, and the band that says somebody is inside a school.
  *
@@ -96,40 +121,66 @@ test('no schools is an empty state, not an error', () => {
 // --------------------------------------------------------- the open form
 
 const { OpsForm } = await import('../dist-test/platform/OpsScreen.js');
+const { FormDialog } = await import('../dist-test/platform/FormDialog.js');
 
-const form = (over = {}) =>
-  renderToStaticMarkup(
-    h(OpsForm, {
-      school: school(over),
-      source: {},
-      t,
-      onCancel: () => {},
-      onOpened: () => {},
-    }),
-  );
+/** The form's markup, as the dialog holds it. */
+const form = async (over = {}) => {
+  const container = window.document.createElement('div');
+  window.document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(
+      h(
+        FormDialog,
+        { open: true, onClose: () => {}, name: 'ops-open' },
+        h(OpsForm, { school: school(over), source: {}, t, onCancel: () => {}, onOpened: () => {} }),
+      ),
+    );
+  });
+  const dialog = window.document.querySelector('[data-dialog="ops-open"]');
+  const html = dialog.innerHTML;
+  await act(async () => root.unmount());
+  container.remove();
+  return html;
+};
 
-test('the school cannot be opened until a reason is typed', () => {
+test('the school cannot be opened until a reason is typed', async () => {
   /*
    * The API refuses a reason under eight characters, and a button
    * that is pressable and then refused teaches somebody that the
    * field is optional and the software is fussy.
    */
-  assert.match(form(), /disabled=""/);
+  assert.match(await form(), /disabled=""/);
 });
 
-test('the confirm button names the school it is about to open', () => {
+test('the confirm button names the school it is about to open', async () => {
   // The last thing read before pressing it should be whose data this
   // is, not the word "Open".
-  assert.match(form(), /Open Greenwood Public/);
+  assert.match(await form(), /Open Greenwood Public/);
 });
 
-test('the form says where the reason goes before asking for it', () => {
-  const html = form();
+test('the form says where the reason goes before asking for it', async () => {
+  const html = await form();
   assert.match(html, /audit trail/);
   assert.match(html, /head\s*teacher can read it/);
   // A placeholder of "Reason" teaches nothing; a ticket number and a
   // symptom teach what a good one looks like.
   assert.match(html, /ticket 412/);
+});
+
+test('the form is in a dialog, not in the page', async () => {
+  const container = window.document.createElement('div');
+  window.document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(
+      h(FormDialog, { open: true, onClose: () => {}, name: 'ops-open' }, h(OpsForm, { school: school(), source: {}, t, onCancel: () => {}, onOpened: () => {} })),
+    );
+  });
+  assert.equal(container.querySelector('[data-form="ops-open"]'), null);
+  assert.ok(window.document.querySelector('[role="dialog"] [data-form="ops-open"]'));
+  await act(async () => root.unmount());
+  container.remove();
 });
 
 // ---------------------------------------------------------- the band

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus } from 'lucide-react';
 import { Screen, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, DataTable, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, SearchBox, usePaged, DatePicker, Field, Input, Label, Select, Skeleton, Textarea, type Column } from '../ui/index.js';
+import { Badge, Button, Card, DataTable, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, SearchBox, usePaged, DatePicker, Field, Input, Label, Select, Skeleton, Textarea, type Column } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import { Icon } from '../shell/icons.js';
 import { cn } from '../lib/cn.js';
@@ -18,6 +18,7 @@ import type { AssignPlan, CreatePlan, PackageClosesSchool, Plan, PlansSource, Te
 import { ImpersonationError } from './impersonation.source.js';
 import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impersonation.source.js';
 import { DateTimeInput } from '../ui/index.js';
+import { FormDialog, FormFrame, Segmented } from './FormDialog.js';
 
 /**
  * Schools, plans and MRR (S4-PLT-01, on S4-API-07).
@@ -238,30 +239,23 @@ export function PlatformTenantsScreen({
                   }
                 : {})}
             />
-            <AnimatePresence initial={false}>
+            {/* Acting as someone opens over the list, never under it (S4-PLT-65). */}
+            <FormDialog open={actingFor !== null && acting !== undefined} onClose={() => setActingFor(null)} name="act-as" width={560}>
               {actingFor && acting ? (
-                <motion.div
-                  key={`act-${actingFor.id}`}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <ActAsForm
-                    school={actingFor}
-                    source={acting}
-                    t={t}
-                    onCancel={() => setActingFor(null)}
-                    onStarted={(session) => {
-                      setStarted((s) => new Set([...s, session.schoolId]));
-                      setActingFor(null);
-                      onActing?.(session);
-                    }}
-                  />
-                </motion.div>
+                <ActAsForm
+                  key={actingFor.id}
+                  school={actingFor}
+                  source={acting}
+                  t={t}
+                  onCancel={() => setActingFor(null)}
+                  onStarted={(session) => {
+                    setStarted((s) => new Set([...s, session.schoolId]));
+                    setActingFor(null);
+                    onActing?.(session);
+                  }}
+                />
               ) : null}
-            </AnimatePresence>
+            </FormDialog>
             {/* Changing a school's package opens over the list, as adding one does (S4-PLT-63). */}
             <Dialog open={assigning !== null} onOpenChange={(open) => (open ? undefined : setAssigning(null))}>
               <DialogContent
@@ -1000,52 +994,52 @@ function ActAsForm({
   };
 
   return (
-    <Card pad="default" className="flex flex-col gap-3" data-form="act-as" data-school={school.id}>
-      <CardTitle>{t.actingAs.formTitle(school.name)}</CardTitle>
-      <p className="m-0 text-meta text-muted-foreground">{t.actingAs.lead}</p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label={t.actingAs.loginLabel} hint={t.actingAs.loginHint}>
-          <Input
-            value={draft.login}
-            maxLength={254}
-            autoComplete="off"
-            data-field="login"
-            onChange={(e) => setDraft((d) => ({ ...d, login: e.target.value }))}
-          />
-        </Field>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="act-as-minutes">{t.actingAs.minutesLabel}</Label>
-          <Select
-            label={t.actingAs.minutesLabel}
-            value={String(draft.minutes)}
-            onChange={(v) => setDraft((d) => ({ ...d, minutes: Number(v) }))}
-            options={ACT_AS_MINUTES.map((n) => ({ value: String(n), label: t.actingAs.minutes(n) }))}
-          />
-        </div>
+    <FormFrame
+      form="act-as"
+      attrs={{ 'data-school': school.id }}
+      title={t.actingAs.formTitle(school.name)}
+      description={t.actingAs.lead}
+      refused={refused}
+      actions={
+        <>
+          <Button variant="secondary" disabled={busy} data-part="cancel" onClick={onCancel}>
+            {t.actingAs.cancel}
+          </Button>
+          <Button disabled={busy} className="font-bold" data-part="start-acting" onClick={() => void submit()}>
+            {busy ? t.actingAs.working : t.actingAs.start(school.name)}
+          </Button>
+        </>
+      }
+    >
+      <Field label={t.actingAs.loginLabel} hint={t.actingAs.loginHint}>
+        <Input
+          value={draft.login}
+          maxLength={254}
+          autoComplete="off"
+          data-field="login"
+          onChange={(e) => setDraft((d) => ({ ...d, login: e.target.value }))}
+        />
+      </Field>
+      <div className="flex flex-col gap-1.5">
+        <Label>{t.actingAs.minutesLabel}</Label>
+        <Segmented
+          label={t.actingAs.minutesLabel}
+          part="minutes"
+          value={String(draft.minutes)}
+          onChange={(v) => setDraft((d) => ({ ...d, minutes: Number(v) }))}
+          options={ACT_AS_MINUTES.map((n) => ({ value: String(n), label: t.actingAs.minutes(n) }))}
+        />
       </div>
       <Field label={t.actingAs.reasonLabel}>
         <Textarea
-          rows={2}
+          rows={3}
           maxLength={500}
           value={draft.reason}
           data-field="reason"
           onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
         />
       </Field>
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" size="sm" disabled={busy} data-part="cancel" onClick={onCancel}>
-          {t.actingAs.cancel}
-        </Button>
-        <Button size="sm" disabled={busy} data-part="start-acting" onClick={() => void submit()}>
-          {busy ? t.actingAs.working : t.actingAs.start(school.name)}
-        </Button>
-      </span>
-    </Card>
+    </FormFrame>
   );
 }
 
