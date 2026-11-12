@@ -7268,6 +7268,17 @@
         "S4-API-76"
       ],
       "notes": "Owner, 2026-11-12: \"support tickets raised to and fro, the notification is not sent\". S4-API-76 writes the notices; the console never showed them (the bell was a plain link counting approvals). The bell is now a popover: header with Mark all read, a row for approvals or health checks waiting, and the notice list (unread dot and bold, two-line body, relative time, scrolls inside). Badge = unread notices + approvals. Pressing a notice marks it read and, for a support ticket, goes to /platform/support?ticket=<id> for a platform_support holder or /support?ticket=<id> for a school; both screens open the named ticket on arrival, including when already open (useArriving). Polls every 60s while visible and refetches on open. Loading, empty, error with Retry; a failed mark leaves it unread and says so."
+    },
+    {
+      "id": "S4-WEB-71",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Adding or editing staff is a dialog with the whole record, lists from Settings, a photograph, and certificates with a preview",
+      "deps": [
+        "S4-API-77"
+      ],
+      "notes": "Owner, 2026-11-12: \"Adding a staff does not contain enough information and it's coming as a drawer. It should come as a popup and have all the information. The designation should come from the settings, the department also should come from the settings, option to upload the photos, their academic certifications and a preview to view them as well.\" StaffSheet (a drawer with seven fields) is replaced by StaffDialog (data-dialog=\"staff\"): a wide dialog with a section rail - Personal (photograph with live preview, gender, date of birth, blood group, father or spouse, address), Job (employee no, campus, designation, department, category, employment type, joined on, experience), Contact (phones, email, emergency contact), Qualifications and IDs (qualification, specialization, PAN, UAN, Aadhaar last four) and Documents (type from Settings, title, PDF or image, list with Preview and Remove). Lists come from GET /v1/staff/form-options and the label or value is sent as the API expects; a held value no longer in a list stays selected; an empty list links to Settings. Add saves the record and then uploads the photograph and queued documents; a failed upload after create keeps the record and switches the dialog to edit with the file and reason named. Preview is a second dialog (image fitted, PDF in a frame, from an authed blob URL, revoked on close). The register shows photographs as avatars (no fetch when hasPhoto is false). English and Hindi strings under hr.sd. The dialog is read-only for a role without write (a 403 on save also turns it read-only). Tests in apps/console/test/staff-dialog.test.mjs."
     }
   ]
 }

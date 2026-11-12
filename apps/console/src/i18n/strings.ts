@@ -1223,6 +1223,82 @@ export interface Strings {
     deleteReason: string;
     deleteConfirm: string;
     noWrite: string;
+    /** The staff add and edit dialog (S4-WEB-71). */
+    sd: {
+      addTitle: string;
+      sections: string;
+      tabs: Record<'personal' | 'job' | 'contact' | 'quals' | 'docs', string>;
+      tabHasError: string;
+      choose: string;
+      tooBig: string;
+      wrongType: string;
+      errName: string;
+      errEmpNo: string;
+      errDesignation: string;
+      errJoined: string;
+      errPan: string;
+      errAadhaar: string;
+      errExperience: string;
+      errEmail: string;
+      listGender: string;
+      listBlood: string;
+      listDesignation: string;
+      listDepartment: string;
+      listEmpType: string;
+      listDocType: string;
+      addInSettings: (list: string) => string;
+      reloadLists: string;
+      optionsFailed: string;
+      photoTitle: string;
+      photoHint: string;
+      photoChoose: string;
+      photoReplace: string;
+      photoRemove: string;
+      photoWrongType: string;
+      fldGender: string;
+      fldDob: string;
+      fldBlood: string;
+      fldFather: string;
+      fldAddress: string;
+      fldCampus: string;
+      fldEmpType: string;
+      fldExperience: string;
+      hintExperience: string;
+      fldAltPhone: string;
+      emergency: string;
+      fldEmergencyName: string;
+      fldEmergencyPhone: string;
+      fldQualification: string;
+      fldSpecialization: string;
+      fldPan: string;
+      fldUan: string;
+      fldAadhaar: string;
+      hintAadhaar: string;
+      docType: string;
+      docTitle: string;
+      docTitleHint: string;
+      docFile: string;
+      docChoose: string;
+      docLimits: string;
+      docUpload: string;
+      docQueueAdd: string;
+      docQueueNote: string;
+      docsFailed: string;
+      docsEmpty: string;
+      docsEmptyLine: string;
+      docsEmptyRead: string;
+      docsTitle: string;
+      docRemove: string;
+      docQueued: string;
+      docFailed: string;
+      preview: string;
+      previewFailed: string;
+      download: string;
+      close: string;
+      failedFile: (name: string, why: string) => string;
+      savedButFiles: string;
+      fixTheMarked: string;
+    };
     statTotal: string;
     statTotalNote: (n: number) => string;
     statOnLeave: string;
@@ -6706,6 +6782,87 @@ const en: Strings = {
     deleteReason: 'Why is it being deleted?',
     deleteConfirm: 'Delete the entry',
     noWrite: 'Your role can read the register but not change it.',
+    sd: {
+      addTitle: 'Add a member of staff',
+      sections: 'Sections of the record',
+      tabs: {
+        personal: 'Personal',
+        job: 'Job',
+        contact: 'Contact',
+        quals: 'Qualifications & IDs',
+        docs: 'Documents',
+      },
+      tabHasError: 'Something here needs fixing',
+      choose: 'Choose',
+      tooBig: 'That file is too large. Images may be up to 10 MB and PDFs up to 20 MB.',
+      wrongType: 'That file type is not accepted. Use a PDF, or a JPEG, PNG or WebP image.',
+      errName: 'Enter their full name.',
+      errEmpNo: 'Enter an employee number.',
+      errDesignation: 'Choose a designation.',
+      errJoined: 'Enter the date they joined.',
+      errPan: 'A PAN looks like ABCDE1234F.',
+      errAadhaar: 'Enter the last four digits, or all twelve.',
+      errExperience: 'Years of experience is a number from 0 to 60.',
+      errEmail: 'That email address does not look right.',
+      listGender: 'Gender',
+      listBlood: 'Blood group',
+      listDesignation: 'designations',
+      listDepartment: 'departments',
+      listEmpType: 'employment types',
+      listDocType: 'document types',
+      addInSettings: (list) => `Add ${list} in Settings`,
+      reloadLists: 'Reload lists',
+      optionsFailed: 'The lists this form chooses from could not be loaded.',
+      photoTitle: 'Photograph',
+      photoHint: 'JPEG, PNG or WebP, up to 10 MB. Saved when you save the record.',
+      photoChoose: 'Upload photo',
+      photoReplace: 'Replace photo',
+      photoRemove: 'Remove photo',
+      photoWrongType: 'A photograph must be a JPEG, PNG or WebP image.',
+      fldGender: 'Gender',
+      fldDob: 'Date of birth',
+      fldBlood: 'Blood group',
+      fldFather: 'Father or spouse name',
+      fldAddress: 'Address',
+      fldCampus: 'Campus',
+      fldEmpType: 'Employment type',
+      fldExperience: 'Experience before joining (years)',
+      hintExperience: 'For example 6.5. Between 0 and 60.',
+      fldAltPhone: 'Alternate phone',
+      emergency: 'In an emergency',
+      fldEmergencyName: 'Emergency contact name',
+      fldEmergencyPhone: 'Emergency contact phone',
+      fldQualification: 'Highest qualification',
+      fldSpecialization: 'Specialization',
+      fldPan: 'PAN',
+      fldUan: 'UAN (provident fund)',
+      fldAadhaar: 'Aadhaar number',
+      hintAadhaar: 'Only the last four digits are kept.',
+      docType: 'Document type',
+      docTitle: 'Title (optional)',
+      docTitleHint: 'B.Ed., Madras University, 2012',
+      docFile: 'Document file',
+      docChoose: 'Choose file',
+      docLimits: 'PDF up to 20 MB, or an image up to 10 MB',
+      docUpload: 'Upload',
+      docQueueAdd: 'Add to list',
+      docQueueNote: 'Documents added now are uploaded when you save the record.',
+      docsFailed: 'The documents could not be loaded.',
+      docsEmpty: 'No documents yet',
+      docsEmptyLine: 'Choose a type and a file above to add a certificate.',
+      docsEmptyRead: 'Nothing has been uploaded for this person.',
+      docsTitle: 'Documents',
+      docRemove: 'Remove',
+      docQueued: 'Waiting to upload',
+      docFailed: 'Not uploaded',
+      preview: 'Preview',
+      previewFailed: 'This file could not be opened.',
+      download: 'Download',
+      close: 'Close',
+      failedFile: (name, why) => `${name}: ${why}`,
+      savedButFiles: 'The record is saved, but these files were not uploaded:',
+      fixTheMarked: 'Fix the sections marked in red.',
+    },
     statTotal: 'Total staff',
     statTotalNote: (n) => `${n} active`,
     statOnLeave: 'On leave today',
@@ -13134,6 +13291,87 @@ const hi: Strings = {
     deleteReason: 'इसे क्यों हटाया जा रहा है?',
     deleteConfirm: 'प्रविष्टि हटाएँ',
     noWrite: 'आपकी भूमिका रजिस्टर देख सकती है, बदल नहीं सकती।',
+    sd: {
+      addTitle: 'स्टाफ़ सदस्य जोड़ें',
+      sections: 'रिकॉर्ड के भाग',
+      tabs: {
+        personal: 'व्यक्तिगत',
+        job: 'नौकरी',
+        contact: 'संपर्क',
+        quals: 'योग्यता और पहचान',
+        docs: 'दस्तावेज़',
+      },
+      tabHasError: 'यहाँ कुछ ठीक करना है',
+      choose: 'चुनें',
+      tooBig: 'फ़ाइल बहुत बड़ी है। चित्र 10 MB और PDF 20 MB तक हो सकते हैं।',
+      wrongType: 'यह फ़ाइल प्रकार मान्य नहीं है। PDF, या JPEG, PNG, WebP चित्र दें।',
+      errName: 'पूरा नाम लिखें।',
+      errEmpNo: 'कर्मचारी संख्या लिखें।',
+      errDesignation: 'पदनाम चुनें।',
+      errJoined: 'जुड़ने की तारीख लिखें।',
+      errPan: 'PAN इस तरह होता है: ABCDE1234F।',
+      errAadhaar: 'अंतिम चार अंक लिखें, या पूरे बारह।',
+      errExperience: 'अनुभव के वर्ष 0 से 60 के बीच की संख्या होनी चाहिए।',
+      errEmail: 'यह ईमेल पता सही नहीं लगता।',
+      listGender: 'लिंग',
+      listBlood: 'रक्त समूह',
+      listDesignation: 'पदनाम',
+      listDepartment: 'विभाग',
+      listEmpType: 'नियुक्ति के प्रकार',
+      listDocType: 'दस्तावेज़ के प्रकार',
+      addInSettings: (list) => `सेटिंग्स में ${list} जोड़ें`,
+      reloadLists: 'सूचियाँ फिर लाएँ',
+      optionsFailed: 'इस फ़ॉर्म की सूचियाँ नहीं आ सकीं।',
+      photoTitle: 'फ़ोटो',
+      photoHint: 'JPEG, PNG या WebP, 10 MB तक। रिकॉर्ड सहेजने पर सहेजी जाएगी।',
+      photoChoose: 'फ़ोटो अपलोड करें',
+      photoReplace: 'फ़ोटो बदलें',
+      photoRemove: 'फ़ोटो हटाएँ',
+      photoWrongType: 'फ़ोटो JPEG, PNG या WebP होनी चाहिए।',
+      fldGender: 'लिंग',
+      fldDob: 'जन्म तिथि',
+      fldBlood: 'रक्त समूह',
+      fldFather: 'पिता या पति/पत्नी का नाम',
+      fldAddress: 'पता',
+      fldCampus: 'कैंपस',
+      fldEmpType: 'नियुक्ति का प्रकार',
+      fldExperience: 'जुड़ने से पहले का अनुभव (वर्ष)',
+      hintExperience: 'जैसे 6.5। 0 से 60 के बीच।',
+      fldAltPhone: 'दूसरा फ़ोन',
+      emergency: 'आपातकाल में',
+      fldEmergencyName: 'आपातकालीन संपर्क का नाम',
+      fldEmergencyPhone: 'आपातकालीन संपर्क का फ़ोन',
+      fldQualification: 'उच्चतम योग्यता',
+      fldSpecialization: 'विशेषज्ञता',
+      fldPan: 'PAN',
+      fldUan: 'UAN (भविष्य निधि)',
+      fldAadhaar: 'आधार संख्या',
+      hintAadhaar: 'केवल अंतिम चार अंक रखे जाते हैं।',
+      docType: 'दस्तावेज़ का प्रकार',
+      docTitle: 'शीर्षक (वैकल्पिक)',
+      docTitleHint: 'B.Ed., मद्रास विश्वविद्यालय, 2012',
+      docFile: 'दस्तावेज़ फ़ाइल',
+      docChoose: 'फ़ाइल चुनें',
+      docLimits: '20 MB तक PDF, या 10 MB तक चित्र',
+      docUpload: 'अपलोड करें',
+      docQueueAdd: 'सूची में जोड़ें',
+      docQueueNote: 'अभी जोड़े गए दस्तावेज़ रिकॉर्ड सहेजने पर अपलोड होंगे।',
+      docsFailed: 'दस्तावेज़ नहीं आ सके।',
+      docsEmpty: 'अभी कोई दस्तावेज़ नहीं',
+      docsEmptyLine: 'प्रमाणपत्र जोड़ने के लिए ऊपर प्रकार और फ़ाइल चुनें।',
+      docsEmptyRead: 'इस व्यक्ति के लिए कुछ अपलोड नहीं हुआ है।',
+      docsTitle: 'दस्तावेज़',
+      docRemove: 'हटाएँ',
+      docQueued: 'अपलोड की प्रतीक्षा',
+      docFailed: 'अपलोड नहीं हुआ',
+      preview: 'पूर्वावलोकन',
+      previewFailed: 'यह फ़ाइल खुल नहीं सकी।',
+      download: 'डाउनलोड',
+      close: 'बंद करें',
+      failedFile: (name, why) => `${name}: ${why}`,
+      savedButFiles: 'रिकॉर्ड सहेजा गया, पर ये फ़ाइलें अपलोड नहीं हुईं:',
+      fixTheMarked: 'लाल निशान वाले भाग ठीक करें।',
+    },
     statTotal: 'कुल स्टाफ़',
     statTotalNote: (n) => `${n} सक्रिय`,
     statOnLeave: 'आज छुट्टी पर',

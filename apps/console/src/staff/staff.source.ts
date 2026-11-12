@@ -1,4 +1,5 @@
 import type { ApiClient, components, paths } from '@campus-os/api-client';
+import { authedFetch } from '../auth/session.js';
 
 /**
  * Staff, payroll and leave, from the API.
@@ -18,6 +19,9 @@ export type SalaryComponent = components['schemas']['SalaryComponent'];
 export type StaffLogin = components['schemas']['StaffLogin'];
 export type CreateStaff = components['schemas']['CreateStaff'];
 export type UpdateStaff = components['schemas']['UpdateStaff'];
+export type StaffDocument = components['schemas']['StaffDocument'];
+export type StaffFormOptions = components['schemas']['StaffFormOptions'];
+export type StaffFormOption = components['schemas']['StaffFormOption'];
 
 /*
  * The statuses the contract actually declares, not a `string`.
@@ -50,8 +54,20 @@ export type LeaveVerdict = 'approved' | 'rejected';
 
 export interface StaffSource {
   register(query: StaffQuery): Promise<StaffPage>;
-  /** Adds somebody to the register (S3-API-61 reuses POST /v1/staff). */
-  addStaff(body: CreateStaff): Promise<void>;
+  /** Adds somebody to the register (S3-API-61 reuses POST /v1/staff). Answers with the new id. */
+  addStaff(body: CreateStaff): Promise<{ id: string }>;
+  /** The Settings lists the add and edit dialog chooses from (S4-API-77). */
+  formOptions(): Promise<StaffFormOptions>;
+  /** The path of a person's photograph, versioned so a new one is a new key. Fetch it with the token. */
+  photoPath(id: string, version?: string | null): string;
+  setPhoto(id: string, file: File): Promise<void>;
+  removePhoto(id: string): Promise<void>;
+  documents(id: string): Promise<StaffDocument[]>;
+  /** Uploads one certificate; answers with the updated list. */
+  addDocument(id: string, file: File, docType: string, title?: string): Promise<StaffDocument[]>;
+  removeDocument(id: string, documentId: string): Promise<StaffDocument[]>;
+  /** The bytes of one certificate, fetched with the token, for the preview. */
+  documentFile(id: string, documentId: string): Promise<Blob>;
   /** Corrects a record, or marks somebody on leave or left. */
   updateStaff(id: string, body: UpdateStaff): Promise<StaffMember>;
   /** Deletes an entry made by mistake; 409 when records hang off it. */
@@ -97,6 +113,13 @@ export function apiStaffSource(client: ApiClient): StaffSource {
     return new StaffError(r.response.status, message);
   };
 
+  /** The server's sentence from a failed multipart upload. */
+  const uploadRefusal = async (res: Response): Promise<StaffError> => {
+    const body = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
+    const message = Array.isArray(body?.message) ? body.message.join('. ') : (body?.message ?? '');
+    return new StaffError(res.status, message);
+  };
+
   return {
     async register({ branchId, status, q, page, pageSize }) {
       const r = await client.GET('/v1/staff', {
@@ -116,6 +139,66 @@ export function apiStaffSource(client: ApiClient): StaffSource {
     async addStaff(body) {
       const r = await client.POST('/v1/staff', { body });
       if (!r.response.ok) throw await refusal(r);
+      // The contract declares no body for the 201, but the server answers { id }.
+      const said = (r.data as { id?: string } | undefined)?.id;
+      if (said) return { id: said };
+      // Belt and braces: find the person just added by their number.
+      const found = await client.GET('/v1/staff', {
+        params: { query: { branchId: body.branchId, q: body.employeeNo } },
+      });
+      const match = found.data?.items.find((m) => m.employeeNo === body.employeeNo);
+      if (!match) throw new StaffError(500);
+      return { id: match.id };
+    },
+
+    async formOptions() {
+      const r = await client.GET('/v1/staff/form-options', {});
+      return ok(r.data, r.response);
+    },
+
+    photoPath(id, version) {
+      return `/v1/staff/${id}/photo${version ? `?v=${encodeURIComponent(version)}` : ''}`;
+    },
+
+    async setPhoto(id, file) {
+      const form = new FormData();
+      form.append('photo', file);
+      const res = await authedFetch(`/v1/staff/${id}/photo`, { method: 'POST', body: form });
+      if (!res.ok) throw await uploadRefusal(res);
+    },
+
+    async removePhoto(id) {
+      const r = await client.DELETE('/v1/staff/{id}/photo', { params: { path: { id } } });
+      if (!r.response.ok) throw await refusal(r);
+    },
+
+    async documents(id) {
+      const r = await client.GET('/v1/staff/{id}/documents', { params: { path: { id } } });
+      return ok(r.data, r.response);
+    },
+
+    async addDocument(id, file, docType, title) {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('docType', docType);
+      if (title && title.trim()) form.append('title', title.trim());
+      const res = await authedFetch(`/v1/staff/${id}/documents`, { method: 'POST', body: form });
+      if (!res.ok) throw await uploadRefusal(res);
+      return (await res.json()) as StaffDocument[];
+    },
+
+    async removeDocument(id, documentId) {
+      const r = await client.DELETE('/v1/staff/{id}/documents/{documentId}', {
+        params: { path: { id, documentId } },
+      });
+      if (!r.response.ok || !r.data) throw await refusal(r);
+      return r.data;
+    },
+
+    async documentFile(id, documentId) {
+      const res = await authedFetch(`/v1/staff/${id}/documents/${documentId}/file`);
+      if (!res.ok) throw new StaffError(res.status);
+      return res.blob();
     },
 
     async updateStaff(id, body) {

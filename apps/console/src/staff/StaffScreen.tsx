@@ -55,12 +55,15 @@ import {
 } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
+import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { rupees } from '../money.js';
 import { StaffError } from './staff.source.js';
 import { StaffLoginPhone } from './StaffLoginPhone.js';
-import { DeleteStaffDialog, MarkStatusDialog, StaffSheet } from './StaffForms.js';
+import { DeleteStaffDialog, MarkStatusDialog } from './StaffForms.js';
+import { StaffDialog } from './StaffDialog.js';
+import { StudentPhoto } from '../students/StudentPhoto.js';
 import type {
   LeaveRequest,
   LeaveStatus,
@@ -343,6 +346,12 @@ function Register({
 }) {
   const { user, branch } = useTenant();
   const t = useStrings();
+  // Whether this person may change the register, from the modules their
+  // roles reach. Unknown (no modules context, as in a test) is "yes": the
+  // API is the boundary, and a 403 still turns the dialog read-only.
+  const modules = useModules();
+  const canWrite =
+    !modules || modules.modules.some((m) => m.key === 'staff_hr_payroll' && (m.level === 'W' || m.level === 'A'));
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<StaffStatus | null>(null);
@@ -475,7 +484,10 @@ function Register({
                       <TableRow key={m.id}>
                         <TableCell>
                           <span className="flex items-center gap-3">
-                            <Avatar name={m.fullName} />
+                            <StudentPhoto
+                              name={m.fullName}
+                              {...(m.hasPhoto ? { url: source.photoPath(m.id, m.photoUpdatedAt) } : {})}
+                            />
                             <span className="flex min-w-0 flex-col">
                               <span className="cos-type-row-title">{m.fullName}</span>
                               <span className="cos-type-meta text-muted-foreground">{m.employeeNo}</span>
@@ -550,10 +562,11 @@ function Register({
         </Card>
       )}
 
-      <StaffSheet
+      <StaffDialog
         open={adding || editing !== null}
         staff={editing}
         source={source}
+        canWrite={canWrite}
         onClose={() => {
           setAdding(false);
           setEditing(null);
