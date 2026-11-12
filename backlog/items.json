@@ -6953,6 +6953,17 @@
         "S4-PLT-57"
       ],
       "notes": "Owner, 2026-11-12: change package should also come in a popup, as adding a school and editing a package do. The assign form leaves the page for a Radix dialog: the active packages as the same cards the add-school dialog uses, the school's current one badged Current; the products and modules the choice adds or closes, as soon as one is picked; the date and the reason side by side; a fixed footer with the refusal and the buttons, the confirm-close one in the destructive colour. Checked by screenshot at 1440x900 light and 1366x700 dark."
+    },
+    {
+      "id": "S4-PLT-64",
+      "slice": 4,
+      "area": "PLT",
+      "days": 0.2,
+      "title": "Packages are shown cheapest first, each in its own colour, wherever a school is put on one",
+      "deps": [
+        "S4-PLT-63"
+      ],
+      "notes": "Owner, 2026-11-12, on the change-package dialog: arrange them by price and give proper colours. The package cards in the add-school and change-package dialogs sort by list price and wear each package's colour from the Plans page (plan order and tones move to plan-price.ts, one rule for both): a coloured band with the name, the price large and its unit, the products under it. The chosen card has a solid ring and a filled tick; keyboard focus is a dashed outline, since the dialog focuses the first card on opening and that must not read as chosen."
     }
   ]
 }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Checkbox, Field, Input, Label, Select } from '../ui/index.js';
 import { ProductChips } from './PackagePicker.js';
-import { planPrice } from './plan-price.js';
+import { Check } from 'lucide-react';
+import { byPrice, listPrice, planPrice, planTone, rupees } from './plan-price.js';
 import type { Strings } from '../i18n/strings.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
@@ -285,6 +286,13 @@ export function PackageCards({
   group?: string;
 }) {
   const s = t.platformSchool;
+  /*
+   * Cheapest first, each in the colour its card has on the Plans page
+   * (owner, 2026-11-12): a coloured band with the name and the price, the
+   * products under it, and a tick on the one chosen. The radio is still there,
+   * for the keyboard and a screen reader, drawn as the tick.
+   */
+  const ordered = byPrice(plans);
   return (
     <div className="flex flex-col gap-2" role="radiogroup" aria-label={s.plan} data-part="package-cards">
       <span className="cos-type-section-label">{s.plan}</span>
@@ -293,38 +301,62 @@ export function PackageCards({
           {s.packageNone}
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {plans.map((p) => {
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+          {ordered.map((p) => {
             const chosen = value === p.id;
+            const perStudent = p.priceBasis === 'per_student_year';
             return (
               <label
                 key={p.id}
                 data-package={p.id}
+                title={planPrice(p, t)}
                 className={cn(
-                  'flex cursor-pointer flex-col gap-2 rounded-2xl border bg-card p-4 transition-colors',
-                  chosen ? 'border-primary shadow-raised' : 'border-border hover:border-primary/50',
+                  'group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card transition-[transform,box-shadow,border-color] duration-150',
+                  // Focus is a dashed outline, the choice a solid ring: the dialog focuses
+                  // the first card on opening, and that must not read as chosen.
+                  'outline-offset-4 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-dashed has-[:focus-visible]:outline-primary/60',
+                  chosen
+                    ? 'border-transparent ring-[3px] ring-primary ring-offset-2 ring-offset-card shadow-[0_18px_36px_-18px_var(--color-primary)]'
+                    : 'border-border opacity-90 hover:-translate-y-0.5 hover:opacity-100 hover:shadow-raised',
                 )}
               >
-                <span className="flex items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name={group}
-                    className="size-4 accent-primary"
-                    checked={chosen}
-                    data-package-choice={p.id}
-                    onChange={() => onChange(p.id)}
-                  />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-foreground">{p.name}</span>
-                  {current === p.id ? (
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground" data-part="package-current">
-                      {s.packageCurrent}
+                <input
+                  type="radio"
+                  name={group}
+                  className="sr-only"
+                  checked={chosen}
+                  data-package-choice={p.id}
+                  onChange={() => onChange(p.id)}
+                />
+                <span className={cn('relative flex flex-col gap-1 bg-gradient-to-br px-4 pb-4 pt-3.5 text-white', planTone(plans, p.id))}>
+                  <span className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{p.name}</span>
+                    {current === p.id ? (
+                      <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide" data-part="package-current">
+                        {s.packageCurrent}
+                      </span>
+                    ) : null}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex size-5 flex-none items-center justify-center rounded-full border-2 transition-colors',
+                        chosen ? 'border-[#fff] bg-[#fff] text-[#0F172A]' : 'border-[#fff]/60',
+                      )}
+                    >
+                      {chosen ? <Check className="size-3.5" strokeWidth={3.5} /> : null}
                     </span>
-                  ) : null}
-                  <span className="text-meta font-semibold tabular-nums text-muted-foreground" data-part="package-price">
-                    {planPrice(p, t)}
+                  </span>
+                  <span className="flex items-baseline gap-1.5" data-part="package-price">
+                    <span className="text-[26px] font-extrabold leading-none tabular-nums">{rupees(listPrice(p))}</span>
+                    {' '}
+                    <span className="text-[11.5px] font-semibold opacity-85">
+                      {perStudent ? t.platformTenants.unitPerStudentYear : t.platformTenants.unitPerSchoolMonth}
+                    </span>
                   </span>
                 </span>
-                <ProductChips keys={p.products} t={t} part="package-products" />
+                <span className="flex flex-1 flex-col gap-2 p-3.5">
+                  <ProductChips keys={p.products} t={t} part="package-products" />
+                </span>
               </label>
             );
           })}

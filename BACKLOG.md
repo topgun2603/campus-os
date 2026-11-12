@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 304 items, 638.9 engineer-days
+Weeks 15-22 - 305 items, 639.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -671,3 +671,4 @@ Weeks 15-22 - 304 items, 638.9 engineer-days
 | `S4-PLT-62` | PLT | 0.5 | A package is made in a dialog that fits on one screen: details and a live price summary beside the product cards | S4-PLT-60 |
 | `S4-API-62` | API | 1.5 | Editing a package that schools are on applies it to every one of them, asking before it closes a module that holds data | S4-API-61, S4-PLT-62 |
 | `S4-PLT-63` | PLT | 0.3 | Changing a school's package opens in a dialog: the packages as cards with the current one marked, what the move changes, then when and why | S4-PLT-57 |
+| `S4-PLT-64` | PLT | 0.2 | Packages are shown cheapest first, each in its own colour, wherever a school is put on one | S4-PLT-63 |

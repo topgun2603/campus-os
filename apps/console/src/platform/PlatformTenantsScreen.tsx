@@ -12,7 +12,7 @@ import { cn } from '../lib/cn.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
-import { planPrice, rupees } from './plan-price.js';
+import { PLAN_TONES, listPrice, planPrice, rupees } from './plan-price.js';
 import { PlansError } from './plans.source.js';
 import type { AssignPlan, CreatePlan, PackageClosesSchool, Plan, PlansSource, TenantOverview, TenantRow, UpdatePlan } from './plans.source.js';
 import { ImpersonationError } from './impersonation.source.js';
@@ -1226,18 +1226,6 @@ function PackageChange({ school, plan, t }: { school: TenantRow; plan: Plan; t: 
   );
 }
 
-/** A plan's price on its own basis, for putting plans in order. */
-const listPrice = (p: Plan): number => (p.priceBasis === 'per_student_year' ? p.perStudentYearPaise : p.monthlyPaise);
-
-/** Each plan's colour on its card, in the order the plans are listed. */
-const PLAN_TONES = [
-  'from-[#2563EB] via-[#1D4ED8] to-[#1E3A8A]',
-  'from-[#9333EA] via-[#7E22CE] to-[#4C1D95]',
-  'from-[#F59E0B] via-[#EA580C] to-[#9A3412]',
-  'from-[#10B981] via-[#059669] to-[#065F46]',
-  'from-[#F43F5E] via-[#E11D48] to-[#881337]',
-  'from-[#06B6D4] via-[#0891B2] to-[#155E75]',
-];
 
 /**
  * One plan as a pricing card: a coloured band with the name and the price,
