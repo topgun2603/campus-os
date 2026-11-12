@@ -544,8 +544,39 @@ function SchoolCard({
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join('');
+  /*
+   * The card is the way into the school (owner, 2026-11-12): a click anywhere
+   * on it opens the school's page, and Enter does when it has focus. The
+   * buttons at its foot do their own thing and stop there.
+   */
+  const view = onView ? () => onView(row.id) : undefined;
+  const own = (fn: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    fn();
+  };
   return (
-    <article className="flex h-full flex-col gap-4 rounded-[20px] border border-border bg-card p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)] transition-shadow hover:shadow-[0_24px_48px_-28px_rgba(15,23,42,0.6)]">
+    <article
+      {...(view
+        ? {
+            role: 'link',
+            tabIndex: 0,
+            'aria-label': t.platformSchool.openSchool(row.name),
+            onClick: view,
+            onKeyDown: (e: React.KeyboardEvent) => {
+              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                view();
+              }
+            },
+          }
+        : {})}
+      data-part="school-card"
+      className={cn(
+        'flex h-full flex-col gap-4 rounded-[20px] border border-border bg-card p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)] transition-[transform,box-shadow,border-color] duration-150',
+        view &&
+          'cursor-pointer hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_24px_48px_-28px_rgba(15,23,42,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+      )}
+    >
       <header className="flex items-start gap-3">
         <span
           aria-hidden="true"
@@ -620,21 +651,16 @@ function SchoolCard({
       </div>
 
       <span className="mt-auto flex flex-wrap gap-2 border-t border-dashed border-border pt-4">
-        {onView ? (
-          <Button size="sm" variant="secondary" data-part="view-school" onClick={() => onView(row.id)}>
-            {t.platformSchool.view}
-          </Button>
-        ) : null}
-        <Button size="sm" data-part="change-plan" onClick={() => onChange(row)}>
+        <Button size="sm" data-part="change-plan" onClick={own(() => onChange(row))}>
           {t.platformTenants.changePlan}
         </Button>
         {onAct ? (
-          <Button variant="secondary" size="sm" data-part="act-as" onClick={() => onAct(row)}>
+          <Button variant="secondary" size="sm" data-part="act-as" onClick={own(() => onAct(row))}>
             {t.actingAs.act}
           </Button>
         ) : null}
         {onStop && started?.has(row.id) ? (
-          <Button variant="secondary" size="sm" data-part="stop-acting" onClick={() => onStop(row)}>
+          <Button variant="secondary" size="sm" data-part="stop-acting" onClick={own(() => onStop(row))}>
             {t.actingAs.stop}
           </Button>
         ) : null}
@@ -797,16 +823,16 @@ function Tenants({
         header: '',
         cell: ({ row }) => (
           <span className="flex flex-wrap justify-end gap-2">
-            <Button variant="secondary" size="sm" data-part="change-plan" onClick={() => onChange(row.original)}>
+            <Button variant="secondary" size="sm" data-part="change-plan" onClick={(e) => (e.stopPropagation(), onChange(row.original))}>
               {t.platformTenants.changePlan}
             </Button>
             {onAct ? (
-              <Button variant="secondary" size="sm" data-part="act-as" onClick={() => onAct(row.original)}>
+              <Button variant="secondary" size="sm" data-part="act-as" onClick={(e) => (e.stopPropagation(), onAct(row.original))}>
                 {t.actingAs.act}
               </Button>
             ) : null}
             {onStop && started?.has(row.original.id) ? (
-              <Button variant="secondary" size="sm" data-part="stop-acting" onClick={() => onStop(row.original)}>
+              <Button variant="secondary" size="sm" data-part="stop-acting" onClick={(e) => (e.stopPropagation(), onStop(row.original))}>
                 {t.actingAs.stop}
               </Button>
             ) : null}
@@ -898,6 +924,10 @@ function Tenants({
           data={shown}
           pager={pager}
           view={view}
+          // A row opens the school, as a card does (owner, 2026-11-12). Table
+          // only: in cards the card is its own link, and DataTable would wrap
+          // it in a button around the card's own buttons.
+          {...(view === 'table' && onView ? { onRow: (row: TenantRow) => onView(row.id) } : {})}
           cardMin="320px"
           card={(row) => (
             <SchoolCard

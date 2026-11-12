@@ -7032,6 +7032,17 @@
         "S4-WEB-61"
       ],
       "notes": "Owner, 2026-11-12. The school page (SchoolDetailScreen) gains tabs Overview / People / Roles. People is the S4-WEB-61 screen on a platform source for that school; Roles is the PermissionDesigner on platform load/save. Every form in a dialog (CLAUDE.md). English and Hindi; five states; light and dark checked by screenshot."
+    },
+    {
+      "id": "S4-PLT-67",
+      "slice": 4,
+      "area": "PLT",
+      "days": 0.2,
+      "title": "A school card opens the school: a click anywhere on it, or Enter, and the View school button goes",
+      "deps": [
+        "S4-PLT-57"
+      ],
+      "notes": "Owner, 2026-11-12: on the card, a click on the card should open the school, not the View school button; remove the View school button. The card is a link (role, focus ring, lift on hover) to the school's page; its foot keeps Change package, Act as a user and Stop acting, which stop their click from opening the school. The Schools table does the same: a row opens the school, its buttons stop their click there (owner: why cannot the table also do the same)."
     }
   ]
 }

@@ -2539,6 +2539,8 @@ export interface Strings {
     packageNone: string;
     /** On the package a school is on now, in the change-package dialog. */
     packageCurrent: string;
+    /** The school card's name for a screen reader: the whole card opens the school. */
+    openSchool: (name: string) => string;
     noPlan: string;
     trialDays: string;
     trialHint: string;
@@ -8550,6 +8552,7 @@ const en: Strings = {
     plan: 'Package',
     packageNone: 'There is no active package yet. Make one on the Plans page first.',
     packageCurrent: 'Current',
+    openSchool: (name) => `Open ${name}`,
     noPlan: 'No plan yet',
     trialDays: 'Trial days',
     trialHint: '0 to 90; 0 for no trial.',
@@ -14878,6 +14881,7 @@ const hi: Strings = {
     plan: 'पैकेज',
     packageNone: 'अभी कोई सक्रिय पैकेज नहीं है। पहले योजनाएँ पेज पर एक पैकेज बनाएँ।',
     packageCurrent: 'वर्तमान',
+    openSchool: (name) => `${name} खोलें`,
     noPlan: 'अभी कोई योजना नहीं',
     trialDays: 'ट्रायल दिन',
     trialHint: '0 से 90; ट्रायल न हो तो 0।',

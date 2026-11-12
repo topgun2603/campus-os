@@ -860,3 +860,39 @@ test('a package is made in a dialog over the list, with a summary that follows t
   assert.equal(calls.createPlan.length, 0);
   await m.unmount();
 });
+
+test('a school card opens the school when clicked anywhere, and its buttons do only their own thing', async () => {
+  const viewed = [];
+  const m = await mount(fake().source, { props: { onViewSchool: (id) => viewed.push(id) } });
+  const card = m.q('[data-tenant="sch-1"] [data-part="school-card"]') ?? m.q('[data-part="school-card"]');
+  assert.ok(card, 'no card');
+  assert.equal(m.q('[data-part="view-school"]'), null, 'the separate View school button is gone');
+  assert.equal(card.getAttribute('role'), 'link');
+  await click(card.querySelector('[data-part="module-counts"]'));
+  assert.equal(viewed.length, 1, 'a click on the card body opens the school');
+  await act(async () => {
+    card.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  });
+  assert.equal(viewed.length, 2, 'Enter on the focused card opens it');
+  await click(card.querySelector('[data-part="change-plan"]'));
+  await settle();
+  assert.equal(viewed.length, 2, 'Change package opened the school too');
+  assert.ok(window.document.querySelector('[data-dialog="assign"]'), 'Change package did not open its dialog');
+  await m.unmount();
+});
+
+test('in the table, a row opens the school as a card does, and its buttons do only their own thing', async () => {
+  const viewed = [];
+  const m = await mount(fake().source, { props: { onViewSchool: (id) => viewed.push(id) } });
+  await click(m.q('[data-part="schools-view"] [data-view="table"]'));
+  await settle();
+  const row = m.q('tr[data-clickable="true"]');
+  assert.ok(row, 'no clickable row in the table');
+  await click(row.querySelector('td'));
+  assert.equal(viewed.length, 1, 'a click on the row opens the school');
+  await click(row.querySelector('[data-part="change-plan"]'));
+  await settle();
+  assert.equal(viewed.length, 1, 'Change package opened the school too');
+  assert.ok(window.document.querySelector('[data-dialog="assign"]'));
+  await m.unmount();
+});
