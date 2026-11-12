@@ -192,8 +192,11 @@ test('apply: a preview writes nothing; applying adds, in both trails; a second t
 });
 
 test('opening a school applies its board and state; applyTemplate false does not', async () => {
+  // Every school opens on a package (ADR-0033).
+  const made = await call('POST', 'platform/plans', token.operator, { key: 'erp', name: 'ERP', monthlyPaise: 0, products: ['school_erp'] });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
   const open = (slug, extra) =>
-    call('POST', 'platform/schools', token.operator, { name: `School ${slug}`, slug, board: 'icse', stateCode: '33', adminName: 'A Principal', adminPhone: '+919800000001', trialDays: 0, ...extra });
+    call('POST', 'platform/schools', token.operator, { name: `School ${slug}`, slug, board: 'icse', stateCode: '33', adminName: 'A Principal', adminPhone: '+919800000001', trialDays: 0, planId: made.body.id, ...extra });
   const opened = await open('icse-one', {});
   assert.equal(opened.status, 201, JSON.stringify(opened.body));
   assert.equal(await count(opened.body.id, 'SELECT count(*) AS n FROM class WHERE tenant_id = $T'), 14);

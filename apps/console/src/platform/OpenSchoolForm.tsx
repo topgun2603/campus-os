@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Checkbox, Field, Input, Label, Select } from '../ui/index.js';
 import type { Strings } from '../i18n/strings.js';
 import { isOffline } from '../lms/LibraryPanel.js';
@@ -65,6 +65,8 @@ export function openFromDraft(
   if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return { problem: 'phone' };
   const email = draft.adminEmail.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { problem: 'email' };
+  // Every school opens on a package (ADR-0033).
+  if (!draft.planId) return { problem: 'plan' };
   const trial = Math.min(90, Math.max(0, Math.round(Number(draft.trialDays) || 0)));
   return {
     body: {
@@ -74,11 +76,11 @@ export function openFromDraft(
       adminName: draft.adminName.trim(),
       adminPhone: phone,
       trialDays: trial,
+      planId: draft.planId,
       ...(draft.city.trim() ? { city: draft.city.trim() } : {}),
       ...(/^\d{2}$/.test(draft.stateCode) ? { stateCode: draft.stateCode } : {}),
       ...(draft.campus.trim() ? { campusName: draft.campus.trim() } : {}),
       ...(email ? { adminEmail: email } : {}),
-      ...(draft.planId ? { planId: draft.planId } : {}),
       ...(draft.applyTemplate ? {} : { applyTemplate: false }),
     },
   };
@@ -110,6 +112,15 @@ export function OpenSchoolForm({
   const [draft, setDraft] = useState<OpenSchoolDraft>(() =>
     initial ? { ...EMPTY_DRAFT, ...initial, slug: initial.slug ?? slugFrom(initial.name ?? '') } : EMPTY_DRAFT,
   );
+  // Every school opens on a package (ADR-0033); with only one on offer, it is
+  // that one - also when the plans arrive after the form is drawn.
+  const onlyPlan = useMemo(() => {
+    const active = plans.filter((p) => p.state === 'active');
+    return active.length === 1 ? active[0]!.id : '';
+  }, [plans]);
+  useEffect(() => {
+    if (onlyPlan) setDraft((d) => (d.planId ? d : { ...d, planId: onlyPlan }));
+  }, [onlyPlan]);
   const [slugTouched, setSlugTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);

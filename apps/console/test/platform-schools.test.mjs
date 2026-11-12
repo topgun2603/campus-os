@@ -80,7 +80,7 @@ async function type(el, value) {
   });
 }
 
-const good = { ...EMPTY_DRAFT, name: 'Sunrise School', slug: 'sunrise', adminName: 'Anita K', adminPhone: '+91 98765 00001' };
+const good = { ...EMPTY_DRAFT, name: 'Sunrise School', slug: 'sunrise', adminName: 'Anita K', adminPhone: '+91 98765 00001', planId: 'plan-1' };
 
 test('a draft: each problem in turn, and only what was typed is sent', () => {
   assert.equal(openFromDraft({ ...good, name: 'ab' }).problem, 'name');
@@ -88,11 +88,13 @@ test('a draft: each problem in turn, and only what was typed is sent', () => {
   assert.equal(openFromDraft({ ...good, adminName: ' ' }).problem, 'admin');
   assert.equal(openFromDraft({ ...good, adminPhone: '98765' }).problem, 'phone');
   assert.equal(openFromDraft({ ...good, adminEmail: 'not-an-email' }).problem, 'email');
+  // Every school opens on a package (ADR-0033).
+  assert.equal(openFromDraft({ ...good, planId: '' }).problem, 'plan');
   const { body } = openFromDraft({ ...good, trialDays: '400' });
   assert.equal(body.adminPhone, '+919876500001');
   assert.equal(body.trialDays, 90);
   assert.equal('adminEmail' in body, false);
-  assert.equal('planId' in body, false);
+  assert.equal(body.planId, 'plan-1');
 });
 
 test('an address from a name', () => {
@@ -105,7 +107,7 @@ test('the form: refused before sending, then sent, and a taken address is said',
   let reply = async (body) => ({ id: 's-9', slug: body.slug, name: body.name, adminLogin: body.adminPhone, temporaryPassword: null, trialEndsAt: null });
   const source = { open: (body) => (sent.push(body), reply(body)), profile: async () => null, setStatus: async () => null };
   const opened = [];
-  const m = await mount(h(OpenSchoolForm, { source, plans: [], t, onOpened: (o) => opened.push(o), onCancel() {} }));
+  const m = await mount(h(OpenSchoolForm, { source, plans: [], t, initial: { planId: 'plan-1' }, onOpened: (o) => opened.push(o), onCancel() {} }));
   await click(m.q('[data-part="open-school"]'));
   assert.match(m.q('[data-part="refused"]').textContent, /at least 3 letters/);
   assert.equal(sent.length, 0);
@@ -127,6 +129,26 @@ test('the form: refused before sending, then sent, and a taken address is said',
   await settle();
   assert.match(m.q('[data-part="refused"]').textContent, /taken/);
   await m.unmount();
+});
+
+test('the form refuses to open a school without a package, and starts on the only one there is', async () => {
+  const sent = [];
+  const source = { open: async (body) => (sent.push(body), null), profile: async () => null, setStatus: async () => null };
+  const plans = [
+    { id: 'plan-1', key: 'erp', name: 'ERP', state: 'active' },
+    { id: 'plan-2', key: 'old', name: 'Old', state: 'retired' },
+  ];
+  const none = await mount(h(OpenSchoolForm, { source, plans: [], t, initial: { name: 'Lotus Valley School', adminName: 'Rahul Menon', adminPhone: '+919876500011' }, onOpened() {}, onCancel() {} }));
+  await click(none.q('[data-part="open-school"]'));
+  assert.match(none.q('[data-part="refused"]').textContent, /every school opens on one/);
+  assert.equal(sent.length, 0);
+  await none.unmount();
+
+  const one = await mount(h(OpenSchoolForm, { source, plans, t, initial: { name: 'Lotus Valley School', adminName: 'Rahul Menon', adminPhone: '+919876500011' }, onOpened() {}, onCancel() {} }));
+  await click(one.q('[data-part="open-school"]'));
+  await settle();
+  assert.equal(sent[0].planId, 'plan-1', 'the only active plan');
+  await one.unmount();
 });
 
 const PROFILE = {

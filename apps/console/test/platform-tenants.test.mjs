@@ -47,7 +47,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { PlatformTenantsScreen, tenantsStatus, assignFromDraft, planFromDraft, rupees, day, inRange, moduleName } = await import(
+const { PlatformTenantsScreen, tenantsStatus, assignFromDraft, planFromDraft, packageFromModules, rupees, day, inRange, moduleName } = await import(
   '../dist-test/platform/PlatformTenantsScreen.js'
 );
 const { PlansError } = await import('../dist-test/platform/plans.source.js');
@@ -115,6 +115,19 @@ async function choose(scope, label, option) {
 }
 
 const MODULES = ['student_records', 'attendance', 'library', 'transport'];
+// What a package is made of, as the plan list carries it (ADR-0033).
+const CATALOGUE = {
+  products: [
+    {
+      key: 'school_erp',
+      name: 'School ERP',
+      modules: ['student_records', 'attendance', 'library'],
+      optionalModules: [{ key: 'library', name: 'Library', permissionKeys: ['library'] }],
+    },
+    { key: 'transport', name: 'Transport', modules: ['transport'], optionalModules: [] },
+  ],
+  sharedModules: ['student_records'],
+};
 const plan = (over = {}) => ({
   id: 'plan-full',
   key: 'full',
@@ -181,7 +194,7 @@ function fake({ load, plans, assign, createPlan, updatePlan } = {}) {
         return overview();
       },
       async plans() {
-        return plans ? plans() : { items: [plan(), lite], modules: MODULES };
+        return plans ? plans() : { items: [plan(), lite], modules: MODULES, ...CATALOGUE };
       },
       async assign(id, body) {
         calls.assign.push({ id, body });
@@ -426,7 +439,7 @@ test('a reader is told they may not change, and offline sends nothing', async ()
   await m.unmount();
 });
 
-test('a new plan: a bad key is refused here, a good one is sent in paise with its modules', async () => {
+test('a new plan: a bad key is refused here, a good one is sent in paise with the package its modules make', async () => {
   const { source, calls } = fake();
   const m = await mount(source, { section: 'plans' });
   await click(m.q('[data-part="new-plan"]'));
@@ -452,34 +465,53 @@ test('a new plan: a bad key is refused here, a good one is sent in paise with it
     perStudentYearPaise: 99950,
     monthlyPaise: 0,
     studentCap: null,
-    modules: ['attendance'],
+    products: ['school_erp'],
+    optionalModules: [],
   });
   assert.match(m.q('[data-part="tenants-message"]').textContent, /Plan saved/);
   await m.unmount();
 });
 
-test('editing a plan to drop a module a school holds data in asks for confirmation, then resends with it', async () => {
+test('editing a plan sends its package only when the modules changed, and a plan in use refuses in words', async () => {
   const { source, calls } = fake({
     updatePlan: async () => {
-      if (calls.updatePlan.length === 1) throw new PlansError(409, 'closes', 'closes_modules_with_data', ['student_records']);
+      if (calls.updatePlan.length === 2) {
+        throw new PlansError(409, 'One school is on Full, so what it holds cannot change under it.', 'plan_in_use', []);
+      }
       return plan();
     },
   });
   const m = await mount(source, { section: 'plans' });
   await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
   await settle();
-  const form = m.q('[data-form="plan"]');
+  let form = m.q('[data-form="plan"]');
   assert.equal(form.querySelector('[data-field="key"]').disabled, true, 'the key does not change');
-  await click(form.querySelector('[data-module="student_records"]'));
+  await type(form.querySelector('[data-field="price"]'), '16000');
   await click(form.querySelector('[data-part="save-plan"]'));
   await settle();
-  assert.match(form.querySelector('[data-part="refused"]').textContent, /student_records/);
-  await click(form.querySelector('[data-part="confirm-close"]'));
+  assert.equal(calls.updatePlan.length, 1);
+  assert.equal(calls.updatePlan[0].body.products, undefined, 'a price edit sends no package');
+
+  await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
+  await settle();
+  form = m.q('[data-form="plan"]');
+  await click(form.querySelector('[data-module="transport"]'));
+  await click(form.querySelector('[data-part="save-plan"]'));
   await settle();
   assert.equal(calls.updatePlan.length, 2);
-  assert.deepEqual(calls.updatePlan[1].body.acknowledgeClosedModules, ['student_records']);
-  assert.ok(!calls.updatePlan[1].body.modules.includes('student_records'));
+  assert.deepEqual(calls.updatePlan[1].body.products, ['school_erp']);
+  assert.deepEqual(calls.updatePlan[1].body.optionalModules, ['library']);
+  assert.equal(calls.updatePlan[1].body.modules, undefined, 'the module list is the API’s to derive');
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /cannot change under it/);
   await m.unmount();
+});
+
+test('the package a module list makes: own modules name products, the shared ones alone the ERP', () => {
+  const catalogue = { products: CATALOGUE.products, shared: CATALOGUE.sharedModules };
+  assert.deepEqual(packageFromModules(['transport', 'student_records'], catalogue), { products: ['transport'], optionalModules: [] });
+  assert.deepEqual(packageFromModules(['student_records'], catalogue), { products: ['school_erp'], optionalModules: [] });
+  assert.deepEqual(packageFromModules(['attendance', 'library'], catalogue), { products: ['school_erp'], optionalModules: ['library'] });
+  assert.deepEqual(packageFromModules([], catalogue), { products: [], optionalModules: [] });
 });
 
 test('dates: read as a day, and a range is inclusive and open at either end', () => {
@@ -543,7 +575,8 @@ test('adding a school is the large button at the top right, and its form opens i
     profile: async () => null,
     setStatus: async () => null,
   };
-  const { source, calls } = fake();
+  // One plan on offer: the form starts on it (every school opens on a package, ADR-0033).
+  const { source, calls } = fake({ plans: () => ({ items: [plan()], modules: MODULES, ...CATALOGUE }) });
   const m = await mount(source, { props: { schools } });
   const add = m.q('header [data-part="add-school"]');
   assert.ok(add, 'the add button is in the page header');
@@ -564,6 +597,7 @@ test('adding a school is the large button at the top right, and its form opens i
   await settle();
   assert.equal(sent.length, 1);
   assert.equal(sent[0].slug, 'lotus-valley-school');
+  assert.equal(sent[0].planId, 'plan-full');
   assert.equal(window.document.querySelector('[data-dialog="open-school"]'), null, 'the dialog stays open after opening the school');
   assert.match(m.container.textContent, /Temp-1234/, 'the sign-in is shown once, on the page');
   assert.ok(calls.tenants > before, 'the list is not reloaded');

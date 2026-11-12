@@ -11,7 +11,7 @@ export interface ProductChangeRow {
 
 /** What one school holds at a moment, read the way the gate reads it (0235). */
 export interface Holding {
-  /** Some product change is in force: the school is gated by products, not its plan. */
+  /** Some product change is in force: the products decide what the school opens. */
   byProducts: boolean;
   held: { key: ProductKey; since: Date }[];
 }
@@ -52,24 +52,25 @@ export function holdingAt(changes: readonly ProductChangeRow[], schoolId: string
 }
 
 /**
- * The modules what a school bought allows it: its products when it is gated
- * by them, otherwise the plan's list, otherwise null (nothing on file closes
- * nothing). The school's own switch is applied by the caller.
+ * The modules what a school bought allows it, read the way the gate reads it
+ * (0276): its products when a product change is in force; nothing when only a
+ * plan is on file (a plan alone opens nothing since ADR-0033); otherwise null
+ * (nothing on file closes nothing). The school's own switch is applied by the
+ * caller.
  *
  * `switchedOff` are the optional plug-in modules switched off in force
- * (0236): their keys leave a product-gated school's list, and mean nothing to
- * a plan.
+ * (0236): their keys leave the list.
  */
 export function offeredModules(
   holding: Holding,
-  planModules: readonly string[] | null,
+  planOnFile: boolean,
   switchedOff: readonly PlugInModuleKey[] = [],
 ): string[] | null {
   if (holding.byProducts) {
     const off = new Set<string>(switchedOff.flatMap((k) => plugInModule(k).permissionKeys));
     return modulesOfProducts(holding.held.map((h) => h.key)).filter((m) => !off.has(m));
   }
-  return planModules ? [...planModules] : null;
+  return planOnFile ? [] : null;
 }
 
 // ------------------------------------------------- optional module switches (0236)

@@ -3069,7 +3069,7 @@
       "AssignPlan": {
         "properties": {
           "acknowledgeClosedModules": {
-            "description": "Modules this change closes while the school still holds data in them. A change that closes such a module is refused (409) until every one is named here. The data is kept either way.",
+            "description": "Modules this change closes while the school still holds data in them - by the products it takes away or the optional modules it switches off. A change that closes such a module is refused (409) until every one is named here. The data is kept either way.",
             "items": {
               "type": "string"
             },
@@ -13253,18 +13253,6 @@
             "pattern": "^[a-z][a-z0-9_]{1,31}$",
             "type": "string"
           },
-          "modules": {
-            "description": "The module keys the plan includes - the school matrix modules. Explicit; there is no \"all\".",
-            "example": [
-              "student_records",
-              "attendance"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 64,
-            "type": "array"
-          },
           "monthlyPaise": {
             "description": "The LIST price per month in paise. Not an invoice: no discount, tax or contract.",
             "example": 1500000,
@@ -13277,6 +13265,18 @@
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
+          },
+          "optionalModules": {
+            "description": "The optional plug-in modules of those products the package includes. Every one it leaves out is switched off for a school on it. Omitted is none. The module list is derived from these two; a client does not send it.",
+            "example": [
+              "examinations",
+              "accounts"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "type": "array"
           },
           "perStudentYearPaise": {
             "description": "Per student per year, in paise, when priceBasis is per_student_year.",
@@ -13294,6 +13294,19 @@
             ],
             "type": "string"
           },
+          "products": {
+            "description": "The products the package holds (ADR-0033): school_erp, lms, transport, marketplace, careers. At least one. Assigning the plan gives a school these, and they alone decide what it opens.",
+            "example": [
+              "school_erp",
+              "transport"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "type": "array"
+          },
           "studentCap": {
             "description": "Recorded and shown. Not enforced yet.",
             "maximum": 1000000,
@@ -13306,7 +13319,7 @@
           "key",
           "name",
           "monthlyPaise",
-          "modules"
+          "products"
         ],
         "type": "object"
       },
@@ -13567,7 +13580,7 @@
             "type": "string"
           },
           "planId": {
-            "description": "Put the school on this plan from now.",
+            "description": "The package the school opens on, from now (ADR-0033: every school is on one). Its products decide what the school opens, and its price is what the school is billed.",
             "format": "uuid",
             "type": "string"
           },
@@ -13595,7 +13608,8 @@
           "name",
           "slug",
           "adminName",
-          "adminPhone"
+          "adminPhone",
+          "planId"
         ],
         "type": "object"
       },
@@ -26172,7 +26186,7 @@
             "type": "array"
           },
           "byProduct": {
-            "description": "Every product, in catalogue order, held by anybody or not.",
+            "description": "Every product, in catalogue order: the schools holding it with no plan. A school on a plan counts in byPlan.",
             "items": {
               "$ref": "#/components/schemas/ProductRevenue"
             },
@@ -26187,11 +26201,11 @@
             "type": "number"
           },
           "schoolsOnPlan": {
-            "description": "Schools whose plan decides: no product change in force.",
+            "description": "Schools with a plan in force, each counted once at its plan price (ADR-0033).",
             "type": "number"
           },
           "schoolsOnProducts": {
-            "description": "Schools gated by products; counted at their products, not their plan.",
+            "description": "Schools holding products with no plan in force: counted at the products, though nothing bills them.",
             "type": "number"
           },
           "schoolsWithoutPlan": {
@@ -30485,6 +30499,7 @@
             "type": "string"
           },
           "modules": {
+            "description": "Derived: the school modules the package opens - its products less the optional modules left out.",
             "items": {
               "type": "string"
             },
@@ -30497,6 +30512,13 @@
           "name": {
             "type": "string"
           },
+          "optionalModules": {
+            "description": "The optional plug-in modules it includes; the rest are switched off.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "perStudentYearPaise": {
             "description": "Per student per year, in paise; 0 for a per-school plan.",
             "type": "number"
@@ -30507,6 +30529,13 @@
               "per_student_year"
             ],
             "type": "string"
+          },
+          "products": {
+            "description": "The products the package holds, in catalogue order (ADR-0033).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "schools": {
             "description": "Schools on this plan today.",
@@ -30537,6 +30566,8 @@
           "priceBasis",
           "perStudentYearPaise",
           "studentCap",
+          "products",
+          "optionalModules",
           "modules",
           "state",
           "schools",
@@ -30609,9 +30640,23 @@
           "plan": {
             "$ref": "#/components/schemas/PlanRef"
           },
+          "products": {
+            "description": "The products the school holds from that moment: the package (ADR-0033).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "schoolId": {
             "format": "uuid",
             "type": "string"
+          },
+          "switchedOffModules": {
+            "description": "The optional modules of those products switched off from that moment.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -30620,7 +30665,9 @@
           "plan",
           "effectiveFrom",
           "closedModules",
-          "closedModulesWithData"
+          "closedModulesWithData",
+          "products",
+          "switchedOffModules"
         ],
         "type": "object"
       },
@@ -30633,7 +30680,21 @@
             "type": "array"
           },
           "modules": {
-            "description": "The module keys a plan may include: the school matrix modules.",
+            "description": "Every school matrix module: the names a derived module list is made of.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "products": {
+            "description": "What a package is made of: the products and their optional modules.",
+            "items": {
+              "$ref": "#/components/schemas/PlanProduct"
+            },
+            "type": "array"
+          },
+          "sharedModules": {
+            "description": "The modules every product brings, whichever is held.",
             "items": {
               "type": "string"
             },
@@ -30642,7 +30703,9 @@
         },
         "required": [
           "items",
-          "modules"
+          "modules",
+          "products",
+          "sharedModules"
         ],
         "type": "object"
       },
@@ -30677,6 +30740,60 @@
           "schools",
           "paise",
           "annualPaise"
+        ],
+        "type": "object"
+      },
+      "PlanOptionalModule": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissionKeys": {
+            "description": "The permission module keys it opens.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "permissionKeys"
+        ],
+        "type": "object"
+      },
+      "PlanProduct": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "modules": {
+            "description": "Every school module the product holds, optional ones included.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "optionalModules": {
+            "description": "Its optional plug-in modules, which a package includes or not.",
+            "items": {
+              "$ref": "#/components/schemas/PlanOptionalModule"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "modules",
+          "optionalModules"
         ],
         "type": "object"
       },
@@ -45954,11 +46071,11 @@
       "TenantRow": {
         "properties": {
           "annualPaise": {
-            "description": "What the plan in force is worth a year at list price, in paise; 0 with no plan (S4-PLT-27).",
+            "description": "What the school is worth a year, in paise: its plan in force at the plan price (ADR-0033); with no plan, loose products at their list prices; otherwise 0 (S4-PLT-27).",
             "type": "number"
           },
           "byProducts": {
-            "description": "Gated by products (S4-API-37): a product change is in force, so the products decide the modules and the money, and the plan neither gates nor counts (S4-PLT-50).",
+            "description": "A product change is in force, so the products decide the modules - since ADR-0033, every school on a plan. The money is the plan when there is one.",
             "type": "boolean"
           },
           "campuses": {
@@ -45970,7 +46087,7 @@
             "type": "number"
           },
           "closedModules": {
-            "description": "Matrix modules the plan or the school switch has closed.",
+            "description": "Matrix modules its products or the school switch have closed.",
             "items": {
               "type": "string"
             },
@@ -45985,7 +46102,7 @@
             "type": "string"
           },
           "modules": {
-            "description": "The modules the school can reach right now: its own switch AND its plan.",
+            "description": "The modules the school can reach right now: its own switch AND its products.",
             "items": {
               "type": "string"
             },
@@ -47491,21 +47608,6 @@
       },
       "UpdatePlan": {
         "properties": {
-          "acknowledgeClosedModules": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 64,
-            "type": "array"
-          },
-          "modules": {
-            "description": "Replaces the module list. Takes effect for every school on the plan at once; removing a module a school holds data in is refused unless it is named in acknowledgeClosedModules.",
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 64,
-            "type": "array"
-          },
           "monthlyPaise": {
             "maximum": 10000000000,
             "minimum": 0,
@@ -47515,6 +47617,14 @@
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
+          },
+          "optionalModules": {
+            "description": "Replaces the included optional modules. Refused as products are while the plan is in use.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "type": "array"
           },
           "perStudentYearPaise": {
             "description": "Per student per year, in paise, when priceBasis is per_student_year.",
@@ -47531,6 +47641,15 @@
               "per_student_year"
             ],
             "type": "string"
+          },
+          "products": {
+            "description": "Replaces the products. Refused (409, code plan_in_use) while any school is on the plan or scheduled to be: make a new plan and move the schools to it. The name, price, cap and state can always be edited.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "type": "array"
           },
           "state": {
             "description": "A retired plan takes no new school.",
@@ -77401,12 +77520,13 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Every plan, and the modules a plan may include",
+        "summary": "Every plan, and the products and optional modules a package is made of",
         "tags": [
           "platform"
         ]
       },
       "post": {
+        "description": "Its module list is derived from the package; a body naming modules is refused (400).",
         "operationId": "createPlan",
         "parameters": [],
         "requestBody": {
@@ -77437,7 +77557,7 @@
             "description": "A plan with that key exists."
           },
           "422": {
-            "description": "A module that is not a school module."
+            "description": "An unknown product or module, a core module listed, or an optional module outside the products."
           }
         },
         "security": [
@@ -77445,7 +77565,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Create a plan",
+        "summary": "Create a plan: a package of products and the optional modules it includes (ADR-0033)",
         "tags": [
           "platform"
         ]
@@ -77453,7 +77573,7 @@
     },
     "/v1/platform/plans/{id}": {
       "patch": {
-        "description": "Refused (409, code closes_modules_with_data) when it would close a module a school on the plan holds data in, unless acknowledgeClosedModules names it. Data is never deleted.",
+        "description": "Changing the products or optional modules is refused (409, code plan_in_use) while a school is on the plan or scheduled to be: make a new plan and move the schools to it.",
         "operationId": "updatePlan",
         "parameters": [
           {
@@ -77493,10 +77613,10 @@
             "description": "No such plan."
           },
           "409": {
-            "description": "Closes a module a school holds data in, unacknowledged."
+            "description": "The package changes while a school is on the plan (code plan_in_use)."
           },
           "422": {
-            "description": "A module that is not a school module."
+            "description": "An unknown product or module, a core module listed, or an optional module outside the products."
           }
         },
         "security": [
@@ -77504,7 +77624,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Edit a plan; removing a module takes it from every school on the plan",
+        "summary": "Edit a plan: its name, price, cap and state always; its package only while no school is on it",
         "tags": [
           "platform"
         ]
@@ -78004,11 +78124,20 @@
             },
             "description": ""
           },
+          "400": {
+            "description": "No planId: every school opens on a package (ADR-0033)."
+          },
           "403": {
             "description": "Not a platform operator holding A on platform_tenants."
           },
+          "404": {
+            "description": "No such plan. Nothing is opened."
+          },
           "409": {
             "description": "The address (slug) is taken."
+          },
+          "422": {
+            "description": "A retired plan, or one holding no product. Nothing is opened."
           }
         },
         "security": [
@@ -78016,7 +78145,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Open a school: its address, campus, standard roles, lists and its principal, on a plan and a trial",
+        "summary": "Open a school: its address, campus, standard roles, lists and its principal, on a package and a trial",
         "tags": [
           "platform"
         ]
@@ -80640,7 +80769,7 @@
     },
     "/v1/platform/tenants/{id}/plan": {
       "post": {
-        "description": "Audited in the platform trail. A future date is a scheduled change: the gate starts to read it when the moment arrives. Insert-only; correcting one is a later change.",
+        "description": "Writes the plan change and, from the same moment and in the same transaction, the product changes and module switches that make the school hold the package (ADR-0033), each audited in the platform trail. A future date is a scheduled change: the gate starts to read it when the moment arrives. Insert-only; correcting one is a later change.",
         "operationId": "assignPlan",
         "parameters": [
           {
@@ -80683,7 +80812,7 @@
             "description": "Already on that plan at that moment, the moment is taken, or the change closes a module the school holds data in (code closes_modules_with_data) and was not acknowledged."
           },
           "422": {
-            "description": "A retired plan, or a time in the past or beyond a year."
+            "description": "A retired plan, one holding no product, or a time in the past or beyond a year."
           }
         },
         "security": [
@@ -80691,7 +80820,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Put a school on a plan, from now or from a date",
+        "summary": "Put a school on a plan, from now or from a date: it holds the package from that moment",
         "tags": [
           "platform"
         ]

@@ -712,7 +712,7 @@ test('the platform puts a school on a plan, and nothing that is not a school', a
   );
 });
 
-test('the plan gate reads a school its own plan, and nobody another school’s', async () => {
+test('the gate reads a school its own plan change, and nobody another school’s; a plan alone opens nothing (0276)', async () => {
   const ask = (as, sql, params) => trying(app, as, (db) => db.query(sql, params)).then((r) => r.rows[0]);
 
   const own = await ask(
@@ -724,12 +724,13 @@ test('the plan gate reads a school its own plan, and nobody another school’s',
             app_tenant_plan_closes($1, 'attendance') AS closes_attendance`,
     [A.id],
   );
+  // A plan in force and no product: closed, not opened by the plan's list (ADR-0033).
   assert.deepEqual(own, {
-    modules: ['student_records', 'attendance', 'exams_grading'],
-    attendance: true,
+    modules: [],
+    attendance: false,
     library: false,
     closes_library: true,
-    closes_attendance: false,
+    closes_attendance: true,
   });
 
   // B's session asking about A: nothing, which reads as "no plan on file".
@@ -741,7 +742,7 @@ test('the plan gate reads a school its own plan, and nobody another school’s',
   const nobody = await ask(null, 'SELECT app_tenant_plan_modules($1) AS modules', [A.id]);
   assert.equal(nobody.modules, null);
   const b = await ask(B.id, 'SELECT app_tenant_plan_modules($1) AS modules', [B.id]);
-  assert.deepEqual(b.modules, ['student_records']);
+  assert.deepEqual(b.modules, []);
 
   // The owner, acting for A, reads A's plan change and A's plan - not B's.
   await trying(owner, A.id, async (db) => {
@@ -785,8 +786,8 @@ test('a school that holds products is gated by them, read by the owner for that 
       modules: ['roles_audit', 'student_records', 'support', 'transport', 'transport_requests'],
       att: false,
     });
-    // B, holding none, is still on its plan; and B cannot read A's.
-    assert.deepEqual((await gate(B.id, B.id)).modules, ['student_records']);
+    // B, holding none, is on a plan alone, which opens nothing; and B cannot read A's.
+    assert.deepEqual((await gate(B.id, B.id)).modules, []);
     assert.equal((await gate(B.id, A.id)).modules, null);
 
     // An optional module switched off leaves the list, read by the owner for A alone (0236).

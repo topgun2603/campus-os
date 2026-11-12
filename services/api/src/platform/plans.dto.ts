@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsIn,
   IsInt,
@@ -68,13 +69,29 @@ export class CreatePlan {
 
   @ApiProperty({
     type: [String],
-    example: ['student_records', 'attendance'],
-    description: 'The module keys the plan includes - the school matrix modules. Explicit; there is no "all".',
+    example: ['school_erp', 'transport'],
+    description:
+      'The products the package holds (ADR-0033): school_erp, lms, transport, marketplace, careers. At least one. ' +
+      'Assigning the plan gives a school these, and they alone decide what it opens.',
   })
   @IsArray()
-  @ArrayMaxSize(64)
+  @ArrayMinSize(1)
+  @ArrayMaxSize(16)
   @IsString({ each: true })
-  modules!: string[];
+  products!: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['examinations', 'accounts'],
+    description:
+      'The optional plug-in modules of those products the package includes. Every one it leaves out is switched off ' +
+      'for a school on it. Omitted is none. The module list is derived from these two; a client does not send it.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(32)
+  @IsString({ each: true })
+  optionalModules?: string[];
 }
 
 export class UpdatePlan {
@@ -122,26 +139,30 @@ export class UpdatePlan {
   @ApiPropertyOptional({
     type: [String],
     description:
-      'Replaces the module list. Takes effect for every school on the plan at once; removing a ' +
-      'module a school holds data in is refused unless it is named in acknowledgeClosedModules.',
+      'Replaces the products. Refused (409, code plan_in_use) while any school is on the plan or scheduled to be: ' +
+      'make a new plan and move the schools to it. The name, price, cap and state can always be edited.',
   })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(64)
+  @ArrayMinSize(1)
+  @ArrayMaxSize(16)
   @IsString({ each: true })
-  modules?: string[];
+  products?: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Replaces the included optional modules. Refused as products are while the plan is in use.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(32)
+  @IsString({ each: true })
+  optionalModules?: string[];
 
   @ApiPropertyOptional({ enum: ['active', 'retired'], description: 'A retired plan takes no new school.' })
   @IsOptional()
   @IsIn(['active', 'retired'])
   state?: 'active' | 'retired';
-
-  @ApiPropertyOptional({ type: [String] })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(64)
-  @IsString({ each: true })
-  acknowledgeClosedModules?: string[];
 }
 
 export class AssignPlan {
@@ -167,7 +188,8 @@ export class AssignPlan {
   @ApiPropertyOptional({
     type: [String],
     description:
-      'Modules this change closes while the school still holds data in them. A change that closes ' +
+      'Modules this change closes while the school still holds data in them - by the products it takes away or ' +
+      'the optional modules it switches off. A change that closes ' +
       'such a module is refused (409) until every one is named here. The data is kept either way.',
   })
   @IsOptional()
@@ -185,20 +207,47 @@ export class Plan {
   @ApiProperty({ enum: ['per_school_month', 'per_student_year'] }) priceBasis!: 'per_school_month' | 'per_student_year';
   @ApiProperty({ description: 'Per student per year, in paise; 0 for a per-school plan.' }) perStudentYearPaise!: number;
   @ApiProperty({ nullable: true }) studentCap!: number | null;
-  @ApiProperty({ type: [String] }) modules!: string[];
+  @ApiProperty({ type: [String], description: 'The products the package holds, in catalogue order (ADR-0033).' })
+  products!: string[];
+  @ApiProperty({ type: [String], description: 'The optional plug-in modules it includes; the rest are switched off.' })
+  optionalModules!: string[];
+  @ApiProperty({
+    type: [String],
+    description: 'Derived: the school modules the package opens - its products less the optional modules left out.',
+  })
+  modules!: string[];
   @ApiProperty({ enum: ['active', 'retired'] }) state!: 'active' | 'retired';
   @ApiProperty({ description: 'Schools on this plan today.' }) schools!: number;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
   @ApiProperty({ format: 'date-time', description: 'Last changed.' }) updatedAt!: string;
 }
 
+export class PlanOptionalModule {
+  @ApiProperty() key!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ type: [String], description: 'The permission module keys it opens.' }) permissionKeys!: string[];
+}
+
+export class PlanProduct {
+  @ApiProperty() key!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ type: [String], description: 'Every school module the product holds, optional ones included.' })
+  modules!: string[];
+  @ApiProperty({ type: [PlanOptionalModule], description: 'Its optional plug-in modules, which a package includes or not.' })
+  optionalModules!: PlanOptionalModule[];
+}
+
 export class PlanList {
   @ApiProperty({ type: [Plan] }) items!: Plan[];
   @ApiProperty({
     type: [String],
-    description: 'The module keys a plan may include: the school matrix modules.',
+    description: 'Every school matrix module: the names a derived module list is made of.',
   })
   modules!: string[];
+  @ApiProperty({ type: [PlanProduct], description: 'What a package is made of: the products and their optional modules.' })
+  products!: PlanProduct[];
+  @ApiProperty({ type: [String], description: 'The modules every product brings, whichever is held.' })
+  sharedModules!: string[];
 }
 
 export class PlanRef {
@@ -225,19 +274,24 @@ export class TenantRow {
   scheduled!: ScheduledChange | null;
   @ApiProperty({
     type: [String],
-    description: 'The modules the school can reach right now: its own switch AND its plan.',
+    description: 'The modules the school can reach right now: its own switch AND its products.',
   })
   modules!: string[];
-  @ApiProperty({ type: [String], description: 'Matrix modules the plan or the school switch has closed.' })
+  @ApiProperty({ type: [String], description: 'Matrix modules its products or the school switch have closed.' })
   closedModules!: string[];
   @ApiProperty({ description: 'Campuses open now.' }) campuses!: number;
   @ApiProperty({ description: 'Campuses closed: kept, with what was filed there.' }) closedCampuses!: number;
-  @ApiProperty({ description: 'What the plan in force is worth a year at list price, in paise; 0 with no plan (S4-PLT-27).' }) annualPaise!: number;
+  @ApiProperty({
+    description:
+      'What the school is worth a year, in paise: its plan in force at the plan price (ADR-0033); with no plan, ' +
+      'loose products at their list prices; otherwise 0 (S4-PLT-27).',
+  })
+  annualPaise!: number;
   @ApiProperty({ description: 'Students enrolled, the count a per-student price is made from.' }) students!: number;
   @ApiProperty({
     description:
-      'Gated by products (S4-API-37): a product change is in force, so the products decide the modules and the ' +
-      'money, and the plan neither gates nor counts (S4-PLT-50).',
+      'A product change is in force, so the products decide the modules - since ADR-0033, every school on a plan. ' +
+      'The money is the plan when there is one.',
   })
   byProducts!: boolean;
   @ApiProperty({ type: [String], description: 'The products held now, by key.' }) products!: string[];
@@ -275,13 +329,17 @@ export class Mrr {
   currentAnnualPaise!: number;
   @ApiProperty({ description: 'The annual figure if every scheduled change lands.' })
   afterScheduledAnnualPaise!: number;
-  @ApiProperty({ description: 'Schools whose plan decides: no product change in force.' }) schoolsOnPlan!: number;
-  @ApiProperty({ description: 'Schools gated by products; counted at their products, not their plan.' })
+  @ApiProperty({ description: 'Schools with a plan in force, each counted once at its plan price (ADR-0033).' })
+  schoolsOnPlan!: number;
+  @ApiProperty({ description: 'Schools holding products with no plan in force: counted at the products, though nothing bills them.' })
   schoolsOnProducts!: number;
   @ApiProperty({ description: 'Schools with no plan on file: counted at nothing, not guessed.' })
   schoolsWithoutPlan!: number;
   @ApiProperty({ type: [PlanMrr] }) byPlan!: PlanMrr[];
-  @ApiProperty({ type: [ProductRevenue], description: 'Every product, in catalogue order, held by anybody or not.' })
+  @ApiProperty({
+    type: [ProductRevenue],
+    description: 'Every product, in catalogue order: the schools holding it with no plan. A school on a plan counts in byPlan.',
+  })
   byProduct!: ProductRevenue[];
   @ApiProperty({
     description:
@@ -303,4 +361,8 @@ export class PlanChange {
   @ApiProperty({ type: [String] }) closedModules!: string[];
   @ApiProperty({ type: [String], description: 'Closed modules the school holds data in; kept, unreachable.' })
   closedModulesWithData!: string[];
+  @ApiProperty({ type: [String], description: 'The products the school holds from that moment: the package (ADR-0033).' })
+  products!: string[];
+  @ApiProperty({ type: [String], description: 'The optional modules of those products switched off from that moment.' })
+  switchedOffModules!: string[];
 }

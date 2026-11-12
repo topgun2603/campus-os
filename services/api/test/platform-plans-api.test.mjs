@@ -8,17 +8,26 @@ import pg from 'pg';
 import { migrate } from '@campus-os/migrate';
 
 /**
- * Plans, putting a school on one, MRR, and the module gate (S4-API-07).
+ * Plans, putting a school on one, MRR, and the module gate (S4-API-07), with
+ * a plan as a package of products (S4-API-61, ADR-0033).
  *
  * What must hold:
  *
  * - a school's people cannot reach the platform routes, and a platform person
  *   without the cell cannot either; R reads and A writes;
- * - a module off for a school's plan is refused with a reason, is absent from
- *   /me, and is refused whatever the school's own role cells say;
- * - the gate is an AND: a plan that includes a module opens nothing a role
+ * - a plan is products and included optional modules, checked; its module
+ *   list is derived, and a client cannot send one;
+ * - putting a school on a plan writes its products and switches from the same
+ *   moment, each audited, all or nothing; the gate then opens exactly the
+ *   package's modules;
+ * - a module off for a school's package is refused with a reason, is absent
+ *   from /me, and is refused whatever the school's own role cells say;
+ * - the gate is an AND: a package that includes a module opens nothing a role
  *   cell did not already grant;
- * - a school with no plan on file, and one on a full plan, behave as before;
+ * - a school with nothing on file is closed by nothing; one on a plan is
+ *   counted once in the MRR, at the plan's price;
+ * - a plan's package does not change under a school on it;
+ * - opening a school needs a package;
  * - a downgrade that closes a module holding data is refused until it is
  *   acknowledged, and the data is kept and comes back on an upgrade;
  * - a change can be scheduled, and a double change loses;
@@ -190,23 +199,43 @@ async function seed() {
     ]);
   }
 
-  // The data a downgrade would strand.
+  // The data a downgrade would strand: pupils, which every package keeps open,
+  // and a library title, which a package without Library closes.
   await owner.query(
     "INSERT INTO student (tenant_id, branch_id, admission_no, full_name, status) VALUES ($1, $2, 'ADM-1', 'Aarav Sharma', 'enrolled')",
     [id.greenwood, id.greenwoodBranch],
   );
+  await owner.query(
+    "INSERT INTO library_title (tenant_id, branch_id, title, created_by_label) VALUES ($1, $2, 'Malgudi Days', 'Seed')",
+    [id.greenwood, id.greenwoodBranch],
+  );
 }
 
-const planBody = (key, monthlyPaise, modules) => ({ key, name: key.toUpperCase(), monthlyPaise, modules });
+const ALL_PRODUCTS = ['school_erp', 'lms', 'transport', 'marketplace', 'careers'];
+const OPTIONAL = ['examinations', 'accounts', 'library', 'inventory', 'hostel', 'events', 'sports'];
+const { packageModules } = await import('../dist/platform/plan-package.js');
+
+const planBody = (key, monthlyPaise, products, optionalModules) => ({
+  key,
+  name: key.toUpperCase(),
+  monthlyPaise,
+  products,
+  ...(optionalModules ? { optionalModules } : {}),
+});
 const modulesOf = async (bearer) =>
   (await get('me/context', bearer)).body.modules.map((m) => m.key);
+const rowsOf = async (table, school, extra = '') =>
+  (await owner.query(`SELECT * FROM ${table} WHERE school_id = $1 ${extra} ORDER BY effective_from, created_at`, [school])).rows;
+const auditCount = async (action) =>
+  (await owner.query('SELECT count(*)::int AS n FROM audit_event WHERE tenant_id = $1 AND action = $2', [id.platform, action]))
+    .rows[0].n;
 
 // ----------------------------------------------------------- the refusals
 
 test('a school admin is refused at every platform plan route, even holding a cell of that name', async () => {
   assert.equal((await get('platform/tenants', token.greenwood)).status, 403);
   assert.equal((await get('platform/plans', token.greenwood)).status, 403);
-  assert.equal((await post('platform/plans', token.greenwood, planBody('mine', 1, ['library']))).status, 403);
+  assert.equal((await post('platform/plans', token.greenwood, planBody('mine', 1, ['school_erp']))).status, 403);
   assert.equal(
     (await post(`platform/tenants/${id.riverdale}/plan`, token.greenwood, {
       planId: randomUUID(),
@@ -222,36 +251,61 @@ test('being on the platform is not enough: R reads, A writes, no cell reads noth
   assert.equal((await get('platform/plans', token.sales)).status, 403);
   assert.equal((await get('platform/plans', token.reader)).status, 200);
   assert.equal((await get('platform/tenants', token.reader)).status, 200);
-  assert.equal((await post('platform/plans', token.reader, planBody('nope', 1, ['library']))).status, 403);
+  assert.equal((await post('platform/plans', token.reader, planBody('nope', 1, ['school_erp']))).status, 403);
 });
 
 // --------------------------------------------------------------- the plans
 
-test('plans are created and edited, validated, and audited', async () => {
+test('a plan is a package: products and optional modules in, the module list derived, validated and audited', async () => {
   const full = await post('platform/plans', token.operator, {
     key: 'full',
     name: 'Full',
     monthlyPaise: 1_500_000,
     studentCap: 2000,
-    modules: SCHOOL_MODULES,
+    products: ALL_PRODUCTS,
+    optionalModules: OPTIONAL,
   });
   assert.equal(full.status, 201, JSON.stringify(full.body));
   plan.full = full.body;
-  assert.equal(plan.full.modules.length, SCHOOL_MODULES.length);
+  assert.deepEqual(plan.full.products, ALL_PRODUCTS);
+  assert.deepEqual(plan.full.optionalModules, OPTIONAL);
+  assert.equal(plan.full.modules.length, SCHOOL_MODULES.length, 'every product, every module: every school module');
 
-  const core = await post('platform/plans', token.operator, planBody('core', 500_000, ['student_records', 'roles_audit']));
-  assert.equal(core.status, 201);
+  // Transport alone: its own modules and the three every product brings.
+  const core = await post('platform/plans', token.operator, planBody('core', 500_000, ['transport']));
+  assert.equal(core.status, 201, JSON.stringify(core.body));
   plan.core = core.body;
-  const lite = await post('platform/plans', token.operator, planBody('lite', 200_000, ['roles_audit']));
+  assert.deepEqual([...plan.core.modules].sort(), ['roles_audit', 'student_records', 'support', 'transport', 'transport_requests']);
+  assert.deepEqual(plan.core.optionalModules, []);
+
+  // The ERP without its optional modules: academics yes, library and exams no.
+  const lite = await post('platform/plans', token.operator, planBody('lite', 200_000, ['school_erp']));
   plan.lite = lite.body;
-  const spare = await post('platform/plans', token.operator, planBody('spare', 100_000, ['roles_audit']));
+  assert.deepEqual(plan.lite.modules, packageModules({ products: ['school_erp'], optionalModules: [] }));
+  assert.ok(plan.lite.modules.includes('attendance'));
+  assert.ok(!plan.lite.modules.includes('library') && !plan.lite.modules.includes('exams_grading'));
+  const spare = await post('platform/plans', token.operator, planBody('spare', 100_000, ['careers']));
   plan.spare = spare.body;
 
-  // Failure paths: a module nobody sells, a duplicate key, a price below nothing.
-  assert.equal((await post('platform/plans', token.operator, planBody('odd', 1, ['teleportation']))).status, 422);
-  assert.equal((await post('platform/plans', token.operator, planBody('full', 1, ['library']))).status, 409);
-  assert.equal((await post('platform/plans', token.operator, planBody('neg', -5, ['library']))).status, 400);
-  assert.equal((await post('platform/plans', token.operator, planBody('Bad Key', 5, ['library']))).status, 400);
+  // Failure paths: a product nobody sells, none at all, a module outside the
+  // products, a core module listed, an unknown module, a hand-picked module
+  // list, a duplicate key, a price below nothing, a bad key.
+  const refused = async (status, body) => {
+    const r = await post('platform/plans', token.operator, body);
+    assert.equal(r.status, status, JSON.stringify(r.body));
+    return r.body;
+  };
+  assert.match((await refused(422, planBody('odd', 1, ['teleportation']))).message, /Not a product/);
+  await refused(400, planBody('none', 1, []));
+  assert.match((await refused(422, planBody('bus', 1, ['transport'], ['library']))).message, /does not hold/);
+  assert.match((await refused(422, planBody('core2', 1, ['school_erp'], ['academics']))).message, /core/);
+  await refused(422, planBody('warp', 1, ['school_erp'], ['warp_drive']));
+  await refused(400, { ...planBody('raw', 1, ['school_erp']), modules: ['library'] });
+  await refused(409, planBody('full', 1, ['school_erp']));
+  await refused(400, planBody('neg', -5, ['school_erp']));
+  await refused(400, planBody('Bad Key', 5, ['school_erp']));
+  const { rows: plans } = await owner.query('SELECT count(*)::int AS n FROM plan');
+  assert.equal(plans[0].n, 4, 'nothing refused was written');
 
   const edited = await patch(`platform/plans/${plan.spare.id}`, token.operator, { name: 'Spare plan', monthlyPaise: 150_000 });
   assert.equal(edited.status, 200);
@@ -259,15 +313,16 @@ test('plans are created and edited, validated, and audited', async () => {
   assert.equal((await patch(`platform/plans/${randomUUID()}`, token.operator, { name: 'x' })).status, 404);
 
   const { rows } = await owner.query(
-    "SELECT action FROM audit_event WHERE tenant_id = $1 AND action IN ('plan.created','plan.updated')",
+    "SELECT action, after FROM audit_event WHERE tenant_id = $1 AND action IN ('plan.created','plan.updated')",
     [id.platform],
   );
   assert.equal(rows.length, 5, 'four creates and one edit, each in the platform trail');
+  assert.deepEqual(rows.find((r) => r.after.key === 'core').after.products, ['transport']);
 });
 
 // ------------------------------------------------- no plan: nothing is closed
 
-test('a school with no plan on file behaves exactly as before', async () => {
+test('a school with nothing on file is closed by nothing, and counted at nothing', async () => {
   assert.equal((await get('students', token.greenwood)).status, 200);
   assert.ok((await modulesOf(token.greenwood)).includes('library'));
   const overview = (await get('platform/tenants', token.operator)).body;
@@ -279,13 +334,27 @@ test('a school with no plan on file behaves exactly as before', async () => {
 
 // ---------------------------------------------------- assigning and the MRR
 
-test('a school on the full plan reaches everything it did before; MRR is the plan prices', async () => {
+test('putting a school on a plan gives it the package’s products, audited; the MRR counts it once, at the plan', async () => {
+  // A list price on the School ERP: were the products counted too, the MRR would carry it.
+  await owner.query(
+    "INSERT INTO product_price (tenant_id, branch_id, product_key, per_student_month_paise) VALUES ($1, $2, 'school_erp', 10000)",
+    [id.platform, id.platformBranch],
+  );
   const done = await post(`platform/tenants/${id.greenwood}/plan`, token.operator, {
     planId: plan.full.id,
     reason: 'Signed the annual agreement.',
   });
   assert.equal(done.status, 201, JSON.stringify(done.body));
   assert.deepEqual(done.body.closedModules, []);
+  assert.deepEqual(done.body.products, ALL_PRODUCTS);
+  assert.deepEqual(done.body.switchedOffModules, []);
+
+  const held = await rowsOf('tenant_product_change', id.greenwood);
+  assert.deepEqual(held.map((r) => r.product_key).sort(), [...ALL_PRODUCTS].sort());
+  assert.ok(held.every((r) => r.held && r.reason === 'Signed the annual agreement.'));
+  assert.ok(held.every((r) => r.effective_from.getTime() === new Date(done.body.effectiveFrom).getTime()), 'the same moment');
+  assert.deepEqual(await rowsOf('tenant_module_switch', id.greenwood), [], 'every optional module included: none switched');
+  assert.equal(await auditCount('tenant.product_added'), 5, 'one audit event per product');
 
   assert.equal((await get('students', token.greenwood)).status, 200);
   assert.equal((await get('library/overview', token.greenwood)).status, 200);
@@ -295,66 +364,97 @@ test('a school on the full plan reaches everything it did before; MRR is the pla
   const row = overview.items.find((s) => s.id === id.greenwood);
   assert.equal(row.plan.key, 'full');
   assert.equal(row.modules.length, SCHOOL_MODULES.length);
+  assert.deepEqual(row.products, ALL_PRODUCTS);
+  assert.equal(row.byProducts, true);
+  assert.equal(row.annualPaise, 18_000_000, 'the plan, not the plan and the products');
   assert.equal(overview.mrr.currentPaise, 1_500_000);
   // A year exactly: a per-school-month price x 12 (owner, 2026-11-01: ARR, not MRR).
   assert.equal(overview.mrr.currentAnnualPaise, 18_000_000);
   assert.equal(overview.mrr.schoolsOnPlan, 1);
+  assert.equal(overview.mrr.schoolsOnProducts, 0, 'a school on a plan is not also counted on products');
   assert.equal(overview.mrr.schoolsWithoutPlan, 1);
+  assert.equal(overview.mrr.byProduct.reduce((sum, p) => sum + p.paise, 0), 0);
   assert.match(overview.mrr.basis, /not billing/);
 });
 
 // ---------------------------------------------------------- the module gate
 
-test('a downgrade that strands data is refused until acknowledged, then the module is closed with a reason', async () => {
+test('a downgrade that strands data is refused until acknowledged, then the package’s products and switches close it', async () => {
   const body = { planId: plan.lite.id, reason: 'Moving to the lite tier.' };
   const refused = await post(`platform/tenants/${id.greenwood}/plan`, token.operator, body);
   assert.equal(refused.status, 409);
   assert.equal(refused.body.code, 'closes_modules_with_data');
-  assert.deepEqual(refused.body.modules, ['student_records']);
-  // Nothing moved: the school can still read its pupils.
-  assert.equal((await get('students', token.greenwood)).status, 200);
+  assert.deepEqual(refused.body.modules, ['library'], 'the pupils stay open: every product brings the roster');
+  // Nothing moved.
+  assert.equal((await get('library/overview', token.greenwood)).status, 200);
+  assert.equal((await rowsOf('tenant_product_change', id.greenwood)).length, 5);
 
   const wrongAck = await post(`platform/tenants/${id.greenwood}/plan`, token.operator, {
     ...body,
-    acknowledgeClosedModules: ['library'],
+    acknowledgeClosedModules: ['student_records'],
   });
   assert.equal(wrongAck.status, 409, 'acknowledging a different module is not acknowledging this one');
 
   const done = await post(`platform/tenants/${id.greenwood}/plan`, token.operator, {
     ...body,
-    acknowledgeClosedModules: ['student_records'],
+    acknowledgeClosedModules: ['library'],
   });
   assert.equal(done.status, 201, JSON.stringify(done.body));
-  assert.deepEqual(done.body.closedModulesWithData, ['student_records']);
+  assert.deepEqual(done.body.closedModulesWithData, ['library']);
+  for (const m of ['library', 'exams_grading', 'transport', 'smart_lms', 'careers']) assert.ok(done.body.closedModules.includes(m), m);
+  assert.deepEqual(done.body.products, ['school_erp']);
+  assert.deepEqual(done.body.switchedOffModules, OPTIONAL);
+
+  // The products it does not hold end, and the optional modules it leaves out switch off, from that moment.
+  const ended = await rowsOf('tenant_product_change', id.greenwood, 'AND NOT held');
+  assert.deepEqual(ended.map((r) => r.product_key).sort(), ['careers', 'lms', 'marketplace', 'transport']);
+  const off = await rowsOf('tenant_module_switch', id.greenwood);
+  assert.deepEqual(off.map((r) => [r.module_key, r.enabled]).sort(), OPTIONAL.map((k) => [k, false]).sort());
+  assert.ok(off.every((r) => r.effective_from.getTime() === new Date(done.body.effectiveFrom).getTime()));
+  assert.equal(await auditCount('tenant.product_removed'), 4);
+  assert.equal(await auditCount('tenant.module_switched_off'), 7);
 
   // Refused by the API with a reason, even though the principal's own role holds A.
-  const gated = await get('students', token.greenwood);
+  const gated = await get('library/overview', token.greenwood);
   assert.equal(gated.status, 403);
   assert.equal(gated.body.code, 'module_not_in_plan');
-  assert.equal(gated.body.module, 'student_records');
-  assert.equal((await get('library/overview', token.greenwood)).status, 403, 'library is not in lite either');
-  // Hidden in the school's console: absent from /me. What lite includes stays.
-  assert.deepEqual(await modulesOf(token.greenwood), ['roles_audit']);
+  assert.equal(gated.body.module, 'library');
+  assert.equal((await get('students', token.greenwood)).status, 200);
+  // Hidden in the school's console: absent from /me. What the package opens stays.
+  assert.deepEqual((await modulesOf(token.greenwood)).sort(), ['roles_audit', 'student_records']);
 
   // The other school is untouched.
-  assert.equal((await get('students', token.riverdale)).status, 200);
+  assert.equal((await get('library/overview', token.riverdale)).status, 200);
 
   // The data is kept, not deleted.
-  const { rows } = await owner.query('SELECT count(*)::int AS n FROM student WHERE tenant_id = $1', [id.greenwood]);
+  const { rows } = await owner.query('SELECT count(*)::int AS n FROM library_title WHERE tenant_id = $1', [id.greenwood]);
   assert.equal(rows[0].n, 1);
 });
 
-test('the gate is an AND on role_grant: a plan that includes a module opens nothing the role did not grant', async () => {
-  // Greenwood is on lite: roles_audit is in the plan, and the principal holds R there.
+test('the gate opens exactly the package’s modules, module by module', async () => {
+  await appDb.query('BEGIN');
+  try {
+    await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [id.greenwood]);
+    const { rows } = await appDb.query(
+      'SELECT k AS module, app_tenant_has_module(app_current_tenant_id(), k) AS open FROM unnest($1::text[]) k',
+      [SCHOOL_MODULES],
+    );
+    for (const r of rows) assert.equal(r.open, plan.lite.modules.includes(r.module), r.module);
+  } finally {
+    await appDb.query('ROLLBACK');
+  }
+});
+
+test('the gate is an AND on role_grant: a package that includes a module opens nothing the role did not grant', async () => {
+  // Greenwood is on lite: roles_audit is in the package, and the principal holds R there.
   assert.equal((await get('roles', token.greenwood)).status, 200);
-  // The plan includes it but no cell grants W: the plan did not widen the role.
   const { rows } = await owner.query(
     `SELECT p.level FROM role_permission p JOIN role r ON r.id = p.role_id
       WHERE p.tenant_id = $1 AND r.key = 'principal' AND p.module = 'roles_audit'`,
     [id.greenwood],
   );
   assert.equal(rows[0].level, 'R');
-  // And a module in the plan that no role cell grants is plain "not permitted", not a plan reason.
+  // And a module in the package that no role cell grants is plain "not permitted", not a plan reason.
   await owner.query("DELETE FROM role_permission WHERE tenant_id = $1 AND module = 'roles_audit'", [id.greenwood]);
   const refused = await get('roles', token.greenwood);
   assert.equal(refused.status, 403);
@@ -362,13 +462,14 @@ test('the gate is an AND on role_grant: a plan that includes a module opens noth
   assert.equal(refused.body.message, 'Not permitted.');
 });
 
-test('moving back to a plan with the module brings the data back', async () => {
+test('moving back to a package with the module switches it on and brings the data back', async () => {
   const up = await post(`platform/tenants/${id.greenwood}/plan`, token.operator, {
     planId: plan.full.id,
     reason: 'Upgraded again.',
   });
-  assert.equal(up.status, 201);
-  assert.equal((await get('students', token.greenwood)).status, 200);
+  assert.equal(up.status, 201, JSON.stringify(up.body));
+  assert.equal((await get('library/overview', token.greenwood)).status, 200);
+  assert.equal((await rowsOf('tenant_module_switch', id.greenwood, 'AND enabled')).length, 7);
 });
 
 // ------------------------------------------------------------ double changes
@@ -388,6 +489,8 @@ test('a double plan change loses: the same plan again, the same moment, or two a
     reason: 'Scheduled for the new term.',
   });
   assert.equal(first.status, 201, JSON.stringify(first.body));
+  const scheduled = await rowsOf('tenant_product_change', id.riverdale);
+  assert.deepEqual(scheduled.map((r) => [r.product_key, r.held, r.effective_from.toISOString()]), [['transport', true, when]]);
   const sameMoment = await post(`platform/tenants/${id.riverdale}/plan`, token.operator, {
     planId: plan.spare.id,
     effectiveFrom: when,
@@ -414,7 +517,7 @@ test('a double plan change loses: the same plan again, the same moment, or two a
   assert.equal(rows[0].n, 1);
 });
 
-test('a plan change refuses a past date, a retired plan, a stranger, and the platform itself', async () => {
+test('a plan change refuses a past date, a retired plan, a plan of nothing, a stranger, and the platform itself', async () => {
   const past = new Date(Date.now() - 86_400_000).toISOString();
   const refuse = (status, payload, school = id.riverdale) =>
     post(`platform/tenants/${school}/plan`, token.operator, { reason: 'A reason.', ...payload }).then((r) =>
@@ -428,6 +531,14 @@ test('a plan change refuses a past date, a retired plan, a stranger, and the pla
   await refuse(400, { planId: 'not-a-uuid' });
   await refuse(400, { planId: plan.lite.id, reason: '' });
 
+  // A plan 0276 converted from no module at all holds no product.
+  const { rows } = await owner.query(
+    "INSERT INTO plan (tenant_id, branch_id, key, name, monthly_paise) VALUES ($1, $2, 'hollow', 'Hollow', 1) RETURNING id",
+    [id.platform, id.platformBranch],
+  );
+  plan.hollow = { id: rows[0].id };
+  await refuse(422, { planId: plan.hollow.id });
+
   assert.equal((await patch(`platform/plans/${plan.spare.id}`, token.operator, { state: 'retired' })).status, 200);
   await refuse(422, { planId: plan.spare.id });
 });
@@ -435,7 +546,7 @@ test('a plan change refuses a past date, a retired plan, a stranger, and the pla
 // --------------------------------------------------------------- scheduling
 
 test('a scheduled change is shown, counted ahead, and applies when its moment arrives', async () => {
-  // Riverdale: full is not on file; core is scheduled two days out.
+  // Riverdale: nothing in force; core is scheduled two days out.
   assert.equal((await get('students', token.riverdale)).status, 200);
   assert.equal((await get('library/overview', token.riverdale)).status, 200);
   const overview = (await get('platform/tenants', token.operator)).body;
@@ -444,15 +555,14 @@ test('a scheduled change is shown, counted ahead, and applies when its moment ar
   assert.equal(row.scheduled.plan.key, 'core');
   assert.equal(overview.mrr.afterScheduledPaise, 500_000 + 500_000, 'greenwood on core, riverdale on core');
 
-  // The moment arrives (the owner moves the row; the app role cannot rewrite one).
-  await owner.query(
-    "UPDATE tenant_plan_change SET effective_from = now() - interval '1 second' WHERE school_id = $1",
-    [id.riverdale],
-  );
+  // The moment arrives (the owner moves the rows; the app role cannot rewrite one).
+  for (const table of ['tenant_plan_change', 'tenant_product_change', 'tenant_module_switch']) {
+    await owner.query(`UPDATE ${table} SET effective_from = now() - interval '1 second' WHERE school_id = $1`, [id.riverdale]);
+  }
   const closed = await get('library/overview', token.riverdale);
   assert.equal(closed.status, 403);
   assert.equal(closed.body.code, 'module_not_in_plan');
-  assert.equal((await get('students', token.riverdale)).status, 200, 'core includes student_records');
+  assert.equal((await get('students', token.riverdale)).status, 200, 'every product brings the roster');
   assert.equal(
     (await get('platform/tenants', token.operator)).body.items.find((s) => s.id === id.riverdale).plan.key,
     'core',
@@ -472,71 +582,89 @@ test('the app role cannot rewrite or delete a plan change', async () => {
 
 // ---------------------------------------------------------------- plan edits
 
-test('editing a plan to drop a module a school holds data in is refused until acknowledged', async () => {
-  // Greenwood is on core (student_records + roles_audit) and holds a pupil.
-  const body = { modules: ['roles_audit'] };
-  const refused = await patch(`platform/plans/${plan.core.id}`, token.operator, body);
-  assert.equal(refused.status, 409);
-  assert.equal(refused.body.code, 'closes_modules_with_data');
-  assert.equal((await get('students', token.greenwood)).status, 200);
+test('a plan’s package does not change while a school is on it; its price does, and one nobody is on can change', async () => {
+  // Both schools are on core.
+  const inUse = await patch(`platform/plans/${plan.core.id}`, token.operator, { products: ['transport', 'lms'] });
+  assert.equal(inUse.status, 409, JSON.stringify(inUse.body));
+  assert.equal(inUse.body.code, 'plan_in_use');
+  assert.equal(inUse.body.schools, 2);
+  assert.deepEqual((await get('platform/plans', token.operator)).body.items.find((p) => p.id === plan.core.id).products, ['transport']);
 
-  const done = await patch(`platform/plans/${plan.core.id}`, token.operator, {
-    ...body,
-    monthlyPaise: 400_000,
-    acknowledgeClosedModules: ['student_records'],
-  });
-  assert.equal(done.status, 200);
-  assert.equal((await get('students', token.greenwood)).status, 403);
+  // The same package again is not a change.
+  assert.equal((await patch(`platform/plans/${plan.core.id}`, token.operator, { products: ['transport'] })).status, 200);
+  const priced = await patch(`platform/plans/${plan.core.id}`, token.operator, { monthlyPaise: 400_000 });
+  assert.equal(priced.status, 200);
   // Both schools are on core at 4,000 rupees now.
   assert.equal((await get('platform/tenants', token.operator)).body.mrr.currentPaise, 800_000);
+
+  // Lite has nobody on it now: its package may change, and its modules follow.
+  const widened = await patch(`platform/plans/${plan.lite.id}`, token.operator, { optionalModules: ['library'] });
+  assert.equal(widened.status, 200, JSON.stringify(widened.body));
+  assert.deepEqual(widened.body.optionalModules, ['library']);
+  assert.ok(widened.body.modules.includes('library'));
+  assert.equal((await patch(`platform/plans/${plan.lite.id}`, token.operator, { optionalModules: ['careers'] })).status, 422);
+  assert.equal((await patch(`platform/plans/${plan.lite.id}`, token.operator, { modules: ['library'] })).status, 400);
 });
 
 // ------------------------------------------------------------------- audit
 
-test('every change is audited in the platform trail, and a failed audit write rolls the change back', async () => {
+test('every change is audited in the platform trail, and a failed audit write rolls the whole change back', async () => {
   const { rows } = await owner.query(
     "SELECT reason, actor_label FROM audit_event WHERE tenant_id = $1 AND action = 'tenant.plan_changed'",
     [id.platform],
   );
-  const { rows: changes } = await owner.query('SELECT count(*)::int AS n FROM tenant_plan_change');
-  assert.equal(rows.length, changes[0].n, 'one audit row per change');
+  const count = async (table) => (await owner.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n;
+  assert.equal(rows.length, await count('tenant_plan_change'), 'one audit row per change');
   assert.ok(rows.every((r) => r.reason && r.reason.length > 2));
-
-  await owner.query(`
-    CREATE FUNCTION refuse_plan_audit() RETURNS trigger LANGUAGE plpgsql AS
-    $$ BEGIN IF NEW.action = 'tenant.plan_changed' THEN RAISE EXCEPTION 'audit is down'; END IF; RETURN NEW; END $$`);
-  await owner.query(
-    'CREATE TRIGGER refuse_plan_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION refuse_plan_audit()',
+  assert.equal(
+    await auditCount('tenant.product_added') + (await auditCount('tenant.product_removed')),
+    await count('tenant_product_change'),
+    'one audit row per product change',
   );
-  try {
-    const attempt = await post(`platform/tenants/${id.riverdale}/plan`, token.operator, {
-      planId: plan.full.id,
-      reason: 'This must not stick.',
-    });
-    assert.equal(attempt.status, 500);
-  } finally {
-    await owner.query('DROP TRIGGER refuse_plan_audit ON audit_event');
-    await owner.query('DROP FUNCTION refuse_plan_audit()');
+
+  // The plan change's own audit, and a product's, written after the plan change.
+  for (const action of ['tenant.plan_changed', 'tenant.product_added']) {
+    const before = { plans: await count('tenant_plan_change'), products: await count('tenant_product_change') };
+    await owner.query(`
+      CREATE FUNCTION refuse_plan_audit() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN IF NEW.action = '${action}' THEN RAISE EXCEPTION 'audit is down'; END IF; RETURN NEW; END $$`);
+    await owner.query(
+      'CREATE TRIGGER refuse_plan_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION refuse_plan_audit()',
+    );
+    try {
+      const attempt = await post(`platform/tenants/${id.riverdale}/plan`, token.operator, {
+        planId: plan.full.id,
+        reason: 'This must not stick.',
+      });
+      assert.equal(attempt.status, 500, action);
+    } finally {
+      await owner.query('DROP TRIGGER refuse_plan_audit ON audit_event');
+      await owner.query('DROP FUNCTION refuse_plan_audit()');
+    }
+    assert.equal(await count('tenant_plan_change'), before.plans, `${action}: no plan change survived`);
+    assert.equal(await count('tenant_product_change'), before.products, `${action}: no product change survived`);
   }
-  const { rows: after } = await owner.query('SELECT count(*)::int AS n FROM tenant_plan_change');
-  assert.equal(after[0].n, changes[0].n, 'no change survived the failed audit');
 });
 
 // ------------------------------------------------------------ cross-tenant
 
-test('a school reads zero plans and zero plan changes; the platform reads them', async () => {
+test('a school reads zero plans, plan changes, product changes or switches; the platform reads them', async () => {
   for (const tenantId of [id.greenwood, id.riverdale]) {
     await appDb.query('BEGIN');
     await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
-    for (const table of ['plan', 'tenant_plan_change']) {
+    for (const table of ['plan', 'tenant_plan_change', 'tenant_product_change', 'tenant_module_switch']) {
       const { rows } = await appDb.query(`SELECT count(*)::int AS n FROM ${table}`);
       assert.equal(rows[0].n, 0, `${table} is invisible to a school`);
     }
+    // And the gate answers nothing about the other school.
+    const other = tenantId === id.greenwood ? id.riverdale : id.greenwood;
+    const { rows } = await appDb.query('SELECT app_tenant_plan_modules($1) AS modules', [other]);
+    assert.equal(rows[0].modules, null);
     await appDb.query('ROLLBACK');
   }
   await appDb.query('BEGIN');
   await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [id.platform]);
-  const { rows } = await appDb.query('SELECT count(*)::int AS n FROM tenant_plan_change');
+  const { rows } = await appDb.query('SELECT count(*)::int AS n FROM tenant_product_change');
   assert.ok(rows[0].n > 0);
   await appDb.query('ROLLBACK');
 });
@@ -558,7 +686,8 @@ test('the data probe answers for every school module without error, and only tru
     assert.equal(typeof (await probe(id.platform, id.riverdale, module)), 'boolean', module);
   }
   assert.equal(await probe(id.platform, id.greenwood, 'student_records'), true);
-  assert.equal(await probe(id.platform, id.greenwood, 'library'), false);
+  assert.equal(await probe(id.platform, id.greenwood, 'library'), true);
+  assert.equal(await probe(id.platform, id.riverdale, 'library'), false);
 });
 
 test('a school cannot ask the data probe about another school', async () => {
@@ -566,7 +695,32 @@ test('a school cannot ask the data probe about another school', async () => {
   await assert.rejects(probe(null, id.greenwood, 'student_records'), /Only the platform asks/);
 });
 
-test('the school matrix modules a plan may include are the matrix modules', async () => {
-  const list = await get('platform/plans', token.operator);
-  assert.deepEqual([...list.body.modules].sort(), [...SCHOOL_MODULES].sort());
+test('the plan list carries what a package is made of: the products, their optional modules, the shared ones', async () => {
+  const list = (await get('platform/plans', token.operator)).body;
+  assert.deepEqual([...list.modules].sort(), [...SCHOOL_MODULES].sort());
+  assert.deepEqual(list.products.map((p) => p.key), ALL_PRODUCTS);
+  assert.deepEqual(list.products.find((p) => p.key === 'school_erp').optionalModules.map((m) => m.key), OPTIONAL);
+  assert.deepEqual(list.products.find((p) => p.key === 'transport').optionalModules, []);
+  assert.deepEqual(list.sharedModules, ['student_records', 'roles_audit', 'support']);
+});
+
+// ------------------------------------------------------- opening a school
+
+test('opening a school needs a package, refuses one that cannot take it before opening anything, and applies it', async () => {
+  const body = { name: 'New Town School', slug: 'new-town', adminName: 'A Principal', adminPhone: '+919800000009', trialDays: 0 };
+  const roster = async () => (await owner.query("SELECT count(*)::int AS n FROM tenant WHERE slug = 'new-town'")).rows[0].n;
+  assert.equal((await post('platform/schools', token.operator, body)).status, 400, 'no planId');
+  assert.equal((await post('platform/schools', token.operator, { ...body, planId: randomUUID() })).status, 404);
+  assert.equal((await post('platform/schools', token.operator, { ...body, planId: plan.spare.id })).status, 422, 'retired');
+  assert.equal((await post('platform/schools', token.operator, { ...body, planId: plan.hollow.id })).status, 422, 'no product');
+  assert.equal(await roster(), 0, 'nothing was opened');
+
+  const opened = await post('platform/schools', token.operator, { ...body, planId: plan.core.id });
+  assert.equal(opened.status, 201, JSON.stringify(opened.body));
+  const held = await rowsOf('tenant_product_change', opened.body.id);
+  assert.deepEqual(held.map((r) => [r.product_key, r.held]), [['transport', true]]);
+  const row = (await get('platform/tenants', token.operator)).body.items.find((s) => s.id === opened.body.id);
+  assert.equal(row.plan.key, 'core');
+  assert.deepEqual(row.products, ['transport']);
+  assert.ok(!row.modules.includes('library'));
 });

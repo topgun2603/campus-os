@@ -58,7 +58,7 @@ export class PlansController {
   @Get('plans')
   @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
   @ApiBearerAuth('tenant-jwt')
-  @ApiOperation({ operationId: 'listPlans', summary: 'Every plan, and the modules a plan may include' })
+  @ApiOperation({ operationId: 'listPlans', summary: 'Every plan, and the products and optional modules a package is made of' })
   @ApiOkResponse({ type: PlanList })
   @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_tenants.' })
   list(): Promise<PlanList> {
@@ -68,11 +68,17 @@ export class PlansController {
   @Post('plans')
   @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'A' })
   @ApiBearerAuth('tenant-jwt')
-  @ApiOperation({ operationId: 'createPlan', summary: 'Create a plan' })
+  @ApiOperation({
+    operationId: 'createPlan',
+    summary: 'Create a plan: a package of products and the optional modules it includes (ADR-0033)',
+    description: 'Its module list is derived from the package; a body naming modules is refused (400).',
+  })
   @ApiCreatedResponse({ type: Plan })
   @ApiForbiddenResponse({ description: 'Not a platform operator holding A on platform_tenants.' })
   @ApiConflictResponse({ description: 'A plan with that key exists.' })
-  @ApiUnprocessableEntityResponse({ description: 'A module that is not a school module.' })
+  @ApiUnprocessableEntityResponse({
+    description: 'An unknown product or module, a core module listed, or an optional module outside the products.',
+  })
   create(@Body() body: CreatePlan): Promise<Plan> {
     return this.plans.createPlan(body);
   }
@@ -82,16 +88,18 @@ export class PlansController {
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'updatePlan',
-    summary: 'Edit a plan; removing a module takes it from every school on the plan',
+    summary: 'Edit a plan: its name, price, cap and state always; its package only while no school is on it',
     description:
-      'Refused (409, code closes_modules_with_data) when it would close a module a school on ' +
-      'the plan holds data in, unless acknowledgeClosedModules names it. Data is never deleted.',
+      'Changing the products or optional modules is refused (409, code plan_in_use) while a school is on the ' +
+      'plan or scheduled to be: make a new plan and move the schools to it.',
   })
   @ApiOkResponse({ type: Plan })
   @ApiForbiddenResponse({ description: 'Not a platform operator holding A on platform_tenants.' })
   @ApiNotFoundResponse({ description: 'No such plan.' })
-  @ApiConflictResponse({ description: 'Closes a module a school holds data in, unacknowledged.' })
-  @ApiUnprocessableEntityResponse({ description: 'A module that is not a school module.' })
+  @ApiConflictResponse({ description: 'The package changes while a school is on the plan (code plan_in_use).' })
+  @ApiUnprocessableEntityResponse({
+    description: 'An unknown product or module, a core module listed, or an optional module outside the products.',
+  })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdatePlan): Promise<Plan> {
     return this.plans.updatePlan(id, body);
   }
@@ -102,10 +110,12 @@ export class PlansController {
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'assignPlan',
-    summary: 'Put a school on a plan, from now or from a date',
+    summary: 'Put a school on a plan, from now or from a date: it holds the package from that moment',
     description:
-      'Audited in the platform trail. A future date is a scheduled change: the gate starts to ' +
-      'read it when the moment arrives. Insert-only; correcting one is a later change.',
+      'Writes the plan change and, from the same moment and in the same transaction, the product changes and ' +
+      'module switches that make the school hold the package (ADR-0033), each audited in the platform trail. ' +
+      'A future date is a scheduled change: the gate starts to read it when the moment arrives. Insert-only; ' +
+      'correcting one is a later change.',
   })
   @ApiCreatedResponse({ type: PlanChange })
   @ApiForbiddenResponse({ description: 'Not a platform operator holding A on platform_tenants.' })
@@ -115,7 +125,9 @@ export class PlansController {
       'Already on that plan at that moment, the moment is taken, or the change closes a module ' +
       'the school holds data in (code closes_modules_with_data) and was not acknowledged.',
   })
-  @ApiUnprocessableEntityResponse({ description: 'A retired plan, or a time in the past or beyond a year.' })
+  @ApiUnprocessableEntityResponse({
+    description: 'A retired plan, one holding no product, or a time in the past or beyond a year.',
+  })
   assign(@Param('id', ParseUUIDPipe) id: string, @Body() body: AssignPlan): Promise<PlanChange> {
     return this.plans.assign(id, body);
   }

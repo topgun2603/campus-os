@@ -385,7 +385,8 @@ test('the seller list leaves out who has a brand, says who sells nothing yet, an
 test('a customer not on the platform is opened from the brand form, shown their sign-in once, then given the brand', async () => {
   const source = fakeSource();
   const schools = fakeSchools();
-  const ui = await mount(h(BrandsScreen, { source, schools, plans: async () => [] }));
+  // Every customer opens on a package (ADR-0033); the only one on offer is chosen for it.
+  const ui = await mount(h(BrandsScreen, { source, schools, plans: async () => [{ id: 'plan-mkt', key: 'mkt', name: 'Marketplace', state: 'active' }] }));
   await click(ui.q('[data-part="add"]'));
   await settle();
   await type(ui.q('[data-form="brand"] [data-field="name"]'), 'Trusta Learning');
@@ -407,6 +408,7 @@ test('a customer not on the platform is opened from the brand form, shown their 
   await click(form.querySelector('[data-part="open-school"]'));
   await settle();
   const [, opened] = schools.calls[0];
+  assert.equal(opened.planId, 'plan-mkt');
   assert.equal(opened.name, 'Trusta Learning');
   assert.equal(opened.board, 'other', 'a coaching centre is not on a school board');
   assert.equal(opened.applyTemplate, false, 'and gets no board template');
@@ -431,7 +433,8 @@ test('opening a customer is refused in words for a missing permission, and leave
   const { SchoolsError } = await import('../dist-test/platform/schools.source.js');
   const source = fakeSource();
   const schools = fakeSchools({ fail: new SchoolsError(403) });
-  const ui = await mount(h(BrandsScreen, { source, schools, plans: async () => [] }));
+  // Every customer opens on a package (ADR-0033); the only one on offer is chosen for it.
+  const ui = await mount(h(BrandsScreen, { source, schools, plans: async () => [{ id: 'plan-mkt', key: 'mkt', name: 'Marketplace', state: 'active' }] }));
   await click(ui.q('[data-part="add"]'));
   await settle();
   await click(ui.q('[data-part="new-customer"]'));

@@ -54,10 +54,14 @@ export class CreateSchool {
   @MaxLength(200)
   adminEmail?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Put the school on this plan from now.' })
-  @IsOptional()
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'The package the school opens on, from now (ADR-0033: every school is on one). Its products decide what the ' +
+      'school opens, and its price is what the school is billed.',
+  })
   @IsUUID()
-  planId?: string;
+  planId!: string;
 
   @ApiPropertyOptional({ minimum: 0, maximum: 90, default: 30, description: 'Days of trial; 0 for none.' })
   @IsOptional()

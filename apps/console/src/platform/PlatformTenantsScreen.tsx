@@ -13,7 +13,7 @@ import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { PlansError } from './plans.source.js';
-import type { AssignPlan, CreatePlan, Plan, PlansSource, TenantOverview, TenantRow, UpdatePlan } from './plans.source.js';
+import type { AssignPlan, CreatePlan, Plan, PlanList, PlansSource, TenantOverview, TenantRow, UpdatePlan } from './plans.source.js';
 import { ImpersonationError } from './impersonation.source.js';
 import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impersonation.source.js';
 import { DateTimeInput } from '../ui/index.js';
@@ -61,7 +61,17 @@ interface Loaded {
   overview: TenantOverview;
   plans: Plan[];
   modules: string[];
+  /** What a package is made of (ADR-0033): the products and their optional modules. */
+  catalogue: PlanCatalogue;
 }
+
+/** The products a plan is made of, as the plan list carries them. */
+export interface PlanCatalogue {
+  products: NonNullable<PlanList['products']>;
+  shared: readonly string[];
+}
+
+const NO_CATALOGUE: PlanCatalogue = { products: [], shared: [] };
 
 export function PlatformTenantsScreen({
   section = 'schools',
@@ -94,7 +104,14 @@ export function PlatformTenantsScreen({
     setLoaded(null);
     Promise.all([source.tenants(), source.plans()])
       .then(([overview, list]) => {
-        if (mine === token.current) setLoaded({ overview, plans: list.items, modules: list.modules });
+        if (mine === token.current) {
+          setLoaded({
+            overview,
+            plans: list.items,
+            modules: list.modules,
+            catalogue: { products: list.products ?? [], shared: list.sharedModules ?? [] },
+          });
+        }
       })
       .catch((error: unknown) => {
         if (mine === token.current) setFailure(error instanceof PlansError ? error.status : 0);
@@ -302,6 +319,7 @@ export function PlatformTenantsScreen({
                   <PlanForm
                     plan={editing === 'new' ? null : editing}
                     modules={loaded.modules}
+                    catalogue={loaded.catalogue}
                     source={source}
                     t={t}
                     onDone={done}
@@ -1483,10 +1501,43 @@ export interface PlanDraft {
 
 const KEY_SHAPE = /^[a-z][a-z0-9_]{1,31}$/;
 
-/** The draft as the API's body, or the first thing wrong with it. */
+/**
+ * The package the picked modules belong to (ADR-0033), by the rule the API's
+ * migration converted plans with: a product when any of its own modules is
+ * picked (not counting the ones every product brings), the first product -
+ * the School ERP, which owns those - when only they are, and each optional
+ * module any of whose keys is picked. Until the form picks products itself
+ * (S4-PLT-60).
+ */
+export function packageFromModules(
+  modules: readonly string[],
+  catalogue: PlanCatalogue,
+): { products: string[]; optionalModules: string[] } {
+  let products = catalogue.products
+    .filter((p) => p.modules.some((m) => !catalogue.shared.includes(m) && modules.includes(m)))
+    .map((p) => p.key);
+  const owner = catalogue.products.find((p) => p.modules.some((m) => catalogue.shared.includes(m)));
+  if (products.length === 0 && owner && modules.some((m) => catalogue.shared.includes(m))) products = [owner.key];
+  const optionalModules = catalogue.products
+    .filter((p) => products.includes(p.key))
+    .flatMap((p) => p.optionalModules)
+    .filter((m) => m.permissionKeys.some((k) => modules.includes(k)))
+    .map((m) => m.key);
+  return { products, optionalModules };
+}
+
+const sameModules = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((m) => b.includes(m));
+
+/**
+ * The draft as the API's body, or the first thing wrong with it. Editing, the
+ * package is sent only when the picked modules changed, so a price edit on a
+ * plan schools are on is not refused as a package change.
+ */
 export function planFromDraft(
   draft: PlanDraft,
   editing: boolean,
+  catalogue: PlanCatalogue = NO_CATALOGUE,
+  original: readonly string[] = [],
 ): { body: CreatePlan | UpdatePlan } | { problem: keyof Strings['platformTenants']['problems'] } {
   if (!editing && !KEY_SHAPE.test(draft.key)) return { problem: 'key' };
   const name = draft.name.trim();
@@ -1503,15 +1554,18 @@ export function planFromDraft(
     studentCap = Number(draft.cap);
     if (!Number.isInteger(studentCap) || studentCap < 1) return { problem: 'cap' };
   }
+  const pkg = packageFromModules(draft.modules, catalogue);
   if (editing) {
-    return { body: { name, ...price, studentCap, modules: draft.modules, state: draft.retired ? 'retired' : 'active' } };
+    const state = draft.retired ? ('retired' as const) : ('active' as const);
+    return { body: { name, ...price, studentCap, state, ...(sameModules(draft.modules, original) ? {} : pkg) } };
   }
-  return { body: { key: draft.key, name, ...price, studentCap, modules: draft.modules } };
+  return { body: { key: draft.key, name, ...price, studentCap, ...pkg } };
 }
 
 function PlanForm({
   plan,
   modules,
+  catalogue,
   source,
   t,
   onDone,
@@ -1519,6 +1573,7 @@ function PlanForm({
 }: {
   plan: Plan | null;
   modules: string[];
+  catalogue: PlanCatalogue;
   source: PlansSource;
   t: Strings;
   onDone: (message: string) => void;
@@ -1537,21 +1592,18 @@ function PlanForm({
   });
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
-  const [needsAck, setNeedsAck] = useState<readonly string[]>([]);
   const set = (key: 'key' | 'name' | 'price' | 'cap') => (e: { target: { value: string } }) => {
     setDraft((d) => ({ ...d, [key]: e.target.value }));
-    setNeedsAck([]);
   };
   const toggle = (module: string) => {
-    setNeedsAck([]);
     setDraft((d) => ({
       ...d,
       modules: d.modules.includes(module) ? d.modules.filter((m) => m !== module) : [...d.modules, module],
     }));
   };
 
-  const submit = async (acknowledge: readonly string[]) => {
-    const made = planFromDraft(draft, plan !== null);
+  const submit = async () => {
+    const made = planFromDraft(draft, plan !== null, catalogue, plan?.modules ?? []);
     if ('problem' in made) {
       setRefused(t.platformTenants.problems[made.problem]);
       return;
@@ -1564,17 +1616,12 @@ function PlanForm({
     setRefused(null);
     try {
       if (plan) {
-        await source.updatePlan(plan.id, {
-          ...(made.body as UpdatePlan),
-          ...(acknowledge.length ? { acknowledgeClosedModules: [...acknowledge] } : {}),
-        });
+        await source.updatePlan(plan.id, made.body as UpdatePlan);
       } else await source.createPlan(made.body as CreatePlan);
       onDone(t.platformTenants.saved);
     } catch (error) {
-      if (error instanceof PlansError && error.status === 409 && error.code === 'closes_modules_with_data') {
-        setNeedsAck(error.modules);
-        setRefused(t.platformTenants.closesData(error.modules.join(', ')));
-      } else if (error instanceof PlansError && error.status === 0) setRefused(t.platformTenants.offlineAction);
+      // A package edit on a plan schools are on is refused (409, plan_in_use) with its reason.
+      if (error instanceof PlansError && error.status === 0) setRefused(t.platformTenants.offlineAction);
       else if (error instanceof PlansError && error.status === 403) setRefused(t.platformTenants.mayNotWrite);
       else if (error instanceof PlansError && [400, 409, 422].includes(error.status)) {
         setRefused(error.said || t.platformTenants.actFailed);
@@ -1618,10 +1665,7 @@ function PlanForm({
       <ModulePicker
         available={modules}
         selected={draft.modules}
-        onChange={(next) => {
-          setNeedsAck([]);
-          setDraft((d) => ({ ...d, modules: next }));
-        }}
+        onChange={(next) => setDraft((d) => ({ ...d, modules: next }))}
         t={t}
       />
       {plan ? (
@@ -1644,15 +1688,9 @@ function PlanForm({
         <Button variant="secondary" size="sm" disabled={busy} data-part="cancel" onClick={onCancel}>
           {t.platformTenants.cancel}
         </Button>
-        {needsAck.length > 0 ? (
-          <Button size="sm" disabled={busy} data-part="confirm-close" onClick={() => void submit(needsAck)}>
-            {busy ? t.platformTenants.working : t.platformTenants.confirmClose}
-          </Button>
-        ) : (
-          <Button size="sm" disabled={busy} data-part="save-plan" onClick={() => void submit([])}>
-            {busy ? t.platformTenants.working : t.platformTenants.save}
-          </Button>
-        )}
+        <Button size="sm" disabled={busy} data-part="save-plan" onClick={() => void submit()}>
+          {busy ? t.platformTenants.working : t.platformTenants.save}
+        </Button>
       </span>
     </Card>
   );

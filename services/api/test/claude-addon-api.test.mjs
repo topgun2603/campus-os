@@ -441,7 +441,8 @@ test('a plan cannot include the add-on: it is bought beside a plan', async () =>
     key: 'with_ai',
     name: 'With AI',
     monthlyPaise: 1,
-    modules: ['claude_addon'],
+    products: ['school_erp'],
+    optionalModules: ['claude_addon'],
   });
   assert.equal(r.status, 422, JSON.stringify(r.body));
   assert.match(r.body.message, /add-on/);

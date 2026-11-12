@@ -27,16 +27,19 @@ interface ProfileRow {
 /**
  * The platform opens, reads, suspends and reopens schools (S4-PLT-10, 11, 12).
  *
- * Opening is two transactions, each audited where it happened:
+ * Opening is three transactions, each audited where it happened:
  *
  * 1. In the platform tenant, migration 0213's door inserts the school's
  *    tenant row and nothing else, and the platform's trail says who opened it.
- * 2. In the new school's own tenant, as campus_os_app under its policies: the
+ * 2. In the platform tenant, the school is put on its package (ADR-0033):
+ *    the plan change and the product holdings and switches it brings.
+ * 3. In the new school's own tenant, as campus_os_app under its policies: the
  *    campus, the roles and the permission matrix every school starts from, the
  *    lookup lists, the principal's account, and the school's own audit event.
  *
- * Every write in (2) is idempotent, so a failure between the two leaves a
- * school that `provision` can finish rather than a slug nobody can reuse.
+ * (2) is skipped when the school is already on a plan and every write in (3)
+ * is idempotent, so a failure part way leaves a school that a retry finishes
+ * rather than a slug nobody can reuse.
  */
 @Injectable()
 export class SchoolsService {
@@ -50,6 +53,9 @@ export class SchoolsService {
     const me = caller();
     const name = body.name.trim();
     const trialDays = body.trialDays ?? 30;
+    // Every school is on a package (ADR-0033). A plan that cannot take it is
+    // refused before anything is opened.
+    await this.plans.assertAssignable(body.planId);
 
     const opened = await this.db
       .mutate(async (client, audit) => {
@@ -76,6 +82,13 @@ export class SchoolsService {
         throw new ConflictException(`The address ${body.slug} is taken. Choose another.`);
       });
 
+    // The package before anything inside the school: from its first moment
+    // the school opens what its products open, and nothing it has not bought.
+    // A school half-opened and retried is already on it.
+    if ((await this.plans.planInForce(opened)) === null) {
+      await this.plans.assign(opened, { planId: body.planId, reason: `Opened on this plan by ${me.label}` });
+    }
+
     const password = body.adminEmail ? temporaryPassword() : null;
     await this.provision(opened, body, password, me.label);
 
@@ -84,10 +97,6 @@ export class SchoolsService {
     // half-opened school does not double anything.
     if (body.board && body.applyTemplate !== false) {
       await this.templates.apply(opened, { board: body.board, ...(body.stateCode ? { stateCode: body.stateCode } : {}) }, me.label);
-    }
-
-    if (body.planId) {
-      await this.plans.assign(opened, { planId: body.planId, reason: `Opened on this plan by ${me.label}` });
     }
 
     const profile = await this.profile(opened);

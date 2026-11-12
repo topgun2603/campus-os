@@ -2482,7 +2482,7 @@ export interface Strings {
     open: string;
     opening: string;
     cancel: string;
-    problems: { name: string; slug: string; admin: string; phone: string; email: string };
+    problems: { name: string; slug: string; admin: string; phone: string; email: string; plan: string };
     taken: string;
     failed: string;
     /** The caller may not open a school: tenants below A. */
@@ -8351,6 +8351,7 @@ const en: Strings = {
     problems: {
       name: 'Give the school a name of at least 3 letters.',
       slug: 'The address is 3 to 40 lower case letters, digits and hyphens.',
+      plan: 'Choose a plan: every school opens on one.',
       admin: 'Give the principal’s name.',
       phone: 'The phone is +91 and ten digits.',
       email: 'That email does not look right.',
@@ -14537,6 +14538,7 @@ const hi: Strings = {
     problems: {
       name: 'स्कूल का कम से कम 3 अक्षरों का नाम दें।',
       slug: 'पता 3 से 40 छोटे अक्षर, अंक और हाइफ़न का हो।',
+      plan: 'एक योजना चुनें: हर स्कूल किसी योजना पर ही खुलता है।',
       admin: 'प्रधानाचार्य का नाम दें।',
       phone: 'फ़ोन +91 और दस अंक का हो।',
       email: 'यह ईमेल सही नहीं लगता।',

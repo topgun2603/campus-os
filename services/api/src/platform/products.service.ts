@@ -200,15 +200,15 @@ export class ProductsService {
           );
         }
 
-        const planModules = await planModulesAt(client, schoolId, at);
+        const planOnFile = await planOnFileAt(client, schoolId, at);
         const after = holdingAt(
           [...changes, { school_id: schoolId, product_key: body.productKey, held: body.held, effective_from: at } satisfies ProductChangeRow],
           schoolId,
           at,
         );
         const off = switchedOffAt(await readModuleSwitches(client, schoolId), schoolId, at);
-        const was = offeredModules(before, planModules, off);
-        const will = offeredModules(after, planModules, off) ?? [];
+        const was = offeredModules(before, planOnFile, off);
+        const will = offeredModules(after, planOnFile, off) ?? [];
         const reach = (list: readonly string[] | null) =>
           SCHOOL_MODULES.filter((m) => reachable(school.modules_enabled, m) && (!list || list.includes(m)));
         const closed = reach(was).filter((m) => !will.includes(m));
@@ -355,15 +355,11 @@ export async function readPrices(client: PoolClient): Promise<Map<ProductKey, nu
   return new Map(rows.map((r) => [r.product_key, Number(r.per_student_month_paise)]));
 }
 
-/** The plan's module list in force for a school at a moment, or null with no plan on file. */
-async function planModulesAt(client: PoolClient, schoolId: string, at: Date): Promise<string[] | null> {
-  const { rows } = await client.query<{ modules: string[] }>(
-    `SELECT p.modules
-       FROM tenant_plan_change c
-       JOIN plan p ON p.tenant_id = c.tenant_id AND p.id = c.plan_id
-      WHERE c.school_id = $1 AND c.effective_from <= $2
-      ORDER BY c.effective_from DESC LIMIT 1`,
+/** Whether a plan change is in force for a school at a moment: then a plan alone opens nothing (0276). */
+async function planOnFileAt(client: PoolClient, schoolId: string, at: Date): Promise<boolean> {
+  const { rows } = await client.query<{ yes: boolean }>(
+    'SELECT EXISTS (SELECT 1 FROM tenant_plan_change WHERE school_id = $1 AND effective_from <= $2) AS yes',
     [schoolId, at],
   );
-  return rows[0]?.modules ?? null;
+  return rows[0]?.yes === true;
 }

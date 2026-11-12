@@ -20,7 +20,7 @@ import type {
   TenantRow,
   UpdatePlan,
 } from './plans.dto';
-import { ADDON_MODULES, isSchoolModule, SCHOOL_MODULES } from './school-modules';
+import { SCHOOL_MODULES } from './school-modules';
 import type { PlatformModule } from './platform-permission';
 import {
   holdingAt,
@@ -31,9 +31,10 @@ import {
   type ModuleSwitchRow,
   type ProductChangeRow,
 } from './product-holdings';
-import { PRODUCT_KEYS, PRODUCTS, type ProductKey } from './products';
+import { PRODUCT_KEYS, PRODUCTS, type ProductKey, UNDER_EVERY_PRODUCT } from './products';
 import { perStudentPrice, readModulePrices, readPrices } from './products.service';
-import type { PlugInModuleKey } from './plug-in-modules';
+import { PLUG_IN_MODULES, type PlugInModuleKey } from './plug-in-modules';
+import { cleanPackage, leftOut, packageModules, samePackage, type PlanPackage } from './plan-package';
 
 /** The platform's permission cell for schools and plans (0129). */
 export const TENANTS_MODULE = 'platform_tenants' satisfies PlatformModule;
@@ -48,7 +49,8 @@ export const GRACE_MS = 60_000;
 
 const MRR_BASIS =
   'Plan list prices for a year - enrolled students x the yearly price, or a monthly price x 12 - summed over ' +
-  'the plan each school is on. It is not billing: no invoices, discounts, tax, trials or collections are included.';
+  'the plan each school is on, each school once (ADR-0033); a school holding products with no plan at their list ' +
+  'prices. It is not billing: no invoices, discounts, tax, trials or collections are included.';
 
 interface PlanRow {
   id: string;
@@ -59,6 +61,8 @@ interface PlanRow {
   per_student_year_paise: string;
   student_cap: number | null;
   modules: string[];
+  products: ProductKey[];
+  optional_modules: PlugInModuleKey[];
   state: 'active' | 'retired';
   created_at: Date;
   updated_at: Date;
@@ -79,7 +83,8 @@ interface ChangeRow {
 }
 
 const PLAN_COLUMNS =
-  'p.id, p.key, p.name, p.monthly_paise, p.price_basis, p.per_student_year_paise, p.student_cap, p.modules, p.state, ' +
+  'p.id, p.key, p.name, p.monthly_paise, p.price_basis, p.per_student_year_paise, p.student_cap, p.modules, ' +
+  'p.products, p.optional_modules, p.state, ' +
   'p.created_at, p.updated_at';
 
 /**
@@ -92,9 +97,13 @@ const PLAN_COLUMNS =
  * narrow thing (0128), and only after the controller has checked the caller
  * holds the platform_tenants cell.
  *
- * What a plan does is decided in one place, `app_tenant_has_module`, which the
+ * A plan is a package (ADR-0033): products, and the optional modules inside
+ * them it includes. Putting a school on one writes the school's product
+ * holdings and module switches to match, in the same transaction; those, and
+ * nothing about the plan itself, are what the gate reads (0276). What a school
+ * can open is decided in one place, `app_tenant_has_module`, which the
  * permission check, /me and the grant lookups already ask. Nothing in this file
- * enforces a plan; it only writes the rows that gate reads.
+ * enforces it; it only writes the rows that gate reads.
  */
 @Injectable()
 export class PlansService {
@@ -103,18 +112,38 @@ export class PlansService {
   // --------------------------------------------------------------- plans
 
   async listPlans(): Promise<PlanList> {
-    return { items: await this.readPlans(), modules: [...SCHOOL_MODULES] };
+    return {
+      items: await this.readPlans(),
+      modules: [...SCHOOL_MODULES],
+      products: PRODUCT_KEYS.map((key) => ({
+        key,
+        name: PRODUCTS[key].name,
+        modules: [...PRODUCTS[key].modules],
+        optionalModules: PLUG_IN_MODULES.filter((m) => m.product === key && !m.core).map((m) => ({
+          key: m.key,
+          name: m.name,
+          permissionKeys: [...m.permissionKeys],
+        })),
+      })),
+      sharedModules: [...UNDER_EVERY_PRODUCT],
+    };
   }
 
+  /**
+   * A plan is made from a package: its products and included optional
+   * modules, checked (422 for an unknown or misplaced key); its module list
+   * is derived from them, never sent.
+   */
   async createPlan(body: CreatePlan): Promise<Plan> {
-    const modules = cleanModules(body.modules);
+    const pkg = cleanPackage(body.products, body.optionalModules ?? []);
+    const modules = packageModules(pkg);
     const id = await this.db.mutate(async (client, audit) => {
       const branchId = await platformBranch(client);
       const { rows } = await client
         .query<{ id: string }>(
           `INSERT INTO plan (tenant_id, branch_id, key, name, monthly_paise, student_cap, modules,
-                             price_basis, per_student_year_paise)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6::jsonb, $7, $8)
+                             price_basis, per_student_year_paise, products, optional_modules)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9::jsonb, $10::jsonb)
            RETURNING id`,
           [
             branchId,
@@ -125,6 +154,8 @@ export class PlansService {
             JSON.stringify(modules),
             body.priceBasis ?? 'per_school_month',
             body.perStudentYearPaise ?? 0,
+            JSON.stringify(pkg.products),
+            JSON.stringify(pkg.optionalModules),
           ],
         )
         .catch((error: unknown) => {
@@ -148,6 +179,8 @@ export class PlansService {
           priceBasis: body.priceBasis ?? 'per_school_month',
           perStudentYearPaise: body.perStudentYearPaise ?? 0,
           studentCap: body.studentCap ?? null,
+          products: pkg.products,
+          optionalModules: pkg.optionalModules,
           modules,
         },
       });
@@ -156,8 +189,16 @@ export class PlansService {
     return this.readPlan(id);
   }
 
+  /**
+   * Edits a plan. Its name, prices, cap and state change at any time - billing
+   * reads the price the month it invoices, as before. Its PACKAGE does not
+   * change while a school is on it or scheduled to be (409, plan_in_use):
+   * re-writing every such school's products and switches from one edit, with
+   * an acknowledgement per school, is a bulk migration nobody asked for, and
+   * a plan that changed under a school would make its audit trail lie about
+   * what it bought. Make a new plan and move the schools to it.
+   */
   async updatePlan(id: string, body: UpdatePlan): Promise<Plan> {
-    const modules = body.modules === undefined ? undefined : cleanModules(body.modules);
     await this.db.mutate(async (client, audit) => {
       const { rows } = await client.query<PlanRow>(
         `SELECT ${PLAN_COLUMNS} FROM plan p WHERE p.id = $1 FOR UPDATE`,
@@ -166,42 +207,57 @@ export class PlansService {
       const before = rows[0];
       if (!before) throw new NotFoundException('No such plan.');
 
+      const was: PlanPackage = { products: before.products, optionalModules: before.optional_modules };
+      let pkg = was;
+      if (body.products !== undefined || body.optionalModules !== undefined) {
+        const products = body.products ?? before.products;
+        // New products and no word on modules: keep the included ones still inside them.
+        const optional =
+          body.optionalModules ??
+          before.optional_modules.filter((k) => PLUG_IN_MODULES.some((m) => m.key === k && products.includes(m.product)));
+        pkg = cleanPackage(products, optional);
+      }
+      if (!samePackage(pkg, was)) {
+        const { rows: using } = await client.query<{ n: string }>(
+          `SELECT count(DISTINCT school_id) AS n FROM (
+             SELECT f.school_id FROM (${IN_FORCE_NOW}) f WHERE f.plan_id = $1
+             UNION ALL
+             SELECT c.school_id FROM tenant_plan_change c WHERE c.plan_id = $1 AND c.effective_from > now()
+           ) u`,
+          [id],
+        );
+        const schools = Number(using[0]?.n ?? 0);
+        if (schools > 0) {
+          throw new ConflictException({
+            statusCode: 409,
+            error: 'Conflict',
+            code: 'plan_in_use',
+            message:
+              `${schools} school${schools === 1 ? ' is' : 's are'} on ${before.name} or scheduled to be, so what it ` +
+              'holds cannot change under them. Make a new plan with these products and move the schools to it. ' +
+              'The name and price can still be edited.',
+            schools,
+          });
+        }
+      }
+
       const next = {
         name: body.name === undefined ? before.name : body.name.trim(),
         monthlyPaise: body.monthlyPaise ?? Number(before.monthly_paise),
         priceBasis: body.priceBasis ?? before.price_basis,
         perStudentYearPaise: body.perStudentYearPaise ?? Number(before.per_student_year_paise),
         studentCap: body.studentCap === undefined ? before.student_cap : body.studentCap,
-        modules: modules ?? before.modules,
+        products: pkg.products,
+        optionalModules: pkg.optionalModules,
+        // A plan converted from nothing (0276) holds no product and keeps its empty list.
+        modules: pkg === was ? before.modules : packageModules(pkg),
         state: body.state ?? before.state,
       };
-
-      // Taking a module out of a plan closes it for every school on it, now.
-      // The same rule as moving one school down: a school that holds data
-      // behind it is not stranded without somebody saying so.
-      const removed = before.modules.filter((m) => !next.modules.includes(m));
-      if (removed.length > 0) {
-        const stranded = new Set<string>();
-        const roster = await readRoster(client);
-        const { rows: onPlan } = await client.query<{ school_id: string }>(
-          `SELECT school_id FROM (${IN_FORCE_NOW}) f WHERE f.plan_id = $1`,
-          [id],
-        );
-        for (const { school_id } of onPlan) {
-          const school = roster.find((r) => r.id === school_id);
-          if (!school) continue;
-          for (const module of removed) {
-            if (!reachable(school.modules_enabled, module)) continue;
-            if (await holdsData(client, school_id, module)) stranded.add(module);
-          }
-        }
-        refuseUnlessAcknowledged([...stranded], body.acknowledgeClosedModules);
-      }
 
       await client.query(
         `UPDATE plan
             SET name = $2, monthly_paise = $3, student_cap = $4, modules = $5::jsonb, state = $6,
-                price_basis = $7, per_student_year_paise = $8
+                price_basis = $7, per_student_year_paise = $8, products = $9::jsonb, optional_modules = $10::jsonb
           WHERE id = $1`,
         [
           id,
@@ -212,6 +268,8 @@ export class PlansService {
           next.state,
           next.priceBasis,
           next.perStudentYearPaise,
+          JSON.stringify(next.products),
+          JSON.stringify(next.optionalModules),
         ],
       );
       audit({
@@ -225,6 +283,8 @@ export class PlansService {
           priceBasis: before.price_basis,
           perStudentYearPaise: Number(before.per_student_year_paise),
           studentCap: before.student_cap,
+          products: before.products,
+          optionalModules: before.optional_modules,
           modules: before.modules,
           state: before.state,
         },
@@ -232,6 +292,31 @@ export class PlansService {
       });
     });
     return this.readPlan(id);
+  }
+
+  /**
+   * Before a school is opened on a plan (S4-PLT-10): the plan exists (404),
+   * is active and holds a product (422). Checked first so a refused plan opens
+   * no school.
+   */
+  async assertAssignable(planId: string): Promise<void> {
+    await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<PlanRow>(`SELECT ${PLAN_COLUMNS} FROM plan p WHERE p.id = $1`, [planId]);
+      const plan = rows[0];
+      if (!plan) throw new NotFoundException('No such plan.');
+      assignable(plan);
+    });
+  }
+
+  /** The plan a school is on now, or null: a school half-opened and retried is not put on it twice. */
+  async planInForce(schoolId: string): Promise<string | null> {
+    return this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ plan_id: string }>(
+        `SELECT f.plan_id FROM (${IN_FORCE_NOW}) f WHERE f.school_id = $1`,
+        [schoolId],
+      );
+      return rows[0]?.plan_id ?? null;
+    });
   }
 
   // ------------------------------------------------------------- schools
@@ -259,13 +344,13 @@ export class PlansService {
       );
       const yearly = (p: PlanRow | undefined, schoolId: string): number =>
         !p ? 0 : p.price_basis === 'per_student_year' ? (students.get(schoolId) ?? 0) * Number(p.per_student_year_paise) : Number(p.monthly_paise) * 12;
-      // A school that holds products is gated by them, not its plan (0235).
+      // Products decide what a school opens (0276). The money is its plan when
+      // it is on one - the package price, what billing invoices - and its
+      // products' list prices only when it holds loose products with no plan:
+      // one school, one figure (ADR-0033).
       const productChanges = await readProductChanges(client);
       const switches = await readModuleSwitches(client);
       const now = new Date();
-      // A school gated by products is counted at its products' list prices -
-      // the same figure the products page shows - and not at its plan's
-      // (S4-PLT-50): one school, one figure, on the same yearly basis.
       const money: ProductMoney = {
         changes: productChanges,
         switches,
@@ -278,11 +363,7 @@ export class PlansService {
         const scheduled = next.get(school.id);
         const scheduledPlan = scheduled ? byId.get(scheduled.plan_id) : undefined;
         const holding = holdingAt(productChanges, school.id, now);
-        const offered = offeredModules(
-          holding,
-          plan ? plan.modules : null,
-          switchedOffAt(switches, school.id, now),
-        );
+        const offered = offeredModules(holding, current !== undefined, switchedOffAt(switches, school.id, now));
         const open = SCHOOL_MODULES.filter(
           (m) => reachable(school.modules_enabled, m) && (!offered || offered.includes(m)),
         );
@@ -301,9 +382,11 @@ export class PlansService {
           closedModules: SCHOOL_MODULES.filter((m) => !open.includes(m)),
           campuses: campusCounts.get(school.id)?.open ?? 0,
           closedCampuses: campusCounts.get(school.id)?.closed ?? 0,
-          annualPaise: holding.byProducts
-            ? productMonth(money, school.id, students.get(school.id) ?? 0, now).total * 12
-            : yearly(plan, school.id),
+          annualPaise: plan
+            ? yearly(plan, school.id)
+            : holding.byProducts
+              ? productMonth(money, school.id, students.get(school.id) ?? 0, now).total * 12
+              : 0,
           students: students.get(school.id) ?? 0,
           byProducts: holding.byProducts,
           products: PRODUCT_KEYS.filter((k) => holding.held.some((h) => h.key === k)),
@@ -315,16 +398,18 @@ export class PlansService {
   }
 
   /**
-   * Puts a school on a plan from a moment.
+   * Puts a school on a plan from a moment, and so on its package.
    *
    * One transaction: the lock that makes two operators' changes to one school
-   * take turns, the checks, the row, and the audit event. Refused, in order: a
-   * school that is not one (404), a retired plan or a time that is not in the
-   * coming year (422), a plan the school is already on at that moment or a
-   * moment already taken (409), and a change that closes a module the school
+   * take turns, the checks, the plan change, the product changes and module
+   * switches that make the school hold the package from the same moment, and
+   * an audit event for each. Refused, in order: a school that is not one
+   * (404), a retired plan, one holding no product, or a time that is not in
+   * the coming year (422), a plan the school is already on at that moment or
+   * a moment already taken (409), and a change that closes a module the school
    * holds data in without the operator naming it (409). Data is never deleted:
-   * a closed module waits, unreachable, for the school to come back to a plan
-   * that includes it.
+   * a closed module waits, unreachable, for the school to come back to a
+   * package that includes it.
    */
   async assign(schoolId: string, body: AssignPlan): Promise<PlanChange> {
     const me = caller();
@@ -350,15 +435,16 @@ export class PlansService {
         // The same answer whether it is not a school or does not exist.
         if (!school) throw new NotFoundException('No such school.');
 
+        // FOR SHARE: an edit of this plan's package (which locks it FOR UPDATE)
+        // waits for this assignment, and then sees the school on it.
         const { rows: planRows } = await client.query<PlanRow>(
-          `SELECT ${PLAN_COLUMNS} FROM plan p WHERE p.id = $1`,
+          `SELECT ${PLAN_COLUMNS} FROM plan p WHERE p.id = $1 FOR SHARE`,
           [body.planId],
         );
         const plan = planRows[0];
         if (!plan) throw new NotFoundException('No such plan.');
-        if (plan.state !== 'active') {
-          throw new UnprocessableEntityException('That plan is retired. Put the school on an active plan.');
-        }
+        assignable(plan);
+        const pkg: PlanPackage = { products: plan.products, optionalModules: plan.optional_modules };
 
         const { rows: when } = await client.query<{ at: Date }>('SELECT coalesce($1::timestamptz, clock_timestamp()) AS at', [
           requested,
@@ -367,10 +453,9 @@ export class PlansService {
         // another sees it as already in force rather than starting before it.
         const at = when[0]!.at;
 
-        const { rows: current } = await client.query<{ plan_id: string; modules: string[] }>(
-          `SELECT c.plan_id, p.modules
+        const { rows: current } = await client.query<{ plan_id: string }>(
+          `SELECT c.plan_id
              FROM tenant_plan_change c
-             JOIN plan p ON p.tenant_id = c.tenant_id AND p.id = c.plan_id
             WHERE c.school_id = $1 AND c.effective_from <= $2
             ORDER BY c.effective_from DESC LIMIT 1`,
           [schoolId, at],
@@ -380,36 +465,27 @@ export class PlansService {
           throw new ConflictException(`The school is already on ${plan.name} at that moment.`);
         }
 
-        // A school gated by products at that moment is not gated by its plan
-        // (0235): moving the plan closes nothing it can reach.
-        const byProducts = holdingAt(await readProductChanges(client, schoolId), schoolId, at).byProducts;
+        // What the school opens at that moment, read as the gate reads it, and
+        // what the package will open from it.
+        const holding = holdingAt(await readProductChanges(client, schoolId), schoolId, at);
+        const off = switchedOffAt(await readModuleSwitches(client, schoolId), schoolId, at);
+        const was = offeredModules(holding, before !== undefined, off);
+        const will = packageModules(pkg);
         const closed = SCHOOL_MODULES.filter(
-          (m) =>
-            !byProducts &&
-            reachable(school.modules_enabled, m) &&
-            (!before || before.modules.includes(m)) &&
-            !plan.modules.includes(m),
+          (m) => reachable(school.modules_enabled, m) && (!was || was.includes(m)) && !will.includes(m),
         );
         const withData: string[] = [];
         for (const module of closed) if (await holdsData(client, schoolId, module)) withData.push(module);
         refuseUnlessAcknowledged(withData, body.acknowledgeClosedModules);
 
+        const reason = body.reason.trim();
         const { rows } = await client.query<{ id: string; effective_from: Date }>(
           `INSERT INTO tenant_plan_change
              (tenant_id, branch_id, school_id, plan_id, effective_from, reason,
               acknowledged_modules, assigned_by, assigned_by_label)
            VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6::jsonb, $7, $8)
            RETURNING id, effective_from`,
-          [
-            branchId,
-            schoolId,
-            plan.id,
-            at,
-            body.reason.trim(),
-            JSON.stringify(withData),
-            me.userId,
-            me.label,
-          ],
+          [branchId, schoolId, plan.id, at, reason, JSON.stringify(withData), me.userId, me.label],
         );
         const made = rows[0];
         if (!made) throw new ConflictException('The plan change could not be recorded.');
@@ -420,16 +496,69 @@ export class PlansService {
           entityId: made.id,
           branchId,
           summary: `Put ${school.name} on ${plan.name} from ${at.toISOString()}`,
-          reason: body.reason.trim(),
-          before: { planId: before?.plan_id ?? null },
+          reason,
+          before: { planId: before?.plan_id ?? null, products: holding.held.map((h) => h.key), switchedOff: off },
           after: {
             schoolId,
             planId: plan.id,
             effectiveFrom: at.toISOString(),
+            products: pkg.products,
+            switchedOff: leftOut(pkg),
             closedModules: closed,
             closedModulesWithData: withData,
           },
         });
+
+        // The package's products, from the same moment: held where it holds
+        // one the school does not, ended where the school holds one it does not.
+        const held = holding.held.map((h) => h.key);
+        for (const key of PRODUCT_KEYS) {
+          const wanted = pkg.products.includes(key);
+          if (wanted === held.includes(key)) continue;
+          const { rows: change } = await client.query<{ id: string }>(
+            `INSERT INTO tenant_product_change
+               (tenant_id, branch_id, school_id, product_key, held, effective_from, reason,
+                acknowledged_modules, assigned_by, assigned_by_label)
+             VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)
+             RETURNING id`,
+            [branchId, schoolId, key, wanted, at, reason, JSON.stringify(withData), me.userId, me.label],
+          );
+          audit({
+            action: wanted ? 'tenant.product_added' : 'tenant.product_removed',
+            entityType: 'tenant_product_change',
+            entityId: change[0]!.id,
+            branchId,
+            summary: `${wanted ? 'Gave' : 'Took'} ${PRODUCTS[key].name} ${wanted ? 'to' : 'from'} ${school.name} from ${at.toISOString()}, with ${plan.name}`,
+            reason,
+            before: { productKey: key, held: !wanted },
+            after: { schoolId, productKey: key, held: wanted, effectiveFrom: at.toISOString(), planChangeId: made.id },
+          });
+        }
+
+        // And its optional modules: on where it includes one, off where it leaves one out.
+        for (const m of PLUG_IN_MODULES) {
+          if (m.core || !pkg.products.includes(m.product)) continue;
+          const wanted = pkg.optionalModules.includes(m.key);
+          if (wanted === !off.includes(m.key)) continue;
+          const { rows: switched } = await client.query<{ id: string }>(
+            `INSERT INTO tenant_module_switch
+               (tenant_id, branch_id, school_id, module_key, enabled, effective_from, reason,
+                acknowledged_modules, assigned_by, assigned_by_label)
+             VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)
+             RETURNING id`,
+            [branchId, schoolId, m.key, wanted, at, reason, JSON.stringify(withData), me.userId, me.label],
+          );
+          audit({
+            action: wanted ? 'tenant.module_switched_on' : 'tenant.module_switched_off',
+            entityType: 'tenant_module_switch',
+            entityId: switched[0]!.id,
+            branchId,
+            summary: `Switched ${m.name} ${wanted ? 'on' : 'off'} for ${school.name} from ${at.toISOString()}, with ${plan.name}`,
+            reason,
+            before: { moduleKey: m.key, enabled: !wanted },
+            after: { schoolId, moduleKey: m.key, enabled: wanted, effectiveFrom: at.toISOString(), planChangeId: made.id },
+          });
+        }
 
         return {
           id: made.id,
@@ -438,12 +567,20 @@ export class PlansService {
           effectiveFrom: made.effective_from.toISOString(),
           closedModules: closed,
           closedModulesWithData: withData,
+          products: [...pkg.products],
+          switchedOffModules: leftOut(pkg),
         };
       })
       .catch((error: unknown) => {
         // Two changes for one moment, sent at once: the second loses.
-        if ((error as { constraint?: string }).constraint === 'tenant_plan_change_one_per_moment') {
+        const constraint = (error as { constraint?: string }).constraint;
+        if (constraint === 'tenant_plan_change_one_per_moment') {
           throw new ConflictException('Another plan change already starts for this school at that moment.');
+        }
+        if (constraint === 'tenant_product_change_one_per_moment' || constraint === 'tenant_module_switch_one_per_moment') {
+          throw new ConflictException(
+            'A product change or module switch already starts for this school at that moment. Choose another moment.',
+          );
         }
         throw error;
       });
@@ -520,20 +657,16 @@ export async function holdsData(client: PoolClient, schoolId: string, module: st
 /** The school's own switch: NULL is every module. */
 export const reachable = (enabled: string[] | null, module: string): boolean => enabled === null || enabled.includes(module);
 
-function cleanModules(modules: readonly string[]): string[] {
-  const addons = modules.filter((m) => (ADDON_MODULES as readonly string[]).includes(m));
-  if (addons.length > 0) {
+/** A plan a school may be put on: active, and holding a product (a plan converted from nothing holds none). */
+function assignable(plan: PlanRow): void {
+  if (plan.state !== 'active') {
+    throw new UnprocessableEntityException('That plan is retired. Put the school on an active plan.');
+  }
+  if (plan.products.length === 0) {
     throw new UnprocessableEntityException(
-      `${addons.join(', ')} is an add-on, bought beside a plan and switched per school, not a module a plan includes.`,
+      `${plan.name} holds no product, so a school on it could open nothing. Give the plan products first.`,
     );
   }
-  const unknown = modules.filter((m) => !isSchoolModule(m));
-  if (unknown.length > 0) {
-    throw new UnprocessableEntityException(
-      `Not a school module: ${unknown.join(', ')}. A plan includes modules from the school matrix.`,
-    );
-  }
-  return SCHOOL_MODULES.filter((m) => modules.includes(m));
 }
 
 /**
@@ -573,6 +706,8 @@ const toPlan = (p: PlanRow, schools: number): Plan => ({
   priceBasis: p.price_basis,
   perStudentYearPaise: Number(p.per_student_year_paise),
   studentCap: p.student_cap,
+  products: PRODUCT_KEYS.filter((k) => p.products.includes(k)),
+  optionalModules: PLUG_IN_MODULES.filter((m) => p.optional_modules.includes(m.key)).map((m) => m.key),
   modules: SCHOOL_MODULES.filter((m) => p.modules.includes(m)),
   state: p.state,
   schools,
@@ -623,10 +758,19 @@ function mrr(
   );
   for (const school of roster) {
     const enrolled = students.get(school.id) ?? 0;
-    // A school gated by products (0235) is counted at them, and its plan not at all.
-    const byProducts = holdingAt(money.changes, school.id, today).byProducts;
-    const byProductsLater = holdingAt(money.changes, school.id, someday).byProducts;
-    if (byProducts) {
+    // Each school once (ADR-0033): at its plan's price when it is on one, and
+    // at its products' list prices only when it holds them with no plan.
+    const now = inForce.get(school.id);
+    if (now) {
+      onPlan += 1;
+      const paid = monthly(now.plan_id, school.id);
+      current += paid;
+      per.set(now.plan_id, (per.get(now.plan_id) ?? 0) + 1);
+      perPaise.set(now.plan_id, (perPaise.get(now.plan_id) ?? 0) + paid);
+      const year = annual(now.plan_id, school.id);
+      currentAnnual += year;
+      perAnnual.set(now.plan_id, (perAnnual.get(now.plan_id) ?? 0) + year);
+    } else if (holdingAt(money.changes, school.id, today).byProducts) {
       onProducts += 1;
       const month = productMonth(money, school.id, enrolled, today);
       current += month.total;
@@ -638,26 +782,14 @@ function mrr(
         split.paise += paise;
       }
     }
-    if (byProductsLater) {
-      const month = productMonth(money, school.id, enrolled, someday).total;
-      after += month;
-      afterAnnual += month * 12;
-    }
-    const now = byProducts ? undefined : inForce.get(school.id);
-    if (now) {
-      onPlan += 1;
-      const paid = monthly(now.plan_id, school.id);
-      current += paid;
-      per.set(now.plan_id, (per.get(now.plan_id) ?? 0) + 1);
-      perPaise.set(now.plan_id, (perPaise.get(now.plan_id) ?? 0) + paid);
-      const year = annual(now.plan_id, school.id);
-      currentAnnual += year;
-      perAnnual.set(now.plan_id, (perAnnual.get(now.plan_id) ?? 0) + year);
-    }
-    const last = byProductsLater ? undefined : latest.get(school.id);
+    const last = latest.get(school.id);
     if (last) {
       after += monthly(last.plan_id, school.id);
       afterAnnual += annual(last.plan_id, school.id);
+    } else if (holdingAt(money.changes, school.id, someday).byProducts) {
+      const month = productMonth(money, school.id, enrolled, someday).total;
+      after += month;
+      afterAnnual += month * 12;
     }
   }
   return {

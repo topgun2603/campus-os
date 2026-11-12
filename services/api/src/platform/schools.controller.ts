@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -23,6 +24,7 @@ import {
   ApiOperation,
   ApiProduces,
   ApiTags,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
 import { TENANTS_MODULE } from './plans.service';
@@ -50,7 +52,7 @@ export class SchoolsController {
   @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'A' })
   @ApiOperation({
     operationId: 'createSchool',
-    summary: 'Open a school: its address, campus, standard roles, lists and its principal, on a plan and a trial',
+    summary: 'Open a school: its address, campus, standard roles, lists and its principal, on a package and a trial',
     description:
       'Audited in the platform’s trail and in the new school’s. With an email the principal gets a temporary ' +
       'password, shown once in this answer and never again; without one they sign in with a phone code.',
@@ -58,6 +60,9 @@ export class SchoolsController {
   @ApiCreatedResponse({ type: CreatedSchool })
   @ApiForbiddenResponse({ description: 'Not a platform operator holding A on platform_tenants.' })
   @ApiConflictResponse({ description: 'The address (slug) is taken.' })
+  @ApiBadRequestResponse({ description: 'No planId: every school opens on a package (ADR-0033).' })
+  @ApiNotFoundResponse({ description: 'No such plan. Nothing is opened.' })
+  @ApiUnprocessableEntityResponse({ description: 'A retired plan, or one holding no product. Nothing is opened.' })
   open(@Body() body: CreateSchool): Promise<CreatedSchool> {
     return this.schools.open(body);
   }
