@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 293 items, 630.6999999999999 engineer-days
+Weeks 15-22 - 294 items, 631.1999999999999 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -660,3 +660,4 @@ Weeks 15-22 - 293 items, 630.6999999999999 engineer-days
 | `S4-PUB-40` | PUB | 0.3 | Studio: the teach page and KYC review say where PAN and bank details are kept, a photo that fails before hydration falls back to the letter, and a long file name does not widen the lesson dialog | S4-PAY-06 |
 | `S4-PLT-53` | PLT | 1 | The platform team signs in at its own address: campus-admin, a sign-in with no school field, and the school sign-in sends operators there | S4-PLT-46 |
 | `S4-PLT-54` | PLT | 0.3 | The platform team's sign-in has its own look: a fixed night with a network of schools around a hub, a panel saying what the console is for, and a white card | S4-PLT-53 |
+| `S4-PLT-55` | PLT | 0.5 | A platform admin from one command: pnpm platform:operator creates or resets a platform operator, with the password asked for rather than typed on the command line | S4-PLT-53 |

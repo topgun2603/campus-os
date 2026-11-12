@@ -26,6 +26,7 @@
     "seed:careers": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-careers.js",
     "load:seed":"turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/load-seed.js",
     "platform:bootstrap": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/platform-bootstrap.js",
+    "platform:operator": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/platform-operator.js",
     "authz:sync": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/authz-sync.js",
     "sync:prune": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/sync-prune.js",
     "db:migrate:status": "turbo run build --filter @campus-os/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js status"

@@ -56,7 +56,7 @@ Then add at GoDaddy, for these names only:
 
 | Type | Name | Value |
 |---|---|---|
-| A | `campus-os`, `campus-erp`, `campus-learn`, `campus-transport`, `campus-seller`, `campus-careers`, `campus-market`, `campus-api`, `api.campus-learn` | `terraform output server_ip` |
+| A | `campus-os`, `campus-erp`, `campus-admin`, `campus-learn`, `campus-transport`, `campus-seller`, `campus-careers`, `campus-market`, `campus-api`, `api.campus-learn` | `terraform output server_ip` |
 | NS | `campus-sites` (four records) | `terraform output sites_nameservers` |
 
 Once they resolve, deploy and run first-time setup:
@@ -72,6 +72,21 @@ deploy/pilot/deploy.sh
 
 Also add every address to Firebase's authorised domains, and restrict the
 Firebase web API key to them.
+
+### The first platform admin
+
+The platform tenant and its roles, then one operator (S4-PLT-55). The password
+is asked for, hidden, and must be ten characters or more; run the second command
+again for the same email to reset it.
+
+```sh
+cd /opt/campus-os/current/deploy/pilot && export TAG=$(basename $(readlink -f /opt/campus-os/current))
+sudo docker run --rm --env-file /etc/campus-os/migrate.env campus-os/api:$TAG node api/dist/scripts/platform-bootstrap.js
+sudo docker run --rm -it --env-file /etc/campus-os/migrate.env campus-os/api:$TAG \n  node api/dist/scripts/platform-operator.js --email <email> --name "<name>"
+```
+
+On a laptop: `pnpm platform:bootstrap`, then `pnpm platform:operator --email <email>`.
+They sign in at `campus-admin` and set up their authenticator on the first sign-in.
 
 ## Every deploy after that
 

@@ -6830,6 +6830,17 @@
         "S4-PLT-53"
       ],
       "notes": "Owner, 2026-11-12, on S4-PLT-53's page: the colour and design were not good, and it needed a background. The first cut followed the console's dark theme, so the logo vanished into a dark card and the badge wrapped. Now the page is a fixed navy like the schools' sign-in, with a faint grid, two glows and a network of schools joined to one hub (pulses travel the lines; still under reduced motion). From 1024px a panel beside the card names what the console is for: schools and plans, marketplace and payouts, security and support. The card's inputs and labels are pinned light whatever the theme, and the card slides in without fading so it is never invisible before an animation runs. English and Hindi."
+    },
+    {
+      "id": "S4-PLT-55",
+      "slice": 4,
+      "area": "PLT",
+      "days": 0.5,
+      "title": "A platform admin from one command: pnpm platform:operator creates or resets a platform operator, with the password asked for rather than typed on the command line",
+      "deps": [
+        "S4-PLT-53"
+      ],
+      "notes": "Owner, 2026-11-12, starting from scratch: there was no way to make the first platform admin short of the full demo seed (seed:year), which also builds Greenwood. platform:operator --email <e> [--name <n>] needs the platform tenant (platform:bootstrap), reads the password from a hidden prompt or from stdin, holds it to the sign-in API's ten-character floor, creates the login or resets its password, grants platform_operator, and writes audit_event in the same transaction. Runs on a laptop or the pilot with DATABASE_MIGRATION_URL."
     }
   ]
 }
