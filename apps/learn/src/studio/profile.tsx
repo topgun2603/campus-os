@@ -38,15 +38,22 @@ export function StudioAvatar({ name, version, className }: { name: string; versi
     window.addEventListener(PHOTO_EVENT, on);
     return () => window.removeEventListener(PHOTO_EVENT, on);
   }, []);
+  const img = useRef<HTMLImageElement>(null);
   const initial = name.trim().charAt(0).toUpperCase();
   // The sidebar does not know the version: it asks once, and falls back to the
   // letter on a 404. The profile card knows, and asks only when there is one.
   const tryPhoto = v !== null && !failed;
+  // A server-rendered image can fail before React attaches onError; catch that on mount.
+  useEffect(() => {
+    const el = img.current;
+    if (el && el.complete && el.naturalWidth === 0) setFailed(true);
+  }, [tryPhoto, v]);
   return (
     <span className={cn('relative flex flex-none items-center justify-center overflow-hidden bg-primary font-extrabold text-primary-foreground', className)} aria-hidden="true">
       {initial || <UserRound className="size-1/2" />}
       {tryPhoto ? (
         <img
+          ref={img}
           src={`/api/studio/photo${v ? `?v=${encodeURIComponent(v)}` : ''}`}
           alt=""
           className="absolute inset-0 size-full object-cover"

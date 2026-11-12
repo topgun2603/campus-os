@@ -316,7 +316,8 @@ test('the teach page: sign up to teach, or open the studio when already a teache
   assert.match(out, /Your teaching, in every home that needs it/);
   assert.match(out, /href="\/sign-up\?as=teacher&amp;next=%2Fstudio"/);
   assert.match(out, /href="\/sign-in\?as=teacher&amp;next=%2Fstudio"/);
-  assert.match(out, /never the full numbers/);
+  assert.match(out, /encrypted on our own servers/);
+  assert.doesNotMatch(out, /never the full numbers/);
   const signedIn = html(createElement(TeachLanding, { s, who: { name: 'Meera', kind: 'teacher' } }));
   assert.match(signedIn, /href="\/studio"/);
   assert.doesNotMatch(signedIn, /sign-up\?as=teacher/);

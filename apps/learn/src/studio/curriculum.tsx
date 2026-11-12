@@ -782,7 +782,8 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
     >
       <form
         id={`${id}-form`}
-        className="grid gap-5"
+        // One column that may shrink, so a long file name truncates instead of widening the dialog.
+        className="grid grid-cols-1 gap-5"
         onSubmit={(e) => {
           e.preventDefault();
           setTried(true);

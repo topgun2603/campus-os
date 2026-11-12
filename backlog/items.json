@@ -6786,6 +6786,17 @@
       "title": "The careers home has a livelier hero, and Campus Learn is offered to teachers on the home, the board and the job page",
       "deps": [],
       "notes": "The hero's headline turns through classroom, science lab, staff room and library, with a chalk underline, a glow behind the live stream and a 'new this week' pill; the words stay whole for a screen reader. Learn is promoted once per board page (after the fourth opening, or the last), on an empty board, on the job page and as a home section. Every promotion links to /go/teach?from=<placement> on careers, which redirects to Learn's /teach with UTM tags read from LEARN_ORIGIN at the click; in production with no LEARN_ORIGIN it leads nowhere rather than to localhost. /go/ is disallowed in robots. No promotion names an income. The board's filter card scrolls inside its rounded frame, with a fade at the foot."
+    },
+    {
+      "id": "S4-PUB-40",
+      "slice": 4,
+      "area": "PUB",
+      "days": 0.3,
+      "title": "Studio: the teach page and KYC review say where PAN and bank details are kept, a photo that fails before hydration falls back to the letter, and a long file name does not widen the lesson dialog",
+      "deps": [
+        "S4-PAY-06"
+      ],
+      "notes": "S4-PAY-06 keeps a creator's KYC sealed on our servers, but the teach page and the review step still said the numbers 'are not kept here' and that we keep only the last four characters. Both now say the details are kept encrypted on our servers and sent to the payment partner, screens show only the last four, and every staff view of the full details is recorded. StudioAvatar checks on mount for an image that already failed during server render (onError is not attached yet then). The lesson dialog's form is one shrinkable column so a long file name truncates."
     }
   ]
 }
