@@ -47,7 +47,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { PlatformTenantsScreen, tenantsStatus, assignFromDraft, planFromDraft, packageFromModules, rupees, day, inRange, moduleName } = await import(
+const { PlatformTenantsScreen, tenantsStatus, assignFromDraft, planFromDraft, rupees, day, inRange, moduleName } = await import(
   '../dist-test/platform/PlatformTenantsScreen.js'
 );
 const { PlansError } = await import('../dist-test/platform/plans.source.js');
@@ -135,13 +135,15 @@ const plan = (over = {}) => ({
   monthlyPaise: 1_500_000,
   studentCap: 2000,
   modules: MODULES,
+  products: ['school_erp', 'transport'],
+  optionalModules: ['library'],
   state: 'active',
   schools: 1,
   createdAt: '2026-02-03T10:00:00.000Z',
   updatedAt: '2026-10-20T10:00:00.000Z',
   ...over,
 });
-const lite = plan({ id: 'plan-lite', key: 'lite', name: 'Lite', monthlyPaise: 200_000, studentCap: null, modules: ['attendance'], schools: 0 });
+const lite = plan({ id: 'plan-lite', key: 'lite', name: 'Lite', monthlyPaise: 200_000, studentCap: null, modules: ['attendance'], products: ['school_erp'], optionalModules: [], schools: 0 });
 
 const school = (over = {}) => ({
   id: 'sch-1',
@@ -439,12 +441,15 @@ test('a reader is told they may not change, and offline sends nothing', async ()
   await m.unmount();
 });
 
-test('a new plan: a bad key is refused here, a good one is sent in paise with the package its modules make', async () => {
+test('a new plan: a bad key is refused here, a good one is sent in paise with the products and optional modules picked', async () => {
   const { source, calls } = fake();
   const m = await mount(source, { section: 'plans' });
   await click(m.q('[data-part="new-plan"]'));
   await settle();
   const form = m.q('[data-form="plan"]');
+  // A card per product (two in this catalogue), none ticked yet; no list of permission keys.
+  assert.equal(form.querySelectorAll('[data-product]').length, 2);
+  assert.equal(form.querySelector('[data-module]'), null);
   await type(form.querySelector('[data-field="key"]'), 'Bad Key');
   await type(form.querySelector('[data-field="name"]'), 'Starter');
   await type(form.querySelector('[data-field="price"]'), '999.5');
@@ -453,7 +458,17 @@ test('a new plan: a bad key is refused here, a good one is sent in paise with th
   assert.equal(calls.createPlan.length, 0);
 
   await type(form.querySelector('[data-field="key"]'), 'starter');
-  await click(form.querySelector('[data-module="attendance"]'));
+  await click(form.querySelector('[data-part="save-plan"]'));
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /Tick at least one product/);
+  assert.equal(calls.createPlan.length, 0);
+
+  // Ticking the ERP shows its optional module, on; core modules are counted, not choosable.
+  assert.equal(form.querySelector('[data-optional="library"]'), null);
+  await click(form.querySelector('[data-product-toggle="school_erp"]'));
+  const library = form.querySelector('[data-optional="library"]');
+  assert.equal(library.checked, true);
+  assert.match(form.querySelector('[data-product="school_erp"] [data-part="core-included"]').textContent, /2 core modules, included/);
+  await click(library);
   await click(form.querySelector('[data-part="save-plan"]'));
   await settle();
   assert.equal(calls.createPlan.length, 1);
@@ -472,46 +487,86 @@ test('a new plan: a bad key is refused here, a good one is sent in paise with th
   await m.unmount();
 });
 
-test('editing a plan sends its package only when the modules changed, and a plan in use refuses in words', async () => {
+test('unticking a product takes its optional modules with it, and ticking brings them back on', async () => {
+  const { source, calls } = fake();
+  const m = await mount(source, { section: 'plans' });
+  await click(m.q('[data-part="new-plan"]'));
+  await settle();
+  const form = m.q('[data-form="plan"]');
+  await type(form.querySelector('[data-field="key"]'), 'both');
+  await type(form.querySelector('[data-field="name"]'), 'Both');
+  await type(form.querySelector('[data-field="price"]'), '100');
+  await click(form.querySelector('[data-product-toggle="school_erp"]'));
+  await click(form.querySelector('[data-optional="library"]'));
+  await click(form.querySelector('[data-product-toggle="transport"]'));
+  // Off and on again: the module is back on, not left off.
+  await click(form.querySelector('[data-product-toggle="school_erp"]'));
+  assert.equal(form.querySelector('[data-optional="library"]'), null);
+  await click(form.querySelector('[data-product-toggle="school_erp"]'));
+  assert.equal(form.querySelector('[data-optional="library"]').checked, true);
+  await click(form.querySelector('[data-part="save-plan"]'));
+  await settle();
+  assert.deepEqual(calls.createPlan[0].products, ['transport', 'school_erp']);
+  assert.deepEqual(calls.createPlan[0].optionalModules, ['library']);
+  await m.unmount();
+});
+
+test('editing a plan schools are on locks its products and says why; one nobody is on sends the package only when it changed', async () => {
   const { source, calls } = fake({
+    plans: async () => ({
+      items: [plan(), plan({ id: 'plan-free', key: 'free', name: 'Free', schools: 0, products: ['school_erp'], optionalModules: ['library'] })],
+      modules: MODULES,
+      ...CATALOGUE,
+    }),
     updatePlan: async () => {
-      if (calls.updatePlan.length === 2) {
-        throw new PlansError(409, 'One school is on Full, so what it holds cannot change under it.', 'plan_in_use', []);
-      }
+      if (calls.updatePlan.length === 2) throw new PlansError(409, 'One school is on Free.', 'plan_in_use', []);
       return plan();
     },
   });
   const m = await mount(source, { section: 'plans' });
+  // In use by one school: every package control is disabled, and the sentence says what to do.
   await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
   await settle();
   let form = m.q('[data-form="plan"]');
   assert.equal(form.querySelector('[data-field="key"]').disabled, true, 'the key does not change');
+  assert.equal(form.querySelector('[data-product-toggle="transport"]').disabled, true);
+  assert.equal(form.querySelector('[data-optional="library"]').disabled, true);
+  assert.match(form.querySelector('[data-part="package-locked"]').textContent, /in use by 1 school.*Make a new package instead/);
   await type(form.querySelector('[data-field="price"]'), '16000');
   await click(form.querySelector('[data-part="save-plan"]'));
   await settle();
   assert.equal(calls.updatePlan.length, 1);
   assert.equal(calls.updatePlan[0].body.products, undefined, 'a price edit sends no package');
 
-  await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
+  // Nobody on it: the controls work, and a change is sent as products and optionalModules.
+  await click(m.q('[data-plan="plan-free"] [data-part="edit-plan"]'));
   await settle();
-  form = m.q('[data-form="plan"]');
-  await click(form.querySelector('[data-module="transport"]'));
+  await settle();
+  form = m.all('[data-form="plan"]').at(-1);
+  assert.equal(form.querySelector('[data-part="package-locked"]'), null);
+  await click(form.querySelector('[data-optional="library"]'));
+  await click(form.querySelector('[data-product-toggle="transport"]'));
   await click(form.querySelector('[data-part="save-plan"]'));
   await settle();
   assert.equal(calls.updatePlan.length, 2);
-  assert.deepEqual(calls.updatePlan[1].body.products, ['school_erp']);
-  assert.deepEqual(calls.updatePlan[1].body.optionalModules, ['library']);
+  assert.deepEqual(calls.updatePlan[1].body.products, ['school_erp', 'transport']);
+  assert.deepEqual(calls.updatePlan[1].body.optionalModules, []);
   assert.equal(calls.updatePlan[1].body.modules, undefined, 'the module list is the API’s to derive');
-  assert.match(form.querySelector('[data-part="refused"]').textContent, /cannot change under it/);
+  // The API still refuses (a school is scheduled onto it): the sentence, not the raw message.
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /in use, or scheduled for a school.*Make a new package instead/);
   await m.unmount();
 });
 
-test('the package a module list makes: own modules name products, the shared ones alone the ERP', () => {
-  const catalogue = { products: CATALOGUE.products, shared: CATALOGUE.sharedModules };
-  assert.deepEqual(packageFromModules(['transport', 'student_records'], catalogue), { products: ['transport'], optionalModules: [] });
-  assert.deepEqual(packageFromModules(['student_records'], catalogue), { products: ['school_erp'], optionalModules: [] });
-  assert.deepEqual(packageFromModules(['attendance', 'library'], catalogue), { products: ['school_erp'], optionalModules: ['library'] });
-  assert.deepEqual(packageFromModules([], catalogue), { products: [], optionalModules: [] });
+test('the plans list shows each package as product chips, by name, not a module count', async () => {
+  const m = await mount(fake().source, { section: 'plans' });
+  const full = m.q('[data-plan="plan-full"] [data-part="plan-products"]');
+  assert.equal(full.textContent, 'School ERPTransport');
+  assert.equal(m.q('[data-plan="plan-lite"] [data-part="plan-products"]').textContent, 'School ERP');
+  assert.doesNotMatch(full.textContent, /_/, 'a product key on the card');
+  assert.match(m.q('[data-plan="plan-full"] [data-part="plan-optional"]').textContent, /1 optional module included/);
+  await click(m.q('[data-part="plans-view"] [data-view="table"]'));
+  assert.equal(m.q('tr[data-plan="plan-full"] [data-part="plan-products"]').textContent, 'School ERPTransport');
+  await m.unmount();
 });
 
 test('dates: read as a day, and a range is inclusive and open at either end', () => {
@@ -530,8 +585,9 @@ test('drafts: each problem in turn', () => {
   assert.equal(assignFromDraft({ planId: 'p', effectiveFrom: '', reason: ' ' }, now).problem, 'reason');
   assert.equal(assignFromDraft({ planId: 'p', effectiveFrom: '2026-10-01T00:00', reason: 'why' }, now).problem, 'start');
   assert.equal(assignFromDraft({ planId: 'p', effectiveFrom: '', reason: 'why' }, now).body.effectiveFrom, undefined);
-  const ok = { key: 'ok', name: 'Ok', price: '0', cap: '', modules: [], retired: false };
+  const ok = { key: 'ok', name: 'Ok', price: '0', cap: '', products: ['school_erp'], optionalModules: [], retired: false };
   assert.equal(planFromDraft(ok, false).body.monthlyPaise, 0);
+  assert.equal(planFromDraft({ ...ok, products: [] }, false).problem, 'products');
   assert.equal(planFromDraft({ ...ok, key: 'A' }, false).problem, 'key');
   assert.equal(planFromDraft({ ...ok, key: 'A' }, true).body.name, 'Ok', 'the key is not checked when editing');
   assert.equal(planFromDraft({ ...ok, name: ' ' }, false).problem, 'name');

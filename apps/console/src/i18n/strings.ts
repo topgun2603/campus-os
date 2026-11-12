@@ -2007,11 +2007,18 @@ export interface Strings {
     capLabel: string;
     capHint: string;
     modulesLabel: string;
+    /** The plan form picks a package (ADR-0033, S4-PLT-60). */
+    packageLabel: string;
+    packageHint: string;
+    coreIncluded: (n: number) => string;
+    optionalIncluded: (n: number) => string;
+    colProducts: string;
+    planInUse: (schools: number) => string;
     retireLabel: string;
     save: string;
     saved: string;
     working: string;
-    problems: Record<'key' | 'name' | 'price' | 'cap' | 'reason' | 'plan' | 'start', string>;
+    problems: Record<'key' | 'name' | 'price' | 'cap' | 'products' | 'reason' | 'plan' | 'start', string>;
     offlineAction: string;
     mayNotWrite: string;
     actFailed: string;
@@ -7799,6 +7806,17 @@ const en: Strings = {
     capLabel: 'Student cap',
     capHint: 'Recorded and shown; not enforced yet.',
     modulesLabel: 'Included modules',
+    packageLabel: 'What the package holds',
+    packageHint: 'Tick the products. Under each, switch off any optional module this package leaves out.',
+    coreIncluded: (n) => `${n} core modules, included`,
+    optionalIncluded: (n) => (n === 1 ? '1 optional module included' : `${n} optional modules included`),
+    colProducts: 'Products',
+    planInUse: (n) =>
+      n === 1
+        ? 'This package is in use by 1 school, so its products and modules cannot change. Make a new package instead and move the school to it.'
+        : n > 1
+          ? `This package is in use by ${n} schools, so its products and modules cannot change. Make a new package instead and move the schools to it.`
+          : 'This package is in use, or scheduled for a school, so its products and modules cannot change. Make a new package instead.',
     retireLabel: 'Retire this plan (no new school can be put on it)',
     save: 'Save',
     saved: 'Plan saved.',
@@ -7808,6 +7826,7 @@ const en: Strings = {
       name: 'Give the plan a name.',
       price: 'The price is zero or more rupees.',
       cap: 'The cap is a whole number, or empty.',
+      products: 'Tick at least one product.',
       reason: 'Say why, in a few words: it stays in the audit trail.',
       plan: 'Choose a plan first.',
       start: 'A plan cannot start in the past.',
@@ -13971,6 +13990,15 @@ const hi: Strings = {
     capLabel: 'विद्यार्थी सीमा',
     capHint: 'दर्ज होती है और दिखती है; अभी लागू नहीं की जाती।',
     modulesLabel: 'शामिल मॉड्यूल',
+    packageLabel: 'पैकेज में क्या है',
+    packageHint: 'उत्पाद चुनें। हर उत्पाद के नीचे, जो वैकल्पिक मॉड्यूल इस पैकेज में नहीं हैं उन्हें बंद करें।',
+    coreIncluded: (n) => `${n} मुख्य मॉड्यूल, शामिल`,
+    optionalIncluded: (n) => `${n} वैकल्पिक मॉड्यूल शामिल`,
+    colProducts: 'उत्पाद',
+    planInUse: (n) =>
+      n > 0
+        ? `यह पैकेज ${n} स्कूल में उपयोग में है, इसलिए इसके उत्पाद और मॉड्यूल नहीं बदल सकते। इसके बजाय नया पैकेज बनाएँ और स्कूल को उस पर ले जाएँ।`
+        : 'यह पैकेज उपयोग में है, या किसी स्कूल के लिए निर्धारित है, इसलिए इसके उत्पाद और मॉड्यूल नहीं बदल सकते। इसके बजाय नया पैकेज बनाएँ।',
     retireLabel: 'योजना बंद करें (किसी नए स्कूल को नहीं दी जाएगी)',
     save: 'सहेजें',
     saved: 'योजना सहेजी गई।',
@@ -13980,6 +14008,7 @@ const hi: Strings = {
       name: 'योजना को एक नाम दें।',
       price: 'मूल्य शून्य या अधिक रुपये हो।',
       cap: 'सीमा एक पूर्ण संख्या हो, या खाली।',
+      products: 'कम से कम एक उत्पाद चुनें।',
       reason: 'कारण कुछ शब्दों में बताएँ: यह लेखा-परीक्षा में रहता है।',
       plan: 'पहले एक योजना चुनें।',
       start: 'योजना बीते समय से शुरू नहीं हो सकती।',

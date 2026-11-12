@@ -1,4 +1,4 @@
-import { ModulePicker } from './ModulePicker.js';
+import { PackagePicker, ProductChips, type PlanCatalogue } from './PackagePicker.js';
 import { OpenSchoolForm, OpenedCard } from './OpenSchoolForm.js';
 import type { CreatedSchool, SchoolsSource } from './schools.source.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,7 +13,7 @@ import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { PlansError } from './plans.source.js';
-import type { AssignPlan, CreatePlan, Plan, PlanList, PlansSource, TenantOverview, TenantRow, UpdatePlan } from './plans.source.js';
+import type { AssignPlan, CreatePlan, Plan, PlansSource, TenantOverview, TenantRow, UpdatePlan } from './plans.source.js';
 import { ImpersonationError } from './impersonation.source.js';
 import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impersonation.source.js';
 import { DateTimeInput } from '../ui/index.js';
@@ -60,18 +60,9 @@ export interface PlatformTenantsScreenProps {
 interface Loaded {
   overview: TenantOverview;
   plans: Plan[];
-  modules: string[];
   /** What a package is made of (ADR-0033): the products and their optional modules. */
   catalogue: PlanCatalogue;
 }
-
-/** The products a plan is made of, as the plan list carries them. */
-export interface PlanCatalogue {
-  products: NonNullable<PlanList['products']>;
-  shared: readonly string[];
-}
-
-const NO_CATALOGUE: PlanCatalogue = { products: [], shared: [] };
 
 export function PlatformTenantsScreen({
   section = 'schools',
@@ -108,7 +99,6 @@ export function PlatformTenantsScreen({
           setLoaded({
             overview,
             plans: list.items,
-            modules: list.modules,
             catalogue: { products: list.products ?? [], shared: list.sharedModules ?? [] },
           });
         }
@@ -318,7 +308,6 @@ export function PlatformTenantsScreen({
                 >
                   <PlanForm
                     plan={editing === 'new' ? null : editing}
-                    modules={loaded.modules}
                     catalogue={loaded.catalogue}
                     source={source}
                     t={t}
@@ -1214,7 +1203,6 @@ const PLAN_TONES = [
  */
 function PlanCard({ plan, tone, t, locale }: { plan: Plan; tone: string; t: Strings; locale: string }) {
   const perStudent = plan.priceBasis === 'per_student_year';
-  const shown = plan.modules.slice(0, 6);
   const stat = (value: string | number, label: string) => (
     <span className="flex flex-1 flex-col items-center gap-0.5 px-2">
       <span className="text-[20px] font-extrabold leading-none tabular-nums text-foreground">{value}</span>
@@ -1263,30 +1251,16 @@ function PlanCard({ plan, tone, t, locale }: { plan: Plan; tone: string; t: Stri
       <div className="flex flex-1 flex-col gap-5 px-6 py-5">
         <div className="flex divide-x divide-border rounded-2xl bg-[#F6F8FC] py-3">
           {stat(plan.schools, t.platformTenants.colSchools)}
-          {stat(plan.modules.length, t.platformTenants.colModules)}
+          {stat(plan.products.length, t.platformTenants.colProducts)}
           {stat(plan.studentCap ?? '∞', t.platformTenants.capShort)}
         </div>
 
-        <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-2.5 p-0" aria-label={t.platformTenants.colModules}>
-          {shown.map((k) => (
-            <li key={k} className="flex min-w-0 items-center gap-2 text-body text-foreground">
-              <span
-                aria-hidden="true"
-                className="flex size-5 flex-none items-center justify-center rounded-full bg-[#DCFCE7] text-[#15803D]"
-              >
-                <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m5 12 5 5 9-10" />
-                </svg>
-              </span>
-              <span className="truncate">{t.planModules.items[k]?.name ?? k}</span>
-            </li>
-          ))}
-        </ul>
-        {plan.modules.length > shown.length ? (
-          <span className="-mt-2 text-meta font-semibold text-[#0A66FF]">
-            {t.platformTenants.moreModules(plan.modules.length - shown.length)}
+        <div className="flex flex-col gap-2">
+          <ProductChips keys={plan.products} t={t} part="plan-products" />
+          <span className="text-meta text-muted-foreground" data-part="plan-optional">
+            {t.platformTenants.optionalIncluded(plan.optionalModules.length)}
           </span>
-        ) : null}
+        </div>
         {plan.studentCap === null ? (
           <span className="sr-only">{t.platformTenants.uncapped}</span>
         ) : null}
@@ -1375,9 +1349,9 @@ function Plans({
         cell: ({ row }) => <span className="tabular-nums">{row.original.studentCap ?? t.platformTenants.uncapped}</span>,
       },
       {
-        id: 'modules',
-        header: t.platformTenants.colModules,
-        cell: ({ row }) => <span className="tabular-nums">{row.original.modules.length}</span>,
+        id: 'products',
+        header: t.platformTenants.colProducts,
+        cell: ({ row }) => <ProductChips keys={row.original.products} t={t} part="plan-products" />,
       },
       {
         id: 'schools',
@@ -1495,49 +1469,25 @@ export interface PlanDraft {
   /** Rupees, as typed: per month, or per student per year. */
   price: string;
   cap: string;
-  modules: string[];
+  /** The package (ADR-0033): product keys, and the optional modules of those it includes. */
+  products: string[];
+  optionalModules: string[];
   retired: boolean;
 }
 
 const KEY_SHAPE = /^[a-z][a-z0-9_]{1,31}$/;
 
-/**
- * The package the picked modules belong to (ADR-0033), by the rule the API's
- * migration converted plans with: a product when any of its own modules is
- * picked (not counting the ones every product brings), the first product -
- * the School ERP, which owns those - when only they are, and each optional
- * module any of whose keys is picked. Until the form picks products itself
- * (S4-PLT-60).
- */
-export function packageFromModules(
-  modules: readonly string[],
-  catalogue: PlanCatalogue,
-): { products: string[]; optionalModules: string[] } {
-  let products = catalogue.products
-    .filter((p) => p.modules.some((m) => !catalogue.shared.includes(m) && modules.includes(m)))
-    .map((p) => p.key);
-  const owner = catalogue.products.find((p) => p.modules.some((m) => catalogue.shared.includes(m)));
-  if (products.length === 0 && owner && modules.some((m) => catalogue.shared.includes(m))) products = [owner.key];
-  const optionalModules = catalogue.products
-    .filter((p) => products.includes(p.key))
-    .flatMap((p) => p.optionalModules)
-    .filter((m) => m.permissionKeys.some((k) => modules.includes(k)))
-    .map((m) => m.key);
-  return { products, optionalModules };
-}
-
-const sameModules = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((m) => b.includes(m));
+const sameKeys = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((m) => b.includes(m));
 
 /**
  * The draft as the API's body, or the first thing wrong with it. Editing, the
- * package is sent only when the picked modules changed, so a price edit on a
- * plan schools are on is not refused as a package change.
+ * package is sent only when it changed, so a price edit on a plan schools are
+ * on is not refused as a package change.
  */
 export function planFromDraft(
   draft: PlanDraft,
   editing: boolean,
-  catalogue: PlanCatalogue = NO_CATALOGUE,
-  original: readonly string[] = [],
+  original: { products: readonly string[]; optionalModules: readonly string[] } = { products: [], optionalModules: [] },
 ): { body: CreatePlan | UpdatePlan } | { problem: keyof Strings['platformTenants']['problems'] } {
   if (!editing && !KEY_SHAPE.test(draft.key)) return { problem: 'key' };
   const name = draft.name.trim();
@@ -1554,17 +1504,18 @@ export function planFromDraft(
     studentCap = Number(draft.cap);
     if (!Number.isInteger(studentCap) || studentCap < 1) return { problem: 'cap' };
   }
-  const pkg = packageFromModules(draft.modules, catalogue);
+  if (draft.products.length === 0) return { problem: 'products' };
+  const pkg = { products: draft.products, optionalModules: draft.optionalModules };
   if (editing) {
     const state = draft.retired ? ('retired' as const) : ('active' as const);
-    return { body: { name, ...price, studentCap, state, ...(sameModules(draft.modules, original) ? {} : pkg) } };
+    const changed = !sameKeys(draft.products, original.products) || !sameKeys(draft.optionalModules, original.optionalModules);
+    return { body: { name, ...price, studentCap, state, ...(changed ? pkg : {}) } };
   }
   return { body: { key: draft.key, name, ...price, studentCap, ...pkg } };
 }
 
 function PlanForm({
   plan,
-  modules,
   catalogue,
   source,
   t,
@@ -1572,7 +1523,6 @@ function PlanForm({
   onCancel,
 }: {
   plan: Plan | null;
-  modules: string[];
   catalogue: PlanCatalogue;
   source: PlansSource;
   t: Strings;
@@ -1587,7 +1537,8 @@ function PlanForm({
       ? String((plan.priceBasis === 'per_student_year' ? plan.perStudentYearPaise : plan.monthlyPaise) / 100)
       : '',
     cap: plan?.studentCap ? String(plan.studentCap) : '',
-    modules: plan ? [...plan.modules] : [],
+    products: plan ? [...plan.products] : [],
+    optionalModules: plan ? [...plan.optionalModules] : [],
     retired: plan?.state === 'retired',
   });
   const [busy, setBusy] = useState(false);
@@ -1595,15 +1546,11 @@ function PlanForm({
   const set = (key: 'key' | 'name' | 'price' | 'cap') => (e: { target: { value: string } }) => {
     setDraft((d) => ({ ...d, [key]: e.target.value }));
   };
-  const toggle = (module: string) => {
-    setDraft((d) => ({
-      ...d,
-      modules: d.modules.includes(module) ? d.modules.filter((m) => m !== module) : [...d.modules, module],
-    }));
-  };
+  // A plan schools are on cannot change its package under them (the API refuses, 409).
+  const inUse = plan !== null && plan.schools > 0;
 
   const submit = async () => {
-    const made = planFromDraft(draft, plan !== null, catalogue, plan?.modules ?? []);
+    const made = planFromDraft(draft, plan !== null, plan ?? undefined);
     if ('problem' in made) {
       setRefused(t.platformTenants.problems[made.problem]);
       return;
@@ -1620,8 +1567,9 @@ function PlanForm({
       } else await source.createPlan(made.body as CreatePlan);
       onDone(t.platformTenants.saved);
     } catch (error) {
-      // A package edit on a plan schools are on is refused (409, plan_in_use) with its reason.
-      if (error instanceof PlansError && error.status === 0) setRefused(t.platformTenants.offlineAction);
+      if (error instanceof PlansError && error.status === 409 && error.code === 'plan_in_use') {
+        setRefused(t.platformTenants.planInUse(plan?.schools ?? 0));
+      } else if (error instanceof PlansError && error.status === 0) setRefused(t.platformTenants.offlineAction);
       else if (error instanceof PlansError && error.status === 403) setRefused(t.platformTenants.mayNotWrite);
       else if (error instanceof PlansError && [400, 409, 422].includes(error.status)) {
         setRefused(error.said || t.platformTenants.actFailed);
@@ -1662,12 +1610,19 @@ function PlanForm({
           <Input inputMode="numeric" value={draft.cap} data-field="cap" onChange={set('cap')} />
         </Field>
       </div>
-      <ModulePicker
-        available={modules}
-        selected={draft.modules}
-        onChange={(next) => setDraft((d) => ({ ...d, modules: next }))}
+      <PackagePicker
+        catalogue={catalogue}
+        products={draft.products}
+        optionalModules={draft.optionalModules}
+        disabled={inUse}
+        onChange={(next) => setDraft((d) => ({ ...d, ...next }))}
         t={t}
       />
+      {inUse ? (
+        <p className="m-0 text-meta text-muted-foreground" data-part="package-locked">
+          {t.platformTenants.planInUse(plan.schools)}
+        </p>
+      ) : null}
       {plan ? (
         <label className="flex items-center gap-1.5 text-body">
           <input
