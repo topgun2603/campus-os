@@ -85,7 +85,7 @@ sudo docker run --rm --env-file /etc/campus-os/migrate.env campus-os/api:$TAG no
 sudo docker run --rm -it --env-file /etc/campus-os/migrate.env campus-os/api:$TAG \n  node api/dist/scripts/platform-operator.js --email <email> --name "<name>"
 ```
 
-On a laptop: `pnpm platform:bootstrap`, then `pnpm platform:operator --email <email>`.
+On a laptop: `pnpm platform:bootstrap`, then `pnpm platform:operator --email <email>` (add `--all-roles` for the Learn marketplace and careers too).
 They sign in at `campus-admin` and set up their authenticator on the first sign-in.
 
 ## Every deploy after that

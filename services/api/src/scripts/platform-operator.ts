@@ -9,7 +9,13 @@ import type { AuditEvent } from '../database/audit';
  * Makes a platform operator - the platform's super admin - or resets one's
  * password (S4-PLT-55).
  *
- *   pnpm platform:operator --email ops@example.com [--name "Ops Lead"]
+ *   pnpm platform:operator --email ops@example.com [--name "Ops Lead"] [--all-roles]
+ *
+ * --all-roles grants every platform-team role (S4-PLT-58): the platform
+ * operator, and the Learn marketplace's and careers' operators beside it.
+ * vendor is a seller's own role and is never granted here. For a login that
+ * exists already an empty password keeps the current one, so adding roles
+ * neither resets it nor ends anybody's sessions.
  *
  * Before this the only way to the first platform admin was seed:year, which
  * also builds a whole demo school. This does the one thing: a login in the
@@ -28,6 +34,8 @@ import type { AuditEvent } from '../database/audit';
  */
 const MIN_LENGTH = 10;
 
+const TEAM_ROLES = ['platform_operator', 'lms_operator', 'careers_operator'] as const;
+
 async function main(): Promise<void> {
   const url = process.env['DATABASE_MIGRATION_URL'];
   if (!url) throw new Error('DATABASE_MIGRATION_URL is not set.');
@@ -35,9 +43,11 @@ async function main(): Promise<void> {
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Give the operator with --email you@example.com.');
   const name = arg('--name')?.trim() || email.split('@')[0]!;
 
+  const roles: readonly string[] = process.argv.includes('--all-roles') ? TEAM_ROLES : ['platform_operator'];
+
   const password = await readPassword();
-  if (password.length < MIN_LENGTH) throw new Error(`The password needs at least ${MIN_LENGTH} characters; sign-in refuses anything shorter.`);
-  const hash = await hashPassword(password);
+  if (password && password.length < MIN_LENGTH) throw new Error(`The password needs at least ${MIN_LENGTH} characters; sign-in refuses anything shorter.`);
+  const hash = password ? await hashPassword(password) : null;
 
   const pool = new Pool({ connectionString: url });
   const client = await pool.connect();
@@ -46,10 +56,11 @@ async function main(): Promise<void> {
     const tenant = (await client.query<{ id: string }>("SELECT id FROM tenant WHERE kind = 'platform'")).rows[0];
     if (!tenant) throw new Error('There is no platform tenant yet. Run pnpm platform:bootstrap first.');
     await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenant.id]);
-    const { userId, created, events } = await upsert(client, tenant.id, email, name, hash);
+    const { userId, created, events } = await upsert(client, tenant.id, email, name, hash, roles);
     await writeAuditEvents(client, { tenantId: tenant.id, actorLabel: 'platform:operator command', actorRole: 'system', requestId: 'platform-operator' }, events);
     await client.query('COMMIT');
-    process.stdout.write(`\n  ${created ? 'created' : 'password reset for'} ${email}  (${userId})  platform_operator\n\n`);
+    const did = created ? 'created' : hash ? 'password reset for' : 'updated';
+    process.stdout.write(`\n  ${did} ${email}  (${userId})  ${roles.join(', ')}\n\n`);
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -64,14 +75,17 @@ async function upsert(
   tenantId: string,
   email: string,
   name: string,
-  hash: string,
+  hash: string | null,
+  roles: readonly string[],
 ): Promise<{ userId: string; created: boolean; events: AuditEvent[] }> {
   const events: AuditEvent[] = [];
-  const role = (await client.query<{ id: string }>("SELECT id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'", [tenantId])).rows[0];
-  if (!role) throw new Error('The platform tenant has no platform_operator role. Run pnpm platform:bootstrap.');
+  const found = (await client.query<{ id: string; key: string }>('SELECT id, key FROM role WHERE tenant_id = $1 AND key = ANY($2)', [tenantId, roles])).rows;
+  const missing = roles.filter((key) => !found.some((r) => r.key === key));
+  if (missing.length) throw new Error(`The platform tenant has no ${missing.join(', ')} role. Run pnpm platform:bootstrap.`);
 
   let user = (await client.query<{ id: string }>('SELECT id FROM app_user WHERE tenant_id = $1 AND lower(email) = $2', [tenantId, email])).rows[0];
   const created = !user;
+  if (!user && !hash) throw new Error('A new login needs a password.');
   if (!user) {
     user = (await client.query<{ id: string }>(
       "INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, $2, $3, 'active') RETURNING id",
@@ -80,12 +94,14 @@ async function upsert(
     events.push({ action: 'user.created', entityType: 'user', entityId: user.id, summary: `${name} was given a platform login`, after: { email } });
   }
 
-  const credential = await client.query(
-    `INSERT INTO user_credential (user_id, tenant_id, password_hash) VALUES ($1, $2, $3)
-     ON CONFLICT (user_id) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
-    [user.id, tenantId, hash],
-  );
-  if (!created && credential.rowCount) {
+  const credential = hash
+    ? await client.query(
+        `INSERT INTO user_credential (user_id, tenant_id, password_hash) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
+        [user.id, tenantId, hash],
+      )
+    : null;
+  if (!created && credential?.rowCount) {
     // A new password ends every session the old one opened.
     const ended = await client.query(
       "UPDATE auth_session SET revoked_at = now(), revoked_reason = 'password_reset' WHERE user_id = $1 AND revoked_at IS NULL",
@@ -94,9 +110,11 @@ async function upsert(
     events.push({ action: 'user.password_reset', entityType: 'user', entityId: user.id, summary: `Password reset from the command line; ${ended.rowCount ?? 0} sessions ended`, after: { email } });
   }
 
-  const grant = await client.query('INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [tenantId, user.id, role.id]);
-  if (grant.rowCount) {
-    events.push({ action: 'role_grant.created', entityType: 'user', entityId: user.id, summary: 'Platform operator granted', after: { role: 'platform_operator' } });
+  for (const role of found) {
+    const grant = await client.query('INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [tenantId, user.id, role.id]);
+    if (grant.rowCount) {
+      events.push({ action: 'role_grant.created', entityType: 'user', entityId: user.id, summary: `${role.key} granted`, after: { role: role.key } });
+    }
   }
   return { userId: user.id, created, events };
 }
@@ -116,7 +134,7 @@ async function readPassword(): Promise<string> {
     }
     return '';
   }
-  process.stdout.write('  Password (hidden): ');
+  process.stdout.write('  Password (hidden; empty keeps an existing one): ');
   return new Promise((resolve) => {
     let typed = '';
     process.stdin.setRawMode(true);

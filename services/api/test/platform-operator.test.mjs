@@ -114,3 +114,24 @@ test('run again for the same email it resets the password and ends the old sessi
   assert.ok(await one("SELECT 1 AS ok FROM audit_event WHERE entity_id = $1 AND action = 'user.password_reset'", [user.id]));
   assert.equal(Number((await one('SELECT count(*) AS c FROM role_grant WHERE user_id = $1', [user.id])).c), 1, 'the role granted twice');
 });
+
+test('--all-roles adds the LMS and careers operators, keeping the password when none is given', async () => {
+  const user = await one("SELECT id FROM app_user WHERE email = 'ops@campus.example'");
+  const { password_hash: before } = await one('SELECT password_hash FROM user_credential WHERE user_id = $1', [user.id]);
+  const { code, out } = await operator(['--email', 'ops@campus.example', '--all-roles'], '');
+  assert.equal(code, 0, out);
+  assert.match(out, /updated ops@campus\.example/);
+  const roles = (await db.query('SELECT r.key FROM role_grant g JOIN role r ON r.id = g.role_id WHERE g.user_id = $1 ORDER BY r.key', [user.id])).rows.map((r) => r.key);
+  assert.deepEqual(roles, ['careers_operator', 'lms_operator', 'platform_operator'], 'vendor is never granted');
+  const { password_hash: after } = await one('SELECT password_hash FROM user_credential WHERE user_id = $1', [user.id]);
+  assert.equal(after, before, 'the password changed');
+  const grants = (await db.query("SELECT after->>'role' AS role FROM audit_event WHERE entity_id = $1 AND action = 'role_grant.created' ORDER BY 1", [user.id])).rows.map((r) => r.role);
+  assert.deepEqual(grants, ['careers_operator', 'lms_operator', 'platform_operator']);
+});
+
+test('a new login with no password is refused', async () => {
+  const { code, out } = await operator(['--email', 'new@campus.example', '--all-roles'], '');
+  assert.equal(code, 1);
+  assert.match(out, /new login needs a password/);
+  assert.equal(await one("SELECT 1 AS ok FROM app_user WHERE email = 'new@campus.example'"), undefined);
+});

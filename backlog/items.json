@@ -6863,6 +6863,17 @@
         "S4-PLT-53"
       ],
       "notes": "Owner, 2026-11-12: make the add-a-school button bigger, put it top right, and open a modal to fill in the details. The small button in the table toolbar goes; a large one with a plus sits beside the page title, shown only with a schools source and once the screen has loaded. The form opens in a Radix dialog (focus trapped, Escape closes) and, unframed there, drops its own card and heading for the dialog's. Opening the school closes the dialog and shows the one-time sign-in card on the page as before. The brand form still embeds the framed form. The admin block's background is the muted token rather than a fixed light grey."
+    },
+    {
+      "id": "S4-PLT-58",
+      "slice": 4,
+      "area": "PLT",
+      "days": 0.2,
+      "title": "A platform admin can hold every platform-team role: platform:operator --all-roles adds the LMS and careers operators to the platform operator",
+      "deps": [
+        "S4-PLT-55"
+      ],
+      "notes": "Owner, 2026-11-12: give me full access to the platform. platform_operator opens schools, plans, sellers, support and the sandbox but not the Learn marketplace (lms_operator: creators, KYC, payouts, moderation, commission, disputes, brands) or careers moderation (careers_operator). --all-roles grants all three, each grant audited in the same transaction; without it the command grants platform_operator as before. vendor is a seller's own role and is never granted. For an existing login an empty password keeps the current one, so granting roles neither resets it nor ends sessions; a new login still needs one."
     }
   ]
 }
