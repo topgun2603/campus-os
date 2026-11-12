@@ -413,6 +413,23 @@ test('the list is narrowed to the chosen campus', async () => {
 
 // ------------------------------------------------------- opening it
 
+// The form opens in a dialog over the page (S4-WEB-62), so it is found in the portal.
+const dlg = (sel) => window.document.querySelector(`[data-dialog="open-discussion"] ${sel}`);
+const dlgAll = (sel) => [...window.document.querySelectorAll(`[data-dialog="open-discussion"] ${sel}`)];
+
+test('the open-discussion form is in a dialog over the page, not in the course panel', async () => {
+  const { source } = fakeSource();
+  const { container, discussion, unmount } = await mount(source, { modules: WRITER });
+  assert.equal(dlg('[data-part="open-form"]'), null, 'closed until asked for');
+  await click(discussion().querySelector('[data-part="open-discussion"]'));
+  await settle();
+  const form = dlg('[data-part="open-form"]');
+  assert.ok(form, 'the form is in the dialog');
+  assert.ok(form.closest('[role="dialog"]'), 'inside a role=dialog');
+  assert.equal(container.querySelector('[data-part="open-form"]'), null, 'and not in the page container');
+  await unmount();
+});
+
 test('a writer opens the discussion naming a colleague as moderator, and sees who was seated and who waits', async () => {
   const { source, calls } = fakeSource();
   const { list, course, discussion, unmount } = await mount(source, { modules: WRITER });
@@ -425,13 +442,13 @@ test('a writer opens the discussion naming a colleague as moderator, and sees wh
   await click(discussion().querySelector('[data-part="open-discussion"]'));
   await settle();
   assert.equal(calls.colleagues, 1, 'colleagues are read when the form opens, not before');
-  const choices = [...discussion().querySelectorAll('[data-moderator]')];
+  const choices = [...dlgAll('[data-moderator]')];
   assert.deepEqual(choices.map((c) => c.dataset.moderator), [ME, 'u-iyer']);
   assert.match(choices[0].textContent, /Lakshmi Raghavan \(you\)/);
   assert.equal(choices[0].getAttribute('aria-checked'), 'true', 'the person opening it is the default');
 
-  await click(discussion().querySelector('[data-moderator="u-iyer"]'));
-  const form = discussion().querySelector('[data-part="open-form"]');
+  await click(dlg('[data-moderator="u-iyer"]'));
+  const form = dlg('[data-part="open-form"]');
   const [name, topic] = form.querySelectorAll('input');
   assert.equal(name.placeholder, 'Algebra foundations · Discussion', 'the name the server will give it');
   await type(topic, 'Questions on this week’s lessons');
@@ -477,11 +494,11 @@ test('a refused open says the server’s sentence and keeps the form', async () 
   const { discussion, unmount } = await mount(source, { modules: WRITER });
   await click(discussion().querySelector('[data-part="open-discussion"]'));
   await settle();
-  await submit(discussion().querySelector('[data-part="open-form"]'));
+  await submit(dlg('[data-part="open-form"]'));
   await settle();
-  assert.match(discussion().querySelector('[role="alert"]').textContent, /Not opened\. The moderator is not on the staff register\./);
-  assert.ok(discussion().querySelector('[data-part="open-form"]'), 'nothing was opened, so the form stays');
-  assert.equal(discussion().querySelector('[data-part="confirm-open"]').disabled, false, 'and can be sent again');
+  assert.match(dlg('[role="alert"]').textContent, /Not opened\. The moderator is not on the staff register\./);
+  assert.ok(dlg('[data-part="open-form"]'), 'nothing was opened, so the form stays');
+  assert.equal(dlg('[data-part="confirm-open"]').disabled, false, 'and can be sent again');
   await unmount();
 });
 
@@ -494,9 +511,9 @@ test('an open sent with no connection says nothing was sent', async () => {
   const { discussion, unmount } = await mount(source, { modules: WRITER });
   await click(discussion().querySelector('[data-part="open-discussion"]'));
   await settle();
-  await submit(discussion().querySelector('[data-part="open-form"]'));
+  await submit(dlg('[data-part="open-form"]'));
   await settle();
-  assert.match(discussion().querySelector('[role="alert"]').textContent, /offline; nothing was sent/);
+  assert.match(dlg('[role="alert"]').textContent, /offline; nothing was sent/);
   await unmount();
 });
 
@@ -510,7 +527,7 @@ test('somebody else opened it first: the course is read again and shows theirs',
   const { discussion, unmount } = await mount(source, { modules: WRITER });
   await click(discussion().querySelector('[data-part="open-discussion"]'));
   await settle();
-  await submit(discussion().querySelector('[data-part="open-form"]'));
+  await submit(dlg('[data-part="open-form"]'));
   await settle();
   assert.equal(calls.course, 2);
   assert.match(discussion().querySelector('[data-part="discussion-status"]').textContent, /Open/);
@@ -527,9 +544,9 @@ test('when colleagues cannot be listed, the person opening it can still name the
   const { discussion, unmount } = await mount(source, { modules: WRITER });
   await click(discussion().querySelector('[data-part="open-discussion"]'));
   await settle();
-  assert.deepEqual([...discussion().querySelectorAll('[data-moderator]')].map((c) => c.dataset.moderator), [ME]);
-  assert.match(discussion().querySelector('[data-part="moderator-note"]').textContent, /could not be listed/);
-  await submit(discussion().querySelector('[data-part="open-form"]'));
+  assert.deepEqual([...dlgAll('[data-moderator]')].map((c) => c.dataset.moderator), [ME]);
+  assert.match(dlg('[data-part="moderator-note"]').textContent, /could not be listed/);
+  await submit(dlg('[data-part="open-form"]'));
   await settle();
   assert.equal(calls.open[0].moderatorUserId, ME);
   await unmount();

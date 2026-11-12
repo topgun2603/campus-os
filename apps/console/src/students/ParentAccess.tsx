@@ -6,6 +6,7 @@ import { Badge, Button, Field, Hint, Input } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { GuardianError } from './guardians.source.js';
 import type {
   GuardianAccess,
@@ -158,19 +159,31 @@ export function ParentAccess({ source, studentId }: ParentAccessProps) {
         </p>
       ) : null}
 
-      {adding && listed ? (
-        <GrantForm
-          t={t}
-          suggested={listed.suggested ?? null}
-          firstGuardian={listed.guardians.length === 0}
-          busy={busy === 'grant'}
-          onSubmit={grant}
-          onCancel={() => {
-            setAdding(false);
-            setError(null);
-          }}
-        />
-      ) : null}
+      <FormDialog
+        open={adding && listed !== null}
+        onClose={() => {
+          setAdding(false);
+          setError(null);
+        }}
+        name="parent-access"
+        width={560}
+        title={t.appAccess.add}
+        description={t.formDialogs.parentAccessGrant}
+      >
+        {listed ? (
+          <GrantForm
+            t={t}
+            suggested={listed.suggested ?? null}
+            firstGuardian={listed.guardians.length === 0}
+            busy={busy === 'grant'}
+            onSubmit={grant}
+            onCancel={() => {
+              setAdding(false);
+              setError(null);
+            }}
+          />
+        ) : null}
+      </FormDialog>
 
       <Screen
         status={status}
@@ -355,7 +368,7 @@ export function GrantForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-card border border-border bg-card p-3 shadow-card"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (!ready || busy) return;

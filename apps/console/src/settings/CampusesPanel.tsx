@@ -4,6 +4,7 @@ import { Screen, type ScreenStatus } from '../components/index.js';
 import { Button, Card, Field, Input, Skeleton } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { Icon } from '../shell/icons.js';
 import { isOffline } from '../lms/LibraryPanel.js';
@@ -161,7 +162,14 @@ export function CampusesPanel({
           {message}
         </p>
       ) : null}
-      {adding ? (
+      <FormDialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        name="campus"
+        width={640}
+        title={c.formTitle}
+        description={t.formDialogs.campusAdd}
+      >
         <CampusForm
           t={t}
           onCancel={() => setAdding(false)}
@@ -173,7 +181,7 @@ export function CampusesPanel({
             onChanged?.();
           }}
         />
-      ) : null}
+      </FormDialog>
       <Screen
         status={status}
         skeleton={
@@ -258,8 +266,7 @@ function CampusForm({
     }
   };
   return (
-    <Card pad="default" className="flex flex-col gap-4 rounded-[20px]" data-form="campus">
-      {!editing ? <h3 className="m-0 text-[16px] font-bold text-foreground">{c.formTitle}</h3> : null}
+    <div className="flex flex-col gap-5" data-form="campus">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label={c.name}>
           <Input value={draft.name} maxLength={80} data-field="campus-name" onChange={set('name')} />
@@ -289,7 +296,7 @@ function CampusForm({
           {busy ? c.saving : c.save}
         </Button>
       </span>
-    </Card>
+    </div>
   );
 }
 
@@ -325,23 +332,8 @@ function CampusCard({
     }
   };
 
-  if (editing) {
-    return (
-      <CampusForm
-        t={t}
-        initial={campus}
-        editing
-        onCancel={() => setEditing(false)}
-        onSave={async (body) => {
-          await source.change(campus.id, { name: body.name, ...(body.address ? { address: body.address } : {}), ...(body.stateCode ? { stateCode: body.stateCode } : {}) });
-          setEditing(false);
-          onChanged(c.changed(body.name));
-        }}
-      />
-    );
-  }
-
   return (
+    <>
     <article
       className={cn('flex flex-col gap-4 rounded-[20px] border border-border bg-card p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)]', closed && 'opacity-70')}
       data-campus={campus.code}
@@ -400,5 +392,26 @@ function CampusCard({
         </Button>
       </span>
     </article>
+    <FormDialog
+      open={editing}
+      onClose={() => setEditing(false)}
+      name="campus-edit"
+      width={640}
+      title={campus.name}
+      description={t.formDialogs.campusAdd}
+    >
+      <CampusForm
+        t={t}
+        initial={campus}
+        editing
+        onCancel={() => setEditing(false)}
+        onSave={async (body) => {
+          await source.change(campus.id, { name: body.name, ...(body.address ? { address: body.address } : {}), ...(body.stateCode ? { stateCode: body.stateCode } : {}) });
+          setEditing(false);
+          onChanged(c.changed(body.name));
+        }}
+      />
+    </FormDialog>
+    </>
   );
 }

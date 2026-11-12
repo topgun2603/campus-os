@@ -11,6 +11,7 @@ import { Composer, MessageBubble, PendingBubble, WithdrawForm, useOutbox } from 
 import { inReadingOrder } from './ChannelThread.js';
 import { classroomChannels, markOf, moderatesChannel, useLmsLevel } from './ChannelPanel.js';
 import { isOffline } from './LibraryPanel.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import {
   DOUBT_FILTERS,
   ago,
@@ -529,13 +530,22 @@ export function GroupsPanel({
         ) : null}
       </header>
 
-      {creating && onCreate ? (
-        <NewGroupForm
-          t={t}
-          onCancel={() => setCreating(false)}
-          onCreate={(name, topic) => onCreate(name, topic).then(() => setCreating(false))}
-        />
-      ) : null}
+      <FormDialog
+        open={creating && onCreate !== undefined}
+        onClose={() => setCreating(false)}
+        name="new-group"
+        width={520}
+        title={t.doubts.newGroup}
+        description={t.formDialogs.doubtsGroup}
+      >
+        {onCreate ? (
+          <NewGroupForm
+            t={t}
+            onCancel={() => setCreating(false)}
+            onCreate={(name, topic) => onCreate(name, topic).then(() => setCreating(false))}
+          />
+        ) : null}
+      </FormDialog>
 
       {said ? (
         <p className="m-0 text-meta text-destructive" role="alert">
@@ -627,7 +637,7 @@ function NewGroupForm({
   const [said, setSaid] = useState<string | null>(null);
   return (
     <form
-      className="flex flex-col gap-2 rounded-inner border border-border bg-background p-3"
+      className="flex flex-col gap-4"
       data-part="new-group"
       onSubmit={(e) => {
         e.preventDefault();

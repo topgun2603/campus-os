@@ -219,11 +219,11 @@ async function mount(source, { modules, ctx, locale = 'en' } = {}) {
     );
   });
   await settle();
-  const $ = (sel) => container.querySelector(sel);
+  const $ = (sel) => container.querySelector(sel) ?? window.document.querySelector(sel);
   return {
     container,
     $,
-    $$: (sel) => [...container.querySelectorAll(sel)],
+    $$: (sel) => [...window.document.querySelectorAll(sel)].filter((n) => container.contains(n) || n.closest("[data-dialog]")),
     text: () => container.textContent,
     unmount: async () => {
       await act(async () => root.unmount());
@@ -490,10 +490,12 @@ test('covers: a failed read is its own error with a retry, and the week stays', 
 
 test('ranking: candidates are listed best first as a proposal, and nothing is assigned by asking', async () => {
   const source = fakeSource();
-  const { $, $$, unmount } = await mount(source, { modules: WRITER });
+  const { $, $$, container, unmount } = await mount(source, { modules: WRITER });
   await click($('[data-cover="c1"] [data-action="find-cover"]'));
   await settle();
   assert.deepEqual(source.calls.rank, ['c1']);
+  assert.ok($('[data-part="ranking"]').closest('[role="dialog"]'), 'the ranking opens in a dialog');
+  assert.equal(container.querySelector('[data-part="ranking"]'), null, 'not under the cover row');
   assert.deepEqual($$('[data-candidate]').map((n) => n.getAttribute('data-candidate')), ['anita', 'bina'], 'the API’s order');
   assert.match($('[data-candidate="anita"]').textContent, /Best fit · 16 h load/);
   assert.match($('[data-candidate="anita"]').textContent, /Teaches this subject/);

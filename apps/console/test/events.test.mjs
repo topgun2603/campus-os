@@ -825,18 +825,20 @@ test('cancelling a published event asks, says it leaves everyone’s app, and se
   const { $, unmount } = await mount(source, { modules: WRITER });
   await click($('[data-event="e1"] [data-action="cancel"]'));
   await settleMotion();
-  const ask = $('[data-event="e1"] [data-part="cancel-ask"]');
+  const ask = $('[data-dialog="cancel-event"]');
+  assert.equal(ask.getAttribute('role'), 'dialog', 'the question opens in a dialog, not under the row');
+  assert.equal($('[data-event="e1"] [data-part="cancel-ask"]'), null);
   assert.match(ask.textContent, /leaves everyone/);
   assert.equal(source.calls.cancel.length, 0);
 
-  await click($('[data-event="e1"] [data-action="cancel-keep"]'));
+  await click($('[data-dialog="cancel-event"] [data-action="cancel-keep"]'));
   await settleMotion();
   assert.equal(source.calls.cancel.length, 0, 'Keep it sends nothing');
 
   await click($('[data-event="e1"] [data-action="cancel"]'));
   await settleMotion();
   await type($('#cancel-e1'), '  Rain forecast  ');
-  await submit($('[data-event="e1"] [data-part="cancel-ask"]'));
+  await submit($('[data-dialog="cancel-event"] [data-part="cancel-ask"]'));
   await settle();
   assert.deepEqual(source.calls.cancel, [['e1', '  Rain forecast  ']], 'the source trims; the screen sends what was typed');
   assert.equal($('[data-part="notice"]').textContent, t.events.cancelledDone('Annual sports day'));
@@ -848,10 +850,10 @@ test('cancelling a draft is worded as dropping it, and a refusal is shown', asyn
   const { $, unmount } = await mount(source, { modules: WRITER });
   await click($('[data-event="e2"] [data-action="cancel"]'));
   await settleMotion();
-  assert.match($('[data-event="e2"] [data-part="cancel-ask"]').textContent, new RegExp(t.events.cancelAsk('Class 8A museum trip', false).replace(/[“”]/g, '.')));
-  await submit($('[data-event="e2"] [data-part="cancel-ask"]'));
+  assert.match($('[data-dialog="cancel-event"]').textContent, new RegExp(t.events.cancelAsk('Class 8A museum trip', false).replace(/[“”]/g, '.')));
+  await submit($('[data-dialog="cancel-event"] [data-part="cancel-ask"]'));
   await settle();
-  assert.equal($('[data-event="e2"] [data-part="event-error"]').textContent, 'Not permitted for this audience.');
+  assert.equal($('[data-dialog="cancel-event"] [data-part="event-error"]').textContent, 'Not permitted for this audience.');
   await unmount();
 });
 

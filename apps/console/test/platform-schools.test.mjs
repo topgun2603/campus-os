@@ -61,7 +61,7 @@ async function mount(element) {
   await settle();
   return {
     container,
-    q: (sel) => container.querySelector(sel),
+    q: (sel) => container.querySelector(sel) ?? window.document.querySelector(sel),
     all: (sel) => [...container.querySelectorAll(sel)],
     unmount: () => act(async () => root.unmount()),
   };
@@ -303,6 +303,7 @@ test('campuses: a draft is checked; adding sends only what was typed; a refused 
   const m = await mount(h(CampusesScreen, { source, onChanged: () => (reloaded += 1) }));
   assert.equal(m.container.querySelectorAll('[data-campus]').length, 1);
   await click(m.q('[data-part="add-campus"]'));
+  assert.ok(m.q('[data-field="campus-name"]').closest('[role="dialog"]'), 'the campus form opens in a dialog, not under the page');
   await type(m.q('[data-field="campus-name"]'), 'Velachery Campus');
   await type(m.q('[data-field="campus-state"]'), '33');
   await click(m.q('[data-part="save-campus"]'));

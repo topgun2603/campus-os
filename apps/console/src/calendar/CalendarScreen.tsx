@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -455,33 +456,31 @@ function EntryRow({
             {error}
           </motion.p>
         ) : null}
-        {editing && write ? (
-          <motion.div
-            key="editor"
-            className="mt-3 overflow-hidden"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease }}
-          >
-            <EntryForm
-              mode="edit"
-              campuses={[]}
-              initial={{
-                branchId: entry.branchId,
-                kind: entry.kind,
-                title: entry.title,
-                note: entry.note ?? '',
-                startsOn: entry.startsOn,
-                endsOn: one ? '' : entry.endsOn,
-              }}
-              t={t}
-              onSubmit={onSave}
-              onCancel={onClose}
-            />
-          </motion.div>
-        ) : null}
       </AnimatePresence>
+      <FormDialog
+        open={editing && write}
+        onClose={onClose}
+        name="calendar-entry"
+        width={640}
+        title={entry.title}
+        description={t.formDialogs.calendarEntry}
+      >
+        <EntryForm
+          mode="edit"
+          campuses={[]}
+          initial={{
+            branchId: entry.branchId,
+            kind: entry.kind,
+            title: entry.title,
+            note: entry.note ?? '',
+            startsOn: entry.startsOn,
+            endsOn: one ? '' : entry.endsOn,
+          }}
+          t={t}
+          onSubmit={onSave}
+          onCancel={onClose}
+        />
+      </FormDialog>
     </div>
   );
 }

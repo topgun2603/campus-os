@@ -296,12 +296,14 @@ test('a guardian is given access from the prefilled form, welcomed again, and re
   assert.match(container.textContent, new RegExp(t.appAccess.none));
   await click(button(container, t.appAccess.add));
 
-  const inputs = [...container.querySelectorAll('form input:not([type=checkbox])')];
+  const inputs = [...window.document.querySelectorAll('[data-dialog="parent-access"] form input:not([type=checkbox])')];
+  assert.ok(inputs[0].closest('[role="dialog"]'), 'the form is in a dialog');
+  assert.equal(container.querySelector('form'), null, 'and not in the page container');
   assert.equal(inputs[0].value, 'Meera Sharma');
   assert.equal(inputs[1].value, '+919811100001');
   await type(inputs[2], 'Mother');
   await act(async () => {
-    container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    window.document.querySelector('[data-dialog="parent-access"] form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   });
   await settle();
 
@@ -347,10 +349,10 @@ test('a refused write shows the server’s sentence and leaves the list as it wa
   });
   await settle();
   await click(button(container, t.appAccess.add));
-  const inputs = [...container.querySelectorAll('form input:not([type=checkbox])')];
+  const inputs = [...window.document.querySelectorAll('[data-dialog="parent-access"] form input:not([type=checkbox])')];
   await type(inputs[2], 'Father');
   await act(async () => {
-    container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    window.document.querySelector('[data-dialog="parent-access"] form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   });
   await settle();
   assert.match(container.querySelector('[role=alert]').textContent, /Not done\. Not permitted\./);

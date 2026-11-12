@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button, Field, Screen, Skeleton, StatCard, Textarea } from '../ui/index.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useStrings } from '../i18n/context.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { Icon } from '../shell/icons.js';
@@ -89,28 +90,26 @@ export function ModulesScreen({ source }: { source: MyModulesSource }) {
                 )}
               />
             </div>
-            <AnimatePresence initial={false}>
+            <FormDialog
+              open={asking !== null}
+              onClose={() => setAsking(null)}
+              name="ask-module"
+              width={520}
+              title={asking ? t.moduleTiles.askTitle(t.moduleTiles.names[asking.key]) : ''}
+              description={t.moduleTiles.askLead}
+            >
               {asking ? (
-                <motion.div
-                  key={asking.key}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <AskForm
-                    moduleKey={asking.key}
-                    source={source}
-                    onCancel={() => setAsking(null)}
-                    onDone={(said) => {
-                      setAsking(null);
-                      setMessage(said);
-                    }}
-                  />
-                </motion.div>
+                <AskForm
+                  moduleKey={asking.key}
+                  source={source}
+                  onCancel={() => setAsking(null)}
+                  onDone={(said) => {
+                    setAsking(null);
+                    setMessage(said);
+                  }}
+                />
               ) : null}
-            </AnimatePresence>
+            </FormDialog>
           </motion.div>
         ) : null}
       </Screen>
@@ -173,9 +172,7 @@ function AskForm({
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-5" data-form="ask-module" data-module={moduleKey}>
-      <span className="text-body font-bold text-foreground">{t.moduleTiles.askTitle(name)}</span>
-      <span className="text-meta text-muted-foreground">{t.moduleTiles.askLead}</span>
+    <div className="flex flex-col gap-4" data-form="ask-module" data-module={moduleKey}>
       <Field label={t.moduleTiles.noteLabel}>
         <Textarea rows={2} maxLength={1000} value={note} data-field="note" onChange={(e) => setNote(e.target.value)} />
       </Field>

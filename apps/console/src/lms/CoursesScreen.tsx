@@ -4,6 +4,7 @@ import { MessagesSquare, UserRoundCheck } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle, Input } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useGo } from '../lib/go.js';
 import { useStrings } from '../i18n/context.js';
@@ -418,31 +419,27 @@ export function DiscussionPanel({
               </Button>
             </span>
           ) : null}
-          <AnimatePresence initial={false}>
-            {mayOpen && opening ? (
-              <motion.div
-                key="open-form"
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="overflow-hidden"
-              >
-                <OpenDiscussionForm
-                  source={source}
-                  course={course}
-                  me={me}
-                  t={t}
-                  onCancel={() => setOpening(false)}
-                  onOpened={(detail) => {
-                    setOpening(false);
-                    onOpened(detail);
-                  }}
-                  onStale={onStale}
-                />
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
+          <FormDialog
+            open={mayOpen && opening}
+            onClose={() => setOpening(false)}
+            name="open-discussion"
+            width={600}
+            title={t.courses.open}
+            description={t.courses.seatingRule}
+          >
+            <OpenDiscussionForm
+              source={source}
+              course={course}
+              me={me}
+              t={t}
+              onCancel={() => setOpening(false)}
+              onOpened={(detail) => {
+                setOpening(false);
+                onOpened(detail);
+              }}
+              onStale={onStale}
+            />
+          </FormDialog>
         </>
       )}
     </Card>
@@ -498,7 +495,7 @@ export function OpenDiscussionForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-background p-3"
+      className="flex flex-col gap-4"
       data-part="open-form"
       onSubmit={(e) => {
         e.preventDefault();

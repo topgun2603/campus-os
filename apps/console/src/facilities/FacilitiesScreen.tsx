@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -429,13 +430,19 @@ function HostelTab({ source, write }: { source: FacilitiesSource; write: boolean
               )}
               {can ? (
                 <Card pad="default" className="flex flex-col gap-3" data-panel="new-block">
-                  {adding === 'block' ? (
+                  <Button size="sm" variant="secondary" data-action="block-open" onClick={() => setAdding('block')}>
+                    {t.facilities.hostel.addBlock}
+                  </Button>
+                  <FormDialog
+                    open={adding === 'block'}
+                    onClose={() => setAdding(null)}
+                    name="block"
+                    width={640}
+                    title={t.facilities.hostel.addBlock}
+                    description={t.formDialogs.hostelBlock}
+                  >
                     <BlockForm source={source} onDone={(name) => changed(t.facilities.hostel.blockAdded(name))} onCancel={() => setAdding(null)} />
-                  ) : (
-                    <Button size="sm" variant="secondary" data-action="block-open" onClick={() => setAdding('block')}>
-                      {t.facilities.hostel.addBlock}
-                    </Button>
-                  )}
+                  </FormDialog>
                 </Card>
               ) : null}
             </div>
@@ -541,20 +548,16 @@ function BlockCard({
           </Button>
         ) : null}
       </div>
-      <AnimatePresence initial={false}>
-        {addingRoom && canAddRoom ? (
-          <motion.div
-            key="room-form"
-            className="overflow-hidden"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease }}
-          >
-            <RoomForm blockId={block.id} source={source} onDone={onRoomAdded} onCancel={onAddRoom} />
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      <FormDialog
+        open={addingRoom && canAddRoom}
+        onClose={onAddRoom}
+        name="room"
+        width={640}
+        title={t.facilities.hostel.addRoom}
+        description={block.name}
+      >
+        <RoomForm blockId={block.id} source={source} onDone={onRoomAdded} onCancel={onAddRoom} />
+      </FormDialog>
       {block.rooms.length === 0 ? (
         <p className="m-0 text-body text-muted-foreground" data-part="no-rooms">
           {t.facilities.hostel.noRooms}
@@ -645,7 +648,7 @@ function BlockForm({
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
       data-form="block"
       noValidate
       onSubmit={(e) => {
@@ -729,7 +732,7 @@ function RoomForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
+      className="flex flex-col gap-4"
       data-form="room"
       noValidate
       onSubmit={(e) => {
@@ -868,41 +871,42 @@ function VacatePanel({
         {label ? <span className="text-meta text-muted-foreground"> · {label}</span> : null}
       </p>
       <p className="m-0 text-meta text-muted-foreground">{t.facilities.hostel.since(day)}</p>
-      {write && !asking ? (
+      {write ? (
         <Button size="sm" variant="secondary" data-action="vacate-open" onClick={() => setAsking(true)}>
           {t.facilities.hostel.vacate}
         </Button>
       ) : null}
-      <AnimatePresence initial={false}>
-        {write && asking ? (
-          <motion.form
-            key="vacate"
-            className="flex flex-col gap-2 overflow-hidden"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease }}
-            data-form="vacate"
-            onSubmit={(e) => {
-              e.preventDefault();
-              run();
-            }}
-          >
-            <p className="m-0 text-body">{t.facilities.hostel.vacateAsk(name)}</p>
-            <Label htmlFor={`vacate-${allotmentId}`}>{t.facilities.hostel.vacateNote}</Label>
-            <Input id={`vacate-${allotmentId}`} value={note} maxLength={300} autoComplete="off" onChange={(e) => setNote(e.target.value)} />
-            <ErrorLine id="vacate-error" message={error} />
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" variant="destructive" disabled={busy} data-action="vacate-confirm">
-                {busy ? t.facilities.hostel.vacating : t.facilities.hostel.confirmVacate}
-              </Button>
-              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(false)} data-action="vacate-keep">
-                {t.facilities.hostel.keep}
-              </Button>
-            </div>
-          </motion.form>
-        ) : null}
-      </AnimatePresence>
+      <FormDialog
+        open={write && asking}
+        onClose={() => setAsking(false)}
+        name="vacate"
+        width={480}
+        title={t.facilities.hostel.vacate}
+        description={t.facilities.hostel.vacateAsk(name)}
+      >
+        <form
+          className="flex flex-col gap-4"
+          data-form="vacate"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run();
+          }}
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={'vacate-' + allotmentId}>{t.facilities.hostel.vacateNote}</Label>
+            <Input id={'vacate-' + allotmentId} value={note} maxLength={300} autoComplete="off" onChange={(e) => setNote(e.target.value)} />
+          </div>
+          <ErrorLine id="vacate-error" message={error} />
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" variant="destructive" disabled={busy} data-action="vacate-confirm">
+              {busy ? t.facilities.hostel.vacating : t.facilities.hostel.confirmVacate}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(false)} data-action="vacate-keep">
+              {t.facilities.hostel.keep}
+            </Button>
+          </div>
+        </form>
+      </FormDialog>
     </div>
   );
 }
@@ -1131,25 +1135,21 @@ function MaintenanceTab({ source, write, admin }: { source: FacilitiesSource; wr
                 </Button>
               ) : null}
             </div>
-            <AnimatePresence initial={false}>
-              {can && raising ? (
-                <motion.div
-                  key="raise"
-                  className="overflow-hidden"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.2, ease }}
-                >
-                  <RaiseForm
-                    snapshot={snapshot}
-                    source={source}
-                    onDone={(title) => changed(t.facilities.maintenance.raised(title))}
-                    onCancel={() => setRaising(false)}
-                  />
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+            <FormDialog
+              open={can && raising}
+              onClose={() => setRaising(false)}
+              name="raise-ticket"
+              width={680}
+              title={t.facilities.maintenance.raise}
+              description={t.formDialogs.maintenanceRaise}
+            >
+              <RaiseForm
+                snapshot={snapshot}
+                source={source}
+                onDone={(title) => changed(t.facilities.maintenance.raised(title))}
+                onCancel={() => setRaising(false)}
+              />
+            </FormDialog>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.facilities.maintenance.heading}>
               {(['active', 'closed', 'all'] as const).map((f) => (
                 <Button
@@ -1239,7 +1239,7 @@ function RaiseForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
+      className="flex flex-col gap-4"
       data-form="raise"
       noValidate
       onSubmit={(e) => {
@@ -1409,89 +1409,7 @@ function TicketRow({
         </div>
       ) : null}
       <AnimatePresence initial={false}>
-        {asking === 'assign' ? (
-          <motion.div
-            key="assign"
-            className="mt-2 flex flex-col gap-2 overflow-hidden"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease }}
-            data-part="assign-ask"
-          >
-            <Label htmlFor={`staff-${ticket.id}`}>{t.facilities.maintenance.staffLabel}</Label>
-            <Input
-              id={`staff-${ticket.id}`}
-              value={chosen ? chosen.displayName : q}
-              placeholder={t.facilities.maintenance.staffPlaceholder}
-              autoComplete="off"
-              readOnly={chosen !== null}
-              onChange={(e) => setQ(e.target.value)}
-            />
-            {found ? (
-              found.length === 0 ? (
-                <p className="m-0 text-meta text-muted-foreground" data-part="no-staff">
-                  {t.facilities.maintenance.noStaff}
-                </p>
-              ) : (
-                <ul className="m-0 flex list-none flex-col gap-1 p-0" data-part="staff">
-                  {found.map((s) => (
-                    <li key={s.id}>
-                      <button
-                        type="button"
-                        className="w-full rounded-inner border border-border bg-card px-3 py-2 text-left text-body"
-                        data-staff={s.id}
-                        onClick={() => setChosen(s)}
-                      >
-                        {s.displayName} <span className="text-meta text-muted-foreground">{s.staffCode}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )
-            ) : null}
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                disabled={busy || !chosen}
-                data-action="assign-confirm"
-                onClick={() => chosen && run(() => source.assign(ticket.id, chosen.id), t.facilities.maintenance.assigned(chosen.displayName))}
-              >
-                {busy ? t.facilities.maintenance.assigning : t.facilities.maintenance.confirmAssign}
-              </Button>
-              <Button size="sm" variant="ghost" disabled={busy} data-action="assign-cancel" onClick={() => setAsking(null)}>
-                {t.facilities.cancel}
-              </Button>
-            </div>
-          </motion.div>
-        ) : null}
-        {asking === 'close' ? (
-          <motion.form
-            key="close"
-            className="mt-2 flex flex-col gap-2 overflow-hidden"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease }}
-            data-part="close-ask"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (resolution.trim().length >= 3) run(() => source.close(ticket.id, resolution.trim()), t.facilities.maintenance.closed(ticket.title));
-            }}
-          >
-            <Label htmlFor={`resolution-${ticket.id}`}>{t.facilities.maintenance.resolutionLabel}</Label>
-            <Input id={`resolution-${ticket.id}`} value={resolution} maxLength={500} autoComplete="off" onChange={(e) => setResolution(e.target.value)} />
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" disabled={busy || resolution.trim().length < 3} data-action="close-confirm">
-                {busy ? t.facilities.maintenance.closing : t.facilities.maintenance.confirmClose}
-              </Button>
-              <Button type="button" size="sm" variant="ghost" disabled={busy} data-action="close-cancel" onClick={() => setAsking(null)}>
-                {t.facilities.cancel}
-              </Button>
-            </div>
-          </motion.form>
-        ) : null}
-        {error ? (
+        {error && asking === null ? (
           <motion.p
             key="error"
             role="alert"
@@ -1506,6 +1424,103 @@ function TicketRow({
           </motion.p>
         ) : null}
       </AnimatePresence>
+      <FormDialog
+        open={asking === 'assign'}
+        onClose={() => setAsking(null)}
+        name="assign-ticket"
+        width={560}
+        title={t.facilities.maintenance.assign}
+        description={ticket.title}
+      >
+        <div className="flex flex-col gap-4" data-part="assign-ask">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={'staff-' + ticket.id}>{t.facilities.maintenance.staffLabel}</Label>
+            <Input
+              id={'staff-' + ticket.id}
+              value={chosen ? chosen.displayName : q}
+              placeholder={t.facilities.maintenance.staffPlaceholder}
+              autoComplete="off"
+              readOnly={chosen !== null}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+          {found ? (
+            found.length === 0 ? (
+              <p className="m-0 text-meta text-muted-foreground" data-part="no-staff">
+                {t.facilities.maintenance.noStaff}
+              </p>
+            ) : (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0" data-part="staff">
+                {found.map((s) => (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      className="w-full rounded-inner border border-border bg-card px-3 py-2 text-left text-body"
+                      data-staff={s.id}
+                      onClick={() => setChosen(s)}
+                    >
+                      {s.displayName} <span className="text-meta text-muted-foreground">{s.staffCode}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : null}
+          {error ? (
+            <p role="alert" className="m-0 text-body text-destructive" data-part="ticket-error">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              disabled={busy || !chosen}
+              data-action="assign-confirm"
+              onClick={() => chosen && run(() => source.assign(ticket.id, chosen.id), t.facilities.maintenance.assigned(chosen.displayName))}
+            >
+              {busy ? t.facilities.maintenance.assigning : t.facilities.maintenance.confirmAssign}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={busy} data-action="assign-cancel" onClick={() => setAsking(null)}>
+              {t.facilities.cancel}
+            </Button>
+          </div>
+        </div>
+      </FormDialog>
+      <FormDialog
+        open={asking === 'close'}
+        onClose={() => setAsking(null)}
+        name="close-ticket"
+        width={520}
+        title={t.facilities.maintenance.closeJob}
+        description={ticket.title}
+      >
+        <form
+          className="flex flex-col gap-4"
+          data-part="close-ask"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (resolution.trim().length >= 3) run(() => source.close(ticket.id, resolution.trim()), t.facilities.maintenance.closed(ticket.title));
+          }}
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={'resolution-' + ticket.id}>{t.facilities.maintenance.resolutionLabel}</Label>
+            <Input id={'resolution-' + ticket.id} value={resolution} maxLength={500} autoComplete="off" onChange={(e) => setResolution(e.target.value)} />
+          </div>
+          {error ? (
+            <p role="alert" className="m-0 text-body text-destructive" data-part="ticket-error">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" disabled={busy || resolution.trim().length < 3} data-action="close-confirm">
+              {busy ? t.facilities.maintenance.closing : t.facilities.maintenance.confirmClose}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" disabled={busy} data-action="close-cancel" onClick={() => setAsking(null)}>
+              {t.facilities.cancel}
+            </Button>
+          </div>
+        </form>
+      </FormDialog>
     </div>
   );
 }
@@ -1588,20 +1603,16 @@ function SpacesTab({ source, write, admin }: { source: FacilitiesSource; write: 
                 </Button>
               ) : null}
             </div>
-            <AnimatePresence initial={false}>
-              {admin && !offline && adding === 'space' ? (
-                <motion.div
-                  key="space-form"
-                  className="overflow-hidden"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.2, ease }}
-                >
-                  <SpaceForm source={source} onDone={(name) => changed(t.facilities.spaces.spaceAdded(name))} onCancel={() => setAdding(null)} />
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+            <FormDialog
+              open={admin && !offline && adding === 'space'}
+              onClose={() => setAdding(null)}
+              name="space"
+              width={640}
+              title={t.facilities.spaces.addSpace}
+              description={t.formDialogs.spaceAdd}
+            >
+              <SpaceForm source={source} onDone={(name) => changed(t.facilities.spaces.spaceAdded(name))} onCancel={() => setAdding(null)} />
+            </FormDialog>
             {snapshot.spaces.length === 0 ? (
               <p className="m-0 text-body text-muted-foreground" data-part="no-spaces">
                 {t.facilities.spaces.empty}
@@ -1648,25 +1659,21 @@ function SpacesTab({ source, write, admin }: { source: FacilitiesSource; write: 
                 </Button>
               ) : null}
             </div>
-            <AnimatePresence initial={false}>
-              {can && adding === 'booking' ? (
-                <motion.div
-                  key="book-form"
-                  className="overflow-hidden"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.2, ease }}
-                >
-                  <BookForm
-                    spaces={snapshot.spaces.filter((s) => s.bookable)}
-                    source={source}
-                    onDone={(name) => changed(t.facilities.spaces.booked(name))}
-                    onCancel={() => setAdding(null)}
-                  />
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+            <FormDialog
+              open={can && adding === 'booking'}
+              onClose={() => setAdding(null)}
+              name="book-space"
+              width={640}
+              title={t.facilities.spaces.book}
+              description={t.formDialogs.spaceBook}
+            >
+              <BookForm
+                spaces={snapshot.spaces.filter((s) => s.bookable)}
+                source={source}
+                onDone={(name) => changed(t.facilities.spaces.booked(name))}
+                onCancel={() => setAdding(null)}
+              />
+            </FormDialog>
             <ErrorLine id="cancel-error" message={error} />
             {snapshot.bookings.length === 0 ? (
               <p className="m-0 text-body text-muted-foreground" data-part="no-bookings">
@@ -1740,7 +1747,7 @@ function SpaceForm({ source, onDone, onCancel }: { source: FacilitiesSource; onD
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
+      className="flex flex-col gap-4"
       data-form="space"
       noValidate
       onSubmit={(e) => {
@@ -1835,7 +1842,7 @@ function BookForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
+      className="flex flex-col gap-4"
       data-form="book"
       noValidate
       onSubmit={(e) => {

@@ -250,11 +250,11 @@ async function mount(source, { modules, locale = 'en', strict = false } = {}) {
     root.render(strict ? h(StrictMode, null, tree) : tree);
   });
   await settle();
-  const $ = (sel) => container.querySelector(sel);
+  const $ = (sel) => container.querySelector(sel) ?? window.document.querySelector(sel);
   return {
     $,
     $$: (sel) => [...container.querySelectorAll(sel)],
-    text: () => container.textContent,
+    text: () => window.document.body.textContent,
     unmount: async () => {
       await act(async () => root.unmount());
       container.remove();
@@ -423,6 +423,7 @@ test('the donation form warns on cash over Rs 2,000, and will not send an 80G gi
   const source = fakeSource();
   const { $, unmount } = await mount(source, { modules: ACCOUNTS });
   await click($('[data-action="record-open"]'));
+  assert.ok($('[data-form="donation"]').closest('[role="dialog"]'), 'the donation form opens in a dialog, not under the page');
   await settleMotion();
   await type($('#donation-name'), 'No PAN');
   await type($('#donation-amount'), '3000');
@@ -496,6 +497,7 @@ test('refund is offered to donations A only, and sends the note that cancels the
   const { $, unmount } = await mount(source, { modules: PRINCIPAL });
   assert.equal($('[data-donation="d-3"] [data-action="refund-open"]'), null, 'nothing received, nothing to refund');
   await click($('[data-donation="d-1"] [data-action="refund-open"]'));
+  assert.ok($('[data-form="refund"]').closest('[role="dialog"]'), 'the refund form opens in a dialog, not under the page');
   await settleMotion();
   assert.equal($('[data-action="refund-confirm"]').disabled, true);
   await type($('[data-form="refund"] input'), 'Cheque bounced');
@@ -520,6 +522,7 @@ test('the principal records the 80G registration; a campaign is opened and close
   const { $, unmount } = await mount(source, { modules: PRINCIPAL });
   assert.equal($('[data-part="validity"]').dataset.valid, 'true');
   await click($('[data-action="registration-open"]'));
+  assert.ok($('[data-form="registration"]').closest('[role="dialog"]'), 'the registration form opens in a dialog, not under the page');
   await settleMotion();
   await type($('#reg-pan'), 'BAD');
   assert.equal($('[data-action="registration-save"]').disabled, true);
@@ -534,6 +537,7 @@ test('the principal records the 80G registration; a campaign is opened and close
   assert.equal($('[data-campaign="c-2"] [data-action="campaign-close"]'), null, 'a closed campaign is not closed again');
 
   await click($('[data-action="campaign-open"]'));
+  assert.ok($('[data-form="campaign"]').closest('[role="dialog"]'), 'the campaign form opens in a dialog, not under the page');
   await settleMotion();
   await type($('#campaign-name'), 'Scholarship fund');
   await type($('#campaign-goal'), '15,00,000');
@@ -612,6 +616,7 @@ test('register: states, opt-in only, consent shown, and contact only sent with c
   assert.equal($('[data-kind="career_talk"]').textContent.includes(t.alumni.register.giveBack.kinds.career_talk), true);
 
   await click($('[data-action="alumnus-open"]'));
+  assert.ok($('[data-form="alumnus"]').closest('[role="dialog"]'), 'the alumnus form opens in a dialog, not under the page');
   await settleMotion();
   await type($('#alumnus-name'), 'New Alumnus');
   await type($('#alumnus-batch'), '2012');
@@ -637,9 +642,10 @@ test('register: withdrawing consent, opting out and recording give-back send wha
   await settle();
   assert.equal(source.calls.optOut[0][0], 'a-2');
   await click($('[data-alumnus="a-1"] [data-action="give-back-open"]'));
+  assert.ok($('[data-form="give-back"]').closest('[role="dialog"]'), 'the give-back form opens in a dialog, not under the page');
   await settleMotion();
-  await type($('[data-alumnus="a-1"] [data-form="give-back"] input:not([id^="gb-day"])'), 'Spoke to grade 12');
-  await submit($('[data-alumnus="a-1"] [data-form="give-back"]'));
+  await type($('[data-dialog="give-back"] [data-form="give-back"] input:not([id^="gb-day"])'), 'Spoke to grade 12');
+  await submit($('[data-dialog="give-back"] [data-form="give-back"]'));
   await settle();
   assert.equal(source.calls.giveBack[0][1].kind, 'career_talk');
   assert.equal(source.calls.giveBack[0][1].note, 'Spoke to grade 12');

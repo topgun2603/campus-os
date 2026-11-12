@@ -38,6 +38,7 @@ import type {
   RegistrationView,
 } from './alumni.source.js';
 import { DateInput } from '../ui/index.js';
+import { FormDialog } from '../ui/form-dialog.js';
 
 /**
  * /alumni: campaigns, donations with 80G receipts, the opt-in alumni register
@@ -185,6 +186,7 @@ function useSection<T>(load: () => Promise<T>) {
   return { data, failure, loadedAt, reload: () => void read(false), refresh: () => void read(true) };
 }
 
+const plain = 'flex flex-col gap-4';
 const panel = 'flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3';
 
 export function AlumniScreen({ source }: { source: AlumniSource }) {
@@ -373,6 +375,31 @@ function Reveal({ show, id, children }: { show: boolean; id: string; children: R
   );
 }
 
+/** A form a button opens: over the page, not under the row (S4-WEB-62). */
+function Opens({
+  show,
+  name,
+  title,
+  description,
+  onClose,
+  width = 560,
+  children,
+}: {
+  show: boolean;
+  name: string;
+  title: string;
+  description: string;
+  onClose: () => void;
+  width?: number;
+  children: ReactNode;
+}) {
+  return (
+    <FormDialog open={show} onClose={onClose} name={name} title={title} description={description} width={width}>
+      {children}
+    </FormDialog>
+  );
+}
+
 // ================================================================ giving
 
 const STATUS_TONE = { pending: 'pending', received: 'paid', failed: 'skipped', refunded: 'highRisk' } as const;
@@ -437,17 +464,17 @@ function GivingTab({ source, write, admin }: { source: AlumniSource; write: bool
               </Button>
             </div>
           ) : null}
-          <Reveal show={can && form === 'donation'} id="donation">
+          <Opens show={can && form === 'donation'} name="donation" title={t.alumni.giving.record} description={t.formDialogs.alumniDonation} width={720} onClose={() => setForm('none')}>
             <DonationForm
               source={source}
               campaigns={snapshot.campaigns.filter((c) => c.status === 'open')}
               onDone={changed}
               onCancel={() => setForm('none')}
             />
-          </Reveal>
-          <Reveal show={can && form === 'campaign'} id="campaign">
+          </Opens>
+          <Opens show={can && form === 'campaign'} name="campaign" title={t.alumni.giving.addCampaign} description={t.formDialogs.alumniCampaign} onClose={() => setForm('none')}>
             <CampaignForm source={source} onDone={changed} onCancel={() => setForm('none')} />
-          </Reveal>
+          </Opens>
           <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,340px)]">
             <Card pad="default" className="flex min-w-0 flex-col gap-4" data-panel="campaigns">
               <CardTitle>{t.alumni.giving.campaigns}</CardTitle>
@@ -671,9 +698,9 @@ function DonationRow({
       <Reveal show={open === 'receipt' && receipt !== null} id="receipt">
         {receipt ? <ReceiptCard receipt={receipt} /> : null}
       </Reveal>
-      <Reveal show={open === 'refund'} id="refund">
+      <Opens show={open === 'refund'} name="refund" title={t.alumni.giving.refund} description={t.formDialogs.alumniRefund} width={480} onClose={() => setOpen('none')}>
         <form
-          className={panel}
+          className={plain}
           data-form="refund"
           noValidate
           onSubmit={(e) => {
@@ -694,7 +721,7 @@ function DonationRow({
             </Button>
           </div>
         </form>
-      </Reveal>
+      </Opens>
     </div>
   );
 }
@@ -817,7 +844,7 @@ function DonationForm({
 
   return (
     <form
-      className={panel}
+      className={plain}
       data-form="donation"
       noValidate
       onSubmit={(e) => {
@@ -951,7 +978,7 @@ function CampaignForm({
 
   return (
     <form
-      className={panel}
+      className={plain}
       data-form="campaign"
       noValidate
       onSubmit={(e) => {
@@ -1093,9 +1120,9 @@ function RegistrationCard({
           {r.edit}
         </Button>
       ) : null}
-      <Reveal show={admin && editing} id="registration">
+      <Opens show={admin && editing} name="registration" title={r.edit} description={t.formDialogs.alumniRegistration} width={600} onClose={() => setEditing(false)}>
         <form
-          className={panel}
+          className={plain}
           data-form="registration"
           noValidate
           onSubmit={(e) => {
@@ -1131,7 +1158,7 @@ function RegistrationCard({
             </Button>
           </div>
         </form>
-      </Reveal>
+      </Opens>
     </Card>
   );
 }
@@ -1273,9 +1300,9 @@ function RegisterTab({ source, write }: { source: AlumniSource; write: boolean }
                   </Button>
                 ) : null}
               </div>
-              <Reveal show={can && adding} id="alumnus">
+              <Opens show={can && adding} name="alumnus" title={reg.add} description={t.formDialogs.alumniAlumnus} width={640} onClose={() => setAdding(false)}>
                 <AlumnusForm source={source} onDone={changed} onCancel={() => setAdding(false)} />
-              </Reveal>
+              </Opens>
               <Input
                 aria-label={reg.search}
                 placeholder={reg.search}
@@ -1400,9 +1427,9 @@ function AlumnusRow({
           </Button>
         </div>
       ) : null}
-      <Reveal show={write && open === 'giveBack'} id="give-back">
+      <Opens show={write && open === 'giveBack'} name="give-back" title={reg.giveBack.add} description={t.formDialogs.alumniGiveBack} width={560} onClose={() => setOpen('none')}>
         <form
-          className={panel}
+          className={plain}
           data-form="give-back"
           noValidate
           onSubmit={(e) => {
@@ -1436,7 +1463,7 @@ function AlumnusRow({
             {busy ? t.alumni.saving : reg.giveBack.save}
           </Button>
         </form>
-      </Reveal>
+      </Opens>
       <Reveal show={write && open === 'optOut'} id="opt-out">
         <div className={panel} data-form="opt-out">
           <p className="m-0 text-body">{reg.optOutAsk(alumnus.fullName)}</p>
@@ -1515,7 +1542,7 @@ function AlumnusForm({
   };
   return (
     <form
-      className={panel}
+      className={plain}
       data-form="alumnus"
       noValidate
       onSubmit={(e) => {

@@ -18,6 +18,7 @@ import {
   TableWrapper,
   Textarea,
 } from '../ui/index.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -111,30 +112,19 @@ export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
         </p>
       ) : null}
 
-      <AnimatePresence initial={false}>
-        {raising ? (
-          <motion.div
-            key="raise"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
-          >
-            <RaiseForm
-              t={t}
-              source={source}
-              onCancel={() => setRaising(false)}
-              onRaised={(ticket) => {
-                setRaising(false);
-                setMessage(t.schoolSupport.raised);
-                setTickets((list) => [ticket, ...(list ?? [])]);
-                setOpen(ticket.id);
-              }}
-            />
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      <FormDialog open={raising} onClose={() => setRaising(false)} name="raise-ticket" width={560} title={t.schoolSupport.raise} description={t.formDialogs.raiseTicket}>
+        <RaiseForm
+          t={t}
+          source={source}
+          onCancel={() => setRaising(false)}
+          onRaised={(ticket) => {
+            setRaising(false);
+            setMessage(t.schoolSupport.raised);
+            setTickets((list) => [ticket, ...(list ?? [])]);
+            setOpen(ticket.id);
+          }}
+        />
+      </FormDialog>
 
       <Screen
         status={status}
@@ -188,32 +178,24 @@ export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
                 </TableBody>
               </Table>
             </TableWrapper>
-            <AnimatePresence initial={false} mode="wait">
+            <FormDialog open={open !== null} onClose={() => setOpen(null)} name="ticket" width={720} title={t.schoolSupport.title} description={t.formDialogs.ticketThread}>
               {open ? (
-                <motion.div
-                  key={open}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <Thread
-                    id={open}
-                    t={t}
-                    source={source}
-                    onReplied={(ticket) => {
-                      setMessage(t.schoolSupport.replied);
-                      setTickets((list) => (list ?? []).map((x) => (x.id === ticket.id ? ticket : x)));
-                    }}
-                    onClosedElsewhere={() => {
-                      setMessage(t.schoolSupport.closedConflict);
-                      load();
-                    }}
-                  />
-                </motion.div>
+                <Thread
+                  id={open}
+                  t={t}
+                  source={source}
+                  onReplied={(ticket) => {
+                    setMessage(t.schoolSupport.replied);
+                    setTickets((list) => (list ?? []).map((x) => (x.id === ticket.id ? ticket : x)));
+                  }}
+                  onClosedElsewhere={() => {
+                    setMessage(t.schoolSupport.closedConflict);
+                    setOpen(null);
+                    load();
+                  }}
+                />
               ) : null}
-            </AnimatePresence>
+            </FormDialog>
           </motion.div>
         ) : null}
       </Screen>
@@ -274,8 +256,7 @@ function RaiseForm({
   };
 
   return (
-    <Card pad="default" className="flex flex-col gap-3" data-part="raise-form">
-      <CardTitle>{t.schoolSupport.raise}</CardTitle>
+    <div className="flex flex-col gap-4" data-part="raise-form">
       <Field label={t.schoolSupport.subjectLabel}>
         <Input value={subject} maxLength={200} data-field="subject" onChange={(e) => setSubject(e.target.value)} />
       </Field>
@@ -317,7 +298,7 @@ function RaiseForm({
           {t.schoolSupport.send}
         </Button>
       </span>
-    </Card>
+    </div>
   );
 }
 
@@ -382,7 +363,7 @@ function Thread({
   };
 
   return (
-    <Card pad="default" className="flex flex-col gap-3" data-part="thread" data-ticket={ticket.id}>
+    <div className="flex flex-col gap-4" data-part="thread" data-ticket={ticket.id}>
       <CardTitle>
         {t.schoolSupport.ticketTitle(ticket.number)}: {ticket.subject}
       </CardTitle>
@@ -420,7 +401,7 @@ function Thread({
           </span>
         </>
       )}
-    </Card>
+    </div>
   );
 }
 

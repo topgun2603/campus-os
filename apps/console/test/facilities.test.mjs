@@ -264,7 +264,7 @@ async function mount(source, { modules, ctx, locale = 'en' } = {}) {
     );
   });
   await settle();
-  const $ = (sel) => container.querySelector(sel);
+  const $ = (sel) => container.querySelector(sel) ?? window.document.querySelector(sel);
   return {
     container,
     $,
@@ -584,6 +584,7 @@ test('vacating: an occupied bed names its occupant; Keep sends nothing; confirmi
   await pick($, 'bed-1');
   assert.equal($('[data-part="occupant-name"]').textContent, 'Rohan Verma · Grade 8 A');
   await click($('[data-action="vacate-open"]'));
+  assert.ok($('[data-form="vacate"]').closest('[role="dialog"]'), 'the vacate form opens in a dialog, not under the page');
   await settleMotion();
   assert.ok($('[data-form="vacate"]'));
   await click($('[data-action="vacate-keep"]'));
@@ -633,6 +634,7 @@ test('adding a block sends the campus, name and kind; adding a room sends its la
   const source = fakeSource();
   const { $, unmount } = await mount(source, { modules: WARDEN });
   await click($('[data-action="block-open"]'));
+  assert.ok($('[data-form="block"]').closest('[role="dialog"]'), 'the block form opens in a dialog, not under the page');
   await type($('#block-name'), 'Girls block B');
   await type($('#block-kind'), 'girls');
   await submit($('[data-form="block"]'));
@@ -645,6 +647,7 @@ test('adding a block sends the campus, name and kind; adding a room sends its la
   assert.equal(source.calls.grid, 2);
 
   await click($('[data-block="blk-1"] [data-action="room-open"]'));
+  assert.ok($('[data-form="room"]').closest('[role="dialog"]'), 'the room form opens in a dialog, not under the page');
   await settleMotion();
   await type($('[data-form="room"] input'), '103');
   const [, floor, beds] = [...$('[data-form="room"]').querySelectorAll('input')];
@@ -721,6 +724,7 @@ test('raising a job on a room sends the room, the title, the priority and closes
   const source = fakeSource();
   const { $, text, unmount } = await mount(source, { modules: TEACHER });
   await click($('[data-action="raise-open"]'));
+  assert.ok($('[data-form="raise"]').closest('[role="dialog"]'), 'the raise form opens in a dialog, not under the page');
   await settleMotion();
   assert.equal($('#raise-closes'), null, 'closing is offered only for a room');
   await type($('#raise-target'), 'room:room-101');
@@ -775,6 +779,7 @@ test('assigning: search the staff, pick one, send that job and person', async ()
   const source = fakeSource();
   const { $, text, unmount } = await mount(source, { modules: ESTATES });
   await click($('[data-ticket="tk-1"] [data-action="assign-open"]'));
+  assert.ok($('[data-part="assign-ask"]').closest('[role="dialog"]'), 'the assign panel opens in a dialog, not under the page');
   await settleMotion();
   assert.equal($('[data-action="assign-confirm"]').disabled, true);
   await type($('[data-part="assign-ask"] input'), 'iy');
@@ -792,6 +797,7 @@ test('closing needs three characters, sends them trimmed, and a second close sho
   const source = fakeSource({ close: new FacilitiesError(409, 'This job was already closed.') });
   const { $, unmount } = await mount(source, { modules: ESTATES });
   await click($('[data-ticket="tk-1"] [data-action="close-open"]'));
+  assert.ok($('[data-part="close-ask"]').closest('[role="dialog"]'), 'the close panel opens in a dialog, not under the page');
   await settleMotion();
   await type($('[data-part="close-ask"] input'), 'ok');
   assert.equal($('[data-action="close-confirm"]').disabled, true);
@@ -912,7 +918,8 @@ test('only a bookable space is offered; cancelling a booking sends its id, and a
   await click($('[data-action="book-open"]'));
   await settleMotion();
   assert.deepEqual(await optionsOf(window, act, $('#book-space')), ['Auditorium'], 'the store is not bookable');
-  await click($('[data-action="book-cancel"]'));
+  // Escape closes the select and, in jsdom, the dialog under it too; the form is then already gone.
+  if ($('[data-action="book-cancel"]')) await click($('[data-action="book-cancel"]'));
   await settleMotion();
 
   await click($('[data-booking="bk-1"] [data-action="cancel-booking"]'));
@@ -947,6 +954,7 @@ test('adding a space is for facilities A only; a reader books and adds nothing',
   const a = await mount(source, { modules: ESTATES });
   await openTab(a.$, 'spaces');
   await click(a.$('[data-action="space-open"]'));
+  assert.ok(a.$('[data-form="space"]').closest('[role="dialog"]'), 'the space form opens in a dialog, not under the page');
   await settleMotion();
   await type(a.$('#space-name'), 'Main hall');
   await type(a.$('#space-kind'), 'Hall');

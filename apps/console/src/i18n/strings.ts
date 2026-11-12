@@ -527,6 +527,31 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 };
 
 export interface Strings {
+  formDialogs: {
+    raiseTicket: string;
+    ticketThread: string;
+    gstCampus: string;
+    calendarEntry: string;
+    alumniDonation: string;
+    alumniCampaign: string;
+    alumniRefund: string;
+    alumniRegistration: string;
+    alumniAlumnus: string;
+    alumniGiveBack: string;
+    appraisalOpen: string;
+    hostelBlock: string;
+    maintenanceRaise: string;
+    spaceAdd: string;
+    spaceBook: string;
+    campusAdd: string;
+    paperEdit: string;
+    transportRoute: string;
+    transportVehicle: string;
+    transportCrew: string;
+    parentAccessGrant: string;
+    doubtsGroup: string;
+    courseNew: string;
+  };
   vendorReview: VendorReviewStrings;
   promote: PromoteStrings;
   careers: CareersStrings;
@@ -5805,6 +5830,31 @@ export interface Strings {
 }
 
 const en: Strings = {
+  formDialogs: {
+    raiseTicket: 'Tell the support desk what you need. A person reads it and replies in this thread.',
+    ticketThread: 'The conversation on this ticket. Your reply goes to the support desk.',
+    gstCampus: 'The registration this campus invoices under. Leave it empty to use the school\'s own.',
+    calendarEntry: 'Change the dates, the kind or the note. Parents and staff see the change on the calendar.',
+    alumniDonation: 'Record a gift received. A receipt is issued for it once it is saved.',
+    alumniCampaign: 'Start a fund-raising campaign donors can give to.',
+    alumniRefund: 'Refund this gift. The reason is kept with the receipt.',
+    alumniRegistration: 'The trust\'s 80G registration printed on every donation receipt.',
+    alumniAlumnus: 'Add a former student to the register. Contact is by consent only.',
+    alumniGiveBack: 'Note how this alumnus gave back: a talk, mentoring, an internship.',
+    appraisalOpen: 'Open an appraisal cycle for one teacher and name who appraises them.',
+    hostelBlock: 'Add a hostel block, then rooms and beds to it.',
+    maintenanceRaise: 'Report a fault in a room or a space. Mark it urgent or closing the room if it must be.',
+    spaceAdd: 'Add a room or hall that can be booked.',
+    spaceBook: 'Reserve a space for a date and time. A clash is refused.',
+    campusAdd: 'Add a campus to this school. Its own fees, classes and staff are set up after.',
+    paperEdit: 'Change the papers this vehicle is held to. Expiry dates drive the reminders.',
+    transportRoute: 'Add a route and give it a vehicle and stops.',
+    transportVehicle: 'Add a vehicle with its registration and seats.',
+    transportCrew: 'Add a driver or an attendant to the crew.',
+    parentAccessGrant: 'Give a parent or guardian access to this pupil\'s records.',
+    doubtsGroup: 'Start a discussion group for a class or a subject.',
+    courseNew: 'Start a new course. Add lessons to it once it exists.',
+  },
   vendorReview: vendorReviewEn,
   promote: promoteEn,
   careers: careersEn,
@@ -12083,6 +12133,31 @@ const en: Strings = {
 };
 
 const hi: Strings = {
+  formDialogs: {
+    raiseTicket: 'सहायता डेस्क को बताएं कि आपको क्या चाहिए। कोई व्यक्ति इसे पढ़कर इसी थ्रेड में उत्तर देगा।',
+    ticketThread: 'इस टिकट की बातचीत। आपका उत्तर सहायता डेस्क को जाता है।',
+    gstCampus: 'वह पंजीकरण जिसके अंतर्गत यह परिसर चालान बनाता है। खाली छोड़ने पर विद्यालय का अपना उपयोग होगा।',
+    calendarEntry: 'तारीखें, प्रकार या टिप्पणी बदलें। अभिभावक और स्टाफ को बदलाव कैलेंडर में दिखेगा।',
+    alumniDonation: 'प्राप्त दान दर्ज करें। सहेजते ही इसकी रसीद जारी हो जाती है।',
+    alumniCampaign: 'दानदाताओं के लिए एक निधि अभियान शुरू करें।',
+    alumniRefund: 'इस दान को वापस करें। कारण रसीद के साथ रखा जाता है।',
+    alumniRegistration: 'ट्रस्ट का 80G पंजीकरण, जो हर दान रसीद पर छपता है।',
+    alumniAlumnus: 'किसी पूर्व छात्र को रजिस्टर में जोड़ें। संपर्क केवल सहमति से होता है।',
+    alumniGiveBack: 'लिखें कि इस पूर्व छात्र ने कैसे योगदान दिया: व्याख्यान, मार्गदर्शन, इंटर्नशिप।',
+    appraisalOpen: 'एक शिक्षक के लिए मूल्यांकन चक्र खोलें और बताएं कि उनका मूल्यांकन कौन करेगा।',
+    hostelBlock: 'छात्रावास का ब्लॉक जोड़ें, फिर उसमें कमरे और बिस्तर जोड़ें।',
+    maintenanceRaise: 'किसी कमरे या स्थान की खराबी दर्ज करें। ज़रूरी हो तो उसे अत्यावश्यक या कमरा बंद करने वाला चिह्नित करें।',
+    spaceAdd: 'बुक किया जा सकने वाला कमरा या हॉल जोड़ें।',
+    spaceBook: 'तारीख और समय के लिए कोई स्थान आरक्षित करें। टकराव होने पर अस्वीकार हो जाएगा।',
+    campusAdd: 'इस विद्यालय में परिसर जोड़ें। उसकी अपनी फीस, कक्षाएं और स्टाफ बाद में तय होते हैं।',
+    paperEdit: 'इस वाहन के कागज़ात बदलें। समाप्ति की तारीखों से याद दिलाने वाले संदेश चलते हैं।',
+    transportRoute: 'मार्ग जोड़ें और उसे वाहन और पड़ाव दें।',
+    transportVehicle: 'पंजीकरण और सीटों के साथ वाहन जोड़ें।',
+    transportCrew: 'दल में चालक या सहायक जोड़ें।',
+    parentAccessGrant: 'किसी अभिभावक को इस विद्यार्थी के रिकॉर्ड की पहुंच दें।',
+    doubtsGroup: 'किसी कक्षा या विषय के लिए चर्चा समूह शुरू करें।',
+    courseNew: 'नया पाठ्यक्रम शुरू करें। बनने के बाद उसमें पाठ जोड़ें।',
+  },
   vendorReview: vendorReviewHi,
   promote: promoteHi,
   careers: careersHi,

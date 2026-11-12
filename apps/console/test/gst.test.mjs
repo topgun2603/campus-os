@@ -65,6 +65,7 @@ const { NAV } = await import('../dist-test/shell/nav.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 
 const t = stringsFor('en');
+const dlg = (sel) => window.document.querySelector('[data-dialog="campus-gst"] ' + sel);
 const noop = () => undefined;
 
 // ------------------------------------------------------------------ data
@@ -159,7 +160,7 @@ async function mount(source, { modules, ctx, locale = 'en' } = {}) {
     );
   });
   await settle();
-  const $ = (sel) => container.querySelector(sel);
+  const $ = (sel) => container.querySelector(sel) ?? window.document.querySelector(sel);
   return {
     container,
     $,
@@ -514,15 +515,17 @@ test('a campus registered separately: edit, save, and what is sent is that campu
   assert.equal(north.querySelector('form'), null, 'closed until asked for');
   await click(north.querySelector('[data-action="edit-campus"]'));
   await settle();
-  const input = north.querySelector('input');
+  assert.ok(dlg('form').closest('[role="dialog"]'), 'the editor opens in a dialog');
+  assert.equal(north.querySelector('form'), null, 'not inside the campus row');
+  const input = dlg('input');
   assert.equal(input.value, '');
-  assert.match(north.querySelector('[data-slot="select-trigger"]').textContent, /27/, 'the campus state shows as chosen');
+  assert.match(dlg('[data-slot="select-trigger"]').textContent, /27/, 'the campus state shows as chosen');
   await type(input, MH);
-  await submit(north.querySelector('form'));
+  await submit(dlg('form'));
   await settle();
   assert.deepEqual(source.calls.campus, [['branch-north', { gstin: MH }]]);
   assert.equal(source.calls.school.length, 0);
-  assert.ok($('[data-campus="branch-north"] [data-part="saved"]'));
+  assert.ok(dlg('[data-part="saved"]'));
   await unmount();
 });
 
@@ -532,7 +535,7 @@ test('"Use the school’s" returns a campus to the school’s registration with 
   const north = container.querySelector('[data-campus="branch-north"]');
   await click(north.querySelector('[data-action="edit-campus"]'));
   await settle();
-  await click(north.querySelector('[data-action="use-schools"]'));
+  await click(dlg('[data-action="use-schools"]'));
   await settle();
   assert.deepEqual(source.calls.campus, [['branch-north', { gstin: null, stateCode: null }]]);
   await unmount();
@@ -543,7 +546,7 @@ test('a campus that is already the school’s offers no way back to it', async (
   const main = container.querySelector('[data-campus="branch-main"]');
   await click(main.querySelector('[data-action="edit-campus"]'));
   await settle();
-  assert.equal(main.querySelector('[data-action="use-schools"]'), null);
+  assert.equal(dlg('[data-action="use-schools"]'), null);
   await unmount();
 });
 
@@ -554,10 +557,10 @@ test('a campus refused by the API (another state’s GSTIN) shows why, beside th
   const main = container.querySelector('[data-campus="branch-main"]');
   await click(main.querySelector('[data-action="edit-campus"]'));
   await settle();
-  await type(main.querySelector('input'), MH);
-  await submit(main.querySelector('form'));
+  await type(dlg('input'), MH);
+  await submit(dlg('form'));
   await settle();
-  assert.equal(main.querySelector('[data-part="save-error"]').textContent, said);
+  assert.equal(dlg('[data-part="save-error"]').textContent, said);
   await unmount();
 });
 

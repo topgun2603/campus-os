@@ -24,6 +24,7 @@ import {
 import type { Tint } from '../ui/index.js';
 import { MonthCalendar } from './MonthCalendar.js';
 import { cn } from '../lib/cn.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { GoLink } from '../lib/go.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
@@ -805,40 +806,7 @@ function EventRow({
             </div>
           </motion.div>
         ) : null}
-        {asking === 'cancel' ? (
-          <motion.form
-            key="cancel"
-            className="mt-2 flex flex-col gap-2 overflow-hidden"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease }}
-            data-part="cancel-ask"
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(() => source.cancel(event.id, reason), t.events.cancelledDone(event.title));
-            }}
-          >
-            <p className="m-0 text-body font-semibold">{t.events.cancelAsk(event.title, event.status === 'published')}</p>
-            <Label htmlFor={`cancel-${event.id}`}>{t.events.cancelReason}</Label>
-            <Input
-              id={`cancel-${event.id}`}
-              value={reason}
-              maxLength={500}
-              autoComplete="off"
-              onChange={(e) => setReason(e.target.value)}
-            />
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" variant="destructive" disabled={busy} data-action="cancel-confirm">
-                {busy ? t.events.cancelling : t.events.cancelConfirm}
-              </Button>
-              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(null)} data-action="cancel-keep">
-                {t.events.keep}
-              </Button>
-            </div>
-          </motion.form>
-        ) : null}
-        {error ? (
+        {error && asking !== 'cancel' ? (
           <motion.p
             key="error"
             role="alert"
@@ -853,6 +821,47 @@ function EventRow({
           </motion.p>
         ) : null}
       </AnimatePresence>
+      <FormDialog
+        open={asking === 'cancel'}
+        onClose={() => setAsking(null)}
+        name="cancel-event"
+        width={520}
+        title={t.events.cancelEvent}
+        description={t.events.cancelAsk(event.title, event.status === 'published')}
+      >
+        <form
+          className="flex flex-col gap-4"
+          data-part="cancel-ask"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() => source.cancel(event.id, reason), t.events.cancelledDone(event.title));
+          }}
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={'cancel-' + event.id}>{t.events.cancelReason}</Label>
+            <Input
+              id={'cancel-' + event.id}
+              value={reason}
+              maxLength={500}
+              autoComplete="off"
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </div>
+          {error ? (
+            <p role="alert" className="m-0 text-body text-destructive" data-part="event-error">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" variant="destructive" disabled={busy} data-action="cancel-confirm">
+              {busy ? t.events.cancelling : t.events.cancelConfirm}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(null)} data-action="cancel-keep">
+              {t.events.keep}
+            </Button>
+          </div>
+        </form>
+      </FormDialog>
     </div>
   );
 }

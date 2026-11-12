@@ -17,15 +17,37 @@ export async function pickByValue(window, act, trigger, value) {
     unobserve() {}
     disconnect() {}
   };
-  await act(async () => {
-    trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-  });
-  const want = value === '' ? '__any__' : value;
-  const row = window.document.querySelector(`[role="option"][data-value="${want}"]`);
-  if (!row) throw new Error(`no option with value "${value}" in the open select`);
-  await act(async () => {
-    row.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
-  });
+  const restore = quietFocus(window);
+  try {
+    await act(async () => {
+      trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
+    const want = value === '' ? '__any__' : value;
+    const row = window.document.querySelector(`[role="option"][data-value="${want}"]`);
+    if (!row) throw new Error(`no option with value "${value}" in the open select`);
+    await act(async () => {
+      row.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    });
+  } finally {
+    restore();
+  }
+}
+
+/**
+ * A select inside a dialog: the dialog and the select each keep a focus trap,
+ * from two copies of Radix's focus scope that do not know about each other, and
+ * in jsdom (where focus() fires focus events synchronously) the two hand focus
+ * back and forth until the stack overflows. Focus is not what these tests are
+ * about - they open the select and click a row - so focus() is a no-op while
+ * the select is driven, and put back after.
+ */
+function quietFocus(window) {
+  const proto = window.HTMLElement.prototype;
+  const original = proto.focus;
+  proto.focus = () => {};
+  return () => {
+    proto.focus = original;
+  };
 }
 
 /** True when [el] is a Radix select trigger rather than a native control. */
@@ -43,12 +65,17 @@ async function readRows(window, act, trigger, read) {
   proto.scrollIntoView ??= () => {};
   proto.hasPointerCapture ??= () => false;
   proto.releasePointerCapture ??= () => {};
-  await act(async () => {
-    trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-  });
-  const seen = [...window.document.querySelectorAll('[role="option"]')].map(read);
-  await act(async () => {
-    window.document.activeElement?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-  });
-  return seen;
+  const restore = quietFocus(window);
+  try {
+    await act(async () => {
+      trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
+    const seen = [...window.document.querySelectorAll('[role="option"]')].map(read);
+    await act(async () => {
+      (window.document.querySelector('[role="listbox"]') ?? window.document.activeElement)?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    });
+    return seen;
+  } finally {
+    restore();
+  }
 }

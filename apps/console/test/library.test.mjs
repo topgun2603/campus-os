@@ -213,7 +213,7 @@ async function mount(source, { modules, ctx, locale = 'en', strict = false } = {
     root.render(strict ? h(StrictMode, null, tree) : tree);
   });
   await settle();
-  const $ = (sel) => container.querySelector(sel);
+  const $ = (sel) => container.querySelector(sel) ?? window.document.querySelector(sel);
   return {
     container,
     $,
@@ -503,6 +503,7 @@ test('issuing: pick a pupil, send that copy and pupil, then read the library aga
   const source = fakeSource();
   const { $, unmount } = await mount(source, { modules: WRITER });
   await click($('[data-title="t1"] [data-action="issue-open"]'));
+  assert.ok($('[data-form="issue"]').closest('[role="dialog"]'), 'the issue form opens in a dialog, not under the page');
   await settleMotion();
   assert.equal($('[data-action="issue-confirm"]').disabled, true, 'no pupil yet');
   await type($('#pupil-t1'), 'ish');
@@ -622,11 +623,12 @@ test('waiving needs a reason of three characters, sends it trimmed, and shows a 
   const refused = fakeSource({ waive: new LibraryError(403, 'Not permitted at this campus.') });
   const again = await mount(refused, { modules: ADMIN });
   await click(again.$('[data-loan="l2"] [data-action="waive"]'));
+  assert.ok(again.$('[data-part="waive-ask"]').closest('[role="dialog"]'), 'the waive form opens in a dialog, not under the page');
   await settleMotion();
   await type(again.$('#waive-l2'), 'Because');
   await submit(again.$('[data-part="waive-ask"]'));
   await settle();
-  assert.equal(again.$('[data-loan="l2"] [data-part="loan-error"]').textContent, 'Not permitted at this campus.');
+  assert.equal(again.$('[data-dialog="waive-fine"] [data-part="loan-error"]').textContent, 'Not permitted at this campus.');
   await again.unmount();
 });
 

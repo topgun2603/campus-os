@@ -336,7 +336,7 @@ async function mount(source, { modules, ctx, locale = 'en' } = {}) {
     );
   });
   await settle();
-  const $ = (sel) => container.querySelector(sel);
+  const $ = (sel) => container.querySelector(sel) ?? window.document.querySelector(sel);
   return {
     container,
     $,
@@ -637,6 +637,7 @@ test('adding a route sends its campus, code and name', async () => {
   const source = fakeSource();
   const { $, unmount } = await mount(source, { modules: OFFICE, ctx: { branch: { id: 'branch-north', code: 'N', name: 'Mogappair Campus' } } });
   await click($('[data-action="route-open"]'));
+  assert.ok($('[data-form="route"]').closest('[role="dialog"]'), 'the route form opens in a dialog');
   await type($('#route-code'), 'R-09');
   await type($('#route-name'), 'Airport road');
   await submit($('[data-form="route"]'));
@@ -761,6 +762,7 @@ test('adding a vehicle sends its dates', async () => {
   const { $, unmount } = await mount(source, { modules: OFFICE, ctx: { branch: { id: 'branch-main', code: 'M', name: 'Anna Nagar Campus' } } });
   await openTab($, 'vehicles');
   await click($('[data-action="vehicle-open"]'));
+  assert.ok($('[data-form="vehicle"]').closest('[role="dialog"]'), 'the vehicle form opens in a dialog');
   assert.equal($('[data-action="vehicle-save"]').disabled, true, 'dates are required');
   await type($('#veh-reg'), 'KA09ZZ0001');
   await type($('#veh-capacity'), '32');
@@ -783,6 +785,7 @@ test('crew: a driver needs a licence; the crew added is then offered on routes',
   await openTab($, 'crew');
   assert.match($('[data-crew="crew-d"]').textContent, /Mani Kumar/);
   await click($('[data-action="crew-open"]'));
+  assert.ok($('[data-form="crew"]').closest('[role="dialog"]'), 'the crew form opens in a dialog');
   await type($('#finder-staff'), 'Rav');
   await settleSearch();
   await click($('[data-match="st-1"]'));
@@ -1069,6 +1072,7 @@ test('papers: renewing sends the dates, then the scan; a scan that fails says th
   await openTab($, 'papers');
   await settle();
   await click($('[data-action="edit-paper"]'));
+  assert.ok($('[data-part="paper-editor"]').closest('[role="dialog"]'), 'the paper editor opens in a dialog');
   await settle();
   const input = $('#paper-scan');
   const file = new window.File(['nope'], 'x.txt');

@@ -7,6 +7,7 @@ import { dayName, todayIso, weekdayOf } from './timetable.js';
 import { ease, failureText } from './shared.js';
 import type { Substitution, SubstituteRanking, TimetableSource } from './timetable.source.js';
 import { DateInput } from '../ui/index.js';
+import { FormDialog } from '../ui/form-dialog.js';
 
 type Tone = 'highRisk' | 'paid' | 'skipped';
 const STATUS_TONE: Record<Substitution['status'], Tone> = {
@@ -240,71 +241,72 @@ function CoverRow({
         ) : null}
       </div>
 
-      <AnimatePresence initial={false}>
-        {open ? (
-          <motion.div
-            key="ranking"
-            className="mt-3 flex flex-col gap-2 overflow-hidden"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease }}
-            data-part="ranking"
-          >
-            {ranking === null && !error ? (
-              <div className="flex flex-col gap-2" aria-label={t.timetable.ranking}>
-                <Skeleton height={44} />
-                <Skeleton height={44} />
-              </div>
-            ) : null}
-            {ranking ? (
-              <>
-                <p className="m-0 text-meta text-muted-foreground">{t.timetable.rankedNote}</p>
-                {ranking.candidates.length === 0 ? (
-                  <p className="m-0 text-body" data-part="no-candidates">
-                    {t.timetable.noCandidates}
-                  </p>
-                ) : (
-                  <ol className="m-0 flex list-none flex-col gap-2 p-0">
-                    {ranking.candidates.map((c) => (
-                      <li
-                        key={c.staffId}
-                        className="flex flex-wrap items-center gap-3 rounded-inner border border-border px-3 py-2"
-                        data-candidate={c.staffId}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="m-0 text-body font-semibold">{c.fullName}</p>
-                          <p className="m-0 text-meta text-muted-foreground">
-                            {c.reason} · {t.timetable.load(c.weeklyPeriods, c.coversThisWeek)}
-                          </p>
-                        </div>
-                        <Badge tone={c.subjectFit === 'subject' ? 'paid' : c.subjectFit === 'section' ? 'selected' : 'skipped'}>
-                          {t.timetable.fit[c.subjectFit]}
-                        </Badge>
-                        {mayWrite ? (
-                          <Button
-                            size="sm"
-                            disabled={busy !== null}
-                            onClick={() => act(c.staffId, () => source.assign(cover.id, c.staffId))}
-                            data-action="assign-cover"
-                          >
-                            {busy === c.staffId ? t.timetable.assigning : t.timetable.assign}
-                          </Button>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </>
-            ) : null}
-            <div>
-              <Button variant="ghost" size="sm" onClick={() => setOpen(false)} data-action="hide-cover">
-                {t.timetable.hideCover}
-              </Button>
+      <FormDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        name="cover"
+        width={640}
+        title={t.timetable.ranking}
+        description={`${cover.sectionLabel} · ${cover.subjectName ?? t.timetable.noSubject} · ${cover.periodName}`}
+      >
+        <div className="flex flex-col gap-3" data-part="ranking">
+          {ranking === null && !error ? (
+            <div className="flex flex-col gap-2" aria-label={t.timetable.ranking}>
+              <Skeleton height={44} />
+              <Skeleton height={44} />
             </div>
-          </motion.div>
-        ) : null}
-        {error ? (
+          ) : null}
+          {ranking ? (
+            <>
+              <p className="m-0 text-meta text-muted-foreground">{t.timetable.rankedNote}</p>
+              {ranking.candidates.length === 0 ? (
+                <p className="m-0 text-body" data-part="no-candidates">
+                  {t.timetable.noCandidates}
+                </p>
+              ) : (
+                <ol className="m-0 flex list-none flex-col gap-2 p-0">
+                  {ranking.candidates.map((c) => (
+                    <li
+                      key={c.staffId}
+                      className="flex flex-wrap items-center gap-3 rounded-inner border border-border px-3 py-2"
+                      data-candidate={c.staffId}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="m-0 text-body font-semibold">{c.fullName}</p>
+                        <p className="m-0 text-meta text-muted-foreground">
+                          {c.reason} · {t.timetable.load(c.weeklyPeriods, c.coversThisWeek)}
+                        </p>
+                      </div>
+                      <Badge tone={c.subjectFit === 'subject' ? 'paid' : c.subjectFit === 'section' ? 'selected' : 'skipped'}>
+                        {t.timetable.fit[c.subjectFit]}
+                      </Badge>
+                      {mayWrite ? (
+                        <Button
+                          size="sm"
+                          disabled={busy !== null}
+                          onClick={() => act(c.staffId, () => source.assign(cover.id, c.staffId))}
+                          data-action="assign-cover"
+                        >
+                          {busy === c.staffId ? t.timetable.assigning : t.timetable.assign}
+                        </Button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </>
+          ) : null}
+
+          {error ? (
+            <p role="alert" className="m-0 text-body text-destructive" data-part="cover-error">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      </FormDialog>
+
+      <AnimatePresence initial={false}>
+        {error && !open ? (
           <motion.p
             key="error"
             role="alert"

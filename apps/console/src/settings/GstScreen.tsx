@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -486,46 +487,47 @@ function CampusRow({
         ) : null}
       </div>
 
-      <AnimatePresence initial={false}>
-        {editing && write ? (
-          <motion.form
-            key="editor"
-            className="mt-3 flex flex-col gap-3 overflow-hidden"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              form.setTouched(true);
-              if (canSave) run(draftOf(form));
-            }}
-          >
-            <GstinFields form={form} write={write} t={t} idPrefix={`campus-${campus.branchId}`} />
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" size="sm" disabled={!canSave} data-action="save-campus">
-                {saving ? t.gst.saving : t.gst.save}
+      <FormDialog
+        open={editing && write}
+        onClose={() => setEditing(false)}
+        name="campus-gst"
+        width={560}
+        title={campus.name}
+        description={t.formDialogs.gstCampus}
+      >
+        <form
+          className="flex flex-col gap-5"
+          data-form="campus-gst"
+          onSubmit={(e) => {
+            e.preventDefault();
+            form.setTouched(true);
+            if (canSave) run(draftOf(form));
+          }}
+        >
+          <GstinFields form={form} write={write} t={t} idPrefix={`campus-${campus.branchId}`} />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" size="sm" disabled={!canSave} data-action="save-campus">
+              {saving ? t.gst.saving : t.gst.save}
+            </Button>
+            {own || campus.stateCode ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={saving}
+                onClick={() => run({ gstin: null, stateCode: null })}
+                data-action="use-schools"
+              >
+                {t.gst.useSchools}
               </Button>
-              {own || campus.stateCode ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={saving}
-                  onClick={() => run({ gstin: null, stateCode: null })}
-                  data-action="use-schools"
-                >
-                  {t.gst.useSchools}
-                </Button>
-              ) : null}
-              <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
-                {t.gst.cancel}
-              </Button>
-              <Outcome error={error} saved={saved} t={t} />
-            </div>
-          </motion.form>
-        ) : null}
-      </AnimatePresence>
+            ) : null}
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
+              {t.gst.cancel}
+            </Button>
+            <Outcome error={error} saved={saved} t={t} />
+          </div>
+        </form>
+      </FormDialog>
     </div>
   );
 }

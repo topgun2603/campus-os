@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -465,20 +466,16 @@ function TitleRow({
           </Button>
         ) : null}
       </div>
-      <AnimatePresence initial={false}>
-        {open && write ? (
-          <motion.div
-            key="issue"
-            className="mt-3 overflow-hidden"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease }}
-          >
-            <IssuePanel title={title} t={t} source={source} onClose={onClose} onIssued={onIssued} />
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      <FormDialog
+        open={open && write}
+        onClose={onClose}
+        name="issue-book"
+        width={680}
+        title={t.library.issue}
+        description={t.library.issueTitle(title.title)}
+      >
+        <IssuePanel title={title} t={t} source={source} onClose={onClose} onIssued={onIssued} />
+      </FormDialog>
     </div>
   );
 }
@@ -588,7 +585,7 @@ function IssuePanel({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
+      className="flex flex-col gap-4"
       data-form="issue"
       data-borrower-kind={kind}
       noValidate
@@ -597,7 +594,6 @@ function IssuePanel({
         submit();
       }}
     >
-      <p className="m-0 text-body font-semibold">{t.library.issueTitle(title.title)}</p>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.library.borrowerKind} data-part="borrower-kind">
         <Button
           type="button"
@@ -839,33 +835,7 @@ function LoanRow({
             </Button>
           </motion.div>
         ) : null}
-        {asking === 'waive' ? (
-          <motion.form
-            key="waive"
-            className="mt-2 flex flex-col gap-2 overflow-hidden"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease }}
-            data-part="waive-ask"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (reason.trim().length >= 3) run(() => source.waiveFine(loan.id, reason.trim()), '');
-            }}
-          >
-            <Label htmlFor={`waive-${loan.id}`}>{t.library.waiveReason}</Label>
-            <Input id={`waive-${loan.id}`} value={reason} maxLength={300} autoComplete="off" onChange={(e) => setReason(e.target.value)} />
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" disabled={busy || reason.trim().length < 3} data-action="waive-confirm">
-                {busy ? t.library.waiving : t.library.waiveConfirm}
-              </Button>
-              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(null)} data-action="waive-cancel">
-                {t.library.cancel}
-              </Button>
-            </div>
-          </motion.form>
-        ) : null}
-        {error ? (
+        {error && asking !== 'waive' ? (
           <motion.p
             key="error"
             role="alert"
@@ -880,6 +850,41 @@ function LoanRow({
           </motion.p>
         ) : null}
       </AnimatePresence>
+      <FormDialog
+        open={asking === 'waive'}
+        onClose={() => setAsking(null)}
+        name="waive-fine"
+        width={480}
+        title={t.library.waive}
+        description={loan.title}
+      >
+        <form
+          className="flex flex-col gap-4"
+          data-part="waive-ask"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (reason.trim().length >= 3) run(() => source.waiveFine(loan.id, reason.trim()), '');
+          }}
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={'waive-' + loan.id}>{t.library.waiveReason}</Label>
+            <Input id={'waive-' + loan.id} value={reason} maxLength={300} autoComplete="off" onChange={(e) => setReason(e.target.value)} />
+          </div>
+          {error ? (
+            <p role="alert" className="m-0 text-body text-destructive" data-part="loan-error">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" disabled={busy || reason.trim().length < 3} data-action="waive-confirm">
+              {busy ? t.library.waiving : t.library.waiveConfirm}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(null)} data-action="waive-cancel">
+              {t.library.cancel}
+            </Button>
+          </div>
+        </form>
+      </FormDialog>
     </div>
   );
 }

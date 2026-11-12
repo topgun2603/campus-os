@@ -465,7 +465,9 @@ test('a new study group opens with its creator as the moderator, on the chosen c
     ctx: { branch: { id: 'branch-north', code: 'NORTH', name: 'Mogappair Campus' } },
   });
   await click(button(groups(), 'New study group'));
-  const form = groups().querySelector('[data-part="new-group"]');
+  const form = window.document.querySelector('[data-dialog="new-group"] [data-part="new-group"]');
+  assert.ok(form.closest('[role="dialog"]'), 'the form is in a dialog');
+  assert.equal(groups().querySelector('[data-part="new-group"]'), null, 'and not in the page container');
   const [name, topic] = form.querySelectorAll('input');
   assert.ok(button(form, 'Create group').disabled, 'a group needs a name');
   await type(name, 'Board practice · Class 10');
@@ -475,7 +477,7 @@ test('a new study group opens with its creator as the moderator, on the chosen c
   assert.deepEqual(calls.createGroup, [
     { branchId: 'branch-north', name: 'Board practice · Class 10', topic: 'Saturdays, 10 AM', moderatorUserId: ME },
   ]);
-  assert.ok(!groups().querySelector('[data-part="new-group"]'), 'the form closes once it is made');
+  assert.equal(window.document.querySelector('[data-part="new-group"]'), null, 'the form closes once it is made');
   await unmount();
 });
 

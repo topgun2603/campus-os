@@ -138,8 +138,10 @@ test("the school's tiles: read-only, counts, and asking for a module raises a ti
   assert.equal(m.all('[data-part="switch-off"]').length, 0, 'the school switches nothing');
   assert.equal(m.all('[data-part="ask"]').length, 1, 'only an off module can be asked for');
   await click(m.q('[data-tile="library"] [data-part="ask"]'));
-  await type(m.q('[data-field="note"]'), 'For the new block.');
-  await click(m.q('[data-part="send-ask"]'));
+  assert.ok(window.document.querySelector('[data-dialog="ask-module"] [data-form="ask-module"]'), 'the ask form opens in a dialog, not under the tiles');
+  assert.equal(m.q('[data-form="ask-module"]'), null);
+  await type(window.document.querySelector('[data-dialog="ask-module"] [data-field="note"]'), 'For the new block.');
+  await click(window.document.querySelector('[data-dialog="ask-module"] [data-part="send-ask"]'));
   await settle();
   assert.deepEqual(asked, [['library', 'For the new block.']]);
   assert.match(m.q('[data-part="asked"]').textContent, /Asked for Library\. Your ticket is #7/);

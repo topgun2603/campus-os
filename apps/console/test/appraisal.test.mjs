@@ -209,7 +209,7 @@ async function mount(source, { modules, ctx, locale = 'en' } = {}) {
     );
   });
   await settle();
-  const $ = (sel) => container.querySelector(sel);
+  const $ = (sel) => container.querySelector(sel) ?? window.document.querySelector(sel);
   return {
     container,
     $,
@@ -377,6 +377,7 @@ test('opening a cycle is for appraisal A only, asks for options only then, and s
   const source = fakeSource();
   const { $, text, unmount } = await mount(source, { modules: ADMIN });
   await click($('[data-action="open-cycle"]'));
+  assert.ok($('[data-form="open"]').closest('[role="dialog"]'), 'the cycle form opens in a dialog, not under the page');
   await settleMotion();
   assert.equal(source.calls.options, 1);
   assert.equal($('[data-action="open-save"]').disabled, true, 'nothing chosen yet');
@@ -406,6 +407,7 @@ test('opening shows the API’s own sentence when it refuses', async () => {
   const source = fakeSource({ open: new AppraisalError(409, 'This teacher already has an appraisal for that period.') });
   const { $, unmount } = await mount(source, { modules: ADMIN });
   await click($('[data-action="open-cycle"]'));
+  assert.ok($('[data-form="open"]').closest('[role="dialog"]'), 'the cycle form opens in a dialog, not under the page');
   await settleMotion();
   await type($('#open-teacher'), 'st-1');
   await type($('#open-appraiser'), 'u-hod');

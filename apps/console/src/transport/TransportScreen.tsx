@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
 import { GoLink } from '../lib/go.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -593,7 +594,17 @@ function RoutesTab({
         )}
         {can ? (
           <Card pad="default" className="flex flex-col gap-3" data-panel="new-route">
-            {adding ? (
+            <Button size="sm" variant="secondary" data-action="route-open" onClick={() => setAdding(true)}>
+              {t.transport.routes.add}
+            </Button>
+            <FormDialog
+              open={adding}
+              onClose={() => setAdding(false)}
+              name="route"
+              width={720}
+              title={t.transport.routes.add}
+              description={t.formDialogs.transportRoute}
+            >
               <RouteForm
                 source={source}
                 data={data}
@@ -603,11 +614,7 @@ function RoutesTab({
                 }}
                 onCancel={() => setAdding(false)}
               />
-            ) : (
-              <Button size="sm" variant="secondary" data-action="route-open" onClick={() => setAdding(true)}>
-                {t.transport.routes.add}
-              </Button>
-            )}
+            </FormDialog>
           </Card>
         ) : null}
       </div>
@@ -1115,7 +1122,17 @@ function VehiclesTab({
       )}
       {can ? (
         <Card pad="default" className="flex flex-col gap-3" data-panel="new-vehicle">
-          {adding ? (
+          <Button size="sm" variant="secondary" data-action="vehicle-open" onClick={() => setAdding(true)}>
+            {t.transport.vehicles.add}
+          </Button>
+          <FormDialog
+            open={adding}
+            onClose={() => setAdding(false)}
+            name="vehicle"
+            width={640}
+            title={t.transport.vehicles.add}
+            description={t.formDialogs.transportVehicle}
+          >
             <VehicleForm
               source={source}
               onDone={(reg) => {
@@ -1124,11 +1141,7 @@ function VehiclesTab({
               }}
               onCancel={() => setAdding(false)}
             />
-          ) : (
-            <Button size="sm" variant="secondary" data-action="vehicle-open" onClick={() => setAdding(true)}>
-              {t.transport.vehicles.add}
-            </Button>
-          )}
+          </FormDialog>
         </Card>
       ) : null}
     </div>
@@ -1320,7 +1333,17 @@ function CrewTab({
       )}
       {can ? (
         <Card pad="default" className="flex flex-col gap-3" data-panel="new-crew">
-          {adding ? (
+          <Button size="sm" variant="secondary" data-action="crew-open" onClick={() => setAdding(true)}>
+            {t.transport.crew.add}
+          </Button>
+          <FormDialog
+            open={adding}
+            onClose={() => setAdding(false)}
+            name="crew"
+            width={640}
+            title={t.transport.crew.add}
+            description={t.formDialogs.transportCrew}
+          >
             <CrewForm
               source={source}
               onDone={(crew) => {
@@ -1329,11 +1352,7 @@ function CrewTab({
               }}
               onCancel={() => setAdding(false)}
             />
-          ) : (
-            <Button size="sm" variant="secondary" data-action="crew-open" onClick={() => setAdding(true)}>
-              {t.transport.crew.add}
-            </Button>
-          )}
+          </FormDialog>
         </Card>
       ) : null}
     </div>

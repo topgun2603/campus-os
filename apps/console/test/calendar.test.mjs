@@ -135,7 +135,7 @@ async function mount(source, { modules, ctx, locale = 'en' } = {}) {
     );
   });
   await settle();
-  const $ = (sel) => container.querySelector(sel);
+  const $ = (sel) => container.querySelector(sel) ?? window.document.querySelector(sel);
   return {
     container,
     $,
@@ -473,6 +473,7 @@ test('editing sends the changed fields for that entry only; a cleared note is nu
   const source = fakeSource();
   const { $, unmount } = await mount(source, { modules: WRITER });
   await click($('[data-entry="e1"] [data-action="edit-entry"]'));
+  assert.ok($('[data-form="edit"]').closest('[role="dialog"]'), 'the entry editor opens in a dialog, not under the page');
   await settle();
   assert.equal($('#edit-title').value, 'Diwali');
   // Shown as a person in India reads a date; what is sent stays YYYY-MM-DD.

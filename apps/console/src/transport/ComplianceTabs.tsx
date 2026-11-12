@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, CardDescription, CardTitle, DateInput, Field, Input, Label, Select } from '../ui/index.js';
 import { DataTable, type Column } from '../ui/data-table.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useStrings } from '../i18n/context.js';
 import {
   TransportError,
@@ -240,7 +241,8 @@ function PaperEditor({
   onDone: (message: string) => void;
   onCancel: () => void;
 }) {
-  const t = useStrings().transport.papers;
+  const all = useStrings();
+  const t = all.transport.papers;
   const [number, setNumber] = useState(row.number ?? '');
   const [expiresOn, setExpiresOn] = useState(row.expiresOn ?? '');
   const [file, setFile] = useState<File | null>(null);
@@ -277,8 +279,15 @@ function PaperEditor({
   };
 
   return (
-    <Card className="flex flex-col gap-3 p-4" data-part="paper-editor">
-      <CardTitle>{t.editHeading(name, row.subjectName)}</CardTitle>
+    <FormDialog
+      open
+      onClose={onCancel}
+      name="paper"
+      width={720}
+      title={t.editHeading(name, row.subjectName)}
+      description={all.formDialogs.paperEdit}
+    >
+    <div className="flex flex-col gap-5" data-part="paper-editor">
       <div className="grid gap-3 md:grid-cols-3">
         <Field label={t.number}>
           <Input id="paper-number" value={number} maxLength={60} onChange={(e) => setNumber(e.target.value)} />
@@ -309,7 +318,8 @@ function PaperEditor({
           {t.cancel}
         </Button>
       </div>
-    </Card>
+    </div>
+    </FormDialog>
   );
 }
 

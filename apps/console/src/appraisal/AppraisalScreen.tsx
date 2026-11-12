@@ -17,6 +17,7 @@ import type {
   EvidenceItem,
 } from './appraisal.source.js';
 import { DateInput } from '../ui/index.js';
+import { FormDialog } from '../ui/form-dialog.js';
 
 /**
  * /appraisal: teacher appraisal (S4-WEB-07), the console's half of S4-API-08.
@@ -283,28 +284,24 @@ function ListView({
               </Button>
             ) : null}
           </div>
-          <AnimatePresence initial={false}>
-            {can && opening ? (
-              <motion.div
-                key="open"
-                className="overflow-hidden"
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.2, ease }}
-              >
-                <OpenForm
-                  source={source}
-                  onDone={(name) => {
-                    setNotice(t.appraisal.opening.opened(name));
-                    setOpening(false);
-                    section.refresh();
-                  }}
-                  onCancel={() => setOpening(false)}
-                />
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
+          <FormDialog
+            open={can && opening}
+            onClose={() => setOpening(false)}
+            name="open-cycle"
+            width={680}
+            title={t.appraisal.opening.heading}
+            description={t.formDialogs.appraisalOpen}
+          >
+            <OpenForm
+              source={source}
+              onDone={(name) => {
+                setNotice(t.appraisal.opening.opened(name));
+                setOpening(false);
+                section.refresh();
+              }}
+              onCancel={() => setOpening(false)}
+            />
+          </FormDialog>
           {items && items.length === 0 ? (
             <p className="m-0 text-body text-muted-foreground" data-part="no-cycles">
               {t.appraisal.empty}
@@ -401,7 +398,7 @@ function OpenForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
+      className="flex flex-col gap-4"
       data-form="open"
       noValidate
       onSubmit={(e) => {
