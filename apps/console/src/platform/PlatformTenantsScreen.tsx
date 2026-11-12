@@ -1,4 +1,4 @@
-import { PackagePicker, ProductChips, type PlanCatalogue } from './PackagePicker.js';
+import { PackagePicker, ProductChips, productName, type PlanCatalogue } from './PackagePicker.js';
 import { OpenSchoolForm, OpenedCard } from './OpenSchoolForm.js';
 import type { CreatedSchool, SchoolsSource } from './schools.source.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,14 +12,12 @@ import { cn } from '../lib/cn.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
+import { planPrice, rupees } from './plan-price.js';
 import { PlansError } from './plans.source.js';
 import type { AssignPlan, CreatePlan, Plan, PlansSource, TenantOverview, TenantRow, UpdatePlan } from './plans.source.js';
 import { ImpersonationError } from './impersonation.source.js';
 import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impersonation.source.js';
 import { DateTimeInput } from '../ui/index.js';
-import { ProductSalesPanel } from './ProductSales.js';
-import type { ProductsSource } from './products.source.js';
-import type { PlatformModulesSource } from './modules.source.js';
 
 /**
  * Schools, plans and MRR (S4-PLT-01, on S4-API-07).
@@ -51,10 +49,6 @@ export interface PlatformTenantsScreenProps {
   schools?: SchoolsSource;
   /** Opens one school's page (S4-PLT-11). */
   onViewSchool?: (id: string) => void;
-  /** Selling products to schools (S4-PLT-07). Absent, the schools page shows plans alone. */
-  products?: ProductsSource;
-  /** A school's modules as tiles (S4-PLT-09). */
-  modules?: PlatformModulesSource;
 }
 
 interface Loaded {
@@ -71,8 +65,6 @@ export function PlatformTenantsScreen({
   onActing,
   schools,
   onViewSchool,
-  products,
-  modules,
 }: PlatformTenantsScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
@@ -291,7 +283,6 @@ export function PlatformTenantsScreen({
                 </motion.div>
               ) : null}
             </AnimatePresence>
-            {products ? <ProductSalesPanel source={products} {...(modules ? { modules } : {})} /> : null}
             </>
             ) : (
             <>
@@ -326,9 +317,8 @@ export function PlatformTenantsScreen({
   );
 }
 
-/** Paise as rupees, Indian grouping: 1500000 is "₹15,000". */
-export const rupees = (paise: number): string =>
-  `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+export { rupees, planPrice };
+
 const when = (iso: string): string => iso.slice(0, 10);
 
 /** A stat tile beside the revenue band. */
@@ -606,7 +596,9 @@ function SchoolCard({
         </span>
       </div>
 
-      <dl className="m-0 grid grid-cols-2 gap-3 rounded-2xl bg-[#F6F8FC] p-3 text-meta">
+      <ProductChips keys={row.products} t={t} part="school-products" />
+
+      <dl className="m-0 grid grid-cols-2 gap-3 rounded-2xl bg-muted p-3 text-meta">
         <span className="flex flex-col gap-0.5">
           <dt className="text-muted-foreground">{t.platformTenants.colJoined}</dt>
           <dd className="m-0 font-semibold tabular-nums text-foreground" data-part="joined">
@@ -773,8 +765,9 @@ function Tenants({
         header: t.platformTenants.colPlan,
         cell: ({ row }) =>
           row.original.plan ? (
-            <span className="flex flex-col">
+            <span className="flex flex-col gap-1">
               <span>{row.original.plan.name}</span>
+              <ProductChips keys={row.original.products} t={t} part="school-products" />
               {row.original.planSince ? (
                 <span className="text-meta text-muted-foreground">
                   {t.platformTenants.since(day(row.original.planSince, locale))}
@@ -1108,6 +1101,7 @@ function AssignForm({
     setNeedsAck([]);
   };
   const choices = plans.filter((p) => p.state === 'active');
+  const chosen = choices.find((p) => p.id === draft.planId) ?? null;
 
   const submit = async (acknowledge: readonly string[]) => {
     const made = assignFromDraft(draft);
@@ -1153,6 +1147,7 @@ function AssignForm({
             options={choices.map((p) => ({ value: p.id, label: `${p.name}, ${planPrice(p, t)}` }))}
           />
         </div>
+        {chosen ? <PackageChange school={school} plan={chosen} t={t} /> : null}
         <Field label={t.platformTenants.fromLabel} hint={t.platformTenants.fromHint}>
           <DateTimeInput value={draft.effectiveFrom} data-field="from" onChange={(v) => set('effectiveFrom')({ target: { value: v } })} />
         </Field>
@@ -1180,6 +1175,43 @@ function AssignForm({
         )}
       </span>
     </Card>
+  );
+}
+
+/** The most names a change line lists before it says how many more. */
+const CHANGE_SHOWN = 8;
+
+/**
+ * What putting a school on a package changes, before it is confirmed
+ * (ADR-0033): the products and the modules it adds and the ones it closes,
+ * compared with what the school holds and can reach now. A closed module that
+ * holds data is asked about again by the API, after this.
+ */
+function PackageChange({ school, plan, t }: { school: TenantRow; plan: Plan; t: Strings }) {
+  const p = t.platformTenants;
+  const missing = (next: readonly string[], now: readonly string[]) => next.filter((k) => !now.includes(k));
+  const lines = [
+    { part: 'products-added', label: p.productsAdded, names: missing(plan.products, school.products).map((k) => productName(t, k)) },
+    { part: 'products-closed', label: p.productsClosed, names: missing(school.products, plan.products).map((k) => productName(t, k)) },
+    { part: 'modules-opened', label: p.modulesOpened, names: missing(plan.modules, school.modules).map((k) => moduleName(t, k)) },
+    { part: 'modules-closed', label: p.modulesClosed, names: missing(school.modules, plan.modules).map((k) => moduleName(t, k)) },
+  ].filter((l) => l.names.length > 0);
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl bg-muted p-3 text-meta sm:col-span-2" data-part="package-change">
+      <span className="font-semibold text-foreground">{p.changeTitle(plan.name)}</span>
+      {lines.length === 0 ? (
+        <span className="text-muted-foreground" data-part="change-none">
+          {p.changeNone}
+        </span>
+      ) : (
+        lines.map((l) => (
+          <span key={l.part} className="text-muted-foreground" data-part={l.part} title={l.names.join(', ')}>
+            <span className="font-semibold text-foreground">{l.label}</span> {l.names.slice(0, CHANGE_SHOWN).join(', ')}
+            {l.names.length > CHANGE_SHOWN ? `, ${p.closedMore(l.names.length - CHANGE_SHOWN)}` : ''}
+          </span>
+        ))
+      )}
+    </div>
   );
 }
 
@@ -1449,16 +1481,6 @@ function Plans({
       )}
     </section>
   );
-}
-
-/** A plan's price as a person reads it: per student per year, or per month. */
-export function planPrice(
-  plan: { priceBasis?: string; perStudentYearPaise?: number; monthlyPaise: number },
-  t: Strings,
-): string {
-  return plan.priceBasis === 'per_student_year'
-    ? t.platformTenants.perStudentYear(rupees(plan.perStudentYearPaise ?? 0))
-    : t.platformTenants.perMonth(rupees(plan.monthlyPaise));
 }
 
 export interface PlanDraft {

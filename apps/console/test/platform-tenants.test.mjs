@@ -154,6 +154,7 @@ const school = (over = {}) => ({
   planSince: '2026-06-01T00:00:00.000Z',
   scheduled: null,
   modules: MODULES,
+  products: ['school_erp', 'transport'],
   closedModules: [],
   campuses: 1,
   closedCampuses: 0,
@@ -170,7 +171,7 @@ const overview = (over = {}) => ({
       modules: MODULES,
       scheduled: { plan: { id: 'plan-lite', key: 'lite', name: 'Lite', monthlyPaise: 200_000 }, effectiveFrom: '2026-12-01T00:00:00.000Z' },
     }),
-    school({ id: 'sch-3', name: 'Lakeside', createdAt: '2026-09-15T08:00:00.000Z', modules: ['attendance'], closedModules: ['student_records', 'library', 'transport'], campuses: 3, closedCampuses: 1 }),
+    school({ id: 'sch-3', name: 'Lakeside', createdAt: '2026-09-15T08:00:00.000Z', modules: ['attendance'], products: ['school_erp'], closedModules: ['student_records', 'library', 'transport'], campuses: 3, closedCampuses: 1 }),
   ],
   mrr: {
     currentPaise: 3_000_000,
@@ -339,7 +340,7 @@ test('a change without a plan or a reason is refused before anything is sent', a
   const m = await mount(source);
   const form = await openAssign(m);
   await click(form.querySelector('[data-part="assign"]'));
-  assert.match(form.querySelector('[data-part="refused"]').textContent, /Choose a plan first/);
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /Choose a package first/);
   await choose(form, t.platformTenants.planLabel, 'Lite');
   await click(form.querySelector('[data-part="assign"]'));
   assert.match(form.querySelector('[data-part="refused"]').textContent, /Say why/);
@@ -614,7 +615,7 @@ test('tenantsStatus maps every failure to its state', () => {
 test('Hindi: the screen and every problem are translated', async () => {
   const m = await mount(fake().source, { locale: 'hi' });
   assert.match(m.container.textContent, /स्कूल/);
-  assert.match(m.container.textContent, /योजना बदलें/);
+  assert.match(m.container.textContent, /पैकेज बदलें/);
   for (const key of Object.keys(t.platformTenants.problems)) {
     assert.ok(hi.platformTenants.problems[key] && hi.platformTenants.problems[key] !== t.platformTenants.problems[key], key);
   }
@@ -690,5 +691,51 @@ test('a long list of closed modules shows four names and a count, with every nam
   assert.doesNotMatch(closed.getAttribute('title'), /_/);
   assert.equal(moduleName(t, 'student_records'), 'Students');
   assert.equal(moduleName(t, 'some_new_thing'), 'Some new thing', 'a module with no name yet still reads as words');
+  await m.unmount();
+});
+
+test('the schools page has no separate products panel: a package sets the products', async () => {
+  const m = await mount(fake().source);
+  assert.ok(m.q('[data-part="tenants"]'));
+  assert.equal(m.q('[data-part="product-sales"]'), null);
+  assert.equal(m.q('[data-skeleton="product-sales"]'), null);
+  await m.unmount();
+});
+
+test('each school card and table row shows its package and its products by name', async () => {
+  const m = await mount(fake().source);
+  const card = m.q('[data-tenant="sch-1"]');
+  assert.match(card.textContent, /Full/);
+  assert.equal(card.querySelector('[data-part="school-products"]').textContent, 'School ERPTransport');
+  assert.equal(m.q('[data-tenant="sch-3"] [data-part="school-products"]').textContent, 'School ERP');
+  assert.doesNotMatch(card.querySelector('[data-part="school-products"]').textContent, /_/, 'a product key on the card');
+  await click(m.q('[data-part="schools-view"] [data-view="table"]'));
+  const row = m.q('tr[data-tenant="sch-1"]');
+  assert.match(row.textContent, /Full/);
+  assert.equal(row.querySelector('[data-part="school-products"]').textContent, 'School ERPTransport');
+  await m.unmount();
+});
+
+test('Change package: the button says so, and the form lists what the new package adds and closes before confirming', async () => {
+  const { source, calls } = fake();
+  const m = await mount(source);
+  assert.equal(m.q('[data-tenant="sch-1"] [data-part="change-plan"]').textContent, 'Change package');
+  assert.equal(t.platformTenants.changePlan, 'Change package');
+  const form = await openAssign(m);
+  assert.equal(form.querySelector('[data-part="package-change"]'), null, 'nothing to compare until one is chosen');
+  await choose(form, t.platformTenants.planLabel, 'Lite');
+  const change = form.querySelector('[data-part="package-change"]');
+  assert.match(change.textContent, /What moving to Lite changes/);
+  // Greenwood holds the ERP and Transport and four modules; Lite is the ERP with attendance.
+  assert.match(change.querySelector('[data-part="products-closed"]').textContent, /Products closed:\s*Transport/);
+  assert.equal(change.querySelector('[data-part="products-added"]'), null);
+  const closed = change.querySelector('[data-part="modules-closed"]').textContent;
+  assert.match(closed, /Modules closed:/);
+  assert.doesNotMatch(closed, /_/, 'a module key in the preview');
+  assert.equal(change.querySelector('[data-part="modules-opened"]'), null);
+  assert.equal(calls.assign.length, 0, 'listing a change records nothing');
+  // Moving a school to the package it is already on changes nothing.
+  await choose(form, t.platformTenants.planLabel, 'Full');
+  assert.match(form.querySelector('[data-part="change-none"]').textContent, /same products and modules/i);
   await m.unmount();
 });

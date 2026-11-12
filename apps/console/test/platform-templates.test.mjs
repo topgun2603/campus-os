@@ -163,7 +163,7 @@ test('apply: preview first, then apply; what was added and that terms were not',
 });
 
 test('the add-a-school form sends applyTemplate only when it is turned off', () => {
-  const good = { ...EMPTY_DRAFT, name: 'Sunrise School', slug: 'sunrise', adminName: 'Anita', adminPhone: '+919876543210' };
+  const good = { ...EMPTY_DRAFT, name: 'Sunrise School', slug: 'sunrise', adminName: 'Anita', adminPhone: '+919876543210', planId: 'plan-1' };
   assert.equal('applyTemplate' in openFromDraft(good).body, false);
   assert.equal(openFromDraft({ ...good, applyTemplate: false }).body.applyTemplate, false);
 });

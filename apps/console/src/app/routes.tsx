@@ -15,7 +15,7 @@ import { OpsScreen } from '../platform/OpsScreen.js';
 import { PlatformTenantsScreen } from '../platform/PlatformTenantsScreen.js';
 import { apiPlansSource } from '../platform/plans.source.js';
 import { apiProductsSource } from '../platform/products.source.js';
-import { apiMyModulesSource, apiPlatformModulesSource } from '../platform/modules.source.js';
+import { apiMyModulesSource } from '../platform/modules.source.js';
 import { ModulesScreen } from '../settings/ModulesScreen.js';
 import { apiImpersonationSource } from '../platform/impersonation.source.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
@@ -1157,7 +1157,6 @@ const plansSource = apiPlansSource(api);
 // Products sold to schools, on the same page (S4-PLT-07).
 const productsSource = apiProductsSource(api);
 // A school's modules as tiles, from the same page (S4-PLT-09).
-const platformModulesSource = apiPlatformModulesSource(api);
 // Acting as one user of a school, from the same screen (S4-PLT-03).
 const actingSource = apiImpersonationSource(api);
 
@@ -1168,8 +1167,6 @@ function Tenants() {
     <PlatformTenantsScreen
       section="schools"
       source={plansSource}
-      products={productsSource}
-      modules={platformModulesSource}
       schools={schoolsSource}
       onViewSchool={(schoolId) => void navigate({ to: '/platform/schools/$schoolId', params: { schoolId } })}
       acting={actingSource}

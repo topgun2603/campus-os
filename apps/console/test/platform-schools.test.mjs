@@ -62,6 +62,7 @@ async function mount(element) {
   return {
     container,
     q: (sel) => container.querySelector(sel),
+    all: (sel) => [...container.querySelectorAll(sel)],
     unmount: () => act(async () => root.unmount()),
   };
 }
@@ -135,8 +136,8 @@ test('the form refuses to open a school without a package, and starts on the onl
   const sent = [];
   const source = { open: async (body) => (sent.push(body), null), profile: async () => null, setStatus: async () => null };
   const plans = [
-    { id: 'plan-1', key: 'erp', name: 'ERP', state: 'active' },
-    { id: 'plan-2', key: 'old', name: 'Old', state: 'retired' },
+    { id: 'plan-1', key: 'erp', name: 'ERP', state: 'active', products: ['school_erp'] },
+    { id: 'plan-2', key: 'old', name: 'Old', state: 'retired', products: ['school_erp'] },
   ];
   const none = await mount(h(OpenSchoolForm, { source, plans: [], t, initial: { name: 'Lotus Valley School', adminName: 'Rahul Menon', adminPhone: '+919876500011' }, onOpened() {}, onCancel() {} }));
   await click(none.q('[data-part="open-school"]'));
@@ -149,6 +150,46 @@ test('the form refuses to open a school without a package, and starts on the onl
   await settle();
   assert.equal(sent[0].planId, 'plan-1', 'the only active plan');
   await one.unmount();
+});
+
+test('the package is chosen from cards: name, price and products, no "No plan", sent when picked, refused until then', async () => {
+  const sent = [];
+  const source = { open: async (body) => (sent.push(body), null), profile: async () => null, setStatus: async () => null };
+  const plans = [
+    { id: 'plan-1', key: 'basic', name: 'Basic', state: 'active', priceBasis: 'per_student_year', perStudentYearPaise: 60000, monthlyPaise: 0, products: ['school_erp'] },
+    { id: 'plan-2', key: 'complete', name: 'Complete', state: 'active', priceBasis: 'per_school_month', perStudentYearPaise: 0, monthlyPaise: 500000, products: ['school_erp', 'lms', 'transport'] },
+    { id: 'plan-3', key: 'old', name: 'Old', state: 'retired', priceBasis: 'per_school_month', perStudentYearPaise: 0, monthlyPaise: 100, products: ['school_erp'] },
+  ];
+  const initial = { name: 'Lotus Valley School', adminName: 'Rahul Menon', adminPhone: '+919876500011' };
+  const m = await mount(h(OpenSchoolForm, { source, plans, t, initial, onOpened() {}, onCancel() {} }));
+  // A card per active package, with its price and its products by name; the retired one is not offered.
+  assert.equal(m.all('[data-package]').length, 2);
+  assert.equal(m.q('[data-package="plan-3"]'), null);
+  assert.match(m.q('[data-package="plan-1"] [data-part="package-price"]').textContent, /₹600 per student \/ year/);
+  assert.equal(m.q('[data-package="plan-2"] [data-part="package-products"]').textContent, 'School ERPLMSTransport');
+  assert.doesNotMatch(m.container.textContent, /No plan/, 'no no-plan option');
+  assert.equal(m.q('[data-package-choice="plan-1"]').checked, false, 'two on offer: none is chosen for them');
+  // Refused until one is chosen.
+  await click(m.q('[data-part="open-school"]'));
+  assert.match(m.q('[data-part="refused"]').textContent, /Choose a package/);
+  assert.equal(sent.length, 0);
+  await click(m.q('[data-package-choice="plan-2"]'));
+  assert.equal(m.q('[data-package-choice="plan-2"]').checked, true);
+  await click(m.q('[data-part="open-school"]'));
+  await settle();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].planId, 'plan-2');
+  await m.unmount();
+
+  // With no active package there is nothing to choose and a sentence says what to do.
+  const none = await mount(h(OpenSchoolForm, { source, plans: [plans[2]], t, initial, onOpened() {}, onCancel() {} }));
+  assert.match(none.q('[data-part="no-packages"]').textContent, /Make one on the Plans page/);
+  await none.unmount();
+
+  // Hindi: whole.
+  const hiForm = await mount(h(OpenSchoolForm, { source, plans, t: hi, initial, onOpened() {}, onCancel() {} }));
+  assert.match(hiForm.q('[data-part="package-cards"]').textContent, /पैकेज/);
+  await hiForm.unmount();
 });
 
 const PROFILE = {

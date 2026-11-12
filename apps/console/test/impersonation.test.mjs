@@ -106,6 +106,7 @@ const plans = {
           planSince: null,
           scheduled: null,
           modules: ['attendance'],
+          products: ['school_erp'],
           closedModules: [],
         },
       ],

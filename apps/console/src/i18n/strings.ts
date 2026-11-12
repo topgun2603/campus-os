@@ -1970,6 +1970,13 @@ export interface Strings {
     scheduledAt: (plan: string, at: string) => string;
     since: (at: string) => string;
     changePlan: string;
+    /** Before a package change is confirmed: what it adds and what it closes (S4-PLT-61). */
+    productsAdded: string;
+    productsClosed: string;
+    modulesOpened: string;
+    modulesClosed: string;
+    changeTitle: (plan: string) => string;
+    changeNone: string;
     assignTitle: (school: string) => string;
     planLabel: string;
     planPick: string;
@@ -2483,6 +2490,7 @@ export interface Strings {
     adminEmail: string;
     adminEmailHint: string;
     plan: string;
+    packageNone: string;
     noPlan: string;
     trialDays: string;
     trialHint: string;
@@ -7761,7 +7769,7 @@ const en: Strings = {
     joinedOn: (day) => `Joined ${day}`,
     modulesMeter: 'Modules open',
     colSchool: 'School',
-    colPlan: 'Plan',
+    colPlan: 'Package',
     colModules: 'Modules',
     colScheduled: 'Scheduled',
     noPlan: 'No plan: nothing closed',
@@ -7769,14 +7777,20 @@ const en: Strings = {
     closedMore: (n) => `+${n} more`,
     scheduledAt: (plan, at) => `${plan} from ${at}`,
     since: (at) => `since ${at}`,
-    changePlan: 'Change plan',
-    assignTitle: (school) => `Plan for ${school}`,
-    planLabel: 'Plan',
-    planPick: 'Choose a plan',
+    changePlan: 'Change package',
+    productsAdded: 'Products added:',
+    productsClosed: 'Products closed:',
+    modulesOpened: 'Modules opened:',
+    modulesClosed: 'Modules closed:',
+    changeTitle: (plan) => `What moving to ${plan} changes`,
+    changeNone: 'The same products and modules as now.',
+    assignTitle: (school) => `Package for ${school}`,
+    planLabel: 'Package',
+    planPick: 'Choose a package',
     fromLabel: 'From',
     fromHint: 'Leave empty for now. Not in the past, and within a year.',
     reasonLabel: 'Why',
-    assign: 'Put on this plan',
+    assign: 'Put on this package',
     confirmClose: 'Confirm and close these modules',
     closesData: (modules) => `This closes ${modules}, which the school holds data in. The data is kept, not deleted, and comes back when the school returns to a plan with the module.`,
     assigned: 'Plan recorded. It applies from the date chosen.',
@@ -7828,7 +7842,7 @@ const en: Strings = {
       cap: 'The cap is a whole number, or empty.',
       products: 'Tick at least one product.',
       reason: 'Say why, in a few words: it stays in the audit trail.',
-      plan: 'Choose a plan first.',
+      plan: 'Choose a package first.',
       start: 'A plan cannot start in the past.',
     },
     offlineAction: 'You are offline. This needs a connection; nothing was sent.',
@@ -8360,7 +8374,8 @@ const en: Strings = {
     adminPhoneHint: 'With +91.',
     adminEmail: 'Principal’s email',
     adminEmailHint: 'Optional. With it they get a password; without it they sign in with a phone code.',
-    plan: 'Plan',
+    plan: 'Package',
+    packageNone: 'There is no active package yet. Make one on the Plans page first.',
     noPlan: 'No plan yet',
     trialDays: 'Trial days',
     trialHint: '0 to 90; 0 for no trial.',
@@ -8370,7 +8385,7 @@ const en: Strings = {
     problems: {
       name: 'Give the school a name of at least 3 letters.',
       slug: 'The address is 3 to 40 lower case letters, digits and hyphens.',
-      plan: 'Choose a plan: every school opens on one.',
+      plan: 'Choose a package: every school opens on one.',
       admin: 'Give the principal’s name.',
       phone: 'The phone is +91 and ten digits.',
       email: 'That email does not look right.',
@@ -13945,7 +13960,7 @@ const hi: Strings = {
     joinedOn: (day) => `जुड़ा ${day}`,
     modulesMeter: 'खुले मॉड्यूल',
     colSchool: 'स्कूल',
-    colPlan: 'योजना',
+    colPlan: 'पैकेज',
     colModules: 'मॉड्यूल',
     colScheduled: 'निर्धारित',
     noPlan: 'कोई योजना नहीं: कुछ बंद नहीं',
@@ -13953,14 +13968,20 @@ const hi: Strings = {
     closedMore: (n) => `+${n} और`,
     scheduledAt: (plan, at) => `${at} से ${plan}`,
     since: (at) => `${at} से`,
-    changePlan: 'योजना बदलें',
-    assignTitle: (school) => `${school} के लिए योजना`,
-    planLabel: 'योजना',
-    planPick: 'योजना चुनें',
+    changePlan: 'पैकेज बदलें',
+    productsAdded: 'जुड़ने वाले उत्पाद:',
+    productsClosed: 'बंद होने वाले उत्पाद:',
+    modulesOpened: 'खुलने वाले मॉड्यूल:',
+    modulesClosed: 'बंद होने वाले मॉड्यूल:',
+    changeTitle: (plan) => `${plan} पर जाने से क्या बदलेगा`,
+    changeNone: 'उत्पाद और मॉड्यूल वही रहेंगे जो अभी हैं।',
+    assignTitle: (school) => `${school} के लिए पैकेज`,
+    planLabel: 'पैकेज',
+    planPick: 'पैकेज चुनें',
     fromLabel: 'कब से',
     fromHint: 'खाली छोड़ें तो अभी से। बीते समय से नहीं, और एक वर्ष के भीतर।',
     reasonLabel: 'क्यों',
-    assign: 'योजना लागू करें',
+    assign: 'इस पैकेज पर रखें',
     confirmClose: 'पुष्टि करें और ये मॉड्यूल बंद करें',
     closesData: (modules) => `इससे ${modules} बंद होंगे, जिनमें स्कूल का डेटा है। डेटा रखा जाता है, मिटाया नहीं जाता, और योजना में मॉड्यूल लौटते ही वापस आ जाता है।`,
     assigned: 'योजना दर्ज हुई। यह चुनी हुई तारीख से लागू होगी।',
@@ -14010,7 +14031,7 @@ const hi: Strings = {
       cap: 'सीमा एक पूर्ण संख्या हो, या खाली।',
       products: 'कम से कम एक उत्पाद चुनें।',
       reason: 'कारण कुछ शब्दों में बताएँ: यह लेखा-परीक्षा में रहता है।',
-      plan: 'पहले एक योजना चुनें।',
+      plan: 'पहले एक पैकेज चुनें।',
       start: 'योजना बीते समय से शुरू नहीं हो सकती।',
     },
     offlineAction: 'आप ऑफ़लाइन हैं। इसके लिए कनेक्शन चाहिए; कुछ नहीं भेजा गया।',
@@ -14557,7 +14578,8 @@ const hi: Strings = {
     adminPhoneHint: '+91 के साथ।',
     adminEmail: 'प्रधानाचार्य का ईमेल',
     adminEmailHint: 'वैकल्पिक। इससे उन्हें पासवर्ड मिलता है; इसके बिना वे फ़ोन कोड से साइन इन करते हैं।',
-    plan: 'योजना',
+    plan: 'पैकेज',
+    packageNone: 'अभी कोई सक्रिय पैकेज नहीं है। पहले योजनाएँ पेज पर एक पैकेज बनाएँ।',
     noPlan: 'अभी कोई योजना नहीं',
     trialDays: 'ट्रायल दिन',
     trialHint: '0 से 90; ट्रायल न हो तो 0।',
@@ -14567,7 +14589,7 @@ const hi: Strings = {
     problems: {
       name: 'स्कूल का कम से कम 3 अक्षरों का नाम दें।',
       slug: 'पता 3 से 40 छोटे अक्षर, अंक और हाइफ़न का हो।',
-      plan: 'एक योजना चुनें: हर स्कूल किसी योजना पर ही खुलता है।',
+      plan: 'एक पैकेज चुनें: हर स्कूल किसी पैकेज पर ही खुलता है।',
       admin: 'प्रधानाचार्य का नाम दें।',
       phone: 'फ़ोन +91 और दस अंक का हो।',
       email: 'यह ईमेल सही नहीं लगता।',

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Checkbox, Field, Input, Label, Select } from '../ui/index.js';
+import { ProductChips } from './PackagePicker.js';
+import { planPrice } from './plan-price.js';
 import type { Strings } from '../i18n/strings.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
@@ -212,22 +214,17 @@ export function OpenSchoolForm({
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="open-plan">{s.plan}</Label>
-          <Select
-            label={s.plan}
-            value={draft.planId || 'none'}
-            onChange={(v) => setDraft((d) => ({ ...d, planId: v === 'none' ? '' : v }))}
-            options={[
-              { value: 'none', label: s.noPlan },
-              ...plans.filter((p) => p.state === 'active').map((p) => ({ value: p.id, label: p.name })),
-            ]}
-          />
-        </div>
         <Field label={s.trialDays} hint={s.trialHint}>
           <Input value={draft.trialDays} inputMode="numeric" maxLength={2} data-field="trial" onChange={set('trialDays')} />
         </Field>
       </div>
+
+      <PackageCards
+        plans={plans.filter((p) => p.state === 'active')}
+        value={draft.planId}
+        onChange={(planId) => setDraft((d) => ({ ...d, planId }))}
+        t={t}
+      />
 
       <label className="flex items-center gap-2 text-meta text-foreground">
         <Checkbox
@@ -261,6 +258,67 @@ export function OpenSchoolForm({
   ) : (
     <div className="flex flex-col gap-5" data-form="open-school">
       {body}
+    </div>
+  );
+}
+
+/**
+ * The package a school opens on (ADR-0033), as cards to choose from: its
+ * name, its price and the products it holds. Cards, not a drop-down, because
+ * there are two to five packages and the operator is choosing what is sold.
+ */
+function PackageCards({
+  plans,
+  value,
+  onChange,
+  t,
+}: {
+  plans: Plan[];
+  value: string;
+  onChange: (planId: string) => void;
+  t: Strings;
+}) {
+  const s = t.platformSchool;
+  return (
+    <div className="flex flex-col gap-2" role="radiogroup" aria-label={s.plan} data-part="package-cards">
+      <span className="cos-type-section-label">{s.plan}</span>
+      {plans.length === 0 ? (
+        <p className="m-0 rounded-card border border-dashed border-border p-4 text-meta text-muted-foreground" data-part="no-packages">
+          {s.packageNone}
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {plans.map((p) => {
+            const chosen = value === p.id;
+            return (
+              <label
+                key={p.id}
+                data-package={p.id}
+                className={cn(
+                  'flex cursor-pointer flex-col gap-2 rounded-2xl border bg-card p-4 transition-colors',
+                  chosen ? 'border-primary shadow-raised' : 'border-border hover:border-primary/50',
+                )}
+              >
+                <span className="flex items-center gap-2.5">
+                  <input
+                    type="radio"
+                    name="open-package"
+                    className="size-4 accent-primary"
+                    checked={chosen}
+                    data-package-choice={p.id}
+                    onChange={() => onChange(p.id)}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-foreground">{p.name}</span>
+                  <span className="text-meta font-semibold tabular-nums text-muted-foreground" data-part="package-price">
+                    {planPrice(p, t)}
+                  </span>
+                </span>
+                <ProductChips keys={p.products} t={t} part="package-products" />
+              </label>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

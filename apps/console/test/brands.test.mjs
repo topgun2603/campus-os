@@ -386,7 +386,7 @@ test('a customer not on the platform is opened from the brand form, shown their 
   const source = fakeSource();
   const schools = fakeSchools();
   // Every customer opens on a package (ADR-0033); the only one on offer is chosen for it.
-  const ui = await mount(h(BrandsScreen, { source, schools, plans: async () => [{ id: 'plan-mkt', key: 'mkt', name: 'Marketplace', state: 'active' }] }));
+  const ui = await mount(h(BrandsScreen, { source, schools, plans: async () => [{ id: 'plan-mkt', key: 'mkt', name: 'Marketplace', state: 'active', products: ['marketplace'] }] }));
   await click(ui.q('[data-part="add"]'));
   await settle();
   await type(ui.q('[data-form="brand"] [data-field="name"]'), 'Trusta Learning');
@@ -434,7 +434,7 @@ test('opening a customer is refused in words for a missing permission, and leave
   const source = fakeSource();
   const schools = fakeSchools({ fail: new SchoolsError(403) });
   // Every customer opens on a package (ADR-0033); the only one on offer is chosen for it.
-  const ui = await mount(h(BrandsScreen, { source, schools, plans: async () => [{ id: 'plan-mkt', key: 'mkt', name: 'Marketplace', state: 'active' }] }));
+  const ui = await mount(h(BrandsScreen, { source, schools, plans: async () => [{ id: 'plan-mkt', key: 'mkt', name: 'Marketplace', state: 'active', products: ['marketplace'] }] }));
   await click(ui.q('[data-part="add"]'));
   await settle();
   await click(ui.q('[data-part="new-customer"]'));
