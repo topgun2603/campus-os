@@ -10,6 +10,7 @@ import {
   Matches,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 
@@ -111,6 +112,29 @@ export class AcademicBranch {
 
   @ApiProperty({ example: 'Greenwood Public School — Main' })
   name!: string;
+}
+
+export class BulkSections {
+  @ApiProperty({ example: 'A', minLength: 1, maxLength: 10, description: 'The section name to add to every class.' })
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(10)
+  name!: string;
+
+  @ApiPropertyOptional({ example: 40, description: 'Seats in each new section; none when left out.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  capacity?: number;
+}
+
+export class BulkSectionsResult {
+  @ApiProperty({ description: 'Sections made.' })
+  created!: number;
+
+  @ApiProperty({ description: 'Classes skipped because they already had a section of that name.' })
+  skipped!: number;
 }
 
 export class AcademicYearView {

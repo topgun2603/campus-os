@@ -5318,6 +5318,44 @@
         ],
         "type": "object"
       },
+      "BulkSections": {
+        "properties": {
+          "capacity": {
+            "description": "Seats in each new section; none when left out.",
+            "example": 40,
+            "minimum": 1,
+            "type": "number"
+          },
+          "name": {
+            "description": "The section name to add to every class.",
+            "example": "A",
+            "maxLength": 10,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "BulkSectionsResult": {
+        "properties": {
+          "created": {
+            "description": "Sections made.",
+            "type": "number"
+          },
+          "skipped": {
+            "description": "Classes skipped because they already had a section of that name.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "created",
+          "skipped"
+        ],
+        "type": "object"
+      },
       "BuyCourse": {
         "properties": {
           "buyerStateCode": {
@@ -46412,6 +46450,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "sectionsToAdd": {
+            "description": "Section A to add, across campuses: one per template class that has no section yet.",
+            "type": "number"
+          },
           "stateCode": {
             "nullable": true,
             "type": "string"
@@ -46419,8 +46461,17 @@
           "subjects": {
             "$ref": "#/components/schemas/TemplateChange"
           },
+          "terms": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateChange"
+              }
+            ],
+            "description": "The template's terms: missing on at least one campus (add) or already on all (kept)."
+          },
           "termsNotApplied": {
-            "description": "The template's terms: not applied, a school has no term table yet.",
+            "deprecated": true,
+            "description": "Always empty: terms are applied now. Kept so older clients still load.",
             "items": {
               "type": "string"
             },
@@ -46440,6 +46491,8 @@
           "gradingName",
           "holidaysToAdd",
           "holidaysKept",
+          "sectionsToAdd",
+          "terms",
           "termsNotApplied",
           "applied"
         ],
@@ -50755,6 +50808,44 @@
           }
         ],
         "summary": "Add a section to a class",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/sections/bulk": {
+      "post": {
+        "description": "A class that already has a section of that name is skipped, so it is safe to repeat. Each section made is audited in the same transaction.",
+        "operationId": "createSectionsForAllClasses",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkSections"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkSectionsResult"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a section to every class of the current year at once",
         "tags": [
           "academic"
         ]

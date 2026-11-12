@@ -12,6 +12,8 @@ import type {
   AmendSection,
   AmendSubject,
   CreateClass,
+  BulkSections,
+  BulkSectionsResult,
   CreateSection,
   CreateSubject,
 } from './academic.dto';
@@ -493,6 +495,53 @@ export class AcademicService {
     });
 
     return this.view(tenantId, { academicYear: year });
+  }
+
+  /**
+   * One section, by name, on every active class of the current year in every
+   * campus the school has. A class that already has that name is skipped, so
+   * running it twice makes nothing new. Each section made writes its own
+   * audit_event in the same transaction: a failed audit write rolls all back.
+   */
+  async createSectionsForAll(body: BulkSections): Promise<BulkSectionsResult> {
+    const name = body.name.trim();
+    const year = currentAcademicYear();
+    return this.db.mutate(async (client, audit) => {
+      const classes = (
+        await client.query<{ id: string; name: string }>(
+          'SELECT id, name FROM class WHERE academic_year = $1 AND active ORDER BY ordinal, name',
+          [year],
+        )
+      ).rows;
+      let created = 0;
+      for (const c of classes) {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO section (tenant_id, class_id, name, capacity)
+           VALUES (app_current_tenant_id(), $1, $2, $3)
+           ON CONFLICT ON CONSTRAINT section_unique_per_class DO NOTHING
+           RETURNING id`,
+          [c.id, name, body.capacity ?? null],
+        );
+        const made = rows[0];
+        if (!made) continue;
+        created += 1;
+        audit({
+          action: 'academic.section_created',
+          entityType: 'section',
+          entityId: made.id,
+          after: { classId: c.id, className: c.name, name, capacity: body.capacity ?? null, bulk: true, academicYear: year },
+        });
+      }
+      // One summary row as well: a repeat that makes nothing is still a request
+      // somebody made, and mutate() refuses a transaction that records nothing.
+      audit({
+        action: 'academic.sections_bulk_added',
+        entityType: 'section',
+        summary: `Section ${name} for every class of ${year}: ${created} added, ${classes.length - created} already had it`,
+        after: { name, academicYear: year, created, skipped: classes.length - created },
+      });
+      return { created, skipped: classes.length - created };
+    });
   }
 
   async amendSection(tenantId: string, id: string, body: AmendSection): Promise<AcademicYearView> {

@@ -165,7 +165,8 @@ test('apply: a preview writes nothing; applying adds, in both trails; a second t
   assert.ok(preview.body.classes.add.includes('Class 12'));
   assert.deepEqual(preview.body.holidaysKept.map((h) => h.date), ['2026-08-15']);
   assert.ok(preview.body.holidaysToAdd.some((h) => h.title === 'Pongal'));
-  assert.deepEqual(preview.body.termsNotApplied, ['Term 1', 'Term 2']);
+  assert.deepEqual(preview.body.terms.add, ['Term 1', 'Term 2']);
+  assert.equal(preview.body.sectionsToAdd, 14, 'Class 1 was made by hand with no section, so it gets A too');
   assert.equal(await count(id.greenwood, 'SELECT count(*) AS n FROM class WHERE tenant_id = $T'), 1, 'a preview wrote nothing');
 
   const applied = await call('POST', `platform/templates/schools/${id.greenwood}/apply`, token.operator, body);
@@ -189,6 +190,19 @@ test('apply: a preview writes nothing; applying adds, in both trails; a second t
   assert.deepEqual(again.body.holidaysToAdd, []);
   await call('POST', `platform/templates/schools/${id.greenwood}/apply`, token.operator, body);
   assert.equal(await count(id.greenwood, 'SELECT count(*) AS n FROM class WHERE tenant_id = $T'), 14, 'nothing doubled');
+
+  // Section A on every class, the terms, and a second run adds neither.
+  assert.equal(await count(id.greenwood, "SELECT count(*) AS n FROM section WHERE tenant_id = $T AND name = 'A'"), 14);
+  assert.equal(await count(id.greenwood, 'SELECT count(*) AS n FROM section WHERE tenant_id = $T'), 14, 'one section per class, no duplicate A');
+  assert.equal(await count(id.greenwood, 'SELECT count(*) AS n FROM academic_term WHERE tenant_id = $T'), 2);
+  assert.equal(await count(id.greenwood, "SELECT count(*) AS n FROM academic_term WHERE tenant_id = $T AND name IN ('Term 1', 'Term 2')"), 2);
+  assert.equal(await count(id.platform, 'SELECT count(*) AS n FROM section WHERE tenant_id = $T'), 0, 'another tenant gets none');
+
+  // A school that renamed A keeps its choice: a class with any section is left alone.
+  await owner.query("UPDATE section SET name = 'Rose' WHERE tenant_id = $1", [id.greenwood]);
+  await call('POST', `platform/templates/schools/${id.greenwood}/apply`, token.operator, body);
+  assert.equal(await count(id.greenwood, 'SELECT count(*) AS n FROM section WHERE tenant_id = $T'), 14);
+  assert.equal(await count(id.greenwood, "SELECT count(*) AS n FROM section WHERE tenant_id = $T AND name = 'A'"), 0);
 });
 
 test('opening a school applies its board and state; applyTemplate false does not', async () => {
@@ -200,8 +214,11 @@ test('opening a school applies its board and state; applyTemplate false does not
   const opened = await open('icse-one', {});
   assert.equal(opened.status, 201, JSON.stringify(opened.body));
   assert.equal(await count(opened.body.id, 'SELECT count(*) AS n FROM class WHERE tenant_id = $T'), 14);
+  assert.equal(await count(opened.body.id, "SELECT count(*) AS n FROM section WHERE tenant_id = $T AND name = 'A'"), 14, 'every class opens with a section A');
+  assert.equal(await count(opened.body.id, 'SELECT count(*) AS n FROM academic_term WHERE tenant_id = $T'), 2, 'ICSE: first and second term');
   assert.equal(await count(opened.body.id, "SELECT count(*) AS n FROM school_calendar_entry WHERE tenant_id = $T AND title = 'Pongal'"), 1);
   const bare = await open('icse-two', { applyTemplate: false, adminPhone: '+919800000002' });
   assert.equal(bare.status, 201, JSON.stringify(bare.body));
   assert.equal(await count(bare.body.id, 'SELECT count(*) AS n FROM class WHERE tenant_id = $T'), 0);
+  assert.equal(await count(bare.body.id, 'SELECT count(*) AS n FROM section WHERE tenant_id = $T'), 0);
 });

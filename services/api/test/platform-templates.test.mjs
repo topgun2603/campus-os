@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 /*
  * Board templates (S4-PLT-38): every built-in template is sound; a template
  * with a duplicate, a dangling subject or a gap in its bands is refused; the
- * plan adds only what a campus lacks and keeps the rest; terms are carried
- * but never applied.
+ * plan adds only what a campus lacks and keeps the rest; terms are applied.
  */
 const { DEFAULT_TEMPLATES, templateProblem, planFor, nationalHolidays, academicYearNow } = await import('../dist/platform/templates.js');
 
@@ -39,7 +38,7 @@ test('the plan adds what a campus lacks, keeps what every campus has, and leaves
     terms: ['Term 1', 'Term 2'],
   };
   const holidays = [{ date: '2027-01-26', title: 'Republic Day' }, { date: '2026-08-15', title: 'Independence Day' }];
-  const campus = (over = {}) => ({ id: 'b', classes: new Set(), subjects: new Set(), links: new Set(), closedDays: new Set(), ...over });
+  const campus = (over = {}) => ({ id: 'b', classes: new Set(), subjects: new Set(), links: new Set(), closedDays: new Set(), sectioned: new Set(), terms: new Set(), ...over });
   const input = { schoolId: 's', board: 'other', stateCode: null, academicYear: '2026-27' };
 
   const blank = planFor(input, t, holidays, { campuses: [campus()], hasSchoolWideScale: false });
@@ -47,10 +46,12 @@ test('the plan adds what a campus lacks, keeps what every campus has, and leaves
   assert.equal(blank.links, 3);
   assert.equal(blank.grading, 'add');
   assert.deepEqual(blank.holidaysToAdd.map((h) => h.date), ['2026-08-15', '2027-01-26'], 'earliest first');
-  assert.deepEqual(blank.termsNotApplied, ['Term 1', 'Term 2']);
+  assert.deepEqual(blank.terms, { add: ['Term 1', 'Term 2'], kept: [] });
+  assert.equal(blank.sectionsToAdd, 2, 'a section A per class');
+  assert.deepEqual(blank.termsNotApplied, [], 'terms are applied now');
   assert.equal(blank.applied, false);
 
-  const main = campus({ classes: new Set(['Class 1', 'Class 2']), subjects: new Set(['ENG', 'MATH']), links: new Set(['Class 1|ENG', 'Class 1|MATH', 'Class 2|ENG']), closedDays: new Set(['2026-08-15']) });
+  const main = campus({ classes: new Set(['Class 1', 'Class 2']), subjects: new Set(['ENG', 'MATH']), links: new Set(['Class 1|ENG', 'Class 1|MATH', 'Class 2|ENG']), closedDays: new Set(['2026-08-15']), sectioned: new Set(['Class 1', 'Class 2']), terms: new Set(['Term 1', 'Term 2']) });
   const half = planFor(input, t, holidays, { campuses: [main, campus({ classes: new Set(['Class 1']) })], hasSchoolWideScale: true });
   assert.deepEqual(half.classes, { add: ['Class 2'], kept: ['Class 1'] }, 'Class 2 is missing on the second campus');
   assert.equal(half.links, 3, 'only the second campus lacks links');
@@ -60,5 +61,7 @@ test('the plan adds what a campus lacks, keeps what every campus has, and leaves
   const done = planFor(input, t, holidays, { campuses: [main], hasSchoolWideScale: true });
   assert.deepEqual(done.classes.add, []);
   assert.equal(done.links, 0);
+  assert.equal(done.sectionsToAdd, 0);
+  assert.deepEqual(done.terms, { add: [], kept: ['Term 1', 'Term 2'] });
   assert.deepEqual(done.holidaysKept.map((h) => h.title), ['Independence Day']);
 });

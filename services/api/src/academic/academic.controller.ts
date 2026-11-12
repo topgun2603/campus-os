@@ -32,6 +32,8 @@ import {
   AmendClass,
   AmendSection,
   AmendSubject,
+  BulkSections,
+  BulkSectionsResult,
   CreateClass,
   CreateSection,
   CreateSubject,
@@ -160,6 +162,21 @@ export class AcademicController {
     @Body() body: CreateSection,
   ): Promise<AcademicYearView> {
     return this.academic.createSection(this.tenant(), id, body);
+  }
+
+  @Post('sections/bulk')
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'createSectionsForAllClasses',
+    summary: 'Add a section to every class of the current year at once',
+    description:
+      'A class that already has a section of that name is skipped, so it is safe to repeat. ' +
+      'Each section made is audited in the same transaction.',
+  })
+  @ApiCreatedResponse({ type: BulkSectionsResult })
+  createSectionsForAll(@Body() body: BulkSections): Promise<BulkSectionsResult> {
+    return this.academic.createSectionsForAll(body);
   }
 
   @Patch('sections/:id')

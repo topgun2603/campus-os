@@ -64,8 +64,10 @@ import { BOARDS, type Board } from './schools.dto';
  *
  * Applying only adds. A class, subject, link, scale or holiday the school
  * already has is kept as it is - re-applying to a school that has set itself
- * up changes nothing it chose. Terms are carried by the template and shown,
- * but not applied: a school has no term table yet.
+ * up changes nothing it chose. Every class the template names ends with one
+ * section "A" (students and attendance hang off a section, so a school with
+ * none cannot enrol anyone) unless it already has a section of any name, and
+ * the template's terms become the school's academic_term rows (S4-API-69).
  */
 const IST = 5.5 * 3_600_000;
 
@@ -233,7 +235,16 @@ export function templateProblem(t: TemplateBody): string | null {
 
 /** What the school already has, per campus. */
 export interface SchoolState {
-  campuses: { id: string; classes: Set<string>; subjects: Set<string>; links: Set<string>; closedDays: Set<string> }[];
+  campuses: {
+    id: string;
+    classes: Set<string>;
+    subjects: Set<string>;
+    links: Set<string>;
+    closedDays: Set<string>;
+    /** Names of classes that already hold at least one section. */
+    sectioned: Set<string>;
+    terms: Set<string>;
+  }[];
   hasSchoolWideScale: boolean;
 }
 
@@ -260,7 +271,9 @@ export class TemplatePlan {
   @ApiProperty() gradingName!: string;
   @ApiProperty({ type: [HolidayLine] }) holidaysToAdd!: HolidayLine[];
   @ApiProperty({ type: [HolidayLine], description: 'Already a closed day on every campus.' }) holidaysKept!: HolidayLine[];
-  @ApiProperty({ type: [String], description: "The template's terms: not applied, a school has no term table yet." }) termsNotApplied!: string[];
+  @ApiProperty({ description: 'Section A to add, across campuses: one per template class that has no section yet.' }) sectionsToAdd!: number;
+  @ApiProperty({ type: TemplateChange, description: "The template's terms: missing on at least one campus (add) or already on all (kept)." }) terms!: TemplateChange;
+  @ApiProperty({ type: [String], deprecated: true, description: 'Always empty: terms are applied now. Kept so older clients still load.' }) termsNotApplied!: string[];
   @ApiProperty({ description: 'False for a preview.' }) applied!: boolean;
 }
 
@@ -280,6 +293,8 @@ export function planFor(
   for (const c of school.campuses) {
     for (const cls of t.classes) for (const code of cls.subjects) if (!c.links.has(`${cls.name.trim()}|${code}`)) links += 1;
   }
+  let sectionsToAdd = 0;
+  for (const c of school.campuses) for (const cls of t.classes) if (!c.sectioned.has(cls.name.trim())) sectionsToAdd += 1;
   const sorted = [...holidays].sort((a, b) => a.date.localeCompare(b.date));
   return {
     ...input,
@@ -291,7 +306,9 @@ export function planFor(
     gradingName: t.grading.name,
     holidaysToAdd: sorted.filter((h) => !everywhere((c) => c.closedDays.has(h.date))),
     holidaysKept: sorted.filter((h) => everywhere((c) => c.closedDays.has(h.date))),
-    termsNotApplied: [...t.terms],
+    sectionsToAdd,
+    terms: split(t.terms.map((x) => x.trim()), (c, k) => c.terms.has(k)),
+    termsNotApplied: [],
     applied: false,
   };
 }
@@ -556,7 +573,17 @@ export class TemplatesService {
             [b.id, dates],
           )
         ).rows;
+        const sectioned = (
+          await client.query<{ name: string }>(
+            `SELECT DISTINCT c.name FROM class c JOIN section s ON s.class_id = c.id
+              WHERE c.branch_id = $1 AND c.academic_year = $2`,
+            [b.id, year],
+          )
+        ).rows;
+        const terms = (await client.query<{ name: string }>('SELECT name FROM academic_term WHERE branch_id = $1 AND academic_year = $2', [b.id, year])).rows;
         campuses.push({
+          sectioned: new Set(sectioned.map((r) => r.name)),
+          terms: new Set(terms.map((r) => r.name)),
           id: b.id,
           classes: new Set(classes.map((r) => r.name)),
           subjects: new Set(subjects.map((r) => r.code)),
@@ -626,6 +653,22 @@ export class TemplatesService {
                ON CONFLICT DO NOTHING`,
               [schoolId, b.id, year, c.name, c.subjects],
             );
+            // Enrolment needs a section: give a class with none its section A.
+            await client.query(
+              `INSERT INTO section (tenant_id, class_id, name)
+               SELECT $1, c.id, 'A' FROM class c
+                WHERE c.branch_id = $2 AND c.academic_year = $3 AND c.name = $4
+                  AND NOT EXISTS (SELECT 1 FROM section x WHERE x.class_id = c.id)
+               ON CONFLICT ON CONSTRAINT section_unique_per_class DO NOTHING`,
+              [schoolId, b.id, year, c.name],
+            );
+          }
+          for (const [i, name] of t.terms.entries()) {
+            await client.query(
+              `INSERT INTO academic_term (tenant_id, branch_id, academic_year, name, ordinal)
+               VALUES ($1, $2, $3, $4, $5) ON CONFLICT ON CONSTRAINT academic_term_unique_per_year DO NOTHING`,
+              [schoolId, b.id, year, name.trim(), i + 1],
+            );
           }
           for (const h of holidays) {
             await client.query(
@@ -648,8 +691,8 @@ export class TemplatesService {
           action: 'school.template_applied',
           entityType: 'tenant',
           entityId: schoolId,
-          summary: `The ${body.board.toUpperCase()} template for ${year}: ${plan.classes.add.length} classes, ${plan.subjects.add.length} subjects, ${plan.holidaysToAdd.length} holidays added`,
-          after: { board: body.board, stateCode: body.stateCode ?? null, academicYear: year, added: { classes: plan.classes.add, subjects: plan.subjects.add, links: plan.links, grading: plan.grading, holidays: plan.holidaysToAdd.length } },
+          summary: `The ${body.board.toUpperCase()} template for ${year}: ${plan.classes.add.length} classes, ${plan.subjects.add.length} subjects, ${plan.holidaysToAdd.length} holidays, ${plan.sectionsToAdd} sections, ${plan.terms.add.length} terms added`,
+          after: { board: body.board, stateCode: body.stateCode ?? null, academicYear: year, added: { classes: plan.classes.add, subjects: plan.subjects.add, links: plan.links, sections: plan.sectionsToAdd, terms: plan.terms.add, grading: plan.grading, holidays: plan.holidaysToAdd.length } },
         });
       },
     );
