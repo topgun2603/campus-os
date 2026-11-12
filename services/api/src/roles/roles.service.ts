@@ -2,6 +2,16 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { DatabaseService } from '../database/database.service';
 import { readAt, writeAt } from '../authz/giver';
 import type { At } from '../authz/giver';
+import { SCHOOL_MODULES } from '../platform/school-modules';
+
+/*
+ * The modules a school can be offered when it has no switch-list of its own.
+ * modules_enabled NULL means nothing is switched off (app_tenant_has_module),
+ * not "nothing is on": read as an empty list it left a school opened from
+ * scratch with a role editor of no rows and every save refused (2026-11-12).
+ * The package still narrows it, through app_tenant_has_module.
+ */
+const ALL_SCHOOL_MODULES = JSON.stringify(SCHOOL_MODULES);
 import type { RoleDto, RoleList, RolePermissionDto, UpdateRoleDto } from './roles.dto';
 
 interface RoleRow {
@@ -55,12 +65,12 @@ export class RolesService {
       // teaching an admin that we ignore their settings.
       const { rows: modules } = await client.query<{ module: string }>(
         `SELECT m.module
-           FROM (SELECT jsonb_array_elements_text(coalesce(t.modules_enabled, '[]'::jsonb)) AS module
+           FROM (SELECT jsonb_array_elements_text(coalesce(t.modules_enabled, $2::jsonb)) AS module
                    FROM tenant t WHERE t.id = $1) m
           -- And the plan: a module the plan has closed is not a column to offer.
           WHERE app_tenant_has_module($1, m.module)
           ORDER BY 1`,
-        [tenantId],
+        [tenantId, ALL_SCHOOL_MODULES],
       );
 
       return {
@@ -99,10 +109,10 @@ export class RolesService {
       // ever has.
       const { rows: enabled } = await client.query<{ module: string }>(
         `SELECT m.module
-           FROM (SELECT jsonb_array_elements_text(coalesce(t.modules_enabled, '[]'::jsonb)) AS module
+           FROM (SELECT jsonb_array_elements_text(coalesce(t.modules_enabled, $2::jsonb)) AS module
                    FROM tenant t WHERE t.id = $1) m
           WHERE app_tenant_has_module($1, m.module)`,
-        [tenantId],
+        [tenantId, ALL_SCHOOL_MODULES],
       );
       const available = new Set(enabled.map((m) => m.module));
       const unknown = body.permissions.filter((p) => !available.has(p.module));

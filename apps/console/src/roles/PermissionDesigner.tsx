@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Card, Input, Screen, SectionLabel, SkeletonRow } from '../ui/index.js';
+import { Badge, Button, Card, Dialog, DialogContent, DialogDescription, DialogTitle, Input, Screen, SectionLabel, SkeletonRow } from '../ui/index.js';
 import type { ScreenStatus } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -27,7 +27,25 @@ const MASKABLE: Readonly<Record<string, { column: string; label: string }[]>> = 
     { column: 'medical_notes', label: 'Medical notes' },
     { column: 'counsellor_notes', label: 'Counsellor notes' },
   ],
+  // The text of a chat message somebody took back: kept for safeguarding, read
+  // only by the principal (authz/default-matrix.json).
+  smart_lms: [{ column: 'withdrawn_body', label: 'Withdrawn chat messages' }],
 };
+
+/** A module as a person reads it: its name, never its key (owner, 2026-11-12). */
+export function moduleLabel(t: ReturnType<typeof useStrings>, key: string): string {
+  const named = (t.approvals.modules as Record<string, string>)[key] ?? t.planModules.items[key]?.name;
+  if (named) return named;
+  const words = key.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A hidden field by its name; the column made readable for one not named above. */
+const fieldLabel = (module: string, column: string): string =>
+  MASKABLE[module]?.find((f) => f.column === column)?.label ?? column.replaceAll('_', ' ');
+
+/** The badge colour each level wears, here and in the legend. */
+const LEVEL_TONE = { R: 'read', W: 'paid', A: 'selected' } as const;
 
 /**
  * The matrix a school edits.
@@ -153,6 +171,27 @@ export function PermissionDesigner({
         <p className="mt-1 mb-0 max-w-[68ch] text-body text-muted-foreground">{t.roles.lead}</p>
       </header>
 
+      {/* What the colours on each role mean (owner, 2026-11-12: "I need the legend"). */}
+      <section
+        className="flex flex-wrap items-start gap-x-6 gap-y-3 rounded-card border border-border bg-card px-5 py-4"
+        aria-label={t.roles.legendTitle}
+        data-part="level-legend"
+      >
+        <span className="text-label font-bold uppercase tracking-label text-muted-foreground">{t.roles.legendTitle}</span>
+        {(['R', 'W', 'A'] as const).map((level) => (
+          <span key={level} className="flex max-w-[260px] flex-col gap-1">
+            <Badge tone={LEVEL_TONE[level]} className="self-start">
+              {t.roles.levels[level]}
+            </Badge>
+            <span className="text-meta text-muted-foreground">{t.roles.levelHints[level]}</span>
+          </span>
+        ))}
+        <span className="flex max-w-[260px] flex-col gap-1">
+          <span className="self-start text-meta font-semibold text-[var(--cos-color-semantic-warning)]">{t.roles.without('…')}</span>
+          <span className="text-meta text-muted-foreground">{t.roles.legendHidden}</span>
+        </span>
+      </section>
+
       <Screen
         status={status}
         skeleton={
@@ -172,6 +211,14 @@ export function PermissionDesigner({
         ) : null}
       </Screen>
 
+      {/* The role opens over the list, never under it (CLAUDE.md: forms open in dialogs). */}
+      <Dialog open={role !== null} onOpenChange={(open) => (open ? undefined : setEditing(null))}>
+        <DialogContent
+          className="flex max-h-[min(90vh,860px)] w-[calc(100vw-2rem)] max-w-[880px] flex-col gap-0 overflow-hidden p-0"
+          data-dialog="role"
+        >
+          <DialogTitle className="sr-only">{role ? t.roles.edit(role.name) : t.roles.title}</DialogTitle>
+          <DialogDescription className="sr-only">{t.roles.lead}</DialogDescription>
       {role ? (
         <Editor
           role={role}
@@ -196,6 +243,8 @@ export function PermissionDesigner({
           }}
         />
       ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -230,12 +279,12 @@ export function RoleCard({ role, onEdit }: { role: Role; onEdit: () => void }) {
         ) : (
           role.permissions.map((cell) => (
             <span key={cell.module} className="inline-flex items-center gap-1.5">
-              <Badge tone={cell.level === 'A' ? 'selected' : cell.level === 'W' ? 'paid' : 'read'}>
-                {cell.module.replaceAll('_', ' ')} {cell.level}
+              <Badge tone={LEVEL_TONE[cell.level as 'R' | 'W' | 'A'] ?? 'read'}>
+                {moduleLabel(t, cell.module)} · {t.roles.levels[cell.level as 'R' | 'W' | 'A'] ?? cell.level}
               </Badge>
               {cell.deny && cell.deny.length > 0 ? (
                 <span className="text-meta text-[var(--cos-color-semantic-warning)]">
-                  {t.roles.without(cell.deny.map((f) => f.replaceAll('_', ' ')).join(', '))}
+                  {t.roles.without(cell.deny.map((c) => fieldLabel(cell.module, c)).join(', '))}
                 </span>
               ) : null}
             </span>
@@ -295,19 +344,23 @@ export function Editor({
   onSave: () => void;
 }) {
   const t = useStrings();
+  /*
+   * Drawn for the dialog it opens in: the role and what changing it touches on
+   * top, the table scrolling in the middle, the reason and the buttons fixed at
+   * the foot - so a long module list never pushes Save off the screen.
+   */
   return (
-    <Card
-      surface="raised"
-      className="flex flex-col gap-[var(--cos-space-base)] border-border-strong"
-      aria-label={`Permissions for ${role.name}`}
-      role="group"
-    >
-      <h2 className="m-0 text-card-title font-bold tracking-card-title">{role.name}</h2>
-      {/* Not red. It is not an error, it is a consequence, and one the person
-          deliberately came here to cause. */}
-      <p className="m-0 text-body text-[var(--cos-color-semantic-warning)]">
-        {role.grantCount === 0 ? t.roles.affectsNobody : t.roles.affects(role.grantCount)}
-      </p>
+    <div className="flex min-h-0 flex-1 flex-col" aria-label={`Permissions for ${role.name}`} role="group" data-form="role">
+      <header className="flex flex-col gap-1 border-b border-border px-6 pb-4 pt-5 pr-14">
+        <h2 className="m-0 text-[20px] font-extrabold tracking-tight">{role.name}</h2>
+        {/* Not red. It is not an error, it is a consequence, and one the person
+            deliberately came here to cause. */}
+        <p className="m-0 text-body text-[var(--cos-color-semantic-warning)]">
+          {role.grantCount === 0 ? t.roles.affectsNobody : t.roles.affects(role.grantCount)}
+        </p>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
 
       {/*
         A table, because it is one: modules down, level across, and a column
@@ -331,11 +384,11 @@ export function Editor({
         <tbody>
           {modules.map((module) => (
             <tr key={module}>
-              <td className={cn(CELL, 'text-row-title font-bold tracking-row-title capitalize')}>
-                {module.replaceAll('_', ' ')}
+              <td className={cn(CELL, 'text-row-title font-bold tracking-row-title')}>
+                {moduleLabel(t, module)}
               </td>
               <td className={CELL}>
-                <span className="inline-flex gap-1" role="group" aria-label={module}>
+                <span className="inline-flex flex-wrap gap-1 rounded-pill bg-muted p-1" role="group" aria-label={module}>
                   {LEVELS.map((level) => (
                     <button
                       key={level}
@@ -344,18 +397,19 @@ export function Editor({
                       // a test does not have to read a class the design
                       // system owns.
                       data-level={level}
+                      title={t.roles.levelHints[level]}
                       className={cn(
-                        'size-8 cursor-pointer rounded-pill border font-mono text-meta font-semibold',
+                        'h-8 cursor-pointer whitespace-nowrap rounded-pill border px-3 text-meta font-semibold transition-colors',
                         'focus-visible:outline focus-visible:outline-2',
                         'focus-visible:outline-offset-2 focus-visible:outline-ring',
                         draft[module] === level
-                          ? 'border-ink bg-ink text-ink-foreground'
-                          : 'border-border-strong bg-card text-muted-foreground',
+                          ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                          : 'border-border-strong bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground',
                       )}
                       aria-pressed={draft[module] === level}
                       onClick={() => onLevel(module, level)}
                     >
-                      {level}
+                      {t.roles.levels[level]}
                     </button>
                   ))}
                 </span>
@@ -391,25 +445,27 @@ export function Editor({
           ))}
         </tbody>
       </table>
-
-      <label className="flex flex-col gap-1">
-        <SectionLabel>{t.roles.why}</SectionLabel>
-        <Input
-          value={reason}
-          onChange={(e) => onReason(e.target.value)}
-          placeholder={t.roles.whyPlaceholder}
-        />
-      </label>
-
-      <div className="flex gap-[var(--cos-space-tight)]">
-        <Button onClick={onSave} disabled={saving}>
-          {saving ? t.roles.saving : t.roles.save}
-        </Button>
-        <Button variant="secondary" onClick={onCancel}>
-          {t.roles.cancel}
-        </Button>
       </div>
-    </Card>
+
+      <footer className="flex flex-wrap items-end justify-between gap-3 border-t border-border bg-card px-6 py-4">
+        <label className="flex min-w-[240px] flex-1 flex-col gap-1">
+          <SectionLabel>{t.roles.why}</SectionLabel>
+          <Input
+            value={reason}
+            onChange={(e) => onReason(e.target.value)}
+            placeholder={t.roles.whyPlaceholder}
+          />
+        </label>
+        <span className="flex gap-2">
+          <Button variant="secondary" onClick={onCancel}>
+            {t.roles.cancel}
+          </Button>
+          <Button onClick={onSave} disabled={saving} className="min-w-28 font-bold">
+            {saving ? t.roles.saving : t.roles.save}
+          </Button>
+        </span>
+      </footer>
+    </div>
   );
 }
 

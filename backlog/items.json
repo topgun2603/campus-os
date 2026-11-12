@@ -7043,6 +7043,17 @@
         "S4-PLT-57"
       ],
       "notes": "Owner, 2026-11-12: on the card, a click on the card should open the school, not the View school button; remove the View school button. The card is a link (role, focus ring, lift on hover) to the school's page; its foot keeps Change package, Act as a user and Stop acting, which stop their click from opening the school. The Schools table does the same: a row opens the school, its buttons stop their click there (owner: why cannot the table also do the same)."
+    },
+    {
+      "id": "S4-WEB-63",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Roles read plainly: the role editor opens in a dialog, levels are words, a legend says what each colour means, modules and hidden fields by name, and a school with no switch-list is offered every module",
+      "deps": [
+        "S4-WEB-61"
+      ],
+      "notes": "Owner, 2026-11-12, on the Roles page: the editor opened below the page; N R W A meant nothing; without withdrawn body could not be understood; the colours had no legend; and the change-role popup showed nothing. The editor is a dialog with the table scrolling between a fixed header and footer; levels read No access, View, Edit, Full, with a one-line hint each; a legend on the page explains the three badge colours and the hidden-field line; modules show by name and hidden fields as Can't see: Withdrawn chat messages, Medical notes. The empty popup was the API: a school whose modules_enabled is NULL (nothing switched off) was offered no modules and refused every save; the roles queries now fall back to the full school module list, still narrowed by the package. English and Hindi."
     }
   ]
 }

@@ -47,8 +47,9 @@ const screen = (props = {}) =>
 
 test('a role says what it opens, in words rather than keys', async () => {
   const html = card();
-  assert.match(html, /student records R/);
-  assert.match(html, /attendance W/);
+  // Levels in words, not letters (owner, 2026-11-12).
+  assert.match(html, /Student records · View/);
+  assert.match(html, /Attendance · Edit/);
   assert.ok(!html.includes('student_records R'));
 });
 
@@ -56,7 +57,7 @@ test('a masked field is shown as what the role cannot see', async () => {
   // "Sees a student record without the medical notes" is the sentence a school
   // admin is trying to construct, and the stored jsonb is not it.
   const html = card();
-  assert.match(html, /without medical notes, counsellor notes/);
+  assert.match(html, /Can’t see: Medical notes, Counsellor notes/);
 });
 
 test('how many people a role would change is on the card', async () => {
@@ -91,8 +92,8 @@ test('none is offered as a level even though it is never stored', async () => {
   // that could only add would be a designer that could only widen.
   const loaded = rendered();
   assert.match(loaded, /data-level="N"/);
-  for (const level of ['R', 'W', 'A']) {
-    assert.match(loaded, new RegExp(`data-level="${level}"[^>]*>${level}<`));
+  for (const [level, word] of [['N', 'No access'], ['R', 'View'], ['W', 'Edit'], ['A', 'Full']]) {
+    assert.match(loaded, new RegExp(`data-level="${level}"[^>]*>${word}<`), `${level} reads as ${word}`);
   }
 });
 

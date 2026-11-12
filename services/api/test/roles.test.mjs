@@ -330,3 +330,22 @@ test('a refused change leaves the role alone', async () => {
     roleNamed(before.body, 'class_teacher').permissions,
   );
 });
+
+test('a school with no switch-list of its own is offered every module, and can save one', async () => {
+  // modules_enabled NULL means nothing is switched off; read as an empty list
+  // it left a school opened from scratch with a role editor of no rows and
+  // every save refused (2026-11-12).
+  const { tenantId, roles } = fixture;
+  const before = (await owner.query('SELECT modules_enabled FROM tenant WHERE id = $1', [tenantId])).rows[0].modules_enabled;
+  await owner.query('UPDATE tenant SET modules_enabled = NULL WHERE id = $1', [tenantId]);
+  try {
+    const { status, body } = await list('principal');
+    assert.equal(status, 200);
+    assert.ok(body.modules.length > 3, `only ${body.modules.length} modules offered`);
+    assert.ok(body.modules.includes('library'), 'a module beyond the old switch-list is offered');
+    const saved = await put('principal', roles.unused, { permissions: [{ module: 'library', level: 'R' }] });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  } finally {
+    await owner.query('UPDATE tenant SET modules_enabled = $2::jsonb WHERE id = $1', [tenantId, JSON.stringify(before)]);
+  }
+});

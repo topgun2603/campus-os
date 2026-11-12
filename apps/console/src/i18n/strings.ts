@@ -3776,6 +3776,11 @@ export interface Strings {
   };
   roles: {
     title: string;
+    /** The four levels in words (owner, 2026-11-12: the letters N R W A said nothing). */
+    levels: Record<'N' | 'R' | 'W' | 'A', string>;
+    levelHints: Record<'N' | 'R' | 'W' | 'A', string>;
+    legendTitle: string;
+    legendHidden: string;
     lead: string;
     heldByNobody: string;
     heldBy: (count: number) => string;
@@ -9894,13 +9899,22 @@ const en: Strings = {
   },
   roles: {
     title: 'Roles',
+    levels: { N: 'No access', R: 'View', W: 'Edit', A: 'Full' },
+    levelHints: {
+      N: 'Cannot open this at all.',
+      R: 'Can open and read it, but not change anything.',
+      W: 'Can read it and add or change entries.',
+      A: 'Everything, including approving and deleting.',
+    },
+    legendTitle: 'What the colours mean',
+    legendHidden: 'Fields this role cannot see even where it can open the module, such as medical notes.',
     lead:
       'What each role may open, and which fields it may not see. Changing a row changes it ' +
       'for everyone holding that role, at once.',
     heldByNobody: 'Held by nobody',
     heldBy: (count) => (count === 1 ? '1 person holds this' : `${count} people hold this`),
     opensNothing: 'Opens nothing',
-    without: (fields) => `without ${fields}`,
+    without: (fields) => `Can’t see: ${fields}`,
     edit: (role) => `Change what ${role} may open`,
     affects: (count) =>
       count === 1
@@ -16221,13 +16235,22 @@ const hi: Strings = {
   },
   roles: {
     title: 'भूमिकाएँ',
+    levels: { N: 'कोई पहुँच नहीं', R: 'देखें', W: 'बदलें', A: 'पूरी' },
+    levelHints: {
+      N: 'इसे बिल्कुल नहीं खोल सकते।',
+      R: 'खोलकर पढ़ सकते हैं, पर कुछ बदल नहीं सकते।',
+      W: 'पढ़ सकते हैं और प्रविष्टियाँ जोड़ या बदल सकते हैं।',
+      A: 'सब कुछ, स्वीकृति देना और हटाना भी।',
+    },
+    legendTitle: 'रंगों का अर्थ',
+    legendHidden: 'वे फ़ील्ड जो यह भूमिका मॉड्यूल खोल पाने पर भी नहीं देख सकती, जैसे मेडिकल नोट्स।',
     lead:
       'हर भूमिका क्या खोल सकती है, और कौन से फ़ील्ड नहीं देख सकती। एक पंक्ति बदलने से वह ' +
       'सबके लिए एक साथ बदल जाती है जिनके पास वह भूमिका है।',
     heldByNobody: 'किसी के पास नहीं',
     heldBy: (count) => (count === 1 ? '1 व्यक्ति के पास है' : `${count} लोगों के पास है`),
     opensNothing: 'कुछ नहीं खोलती',
-    without: (fields) => `${fields} के बिना`,
+    without: (fields) => `नहीं देख सकते: ${fields}`,
     edit: (role) => `${role} क्या खोल सकती है, बदलें`,
     affects: (count) =>
       count === 1
