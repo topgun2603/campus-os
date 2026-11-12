@@ -6797,6 +6797,17 @@
         "S4-PAY-06"
       ],
       "notes": "S4-PAY-06 keeps a creator's KYC sealed on our servers, but the teach page and the review step still said the numbers 'are not kept here' and that we keep only the last four characters. Both now say the details are kept encrypted on our servers and sent to the payment partner, screens show only the last four, and every staff view of the full details is recorded. StudioAvatar checks on mount for an image that already failed during server render (onError is not attached yet then). The lesson dialog's form is one shrinkable column so a long file name truncates."
+    },
+    {
+      "id": "S4-PLT-53",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "The platform team signs in at its own address: campus-admin, a sign-in with no school field, and the school sign-in sends operators there",
+      "deps": [
+        "S4-PLT-46"
+      ],
+      "notes": "Owner, 2026-11-12, starting a school from scratch: the platform admin and its team need their own landing page, separate from the schools'. Chosen: its own subdomain served by the same console build, sign-in only. On campus-admin (admin.localhost in development, or VITE_PLATFORM_HOSTS) the console shows a plain team sign-in: email and password or Google, the school code fixed to the platform tenant, the S4-PLT-46 second step, and a link sending school staff to campus-erp. The school sign-in refuses the platform code on every way in and names the team's address, so neither audience meets the other's page. Same origin as its API through nginx, so no CORS; the pilot gains a server block, a name on the certificate and a check. The DNS record and the Firebase authorised domain are the owner's to add."
     }
   ]
 }

@@ -8,6 +8,8 @@ import { ModulesProvider } from './shell/modules-context.js';
 import { AccentProvider, AccentScope } from './shell/accent.js';
 import { ThemeProvider } from './shell/theme.js';
 import { SIGNIN_CARD, SIGNIN_PAGE, SignInScreen } from './auth/SignInScreen.js';
+import { PlatformSignInScreen } from './auth/PlatformSignInScreen.js';
+import { isPlatformHost, schoolsAddress } from './auth/portal.js';
 import { couldResume, ensureSession, onSessionEnded, signOut } from './auth/session.js';
 import { loadContext } from './auth/context.js';
 import type { LoadedContext } from './auth/context.js';
@@ -69,6 +71,9 @@ function App() {
   );
 }
 
+/** Opened through the platform team's address rather than the schools'. */
+const PLATFORM = isPlatformHost(window.location.hostname);
+
 function Console({
   locale,
   onLocale,
@@ -129,7 +134,7 @@ function Console({
   }
 
   if (resuming) return <Resuming />;
-  if (opening) return <Opening />;
+  if (opening) return <Opening platform={PLATFORM} />;
 
   if (failed) {
     // A token that works and a context that does not is our fault, not theirs.
@@ -138,6 +143,11 @@ function Console({
     return (
       <ContextFailed onRetry={load} />
     );
+  }
+
+  // The platform team's own address shows its own sign-in (S4-PLT-53).
+  if (PLATFORM) {
+    return <PlatformSignInScreen onSignedIn={load} locale={locale} schoolsHref={schoolsAddress(window.location)} sessionEnded={ended} />;
   }
 
   return (
@@ -177,9 +187,9 @@ function Resuming() {
   return <AppLoader label={t.signIn.resuming} />;
 }
 
-function Opening() {
+function Opening({ platform }: { platform: boolean }) {
   const t = useStrings();
-  return <AppLoader label={t.signIn.opening} />;
+  return <AppLoader label={platform ? t.signIn.platform.opening : t.signIn.opening} />;
 }
 
 function SignedIn({

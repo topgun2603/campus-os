@@ -112,7 +112,7 @@ certificates() {
   local d=lurasoftwaresolutions.com
   certbot certonly --webroot -w /var/www/certbot --cert-name campus-os \
     --non-interactive --agree-tos -m "$email" --keep-until-expiring --expand \
-    -d "campus-os.$d" -d "campus-erp.$d" -d "campus-learn.$d" -d "campus-transport.$d" \
+    -d "campus-os.$d" -d "campus-erp.$d" -d "campus-admin.$d" -d "campus-learn.$d" -d "campus-transport.$d" \
     -d "campus-seller.$d" -d "campus-careers.$d" -d "campus-market.$d" \
     -d "campus-api.$d" -d "api.campus-learn.$d"
   certbot certonly --dns-route53 --cert-name campus-sites \

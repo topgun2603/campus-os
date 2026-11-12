@@ -23,6 +23,7 @@ check "https://campus-api.$D/healthz" 200
 check "https://api.campus-learn.$D/healthz" 200
 check "https://campus-erp.$D/" 200
 check "https://campus-erp.$D/v1/healthz" '200|404'
+check "https://campus-admin.$D/" 200
 check "https://campus-os.$D/" 200
 check "https://campus-learn.$D/" 200
 check "https://campus-seller.$D/" '200|307|308'

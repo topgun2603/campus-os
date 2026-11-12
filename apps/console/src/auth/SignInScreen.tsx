@@ -38,6 +38,7 @@ import type { Locale } from '../i18n/strings.js';
 import { cn } from '../lib/cn.js';
 import { CampusLogo } from './CampusMark.js';
 import { googleIdToken } from './firebase.js';
+import { here, isPlatformSlug, platformAddress } from './portal.js';
 
 /**
  * Sign in.
@@ -172,6 +173,18 @@ export function SignInScreen({
 
   const fail = (text: string) => setProblem({ tone: 'error', text });
 
+  /*
+   * The platform code is the team's, and the team has its own address
+   * (S4-PLT-53). Refused before anything is sent, on every way in, so neither
+   * audience meets the other's page.
+   */
+  const elsewhere = (): boolean => {
+    if (!isPlatformSlug(slug)) return false;
+    const at = here();
+    setProblem({ tone: 'noPermission', text: t.signIn.platformElsewhere(at ? platformAddress(at) : 'campus-admin.lurasoftwaresolutions.com') });
+    return true;
+  };
+
   /**
    * Hand a response to `outcomeFor` and do what it says.
    *
@@ -226,6 +239,7 @@ export function SignInScreen({
   const submitPassword = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!slug.trim()) return fail(t.signIn.needSchool);
+    if (elsewhere()) return;
     setBusy(true);
     setProblem(null);
     const response = await post('/v1/auth/password', {
@@ -241,6 +255,7 @@ export function SignInScreen({
   const requestCode = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!slug.trim()) return fail(t.signIn.needSchool);
+    if (elsewhere()) return;
     if (!phone.trim()) return fail(t.signIn.needPhone);
     setBusy(true);
     setProblem(null);
@@ -259,6 +274,7 @@ export function SignInScreen({
 
   const verifyCode = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (elsewhere()) return;
     setBusy(true);
     setProblem(null);
     const response = await post('/v1/auth/otp/verify', {
@@ -277,6 +293,7 @@ export function SignInScreen({
    */
   const signInWithGoogle = async () => {
     if (!slug.trim()) return fail(t.signIn.needSchool);
+    if (elsewhere()) return;
     setProblem(null);
     let idToken: string | null;
     try {
@@ -655,7 +672,7 @@ export function SignInScreen({
 }
 
 /** A field with its icon inside, at the left, as the design has every input. */
-function IconInput({ icon: Icon, children }: { icon: typeof Mail; children: React.ReactNode }) {
+export function IconInput({ icon: Icon, children }: { icon: typeof Mail; children: React.ReactNode }) {
   return (
     <span className="relative block [&_input]:rounded-xl [&_input]:border-[#E2E8F0] [&_input]:pl-11">
       <Icon className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-5 -translate-y-1/2 text-[#334155]" aria-hidden="true" />
@@ -664,7 +681,7 @@ function IconInput({ icon: Icon, children }: { icon: typeof Mail; children: Reac
   );
 }
 
-function GoogleMark() {
+export function GoogleMark() {
   return (
     <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
       <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.6 2.3 2.3 6.6 2.3 12s4.3 9.7 9.7 9.7c5.6 0 9.3-3.9 9.3-9.5 0-.6-.1-1.1-.2-1.6H12Z" />
@@ -700,7 +717,7 @@ export function SignInProblem({ problem }: { problem: Problem }) {
  * behind it has a navigator with no `onLine` at all, and `!undefined` would
  * put a standing offline notice on a screen that is perfectly online.
  */
-function useOffline(): boolean {
+export function useOffline(): boolean {
   const [offline, setOffline] = useState(
     () => typeof navigator !== 'undefined' && navigator.onLine === false,
   );

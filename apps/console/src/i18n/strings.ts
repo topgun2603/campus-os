@@ -615,6 +615,23 @@ export interface Strings {
     /** Above the form when the session ran out under somebody's hands (S4-WEB-31). */
     sessionEnded: string;
     sessionEndedLead: string;
+    /** The platform code typed on the schools' sign-in: the team has its own address (S4-PLT-53). */
+    platformElsewhere: (address: string) => string;
+    /** The platform team's own sign-in, on campus-admin (S4-PLT-53). */
+    platform: {
+      badge: string;
+      title: string;
+      lead: string;
+      /** No school in it: the only accounts here are the team's. */
+      wrongDetails: string;
+      googleNotHere: string;
+      /** 403: an account in the platform tenant that holds no platform role. */
+      noAccess: string;
+      help: string;
+      schoolStaff: string;
+      schoolStaffLink: string;
+      opening: string;
+    };
     twoFactor: {
       enrolTitle: string;
       enrolLead: string;
@@ -5733,6 +5750,19 @@ const en: Strings = {
     sessionEnded: 'Your session has ended',
     sessionEndedLead:
       'For safety, the console signs you out after a while. Sign in again and you will come straight back to where you were.',
+    platformElsewhere: (address) => `The platform team signs in at its own address: ${address}`,
+    platform: {
+      badge: 'Platform team',
+      title: 'Team sign-in',
+      lead: 'For the team that runs Campus OS. Schools, sellers and creators do not sign in here.',
+      wrongDetails: 'That email and password do not go together. Nothing else is wrong.',
+      googleNotHere: 'That Google account is not on the platform team. Ask a platform admin to invite you.',
+      noAccess: 'These details are right, but this account holds no platform role. Ask a platform admin to give you one.',
+      help: 'Forgotten your password? Ask a platform admin to reset it.',
+      schoolStaff: 'Work at a school?',
+      schoolStaffLink: 'Go to the school sign-in',
+      opening: 'Opening the platform console',
+    },
     twoFactor: {
       enrolTitle: 'Protect your account',
       enrolLead: 'A platform account reaches every school, so it needs a second step. Scan this with an authenticator app such as Google Authenticator, then enter the code it shows.',
@@ -11869,6 +11899,19 @@ const hi: Strings = {
     sessionEnded: 'आपका सत्र समाप्त हो गया है',
     sessionEndedLead:
       'सुरक्षा के लिए, कंसोल कुछ समय बाद आपको साइन आउट कर देता है। फिर से साइन इन करें और आप सीधे वहीं लौट आएँगे जहाँ आप थे।',
+    platformElsewhere: (address) => `प्लेटफ़ॉर्म टीम अपने पते पर साइन इन करती है: ${address}`,
+    platform: {
+      badge: 'प्लेटफ़ॉर्म टीम',
+      title: 'टीम साइन इन',
+      lead: 'Campus OS चलाने वाली टीम के लिए। स्कूल, विक्रेता और रचनाकार यहाँ साइन इन नहीं करते।',
+      wrongDetails: 'यह ईमेल और पासवर्ड आपस में मेल नहीं खाते। और कुछ गलत नहीं है।',
+      googleNotHere: 'यह Google खाता प्लेटफ़ॉर्म टीम में नहीं है। किसी प्लेटफ़ॉर्म एडमिन से आपको आमंत्रित करने को कहें।',
+      noAccess: 'ये विवरण सही हैं, पर इस खाते के पास कोई प्लेटफ़ॉर्म भूमिका नहीं है। किसी प्लेटफ़ॉर्म एडमिन से भूमिका देने को कहें।',
+      help: 'पासवर्ड भूल गए? किसी प्लेटफ़ॉर्म एडमिन से इसे रीसेट करने को कहें।',
+      schoolStaff: 'स्कूल में काम करते हैं?',
+      schoolStaffLink: 'स्कूल के साइन इन पर जाएँ',
+      opening: 'प्लेटफ़ॉर्म कंसोल खुल रहा है',
+    },
     twoFactor: {
       enrolTitle: 'अपना खाता सुरक्षित करें',
       enrolLead: 'प्लेटफ़ॉर्म खाते से हर स्कूल तक पहुँचा जा सकता है, इसलिए एक दूसरा चरण ज़रूरी है। इसे Google Authenticator जैसे ऑथेंटिकेटर ऐप से स्कैन करें, फिर दिखाया गया कोड डालें।',
