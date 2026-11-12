@@ -1965,6 +1965,8 @@ export interface Strings {
     colScheduled: string;
     noPlan: string;
     modulesOpen: (open: number, closed: number) => string;
+    /** After the first few closed modules on a school's card: how many more. */
+    closedMore: (n: number) => string;
     scheduledAt: (plan: string, at: string) => string;
     since: (at: string) => string;
     changePlan: string;
@@ -7757,6 +7759,7 @@ const en: Strings = {
     colScheduled: 'Scheduled',
     noPlan: 'No plan: nothing closed',
     modulesOpen: (open, closed) => `${open} open, ${closed} closed`,
+    closedMore: (n) => `+${n} more`,
     scheduledAt: (plan, at) => `${plan} from ${at}`,
     since: (at) => `since ${at}`,
     changePlan: 'Change plan',
@@ -13927,6 +13930,7 @@ const hi: Strings = {
     colScheduled: 'निर्धारित',
     noPlan: 'कोई योजना नहीं: कुछ बंद नहीं',
     modulesOpen: (open, closed) => `${open} खुले, ${closed} बंद`,
+    closedMore: (n) => `+${n} और`,
     scheduledAt: (plan, at) => `${at} से ${plan}`,
     since: (at) => `${at} से`,
     changePlan: 'योजना बदलें',

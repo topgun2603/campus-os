@@ -627,11 +627,7 @@ function SchoolCard({
             style={{ width: `${total === 0 ? 0 : (open / total) * 100}%` }}
           />
         </span>
-        {row.closedModules.length > 0 ? (
-          <span className="text-meta text-muted-foreground" data-part="closed-modules">
-            {row.closedModules.join(', ')}
-          </span>
-        ) : null}
+        <ClosedModules keys={row.closedModules} t={t} />
       </div>
 
       <span className="mt-auto flex flex-wrap gap-2 border-t border-dashed border-border pt-4">
@@ -792,11 +788,7 @@ function Tenants({
             <span className="tabular-nums" data-part="module-counts">
               {t.platformTenants.modulesOpen(row.original.modules.length, row.original.closedModules.length)}
             </span>
-            {row.original.closedModules.length > 0 ? (
-              <span className="text-meta text-muted-foreground" data-part="closed-modules">
-                {row.original.closedModules.join(', ')}
-              </span>
-            ) : null}
+            <ClosedModules keys={row.original.closedModules} t={t} />
           </span>
         ),
       },
@@ -1697,4 +1689,40 @@ export function tenantsStatus({
     return { kind: 'empty', what: t.platformTenants.emptyWhat, action: t.platformTenants.emptyAction };
   }
   return { kind: 'ready' };
+}
+
+/** A module's name as the plan form shows it; the key, made readable, for one no string names yet. */
+export function moduleName(t: Strings, key: string): string {
+  const named = t.planModules.items[key]?.name;
+  if (named) return named;
+  const words = key.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * The modules a school's plan leaves closed, by name, as chips: the first few
+ * and a count of the rest, with every name in the tooltip. The keys were
+ * printed as a comma list before, which is the API's vocabulary and not a
+ * reader's (owner, 2026-11-12).
+ */
+const CLOSED_SHOWN = 4;
+
+function ClosedModules({ keys, t }: { keys: readonly string[]; t: Strings }) {
+  if (keys.length === 0) return null;
+  const names = keys.map((key) => moduleName(t, key)).sort((a, b) => a.localeCompare(b));
+  const rest = names.length - CLOSED_SHOWN;
+  return (
+    <span className="flex flex-wrap gap-1.5" data-part="closed-modules" title={names.join(', ')}>
+      {names.slice(0, CLOSED_SHOWN).map((name) => (
+        <span key={name} className="rounded-full border border-border bg-muted px-2 py-0.5 text-[12px] font-medium text-muted-foreground">
+          {name}
+        </span>
+      ))}
+      {rest > 0 ? (
+        <span className="rounded-full px-1 py-0.5 text-[12px] font-semibold text-muted-foreground" data-part="closed-more">
+          {t.platformTenants.closedMore(rest)}
+        </span>
+      ) : null}
+    </span>
+  );
 }

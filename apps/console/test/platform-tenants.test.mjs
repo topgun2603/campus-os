@@ -47,7 +47,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { PlatformTenantsScreen, tenantsStatus, assignFromDraft, planFromDraft, rupees, day, inRange } = await import(
+const { PlatformTenantsScreen, tenantsStatus, assignFromDraft, planFromDraft, rupees, day, inRange, moduleName } = await import(
   '../dist-test/platform/PlatformTenantsScreen.js'
 );
 const { PlansError } = await import('../dist-test/platform/plans.source.js');
@@ -281,7 +281,9 @@ test('ready: MRR with its basis, each school with plan and modules, scheduled ch
   assert.match(m.q('[data-tenant="sch-3"] [data-part="module-counts"]').textContent, /1 open, 3 closed/);
   assert.match(m.q('[data-tenant="sch-3"] [data-part="campuses"]').textContent, /3 campuses, 1 closed/);
   assert.match(m.q('[data-tenant="sch-1"] [data-part="campuses"]').textContent, /^1 campus$/);
-  assert.match(m.q('[data-tenant="sch-3"] [data-part="closed-modules"]').textContent, /student_records, library, transport/);
+  const closed = m.q('[data-tenant="sch-3"] [data-part="closed-modules"]');
+  assert.equal(closed.textContent, 'LibraryStudentsTransport', 'closed modules by name, as chips, in order');
+  assert.doesNotMatch(closed.textContent, /_/, 'a module key on the card');
   // The plans live on a page of their own now (owner, 2026-11-01).
   assert.equal(m.all('[data-plan]').length, 0);
   await m.unmount();
@@ -584,5 +586,19 @@ test('cancel closes the dialog and sends nothing', async () => {
 test('without a way to open schools there is no add button at all', async () => {
   const m = await mount(fake().source);
   assert.equal(m.q('[data-part="add-school"]'), null);
+  await m.unmount();
+});
+
+test('a long list of closed modules shows four names and a count, with every name in the tooltip', async () => {
+  const many = ['transport', 'library', 'student_records', 'attendance', 'alumni', 'consent', 'some_new_thing'];
+  const { source } = fake({ load: () => overview({ items: [school({ id: 'sch-7', closedModules: many })] }) });
+  const m = await mount(source);
+  const closed = m.q('[data-tenant="sch-7"] [data-part="closed-modules"]');
+  assert.equal(closed.querySelectorAll('span').length, 5, 'four chips and the count');
+  assert.equal(m.q('[data-tenant="sch-7"] [data-part="closed-more"]').textContent, '+3 more');
+  assert.match(closed.getAttribute('title'), /Some new thing/, 'the tooltip names every closed module');
+  assert.doesNotMatch(closed.getAttribute('title'), /_/);
+  assert.equal(moduleName(t, 'student_records'), 'Students');
+  assert.equal(moduleName(t, 'some_new_thing'), 'Some new thing', 'a module with no name yet still reads as words');
   await m.unmount();
 });

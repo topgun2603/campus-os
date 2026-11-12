@@ -6874,6 +6874,15 @@
         "S4-PLT-55"
       ],
       "notes": "Owner, 2026-11-12: give me full access to the platform. platform_operator opens schools, plans, sellers, support and the sandbox but not the Learn marketplace (lms_operator: creators, KYC, payouts, moderation, commission, disputes, brands) or careers moderation (careers_operator). --all-roles grants all three, each grant audited in the same transaction; without it the command grants platform_operator as before. vendor is a seller's own role and is never granted. For an existing login an empty password keeps the current one, so granting roles neither resets it nor ends sessions; a new login still needs one."
+    },
+    {
+      "id": "S4-PLT-59",
+      "slice": 4,
+      "area": "PLT",
+      "days": 0.2,
+      "title": "A school's closed modules show by name, as chips, on the Schools cards and table, not as a comma list of keys",
+      "deps": [],
+      "notes": "Owner, 2026-11-12, with a screenshot of Sairam's card: ai_student_insights, smart_lms, learning_progress... is the API's vocabulary, and it did not look nice. Each closed module now shows by the name the plan form uses (planModules.items), sorted, as small chips: the first four and '+N more', with every name in the tooltip. A module with no name yet reads as words from its key. English and Hindi."
     }
   ]
 }
