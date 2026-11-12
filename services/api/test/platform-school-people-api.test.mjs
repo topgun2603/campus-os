@@ -674,3 +674,150 @@ test('one school’s calls never touch another school', async () => {
   const theirs = await get(at(o.tenantId, 'people'));
   assert.ok(!theirs.body.items.some((p) => p.name === 'Only Here'));
 });
+
+// ------------------------------------------------- getting in (S4-API-66)
+
+async function signInWith(slug, email, password) {
+  const response = await fetch(`${base}/v1/auth/password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ tenantSlug: slug, email, password }),
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+}
+
+test('a login added by email from the platform comes with a temporary password; by phone, none', async () => {
+  const email = freshEmail(s, 'temp');
+  const add = await post(at(s.tenantId, 'people'), { name: 'Temp From Platform', email });
+  assert.equal(add.status, 201, JSON.stringify(add.body));
+  assert.equal(typeof add.body.temporaryPassword, 'string');
+  assert.equal((await signInWith(s.slug, email, add.body.temporaryPassword)).status, 200);
+
+  const byPhone = await post(at(s.tenantId, 'people'), { name: 'Phone From Platform', phone: '+919822200001' });
+  assert.equal(byPhone.status, 201, JSON.stringify(byPhone.body));
+  assert.equal(byPhone.body.temporaryPassword, null);
+
+  const [school] = await trail(s.tenantId, 'app_user.created', add.body.userId);
+  const [platform] = await trail(id.platform, 'app_user.created', add.body.userId);
+  assert.ok(!JSON.stringify([school, platform]).includes(add.body.temporaryPassword));
+});
+
+test('the platform resets the principal’s password, ending their sessions, in both trails', async () => {
+  const before = await signInWith(s.slug, `principal@${s.slug}.example`, PASSWORD);
+  assert.equal(before.status, 200);
+
+  const r = await post(at(s.tenantId, `people/${s.principal}/password-reset`));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.login, `principal@${s.slug}.example`);
+
+  assert.equal((await signInWith(s.slug, `principal@${s.slug}.example`, PASSWORD)).status, 401);
+  const open = await one('SELECT count(*)::int AS n FROM auth_session WHERE user_id = $1 AND revoked_at IS NULL', [s.principal]);
+  assert.equal(open.n, 0);
+  const signedIn = await signInWith(s.slug, `principal@${s.slug}.example`, r.body.temporaryPassword);
+  assert.equal(signedIn.status, 200);
+
+  const [school] = await trail(s.tenantId, 'auth.password_reset', s.principal);
+  assert.equal(school.actor_user_id, id['ops@campusos.example']);
+  assert.equal(school.impersonated_by, id['ops@campusos.example']);
+  assert.match(school.actor_label, /\(platform\)$/);
+  const [platform] = await trail(id.platform, 'auth.password_reset', s.principal);
+  assert.equal(platform.after.schoolId, s.tenantId);
+  assert.ok(!JSON.stringify([school, platform]).includes(r.body.temporaryPassword));
+  assert.equal((await trail(s.tenantId, 'auth.sessions_revoked', s.principal)).length >= 1, true);
+
+  // The principal changes it to their own, and the rest of this file signs in with PASSWORD again.
+  const changed = await call('POST', 'me/password', signedIn.body.accessToken, { current: r.body.temporaryPassword, next: PASSWORD });
+  assert.equal(changed.status, 204, JSON.stringify(changed.body));
+  token.principal = (await signInWith(s.slug, `principal@${s.slug}.example`, PASSWORD)).body.accessToken;
+});
+
+test('a platform reset of a phone-only login is no_email; another school’s person is a 404', async () => {
+  const byPhone = await post(at(s.tenantId, 'people'), { name: 'Phone Only Reset', phone: '+919822200002' });
+  const r = await post(at(s.tenantId, `people/${byPhone.body.userId}/password-reset`));
+  assert.equal(r.status, 422);
+  assert.equal(r.body.code, 'no_email');
+
+  const before = await one('SELECT password_hash FROM user_credential WHERE user_id = $1', [o.principal]);
+  for (const action of ['password-reset', 'disable', 'enable']) {
+    assert.equal((await post(at(s.tenantId, `people/${o.principal}/${action}`))).status, 404, action);
+  }
+  assert.equal((await one('SELECT password_hash FROM user_credential WHERE user_id = $1', [o.principal])).password_hash, before.password_hash);
+  assert.equal((await one('SELECT status FROM app_user WHERE id = $1', [o.principal])).status, 'active');
+});
+
+test('the platform disables and enables a login; the last active principal is kept', async () => {
+  // The other school still has only the principal it opened with (this one has had more added above).
+  const last = await post(at(o.tenantId, `people/${o.principal}/disable`));
+  assert.equal(last.status, 409);
+  assert.equal(last.body.code, 'last_admin');
+  assert.equal((await one('SELECT status FROM app_user WHERE id = $1', [o.principal])).status, 'active');
+
+  const email = freshEmail(s, 'leaver');
+  const add = await post(at(s.tenantId, 'people'), { name: 'Leaving Teacher', email, roleId: s.roles.class_teacher });
+  const signedIn = await signInWith(s.slug, email, add.body.temporaryPassword);
+  assert.equal(signedIn.status, 200);
+
+  const off = await post(at(s.tenantId, `people/${add.body.userId}/disable`));
+  assert.equal(off.status, 200, JSON.stringify(off.body));
+  assert.equal(off.body.status, 'disabled');
+  assert.equal((await signInWith(s.slug, email, add.body.temporaryPassword)).status, 401);
+  const open = await one('SELECT count(*)::int AS n FROM auth_session WHERE user_id = $1 AND revoked_at IS NULL', [add.body.userId]);
+  assert.equal(open.n, 0);
+  assert.equal((await trail(s.tenantId, 'app_user.disabled', add.body.userId)).length, 1);
+  assert.equal((await trail(id.platform, 'app_user.disabled', add.body.userId)).length, 1);
+
+  const on = await post(at(s.tenantId, `people/${add.body.userId}/enable`));
+  assert.equal(on.status, 200, JSON.stringify(on.body));
+  assert.equal(on.body.status, 'active');
+  assert.equal((await signInWith(s.slug, email, add.body.temporaryPassword)).status, 200);
+  assert.equal((await trail(id.platform, 'app_user.enabled', add.body.userId)).length, 1);
+});
+
+test('a reset or disable whose audit fails on either side is undone', async () => {
+  const email = freshEmail(s, 'rolled');
+  const add = await post(at(s.tenantId, 'people'), { name: 'Rolled Platform', email });
+  const password = add.body.temporaryPassword;
+  for (const [tenant, action, path] of [
+    [s.tenantId, 'auth.password_reset', 'password-reset'],
+    [id.platform, 'auth.password_reset', 'password-reset'],
+    [s.tenantId, 'app_user.disabled', 'disable'],
+    [id.platform, 'app_user.disabled', 'disable'],
+  ]) {
+    await owner.query(`
+      CREATE FUNCTION refuse_platform_people_audit() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN IF NEW.action = '${action}' AND NEW.tenant_id = '${tenant}' THEN RAISE EXCEPTION 'audit is down'; END IF; RETURN NEW; END $$`);
+    await owner.query(
+      'CREATE TRIGGER refuse_platform_people_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION refuse_platform_people_audit()',
+    );
+    try {
+      assert.equal((await post(at(s.tenantId, `people/${add.body.userId}/${path}`))).status, 500, `${action} in ${tenant}`);
+    } finally {
+      await owner.query('DROP TRIGGER refuse_platform_people_audit ON audit_event');
+      await owner.query('DROP FUNCTION refuse_platform_people_audit()');
+    }
+  }
+  assert.equal((await one('SELECT status FROM app_user WHERE id = $1', [add.body.userId])).status, 'invited');
+  assert.equal((await signInWith(s.slug, email, password)).status, 200, 'the first password still works');
+});
+
+test('resetting, disabling and enabling need platform_tenants W; a school user is refused', async () => {
+  for (const action of ['password-reset', 'disable', 'enable']) {
+    const path = at(s.tenantId, `people/${s.principal}/${action}`);
+    assert.equal((await post(path, undefined, 'viewer')).status, 403, action);
+    assert.equal((await post(path, undefined, 'sales')).status, 403, action);
+    assert.equal((await post(path, undefined, 'principal')).status, 403, action);
+    assert.equal((await post(path, undefined, null)).status, 401, action);
+  }
+  assert.equal((await one('SELECT status FROM app_user WHERE id = $1', [s.principal])).status, 'active');
+});
+
+test('a platform operator changes their own password', async () => {
+  const mine = await signInWith('platform', 'viewer@campusos.example', PASSWORD);
+  assert.equal(mine.status, 200);
+  const r = await call('POST', 'me/password', mine.body.accessToken, { current: PASSWORD, next: 'the viewer’s new passphrase' });
+  assert.equal(r.status, 204, JSON.stringify(r.body));
+  assert.equal((await signInWith('platform', 'viewer@campusos.example', 'the viewer’s new passphrase')).status, 200);
+  const [row] = await trail(id.platform, 'auth.password_changed', id['viewer@campusos.example']);
+  assert.ok(row);
+});

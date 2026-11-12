@@ -17,13 +17,25 @@ import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/
 import { TENANTS_MODULE } from '../platform/plans.service';
 import { RolesService } from '../roles/roles.service';
 import { RoleDto, RoleList, UpdateRoleDto } from '../roles/roles.dto';
-import { REACH_422, UPDATE_409, UPDATE_422, UPDATE_PERSON } from './people.controller';
+import {
+  DISABLE_PERSON,
+  ENABLE_PERSON,
+  REACH_422,
+  RESET_422,
+  RESET_PASSWORD,
+  TEMPORARY_ON_ADD,
+  UPDATE_409,
+  UPDATE_422,
+  UPDATE_PERSON,
+} from './people.controller';
 import { PeopleService } from './people.service';
 import {
   AddPerson,
+  AddedPerson,
   Grant,
   GrantRole,
   GrantableRoleList,
+  PasswordReset,
   PeoplePage,
   PeopleQuery,
   Person,
@@ -93,9 +105,9 @@ export class PlatformSchoolPeopleController {
     summary: 'Add a login at a school, by phone or email',
     description:
       'As POST /v1/people: optionally a staff record’s login, optionally holding a role from the start. One ' +
-      'transaction, audited in the school’s trail as the platform and in the platform’s.',
+      `transaction, audited in the school’s trail as the platform and in the platform’s. ${TEMPORARY_ON_ADD}`,
   })
-  @ApiCreatedResponse({ type: Person })
+  @ApiCreatedResponse({ type: AddedPerson })
   @ApiBadRequestResponse({ description: 'Neither a phone nor an email, or a phone that is not a number.' })
   @ApiForbiddenResponse({ description: NOT_PERMITTED })
   @ApiNotFoundResponse({ description: NO_SCHOOL })
@@ -105,7 +117,7 @@ export class PlatformSchoolPeopleController {
       '`staff_has_login`: the staff record already has one.',
   })
   @ApiUnprocessableEntityResponse({ description: `${REACH_422} Or \`unknown_staff\`.` })
-  add(@Param('schoolId', ParseUUIDPipe) schoolId: string, @Body() body: AddPerson): Promise<Person> {
+  add(@Param('schoolId', ParseUUIDPipe) schoolId: string, @Body() body: AddPerson): Promise<AddedPerson> {
     return this.people.add(platformCaller(schoolId), body);
   }
 
@@ -130,6 +142,66 @@ export class PlatformSchoolPeopleController {
     @Body() body: UpdatePerson,
   ): Promise<Person> {
     return this.people.update(platformCaller(schoolId), userId, body);
+  }
+
+  @Post('people/:userId/password-reset')
+  @HttpCode(200)
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'W' })
+  @ApiOperation({
+    operationId: 'platformSchoolResetPassword',
+    summary: 'Give a person at a school a new temporary password',
+    description:
+      `As POST /v1/people/{userId}/password-reset, without "never above your own": the principal included, which ` +
+      `is how a school whose only administrator is locked out gets back in. ${RESET_PASSWORD} In both trails.`,
+  })
+  @ApiOkResponse({ type: PasswordReset })
+  @ApiForbiddenResponse({ description: NOT_PERMITTED })
+  @ApiNotFoundResponse({ description: `${NO_SCHOOL} Or no such person at that school.` })
+  @ApiUnprocessableEntityResponse({ description: RESET_422 })
+  resetPassword(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<PasswordReset> {
+    return this.people.resetPassword(platformCaller(schoolId), userId);
+  }
+
+  @Post('people/:userId/disable')
+  @HttpCode(200)
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'W' })
+  @ApiOperation({
+    operationId: 'platformSchoolDisablePerson',
+    summary: 'Stop a person at a school signing in',
+    description: `As POST /v1/people/{userId}/disable, without "never above your own". ${DISABLE_PERSON} In both trails.`,
+  })
+  @ApiOkResponse({ type: Person })
+  @ApiForbiddenResponse({ description: NOT_PERMITTED })
+  @ApiNotFoundResponse({ description: `${NO_SCHOOL} Or no such person at that school.` })
+  @ApiConflictResponse({ description: '`last_admin`: the school’s last active principal or school admin.' })
+  @ApiUnprocessableEntityResponse({ description: '`not_editable_here`: a parent’s or pupil’s login.' })
+  disable(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<Person> {
+    return this.people.disable(platformCaller(schoolId), userId);
+  }
+
+  @Post('people/:userId/enable')
+  @HttpCode(200)
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'W' })
+  @ApiOperation({
+    operationId: 'platformSchoolEnablePerson',
+    summary: 'Let a disabled person at a school sign in again',
+    description: `As POST /v1/people/{userId}/enable. ${ENABLE_PERSON} In both trails.`,
+  })
+  @ApiOkResponse({ type: Person })
+  @ApiForbiddenResponse({ description: NOT_PERMITTED })
+  @ApiNotFoundResponse({ description: `${NO_SCHOOL} Or no such person at that school.` })
+  @ApiUnprocessableEntityResponse({ description: '`not_editable_here`: a parent’s or pupil’s login.' })
+  enable(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<Person> {
+    return this.people.enable(platformCaller(schoolId), userId);
   }
 
   @Post('people/:userId/grants')

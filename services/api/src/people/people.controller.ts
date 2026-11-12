@@ -28,9 +28,11 @@ import { schoolCaller } from '../authz/giver';
 import { PeopleService } from './people.service';
 import {
   AddPerson,
+  AddedPerson,
   Grant,
   GrantRole,
   GrantableRoleList,
+  PasswordReset,
   PeoplePage,
   PeopleQuery,
   Person,
@@ -42,6 +44,23 @@ export const REACH_422 =
   'A campus, class or subject not at this school (`unknown_campus`, `unknown_class`, ' +
   '`unknown_subject`), an unknown role (`unknown_role`), a parent, pupil or platform role ' +
   '(`not_grantable_here`), or an end date in the past (`past_end`).';
+
+export const TEMPORARY_ON_ADD =
+  'A login with an email is given a temporary password, returned once as `temporaryPassword` and kept only ' +
+  'as its hash; a login by phone alone signs in by code, and `temporaryPassword` is null.';
+export const RESET_PASSWORD =
+  'A new temporary password, returned once; it replaces any password they had, lifts a lock from failed ' +
+  'sign-ins, and ends every session of theirs. Audited without the password.';
+export const RESET_422 =
+  '`no_email`: the login signs in by phone with a one-time code and has no password. `not_editable_here`: a ' +
+  'parent’s or pupil’s login, which the student record manages.';
+export const DISABLE_PERSON =
+  'They can no longer sign in by any means, every session of theirs ends, and a token already issued reaches ' +
+  'nothing. Their roles are kept, so enabling them gives back what they had. Audited. Already disabled: ' +
+  'answered as they are, nothing written.';
+export const ENABLE_PERSON =
+  'A disabled login may sign in again, holding the roles it kept. Audited. Not disabled: answered as they ' +
+  'are, nothing written.';
 
 export const UPDATE_PERSON =
   'Only the fields sent change; `null` clears a phone or an email, and one of the two must remain. ' +
@@ -109,9 +128,9 @@ export class PeopleController {
     description:
       'Optionally the login of a staff record that has none, and optionally holding a role ' +
       'from the start, under the same rules as granting one. One transaction: refused, ' +
-      'nothing is made. No welcome message is sent.',
+      `nothing is made. No welcome message is sent. ${TEMPORARY_ON_ADD}`,
   })
-  @ApiCreatedResponse({ type: Person })
+  @ApiCreatedResponse({ type: AddedPerson })
   @ApiBadRequestResponse({ description: 'Neither a phone nor an email, or a phone that is not a number.' })
   @ApiForbiddenResponse({
     description:
@@ -124,7 +143,7 @@ export class PeopleController {
       '`staff_has_login`: the staff record already has one.',
   })
   @ApiUnprocessableEntityResponse({ description: `${REACH_422} Or \`unknown_staff\`.` })
-  add(@Body() body: AddPerson): Promise<Person> {
+  add(@Body() body: AddPerson): Promise<AddedPerson> {
     return this.people.add(schoolCaller(), body);
   }
 
@@ -146,6 +165,60 @@ export class PeopleController {
   @ApiUnprocessableEntityResponse({ description: UPDATE_422 })
   update(@Param('userId', ParseUUIDPipe) userId: string, @Body() body: UpdatePerson): Promise<Person> {
     return this.people.update(schoolCaller(), userId, body);
+  }
+
+  @Post(':userId/password-reset')
+  @HttpCode(200)
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'resetPassword',
+    summary: 'Give a person a new temporary password',
+    description: `${RESET_PASSWORD} Not your own: change that with POST /v1/me/password.`,
+  })
+  @ApiOkResponse({ type: PasswordReset })
+  @ApiForbiddenResponse({
+    description: `${NO_ACCESS} Or \`above_your_own\`: they hold a role you could not give.`,
+  })
+  @ApiNotFoundResponse({ description: 'No such person at this school.' })
+  @ApiUnprocessableEntityResponse({
+    description: `${RESET_422} \`use_change_password\`: your own login.`,
+  })
+  resetPassword(@Param('userId', ParseUUIDPipe) userId: string): Promise<PasswordReset> {
+    return this.people.resetPassword(schoolCaller(), userId);
+  }
+
+  @Post(':userId/disable')
+  @HttpCode(200)
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({ operationId: 'disablePerson', summary: 'Stop a person signing in', description: DISABLE_PERSON })
+  @ApiOkResponse({ type: Person })
+  @ApiForbiddenResponse({
+    description:
+      `${NO_ACCESS} Or \`not_yourself\`: your own login. Or \`above_your_own\`: they hold a role you could not give.`,
+  })
+  @ApiNotFoundResponse({ description: 'No such person at this school.' })
+  @ApiConflictResponse({ description: '`last_admin`: the school’s last active principal or school admin.' })
+  @ApiUnprocessableEntityResponse({ description: '`not_editable_here`: a parent’s or pupil’s login.' })
+  disable(@Param('userId', ParseUUIDPipe) userId: string): Promise<Person> {
+    return this.people.disable(schoolCaller(), userId);
+  }
+
+  @Post(':userId/enable')
+  @HttpCode(200)
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({ operationId: 'enablePerson', summary: 'Let a disabled person sign in again', description: ENABLE_PERSON })
+  @ApiOkResponse({ type: Person })
+  @ApiForbiddenResponse({
+    description:
+      `${NO_ACCESS} Or \`not_yourself\`: your own login. Or \`above_your_own\`: they hold a role you could not give.`,
+  })
+  @ApiNotFoundResponse({ description: 'No such person at this school.' })
+  @ApiUnprocessableEntityResponse({ description: '`not_editable_here`: a parent’s or pupil’s login.' })
+  enable(@Param('userId', ParseUUIDPipe) userId: string): Promise<Person> {
+    return this.people.enable(schoolCaller(), userId);
   }
 
   @Post(':userId/grants')

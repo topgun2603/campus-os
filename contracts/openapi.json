@@ -597,6 +597,72 @@
         ],
         "type": "object"
       },
+      "AddedPerson": {
+        "properties": {
+          "email": {
+            "example": "meera@school.example",
+            "nullable": true,
+            "type": "string"
+          },
+          "grants": {
+            "description": "Grants in force: not ended, or ending in the future.",
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "type": "array"
+          },
+          "lastSignInAt": {
+            "description": "Their most recent sign-in.",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Meera Sharma",
+            "type": "string"
+          },
+          "phone": {
+            "example": "+919876543210",
+            "nullable": true,
+            "type": "string"
+          },
+          "staffId": {
+            "description": "The staff record this login is, if any.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "description": "An invited login that has not signed in yet is active.",
+            "enum": [
+              "active",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "temporaryPassword": {
+            "description": "Shown once, never again. Null for a login by phone alone, which signs in with a one-time code.",
+            "example": "ab3K-9pQr-Tx7m",
+            "nullable": true,
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "phone",
+          "email",
+          "status",
+          "lastSignInAt",
+          "staffId",
+          "grants",
+          "temporaryPassword"
+        ],
+        "type": "object"
+      },
       "AddonSwitch": {
         "properties": {
           "effectiveFrom": {
@@ -6383,6 +6449,25 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "ChangeMyPasswordDto": {
+        "properties": {
+          "current": {
+            "description": "The password they sign in with now. Left out only by a login that has none yet - one that signs in by phone code or Google - which may set its first this way.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "next": {
+            "description": "At least ten characters: the sign-in floor.",
+            "maxLength": 200,
+            "minLength": 10,
+            "type": "string"
+          }
+        },
+        "required": [
+          "next"
+        ],
         "type": "object"
       },
       "ChangeProduct": {
@@ -29848,6 +29933,25 @@
           "tenantSlug",
           "email",
           "password"
+        ],
+        "type": "object"
+      },
+      "PasswordReset": {
+        "properties": {
+          "login": {
+            "description": "The email it signs in with.",
+            "example": "meera@school.example",
+            "type": "string"
+          },
+          "temporaryPassword": {
+            "description": "Shown once, never again. Every session they had has ended.",
+            "example": "ab3K-9pQr-Tx7m",
+            "type": "string"
+          }
+        },
+        "required": [
+          "temporaryPassword",
+          "login"
         ],
         "type": "object"
       },
@@ -71497,6 +71601,46 @@
         ]
       }
     },
+    "/v1/me/password": {
+      "post": {
+        "description": "The current password and a new one of at least ten characters. A login with no password yet - one that signs in by phone code or Google - may set its first with `current` left out. Every other session of yours ends; this one stays signed in. Wrong guesses count towards the same fifteen-minute lock as signing in. Audited, without either password.",
+        "operationId": "changeMyPassword",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeMyPasswordDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Changed."
+          },
+          "401": {
+            "description": "Sign-in required."
+          },
+          "403": {
+            "description": "`not_while_supporting`: a platform operator’s session in the school is not the person’s own."
+          },
+          "422": {
+            "description": "`wrong_current`: not the current password (or left out when there is one), or locked after too many. `too_short`: under ten characters. `same`: the new one is the current one."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change your own password",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/v1/me/student": {
       "get": {
         "description": "For the student app: which student this login is, so the phone can name the pupil in a progress packet and open their own course progress. A pupil’s login is linked to one student record; anybody else - a parent, a teacher - gets 404. Current pupils only, as for /v1/me/children.",
@@ -73856,7 +74000,7 @@
         ]
       },
       "post": {
-        "description": "Optionally the login of a staff record that has none, and optionally holding a role from the start, under the same rules as granting one. One transaction: refused, nothing is made. No welcome message is sent.",
+        "description": "Optionally the login of a staff record that has none, and optionally holding a role from the start, under the same rules as granting one. One transaction: refused, nothing is made. No welcome message is sent. A login with an email is given a temporary password, returned once as `temporaryPassword` and kept only as its hash; a login by phone alone signs in by code, and `temporaryPassword` is null.",
         "operationId": "addPerson",
         "parameters": [],
         "requestBody": {
@@ -73874,7 +74018,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Person"
+                  "$ref": "#/components/schemas/AddedPerson"
                 }
               }
             },
@@ -73997,6 +74141,101 @@
         ]
       }
     },
+    "/v1/people/{userId}/disable": {
+      "post": {
+        "description": "They can no longer sign in by any means, every session of theirs ends, and a token already issued reaches nothing. Their roles are kept, so enabling them gives back what they had. Audited. Already disabled: answered as they are, nothing written.",
+        "operationId": "disablePerson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to roles and audit at this level. Or `not_yourself`: your own login. Or `above_your_own`: they hold a role you could not give."
+          },
+          "404": {
+            "description": "No such person at this school."
+          },
+          "409": {
+            "description": "`last_admin`: the school’s last active principal or school admin."
+          },
+          "422": {
+            "description": "`not_editable_here`: a parent’s or pupil’s login."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Stop a person signing in",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/v1/people/{userId}/enable": {
+      "post": {
+        "description": "A disabled login may sign in again, holding the roles it kept. Audited. Not disabled: answered as they are, nothing written.",
+        "operationId": "enablePerson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to roles and audit at this level. Or `not_yourself`: your own login. Or `above_your_own`: they hold a role you could not give."
+          },
+          "404": {
+            "description": "No such person at this school."
+          },
+          "422": {
+            "description": "`not_editable_here`: a parent’s or pupil’s login."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Let a disabled person sign in again",
+        "tags": [
+          "People"
+        ]
+      }
+    },
     "/v1/people/{userId}/grants": {
       "post": {
         "description": "At a campus or the whole school, optionally narrowed to classes, subjects or their own sections, optionally until a date. Only a role whose every module level is at most the caller’s own at that campus. The same role at the same campus already in force is a 409 rather than a change of reach: end it and give it again, so the record says both.",
@@ -74101,6 +74340,52 @@
           }
         ],
         "summary": "End a role now",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/v1/people/{userId}/password-reset": {
+      "post": {
+        "description": "A new temporary password, returned once; it replaces any password they had, lifts a lock from failed sign-ins, and ends every session of theirs. Audited without the password. Not your own: change that with POST /v1/me/password.",
+        "operationId": "resetPassword",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordReset"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to roles and audit at this level. Or `above_your_own`: they hold a role you could not give."
+          },
+          "404": {
+            "description": "No such person at this school."
+          },
+          "422": {
+            "description": "`no_email`: the login signs in by phone with a one-time code and has no password. `not_editable_here`: a parent’s or pupil’s login, which the student record manages. `use_change_password`: your own login."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give a person a new temporary password",
         "tags": [
           "People"
         ]
@@ -79751,7 +80036,7 @@
         ]
       },
       "post": {
-        "description": "As POST /v1/people: optionally a staff record’s login, optionally holding a role from the start. One transaction, audited in the school’s trail as the platform and in the platform’s.",
+        "description": "As POST /v1/people: optionally a staff record’s login, optionally holding a role from the start. One transaction, audited in the school’s trail as the platform and in the platform’s. A login with an email is given a temporary password, returned once as `temporaryPassword` and kept only as its hash; a login by phone alone signs in by code, and `temporaryPassword` is null.",
         "operationId": "platformSchoolAddPerson",
         "parameters": [
           {
@@ -79778,7 +80063,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Person"
+                  "$ref": "#/components/schemas/AddedPerson"
                 }
               }
             },
@@ -79924,6 +80209,117 @@
         ]
       }
     },
+    "/v1/platform/schools/{schoolId}/people/{userId}/disable": {
+      "post": {
+        "description": "As POST /v1/people/{userId}/disable, without \"never above your own\". They can no longer sign in by any means, every session of theirs ends, and a token already issued reaches nothing. Their roles are kept, so enabling them gives back what they had. Audited. Already disabled: answered as they are, nothing written. In both trails.",
+        "operationId": "platformSchoolDisablePerson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school. Or no such person at that school."
+          },
+          "409": {
+            "description": "`last_admin`: the school’s last active principal or school admin."
+          },
+          "422": {
+            "description": "`not_editable_here`: a parent’s or pupil’s login."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Stop a person at a school signing in",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/people/{userId}/enable": {
+      "post": {
+        "description": "As POST /v1/people/{userId}/enable. A disabled login may sign in again, holding the roles it kept. Audited. Not disabled: answered as they are, nothing written. In both trails.",
+        "operationId": "platformSchoolEnablePerson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school. Or no such person at that school."
+          },
+          "422": {
+            "description": "`not_editable_here`: a parent’s or pupil’s login."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Let a disabled person at a school sign in again",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/schools/{schoolId}/people/{userId}/grants": {
       "post": {
         "description": "As POST /v1/people/{userId}/grants, without \"never above your own\": any role but parent, pupil and the platform’s, at a campus or the whole school, optionally narrowed.",
@@ -80044,6 +80440,60 @@
           }
         ],
         "summary": "End a role at a school now",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/people/{userId}/password-reset": {
+      "post": {
+        "description": "As POST /v1/people/{userId}/password-reset, without \"never above your own\": the principal included, which is how a school whose only administrator is locked out gets back in. A new temporary password, returned once; it replaces any password they had, lifts a lock from failed sign-ins, and ends every session of theirs. Audited without the password. In both trails.",
+        "operationId": "platformSchoolResetPassword",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordReset"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school. Or no such person at that school."
+          },
+          "422": {
+            "description": "`no_email`: the login signs in by phone with a one-time code and has no password. `not_editable_here`: a parent’s or pupil’s login, which the student record manages."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give a person at a school a new temporary password",
         "tags": [
           "platform"
         ]

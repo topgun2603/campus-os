@@ -994,6 +994,25 @@
         ],
         "type": "object"
       },
+      "ChangeMyPasswordDto": {
+        "properties": {
+          "current": {
+            "description": "The password they sign in with now. Left out only by a login that has none yet - one that signs in by phone code or Google - which may set its first this way.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "next": {
+            "description": "At least ten characters: the sign-in floor.",
+            "maxLength": 200,
+            "minLength": 10,
+            "type": "string"
+          }
+        },
+        "required": [
+          "next"
+        ],
+        "type": "object"
+      },
       "ChatChannelDetail": {
         "properties": {
           "archived": {
@@ -16270,6 +16289,46 @@
           }
         ],
         "summary": "In-app notices addressed to the caller",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/password": {
+      "post": {
+        "description": "The current password and a new one of at least ten characters. A login with no password yet - one that signs in by phone code or Google - may set its first with `current` left out. Every other session of yours ends; this one stays signed in. Wrong guesses count towards the same fifteen-minute lock as signing in. Audited, without either password.",
+        "operationId": "changeMyPassword",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeMyPasswordDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Changed."
+          },
+          "401": {
+            "description": "Sign-in required."
+          },
+          "403": {
+            "description": "`not_while_supporting`: a platform operator’s session in the school is not the person’s own."
+          },
+          "422": {
+            "description": "`wrong_current`: not the current password (or left out when there is one), or locked after too many. `too_short`: under ten characters. `same`: the new one is the current one."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change your own password",
         "tags": [
           "me"
         ]

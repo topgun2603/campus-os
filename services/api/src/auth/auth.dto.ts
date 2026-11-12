@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEmail, IsOptional, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
 
 /**
  * The school is named in the body rather than inferred from a header.
@@ -51,6 +51,28 @@ export class PasswordLoginDto extends TenantScopedDto {
   @MinLength(10)
   @MaxLength(200)
   password!: string;
+}
+
+/**
+ * A signed-in person changing their own password (S4-API-66). The ten-character
+ * floor is the service's, so a short one is a 422 the screen can name rather
+ * than a 400.
+ */
+export class ChangeMyPasswordDto {
+  @ApiPropertyOptional({
+    description:
+      'The password they sign in with now. Left out only by a login that has none yet - one that signs in by ' +
+      'phone code or Google - which may set its first this way.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  current?: string;
+
+  @ApiProperty({ minLength: 10, maxLength: 200, description: 'At least ten characters: the sign-in floor.' })
+  @IsString()
+  @MaxLength(200)
+  next!: string;
 }
 
 export class RefreshDto {

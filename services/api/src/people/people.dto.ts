@@ -109,6 +109,31 @@ export class Person {
   grants!: Grant[];
 }
 
+/**
+ * A login just added (S4-API-66): the person, and - when they sign in by
+ * email - the temporary password they will use the first time. Shown once:
+ * only its hash is kept, and nothing else ever returns it.
+ */
+export class AddedPerson extends Person {
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    example: 'ab3K-9pQr-Tx7m',
+    description:
+      'Shown once, never again. Null for a login by phone alone, which signs in with a one-time code.',
+  })
+  temporaryPassword!: string | null;
+}
+
+/** A password reset by somebody else (S4-API-66). */
+export class PasswordReset {
+  @ApiProperty({ example: 'ab3K-9pQr-Tx7m', description: 'Shown once, never again. Every session they had has ended.' })
+  temporaryPassword!: string;
+
+  @ApiProperty({ example: 'meera@school.example', description: 'The email it signs in with.' })
+  login!: string;
+}
+
 export class PeoplePage {
   @ApiProperty({ type: [Person] })
   items!: Person[];

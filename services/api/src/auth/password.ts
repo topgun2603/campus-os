@@ -97,3 +97,20 @@ export function needsRehash(stored: string): boolean {
   if (parts.length !== 6 || parts[0] !== 'scrypt') return true;
   return Number(parts[1]) < PARAMS.N || Number(parts[2]) < PARAMS.r;
 }
+
+/**
+ * A temporary password, shown once to whoever issued it (opening a school,
+ * adding a platform team member, adding or resetting a school login). Twelve
+ * characters a person can read aloud - no 0/O, 1/l/I - in three groups:
+ * fourteen with the dashes, above the ten-character sign-in floor.
+ */
+export function temporaryPassword(): string {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = randomBytes(12);
+  let out = '';
+  for (const b of bytes) out += alphabet[b % alphabet.length];
+  return `${out.slice(0, 4)}-${out.slice(4, 8)}-${out.slice(8, 12)}`;
+}
+
+/** The sign-in floor (PasswordLoginDto): a password shorter than this could never be used. */
+export const PASSWORD_MIN_LENGTH = 10;

@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth.controller';
+import { MyPasswordController } from './my-password.controller';
 import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
 import { TenantContextMiddleware } from './tenant-context.middleware';
@@ -20,7 +21,7 @@ import { FirebaseVerifier } from './firebase';
  * S2-OPS-03; replacing it is this one line.
  */
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, MyPasswordController],
   providers: [
     AuthService,
     TwoFactorService,

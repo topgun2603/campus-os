@@ -970,3 +970,394 @@ test('editing needs roles_audit W, and a sign-in', async () => {
   assert.equal((await patch(`people/${target}`, null, { name: 'Anonymous Edit' })).status, 401);
   assert.equal((await one('SELECT full_name FROM app_user WHERE id = $1', [target])).full_name, 'Aarav Teacher');
 });
+
+// ------------------------------------------- getting in (S4-API-66): passwords
+
+/** Every audit row about a login, as text: what a secret must never appear in. */
+const trailText = async (userId) =>
+  JSON.stringify(
+    (
+      await owner.query(
+        `SELECT action, summary, before, after, reason FROM audit_event WHERE tenant_id = $1 AND entity_id = $2`,
+        [s.tenantId, userId],
+      )
+    ).rows,
+  );
+
+async function signInWith(slug, email, password) {
+  const response = await fetch(`${base}/v1/auth/password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ tenantSlug: slug, email, password }),
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+}
+
+async function signInByPhone(slug, phone) {
+  const { LoggingOtpSender } = await import('../dist/auth/index.js');
+  const asked = await fetch(`${base}/v1/auth/otp/request`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ tenantSlug: slug, phone }),
+  });
+  assert.equal(asked.status, 202, await asked.text());
+  const response = await fetch(`${base}/v1/auth/otp/verify`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ tenantSlug: slug, phone, code: LoggingOtpSender.lastCodeFor(phone) }),
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+}
+
+const changeMine = (who, payload) => post('me/password', who, payload);
+
+test('a login added by email is given a temporary password, shown once, that signs in and can be changed', async () => {
+  const add = await post('people', 'principal', { name: 'Tanvi Temp', email: 'Tanvi.Temp@people-school.example', roleId: s.roles.reader });
+  assert.equal(add.status, 201, JSON.stringify(add.body));
+  const temp = add.body.temporaryPassword;
+  assert.equal(typeof temp, 'string');
+  assert.ok(temp.length >= 10, temp);
+  // Only its hash is kept.
+  const stored = await one('SELECT password_hash FROM user_credential WHERE user_id = $1', [add.body.userId]);
+  assert.match(stored.password_hash, /^scrypt\$/);
+  assert.ok(!stored.password_hash.includes(temp));
+
+  const first = await signInWith('people-school', 'tanvi.temp@people-school.example', temp);
+  assert.equal(first.status, 200, JSON.stringify(first.body));
+
+  const changed = await changeMine(first.body.accessToken, { current: temp, next: 'my own long passphrase' });
+  assert.equal(changed.status, 204, JSON.stringify(changed.body));
+  assert.equal((await signInWith('people-school', 'tanvi.temp@people-school.example', temp)).status, 401);
+  assert.equal((await signInWith('people-school', 'tanvi.temp@people-school.example', 'my own long passphrase')).status, 200);
+
+  const created = await one(
+    `SELECT after FROM audit_event WHERE tenant_id = $1 AND action = 'app_user.created' AND entity_id = $2`,
+    [s.tenantId, add.body.userId],
+  );
+  assert.equal(created.after.temporaryPasswordIssued, true);
+  const text = await trailText(add.body.userId);
+  assert.ok(!text.includes(temp), 'the temporary password is in no audit row');
+  assert.ok(!text.includes('my own long passphrase'), 'nor the new one');
+  assert.match(text, /auth\.password_changed/);
+});
+
+test('a login added by phone alone is given no password', async () => {
+  const add = await post('people', 'principal', { name: 'Uday Phone Only', phone: '+919811100001' });
+  assert.equal(add.status, 201, JSON.stringify(add.body));
+  assert.equal(add.body.temporaryPassword, null);
+  assert.equal(await one('SELECT user_id FROM user_credential WHERE user_id = $1', [add.body.userId]), undefined);
+  const created = await one(
+    `SELECT after FROM audit_event WHERE tenant_id = $1 AND action = 'app_user.created' AND entity_id = $2`,
+    [s.tenantId, add.body.userId],
+  );
+  assert.equal(created.after.temporaryPasswordIssued, false);
+});
+
+test('a reset gives a new temporary password: the old one is refused, every session ends', async () => {
+  const userId = await freshPerson('Vikram Reset');
+  assert.equal((await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.reader })).status, 201);
+  await auth.setPassword(s.tenantId, userId, PASSWORD);
+  const signedIn = await signInWith('people-school', 'vikramreset@people-school.example', PASSWORD);
+  assert.equal(signedIn.status, 200);
+
+  const r = await post(`people/${userId}/password-reset`, 'principal');
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.login, 'vikramreset@people-school.example');
+  assert.ok(r.body.temporaryPassword.length >= 10);
+
+  assert.equal((await signInWith('people-school', 'vikramreset@people-school.example', PASSWORD)).status, 401);
+  assert.equal(await refresh(signedIn.body.refreshToken), 401);
+  const sessions = await owner.query('SELECT revoked_reason FROM auth_session WHERE user_id = $1 ORDER BY issued_at', [userId]);
+  assert.equal(sessions.rows[0].revoked_reason, 'password_reset');
+  assert.equal(
+    (await signInWith('people-school', 'vikramreset@people-school.example', r.body.temporaryPassword)).status,
+    200,
+  );
+
+  const reset = await one(
+    `SELECT actor_user_id, after FROM audit_event WHERE tenant_id = $1 AND action = 'auth.password_reset' AND entity_id = $2`,
+    [s.tenantId, userId],
+  );
+  assert.equal(reset.actor_user_id, s.people.principal);
+  assert.deepEqual(reset.after, { login: 'vikramreset@people-school.example' });
+  assert.ok(!(await trailText(userId)).includes(r.body.temporaryPassword));
+});
+
+test('a reset lifts a lock from failed sign-ins', async () => {
+  const userId = await freshPerson('Wren Locked');
+  await owner.query("UPDATE user_credential SET failed_attempts = 10, locked_until = now() + interval '1 hour' WHERE user_id = $1", [userId]);
+  const r = await post(`people/${userId}/password-reset`, 'principal');
+  assert.equal(r.status, 200);
+  assert.equal((await signInWith('people-school', 'wrenlocked@people-school.example', r.body.temporaryPassword)).status, 200);
+});
+
+test('a reset is refused: no_email, use_change_password, above_your_own, not_editable_here', async () => {
+  const phoneOnly = await post('people', 'principal', { name: 'Xavier Phone', phone: '+919811100002' });
+  const noEmail = await post(`people/${phoneOnly.body.userId}/password-reset`, 'principal');
+  assert.equal(noEmail.status, 422);
+  assert.equal(noEmail.body.code, 'no_email');
+
+  const own = await post(`people/${s.people.principal}/password-reset`, 'principal');
+  assert.equal(own.status, 422);
+  assert.equal(own.body.code, 'use_change_password');
+
+  const before = await one('SELECT password_hash FROM user_credential WHERE user_id = $1', [s.people.principal]);
+  const above = await post(`people/${s.people.principal}/password-reset`, 'clerk');
+  assert.equal(above.status, 403);
+  assert.equal(above.body.code, 'above_your_own');
+  assert.equal((await one('SELECT password_hash FROM user_credential WHERE user_id = $1', [s.people.principal])).password_hash, before.password_hash);
+
+  const pupil = await post(`people/${s.people.pupil}/password-reset`, 'principal');
+  assert.equal(pupil.status, 422);
+  assert.equal(pupil.body.code, 'not_editable_here');
+});
+
+test('another school’s person cannot be reset, disabled or enabled from here', async () => {
+  const before = await one('SELECT password_hash FROM user_credential WHERE user_id = $1', [o.people.teacher]);
+  for (const action of ['password-reset', 'disable', 'enable']) {
+    assert.equal((await post(`people/${o.people.teacher}/${action}`, 'principal')).status, 404, action);
+    assert.equal((await post(`people/${randomUUID()}/${action}`, 'principal')).status, 404, action);
+  }
+  assert.equal((await one('SELECT password_hash FROM user_credential WHERE user_id = $1', [o.people.teacher])).password_hash, before.password_hash);
+  assert.equal((await one('SELECT status FROM app_user WHERE id = $1', [o.people.teacher])).status, 'active');
+});
+
+test('a failed audit write on a reset leaves the old password and the sessions as they were', async () => {
+  for (const action of ['auth.password_reset', 'auth.sessions_revoked']) {
+    const userId = await freshPerson(`Rolled Reset ${action.replace(/\W/g, '')}`);
+    const email = `rolledreset${action.replace(/\W/g, '').toLowerCase()}@people-school.example`;
+    await auth.setPassword(s.tenantId, userId, PASSWORD);
+    const signedIn = await signInWith('people-school', email, PASSWORD);
+    assert.equal(signedIn.status, 200);
+    await owner.query(`
+      CREATE FUNCTION refuse_people_audit() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN IF NEW.action = '${action}' THEN RAISE EXCEPTION 'audit is down'; END IF; RETURN NEW; END $$`);
+    await owner.query(
+      'CREATE TRIGGER refuse_people_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION refuse_people_audit()',
+    );
+    try {
+      assert.equal((await post(`people/${userId}/password-reset`, 'principal')).status, 500, action);
+    } finally {
+      await owner.query('DROP TRIGGER refuse_people_audit ON audit_event');
+      await owner.query('DROP FUNCTION refuse_people_audit()');
+    }
+    assert.equal(await refresh(signedIn.body.refreshToken), 200, `${action}: the session was not ended`);
+    assert.equal((await signInWith('people-school', email, PASSWORD)).status, 200, `${action}: the old password works`);
+  }
+});
+
+// ------------------------------------------- changing one's own (S4-API-66)
+
+test('changing one’s own password: wrong current, too short and the same one are refused', async () => {
+  const userId = await freshPerson('Yash Change');
+  await auth.setPassword(s.tenantId, userId, PASSWORD);
+  const me = (await signInWith('people-school', 'yashchange@people-school.example', PASSWORD)).body.accessToken;
+
+  const wrong = await changeMine(me, { current: 'not the password at all', next: 'a brand new passphrase' });
+  assert.equal(wrong.status, 422);
+  assert.equal(wrong.body.code, 'wrong_current');
+  const missing = await changeMine(me, { next: 'a brand new passphrase' });
+  assert.equal(missing.status, 422);
+  assert.equal(missing.body.code, 'wrong_current');
+  const short = await changeMine(me, { current: PASSWORD, next: 'short' });
+  assert.equal(short.status, 422);
+  assert.equal(short.body.code, 'too_short');
+  const same = await changeMine(me, { current: PASSWORD, next: PASSWORD });
+  assert.equal(same.status, 422);
+  assert.equal(same.body.code, 'same');
+  assert.equal((await changeMine(me, { current: PASSWORD })).status, 400);
+
+  // Wrong guesses count towards the sign-in lock, and are on the record.
+  const credential = await one('SELECT failed_attempts FROM user_credential WHERE user_id = $1', [userId]);
+  assert.equal(credential.failed_attempts, 2);
+  const failed = await one(
+    `SELECT count(*)::int AS n FROM audit_event WHERE tenant_id = $1 AND action = 'auth.password_change_failed' AND entity_id = $2`,
+    [s.tenantId, userId],
+  );
+  assert.equal(failed.n, 2);
+  assert.equal((await signInWith('people-school', 'yashchange@people-school.example', PASSWORD)).status, 200);
+});
+
+test('changing one’s own password ends every other session and keeps this one', async () => {
+  const userId = await freshPerson('Zoya Sessions');
+  await auth.setPassword(s.tenantId, userId, PASSWORD);
+  const here = await signInWith('people-school', 'zoyasessions@people-school.example', PASSWORD);
+  const elsewhere = await signInWith('people-school', 'zoyasessions@people-school.example', PASSWORD);
+
+  const r = await changeMine(here.body.accessToken, { current: PASSWORD, next: 'zoya’s new passphrase' });
+  assert.equal(r.status, 204, JSON.stringify(r.body));
+  // This one first: presenting a revoked refresh token ends every session, as reuse.
+  assert.equal(await refresh(here.body.refreshToken), 200, 'this session kept');
+  assert.equal(await refresh(elsewhere.body.refreshToken), 401, 'the other session ended');
+  const reasons = await owner.query('SELECT revoked_reason FROM auth_session WHERE user_id = $1 ORDER BY issued_at', [userId]);
+  assert.equal(reasons.rows[1].revoked_reason, 'password_changed');
+  assert.equal((await signInWith('people-school', 'zoyasessions@people-school.example', PASSWORD)).status, 401);
+  assert.equal((await signInWith('people-school', 'zoyasessions@people-school.example', 'zoya’s new passphrase')).status, 200);
+  assert.ok(!(await trailText(userId)).includes('zoya’s new passphrase'));
+});
+
+test('a login with no password yet may set its first, once, without a current one', async () => {
+  const userId = (
+    await one(
+      `INSERT INTO app_user (tenant_id, full_name, phone, email, status) VALUES ($1, 'Anil First', '+919811100003', 'anilfirst@people-school.example', 'active') RETURNING id`,
+      [s.tenantId],
+    )
+  ).id;
+  await owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3)', [s.tenantId, userId, s.roles.reader]);
+  const byCode = await signInByPhone('people-school', '+919811100003');
+  assert.equal(byCode.status, 200, JSON.stringify(byCode.body));
+
+  const set = await changeMine(byCode.body.accessToken, { next: 'anil’s first passphrase' });
+  assert.equal(set.status, 204, JSON.stringify(set.body));
+  assert.equal((await signInWith('people-school', 'anilfirst@people-school.example', 'anil’s first passphrase')).status, 200);
+  const action = await one(
+    `SELECT count(*)::int AS n FROM audit_event WHERE tenant_id = $1 AND action = 'auth.password_set' AND entity_id = $2`,
+    [s.tenantId, userId],
+  );
+  assert.equal(action.n, 1);
+
+  // Now there is one, it has to be given.
+  const again = await changeMine(byCode.body.accessToken, { next: 'another passphrase here' });
+  assert.equal(again.status, 422);
+  assert.equal(again.body.code, 'wrong_current');
+});
+
+test('changing a password needs a sign-in, and a failed audit write changes nothing', async () => {
+  assert.equal((await changeMine(null, { current: PASSWORD, next: 'whatever passphrase' })).status, 401);
+
+  const userId = await freshPerson('Bhanu Rollback');
+  await auth.setPassword(s.tenantId, userId, PASSWORD);
+  const me = (await signInWith('people-school', 'bhanurollback@people-school.example', PASSWORD)).body.accessToken;
+  await owner.query(`
+    CREATE FUNCTION refuse_people_audit() RETURNS trigger LANGUAGE plpgsql AS
+    $$ BEGIN IF NEW.action = 'auth.password_changed' THEN RAISE EXCEPTION 'audit is down'; END IF; RETURN NEW; END $$`);
+  await owner.query(
+    'CREATE TRIGGER refuse_people_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION refuse_people_audit()',
+  );
+  try {
+    assert.equal((await changeMine(me, { current: PASSWORD, next: 'never saved passphrase' })).status, 500);
+  } finally {
+    await owner.query('DROP TRIGGER refuse_people_audit ON audit_event');
+    await owner.query('DROP FUNCTION refuse_people_audit()');
+  }
+  assert.equal((await signInWith('people-school', 'bhanurollback@people-school.example', PASSWORD)).status, 200);
+});
+
+// ------------------------------------------ a leaver (S4-API-66): disable/enable
+
+test('a disabled login cannot sign in by password or code, its sessions end, and its token reaches nothing', async () => {
+  const userId = await freshPerson('Charu Leaver');
+  await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.reader });
+  await patch(`people/${userId}`, 'principal', { phone: '+919811100004' });
+  await auth.setPassword(s.tenantId, userId, PASSWORD);
+  const signedIn = await signInWith('people-school', 'charuleaver@people-school.example', PASSWORD);
+  assert.equal(signedIn.status, 200);
+  assert.equal((await get('people', signedIn.body.accessToken)).status, 200);
+
+  const r = await post(`people/${userId}/disable`, 'principal');
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.status, 'disabled');
+  assert.equal(r.body.grants.length, 1, 'grants are kept');
+
+  assert.equal((await signInWith('people-school', 'charuleaver@people-school.example', PASSWORD)).status, 401);
+  assert.equal((await signInByPhone('people-school', '+919811100004')).status, 401);
+  assert.equal(await refresh(signedIn.body.refreshToken), 401);
+  assert.equal((await get('people', signedIn.body.accessToken)).status, 403, 'a token issued before reaches nothing');
+  assert.equal((await changeMine(signedIn.body.accessToken, { current: PASSWORD, next: 'a leaver’s new one' })).status, 401);
+  const sessions = await owner.query('SELECT revoked_reason FROM auth_session WHERE user_id = $1', [userId]);
+  assert.ok(sessions.rows.length > 0 && sessions.rows.every((row) => row.revoked_reason === 'disabled'));
+
+  const listed = (await allPeople()).find((p) => p.userId === userId);
+  assert.equal(listed.status, 'disabled');
+
+  // Again: nothing changes, nothing written.
+  assert.equal((await post(`people/${userId}/disable`, 'principal')).body.status, 'disabled');
+  const disabled = await one(
+    `SELECT count(*)::int AS n FROM audit_event WHERE tenant_id = $1 AND action = 'app_user.disabled' AND entity_id = $2`,
+    [s.tenantId, userId],
+  );
+  assert.equal(disabled.n, 1);
+
+  const back = await post(`people/${userId}/enable`, 'principal');
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  assert.equal(back.body.status, 'active');
+  const again = await signInWith('people-school', 'charuleaver@people-school.example', PASSWORD);
+  assert.equal(again.status, 200);
+  assert.equal((await get('people', again.body.accessToken)).status, 200, 'with the roles it kept');
+
+  const rows = (
+    await owner.query(
+      `SELECT action, before, after, actor_user_id FROM audit_event
+        WHERE tenant_id = $1 AND entity_id = $2 AND action IN ('app_user.disabled', 'app_user.enabled') ORDER BY occurred_at`,
+      [s.tenantId, userId],
+    )
+  ).rows;
+  assert.deepEqual(rows.map((x) => x.action), ['app_user.disabled', 'app_user.enabled']);
+  assert.deepEqual(rows[0].after, { status: 'disabled' });
+  assert.deepEqual(rows[1].after, { status: 'active' });
+  assert.ok(rows.every((x) => x.actor_user_id === s.people.principal));
+});
+
+test('disabling is refused: not_yourself, above_your_own, last_admin, not_editable_here', async () => {
+  const self = await post(`people/${s.people.principal}/disable`, 'principal');
+  assert.equal(self.status, 403);
+  assert.equal(self.body.code, 'not_yourself');
+
+  const above = await post(`people/${s.people.principal}/disable`, 'clerk');
+  assert.equal(above.status, 403);
+  assert.equal(above.body.code, 'above_your_own');
+
+  // The deputy may manage the principal, but the principal is the school's only admin.
+  const last = await post(`people/${s.people.principal}/disable`, 'deputy');
+  assert.equal(last.status, 409);
+  assert.equal(last.body.code, 'last_admin');
+  assert.equal((await one('SELECT status FROM app_user WHERE id = $1', [s.people.principal])).status, 'active');
+
+  // A second principal, disabled, does not count: the first is still the last active one.
+  const second = await freshPerson('Devika Second Principal');
+  assert.equal((await post(`people/${second}/grants`, 'principal', { roleId: s.roles.principal })).status, 201);
+  const ok = await post(`people/${second}/disable`, 'deputy');
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal((await post(`people/${s.people.principal}/disable`, 'deputy')).body.code, 'last_admin');
+  assert.equal((await post(`people/${second}/enable`, 'deputy')).status, 200);
+
+  const pupil = await post(`people/${s.people.pupil}/disable`, 'principal');
+  assert.equal(pupil.status, 422);
+  assert.equal(pupil.body.code, 'not_editable_here');
+});
+
+test('a failed audit write leaves a login enabled and its sessions open', async () => {
+  for (const action of ['app_user.disabled', 'auth.sessions_revoked']) {
+    const userId = await freshPerson(`Rolled Disable ${action.replace(/\W/g, '')}`);
+    const email = `rolleddisable${action.replace(/\W/g, '').toLowerCase()}@people-school.example`;
+    await auth.setPassword(s.tenantId, userId, PASSWORD);
+    const signedIn = await signInWith('people-school', email, PASSWORD);
+    await owner.query(`
+      CREATE FUNCTION refuse_people_audit() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN IF NEW.action = '${action}' THEN RAISE EXCEPTION 'audit is down'; END IF; RETURN NEW; END $$`);
+    await owner.query(
+      'CREATE TRIGGER refuse_people_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION refuse_people_audit()',
+    );
+    try {
+      assert.equal((await post(`people/${userId}/disable`, 'principal')).status, 500, action);
+    } finally {
+      await owner.query('DROP TRIGGER refuse_people_audit ON audit_event');
+      await owner.query('DROP FUNCTION refuse_people_audit()');
+    }
+    assert.equal((await one('SELECT status FROM app_user WHERE id = $1', [userId])).status, 'invited', action);
+    assert.equal(await refresh(signedIn.body.refreshToken), 200, `${action}: the session was not ended`);
+  }
+});
+
+test('resetting, disabling and enabling need roles_audit W, and a sign-in', async () => {
+  const target = s.people.teacher;
+  for (const action of ['password-reset', 'disable', 'enable']) {
+    assert.equal((await post(`people/${target}/${action}`, 'reader')).status, 403, action);
+    assert.equal((await post(`people/${target}/${action}`, 'teacher')).status, 403, action);
+    assert.equal((await post(`people/${target}/${action}`, null)).status, 401, action);
+    assert.equal((await post(`people/not-a-uuid/${action}`, 'principal')).status, 400, action);
+  }
+  assert.equal((await one('SELECT status FROM app_user WHERE id = $1', [target])).status, 'active');
+});

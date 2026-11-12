@@ -1,7 +1,6 @@
-import { randomBytes } from 'node:crypto';
 import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
-import { hashPassword } from '../auth/password';
+import { hashPassword, temporaryPassword } from '../auth/password';
 import { applyMatrix, readMatrix } from '../authz/matrix';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
@@ -418,15 +417,6 @@ async function installLists(client: PoolClient, tenantId: string): Promise<void>
       );
     }
   }
-}
-
-/** Twelve characters a person can read aloud: no 0/O, 1/l/I. */
-export function temporaryPassword(): string {
-  const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = randomBytes(12);
-  let out = '';
-  for (const b of bytes) out += alphabet[b % alphabet.length];
-  return `${out.slice(0, 4)}-${out.slice(4, 8)}-${out.slice(8, 12)}`;
 }
 
 function caller(): { userId: string; label: string } {

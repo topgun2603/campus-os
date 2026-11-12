@@ -29,12 +29,11 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
-import { hashPassword } from '../auth/password';
+import { hashPassword, temporaryPassword } from '../auth/password';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
 import { TENANTS_MODULE } from './plans.service';
-import { temporaryPassword } from './schools.service';
 
 /**
  * The platform's own team (owner, 2026-11-01: "platform team and roles",

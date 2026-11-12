@@ -12,13 +12,16 @@ import type { AuditRecorder } from '../database/audit';
 import { readAt, writeAt } from '../authz/giver';
 import type { At, Giver } from '../authz/giver';
 import { toE164 } from '../app-access/phone';
+import { hashPassword, temporaryPassword } from '../auth/password';
 import { shortfalls, strongest, why } from './escalation';
 import type { Cell } from './escalation';
 import type {
   AddPerson,
+  AddedPerson,
   Grant,
   GrantRole,
   GrantableRoleList,
+  PasswordReset,
   PeoplePage,
   PeopleQuery,
   Person,
@@ -194,8 +197,13 @@ export class PeopleService {
    *
    * A login is one person: a number or address that is already somebody's
    * login here is a 409 naming them, never a second login and never a merge.
+   *
+   * A login with an email is given a temporary password (S4-API-66), returned
+   * once in the answer and kept only as its hash: without one, a login added
+   * by email had no way in unless the school had Firebase email links set up.
+   * A phone-only login signs in by code and is given none.
    */
-  async add(at: At, body: AddPerson): Promise<Person> {
+  async add(at: At, body: AddPerson): Promise<AddedPerson> {
     let phone: string | null = null;
     if (body.phone !== undefined && body.phone.trim() !== '') {
       phone = toE164(body.phone);
@@ -209,6 +217,10 @@ export class PeopleService {
     }
     const name = body.name.trim();
     if (name.length < 2) throw new BadRequestException('name must be at least 2 characters');
+
+    // Hashed before the transaction opens, so no lock waits on scrypt.
+    const password = email ? temporaryPassword() : null;
+    const passwordHash = password ? await hashPassword(password) : null;
 
     return writeAt(this.db, at, async (client, audit) => {
       const { rows: holders } = await client.query<{ id: string }>(
@@ -261,13 +273,27 @@ export class PeopleService {
         [name, phone, email],
       );
       const userId = made[0]!.id;
+      if (passwordHash) {
+        await client.query(
+          `INSERT INTO user_credential (user_id, tenant_id, password_hash) VALUES ($1, app_current_tenant_id(), $2)`,
+          [userId, passwordHash],
+        );
+      }
       audit({
         action: 'app_user.created',
         entityType: 'app_user',
         entityId: userId,
         branchId: staff?.branch_id,
-        summary: `Login for ${name}`,
-        after: { fullName: name, phone, email, status: 'invited', staffId: staff?.id ?? null },
+        summary: `Login for ${name}${passwordHash ? ', with a temporary password' : ''}`,
+        // That a password was issued, never the password.
+        after: {
+          fullName: name,
+          phone,
+          email,
+          status: 'invited',
+          staffId: staff?.id ?? null,
+          temporaryPasswordIssued: passwordHash !== null,
+        },
       });
 
       if (staff) {
@@ -287,8 +313,7 @@ export class PeopleService {
         await this.writeGrant(client, audit, { giver: at.giver, userId, userName: name, role, reach, until: null });
       }
 
-      const person = (await this.people(client, [APP_ROLES, userId], ['u.id = $2'], '', true))[0];
-      return (await this.present(client, [person!]))[0]!;
+      return { ...(await this.person(client, userId)), temporaryPassword: password };
     }).catch((error: unknown) => {
       // Two requests racing to make one login: the unique indexes are the last word.
       if ((error as { code?: string }).code === '23505') {
@@ -515,25 +540,9 @@ export class PeopleService {
         const user = users[0];
         if (!user) throw new NotFoundException('No such person at this school.');
 
-        if (!(await this.people(client, [APP_ROLES, userId], ['u.id = $2'], ''))[0]) {
-          throw refuse(
-            UnprocessableEntityException,
-            'not_editable_here',
-            'A parent’s or a pupil’s login is changed from the student record, through app access.',
-          );
-        }
-
+        await this.notAppAccess(client, userId);
         if (at.giver.kind === 'school' && at.giver.userId !== userId) {
-          const { rows: held } = await client.query<RoleRow & { branch_id: string | null }>(
-            `SELECT r.id, r.key, r.name, g.branch_id
-               FROM role_grant g JOIN role r ON r.id = g.role_id
-              WHERE g.user_id = $1 AND (g.valid_until IS NULL OR g.valid_until > now())
-              ORDER BY r.name, g.id`,
-            [userId],
-          );
-          for (const grant of held) {
-            await this.mayGive(client, at.giver, grant, grant.branch_id, `edit ${user.full_name}, who holds`);
-          }
+          await this.mayManage(client, at.giver, userId, `edit ${user.full_name}, who holds`);
         }
 
         const next = {
@@ -628,7 +637,234 @@ export class PeopleService {
     }
   }
 
+  /**
+   * A new temporary password for somebody who cannot get in (S4-API-66).
+   *
+   * Held to the edit's rule (S4-API-65): a school user resets only somebody
+   * all of whose roles they could give - otherwise a clerk resets the
+   * principal's password and signs in as them. Never one's own here: that is
+   * POST /v1/me/password, which asks for the current one. A platform operator
+   * may reset anyone, the principal included - which is how a school whose
+   * only administrator has forgotten theirs gets back in.
+   *
+   * Every session of theirs ends: whoever is signed in may be the reason for
+   * the reset. A lock from failed sign-ins is lifted with it.
+   */
+  async resetPassword(at: At, userId: string): Promise<PasswordReset> {
+    // Hashed before the transaction opens, so no lock waits on scrypt.
+    const password = temporaryPassword();
+    const passwordHash = await hashPassword(password);
+
+    return writeAt(this.db, at, async (client, audit) => {
+      const user = await this.lockUser(client, userId);
+      if (at.giver.kind === 'school' && at.giver.userId === userId) {
+        throw refuse(
+          UnprocessableEntityException,
+          'use_change_password',
+          'To change your own password, use Change password, which asks for the one you have now.',
+        );
+      }
+      await this.notAppAccess(client, userId);
+      if (!user.email) {
+        throw refuse(
+          UnprocessableEntityException,
+          'no_email',
+          `${user.full_name} signs in by phone, with a one-time code, and has no password to reset. ` +
+            'Add an email to give them one.',
+        );
+      }
+      await this.mayManage(client, at.giver, userId, `reset the password of ${user.full_name}, who holds`);
+
+      await client.query(
+        `INSERT INTO user_credential (user_id, tenant_id, password_hash)
+         VALUES ($1, app_current_tenant_id(), $2)
+         ON CONFLICT (user_id) DO UPDATE
+            SET password_hash = excluded.password_hash, failed_attempts = 0, locked_until = NULL`,
+        [userId, passwordHash],
+      );
+      audit({
+        action: 'auth.password_reset',
+        entityType: 'app_user',
+        entityId: userId,
+        // That it was reset, and for which login - never the password.
+        summary: `Temporary password issued to ${user.full_name}`,
+        after: { login: user.email },
+      });
+      await this.endSessions(client, audit, userId, 'password_reset', 'Password reset');
+      return { temporaryPassword: password, login: user.email };
+    });
+  }
+
+  /**
+   * A leaver's login is closed (S4-API-66): it signs in no more, by any
+   * means, every session ends, and an access token already issued stops
+   * reaching any module (authz/permission.service.ts). Their grants are kept,
+   * so enabling them again gives back exactly what they had, and the record
+   * of what they held is untouched.
+   *
+   * Never oneself, never somebody above one's own, and never the school's
+   * last active administrator - a school with nobody able to manage it is
+   * locked out whoever did it, so the platform is held to that one too.
+   */
+  async disable(at: At, userId: string): Promise<Person> {
+    try {
+      return await writeAt(this.db, at, async (client, audit) => {
+        const user = await this.lockUser(client, userId);
+        if (at.giver.kind === 'school' && at.giver.userId === userId) {
+          throw refuse(ForbiddenException, 'not_yourself', 'You cannot disable your own login. Another administrator has to.');
+        }
+        await this.notAppAccess(client, userId);
+        await this.mayManage(client, at.giver, userId, `disable ${user.full_name}, who holds`);
+        if (user.status === 'disabled') throw new Unchanged(await this.person(client, userId));
+
+        const { rows: admin } = await client.query<{ role_name: string }>(
+          `SELECT r.name AS role_name
+             FROM role_grant g JOIN role r ON r.id = g.role_id
+            WHERE g.user_id = $1 AND r.key = ANY($2::text[])
+              AND g.valid_from <= now() AND (g.valid_until IS NULL OR g.valid_until > now())
+            LIMIT 1`,
+          [userId, ADMIN_ROLES],
+        );
+        if (admin[0]) {
+          // Locked as ending a grant locks them, so two administrators
+          // disabling each other at once cannot both succeed.
+          const { rows: others } = await client.query<{ id: string }>(
+            `SELECT g.id
+               FROM role_grant g
+               JOIN role r ON r.id = g.role_id
+               JOIN app_user u ON u.id = g.user_id
+              WHERE r.key = ANY($1::text[]) AND g.user_id <> $2
+                AND u.status <> 'disabled'
+                AND g.valid_from <= now()
+                AND (g.valid_until IS NULL OR g.valid_until > now())
+              FOR UPDATE OF g, u`,
+            [ADMIN_ROLES, userId],
+          );
+          if (others.length === 0) {
+            throw refuse(
+              ConflictException,
+              'last_admin',
+              `${user.full_name} is the school’s last active ${admin[0].role_name}. Give the role to somebody ` +
+                'else first, or nobody could manage the school.',
+            );
+          }
+        }
+
+        await client.query(`UPDATE app_user SET status = 'disabled' WHERE id = $1`, [userId]);
+        audit({
+          action: 'app_user.disabled',
+          entityType: 'app_user',
+          entityId: userId,
+          summary: `${user.full_name} disabled: can no longer sign in`,
+          before: { status: user.status },
+          after: { status: 'disabled' },
+        });
+        await this.endSessions(client, audit, userId, 'disabled', 'Login disabled');
+        return this.person(client, userId);
+      });
+    } catch (error: unknown) {
+      if (error instanceof Unchanged) return error.person;
+      throw error;
+    }
+  }
+
+  /** Lets a disabled login sign in again, with the roles it kept. Held to the same rules as disabling. */
+  async enable(at: At, userId: string): Promise<Person> {
+    try {
+      return await writeAt(this.db, at, async (client, audit) => {
+        const user = await this.lockUser(client, userId);
+        if (at.giver.kind === 'school' && at.giver.userId === userId) {
+          throw refuse(ForbiddenException, 'not_yourself', 'Another administrator has to enable your login.');
+        }
+        await this.notAppAccess(client, userId);
+        await this.mayManage(client, at.giver, userId, `enable ${user.full_name}, who holds`);
+        if (user.status !== 'disabled') throw new Unchanged(await this.person(client, userId));
+
+        await client.query(`UPDATE app_user SET status = 'active' WHERE id = $1`, [userId]);
+        audit({
+          action: 'app_user.enabled',
+          entityType: 'app_user',
+          entityId: userId,
+          summary: `${user.full_name} enabled: can sign in again`,
+          before: { status: 'disabled' },
+          after: { status: 'active' },
+        });
+        return this.person(client, userId);
+      });
+    } catch (error: unknown) {
+      if (error instanceof Unchanged) return error.person;
+      throw error;
+    }
+  }
+
   // ---------------------------------------------------------------- internals
+
+  /** The login, locked for the change; 404 when it is not this school's. */
+  private async lockUser(
+    client: PoolClient,
+    userId: string,
+  ): Promise<{ id: string; full_name: string; email: string | null; status: string }> {
+    const { rows } = await client.query<{ id: string; full_name: string; email: string | null; status: string }>(
+      'SELECT id, full_name, email, status FROM app_user WHERE id = $1 FOR UPDATE',
+      [userId],
+    );
+    if (!rows[0]) throw new NotFoundException('No such person at this school.');
+    return rows[0];
+  }
+
+  /** A parent's or pupil's login is app access's: the student record manages it. */
+  private async notAppAccess(client: PoolClient, userId: string): Promise<void> {
+    if (!(await this.people(client, [APP_ROLES, userId], ['u.id = $2'], ''))[0]) {
+      throw refuse(
+        UnprocessableEntityException,
+        'not_editable_here',
+        'A parent’s or a pupil’s login is changed from the student record, through app access.',
+      );
+    }
+  }
+
+  /**
+   * Acting on somebody's login is held to what giving their roles would be
+   * (S4-API-65): 403 above_your_own unless the caller could give every role
+   * they hold. Not asked of a platform operator.
+   */
+  private async mayManage(client: PoolClient, by: Giver, userId: string, doing: string): Promise<void> {
+    if (by.kind !== 'school') return;
+    const { rows: held } = await client.query<RoleRow & { branch_id: string | null }>(
+      `SELECT r.id, r.key, r.name, g.branch_id
+         FROM role_grant g JOIN role r ON r.id = g.role_id
+        WHERE g.user_id = $1 AND (g.valid_until IS NULL OR g.valid_until > now())
+        ORDER BY r.name, g.id`,
+      [userId],
+    );
+    for (const grant of held) await this.mayGive(client, by, grant, grant.branch_id, doing);
+  }
+
+  /** Ends every open session of a login, on the record. */
+  private async endSessions(
+    client: PoolClient,
+    audit: AuditRecorder,
+    userId: string,
+    reason: string,
+    why: string,
+  ): Promise<void> {
+    const ended = await client.query(
+      `UPDATE auth_session SET revoked_at = now(), revoked_reason = $2
+        WHERE user_id = $1 AND revoked_at IS NULL`,
+      [userId, reason],
+    );
+    audit({
+      action: 'auth.sessions_revoked',
+      entityType: 'app_user',
+      entityId: userId,
+      summary: `${why}; ${ended.rowCount ?? 0} session(s) ended`,
+    });
+  }
+
+  private async person(client: PoolClient, userId: string): Promise<Person> {
+    const row = (await this.people(client, [APP_ROLES, userId], ['u.id = $2'], '', true))[0]!;
+    return (await this.present(client, [row]))[0]!;
+  }
 
   /** The role, refused when it is unknown or one this screen does not give. */
   private async grantableRole(client: PoolClient, roleId: string): Promise<RoleRow> {

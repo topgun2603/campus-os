@@ -1,11 +1,18 @@
-import { HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import type { AuditRecorder } from '../database/audit';
 import { currentContext } from '../database/tenant-context';
 import { firebaseProject, verifyFirebaseToken } from './firebase';
 import { twoFactorGate, twoFactorNeeded, type TwoFactorStep } from './two-factor';
-import { hashPassword, needsRehash, verifyPassword } from './password';
+import { PASSWORD_MIN_LENGTH, hashPassword, needsRehash, verifyPassword } from './password';
 import { ACCESS_TOKEN_SECONDS, TokensService, REFRESH_TOKEN_DAYS, hashRefreshToken } from './tokens.service';
 import type { AccessTokenClaims } from './tokens.service';
 import {
@@ -631,6 +638,117 @@ export class AuthService {
       : [...new Set(rows.map((r) => r.branch_id as string))];
 
     return { branches, roles };
+  }
+
+  /**
+   * A signed-in person changes their own password (S4-API-66).
+   *
+   * The current one is asked for, so a token left on a shared computer is not
+   * enough to take the login over. Wrong guesses count towards the same lock
+   * as signing in, so this is no cheaper a place to guess. A login with no
+   * password yet - phone code or Google - may set its first without one.
+   *
+   * Every other session of theirs ends: whoever else is signed in may be why
+   * it is being changed. The session asking stays signed in.
+   */
+  async changePassword(input: {
+    userId: string;
+    sessionId: string;
+    current: string | undefined;
+    next: string;
+  }): Promise<void> {
+    const refuse = (code: string, message: string) =>
+      new UnprocessableEntityException({ statusCode: 422, error: 'Unprocessable Entity', code, message });
+
+    if (input.next.length < PASSWORD_MIN_LENGTH) {
+      throw refuse('too_short', `A password needs at least ${PASSWORD_MIN_LENGTH} characters.`);
+    }
+    if (input.current !== undefined && input.next === input.current) {
+      throw refuse('same', 'The new password is the one you have now. Choose a different one.');
+    }
+    // Hashed before the transaction opens, so no lock waits on scrypt.
+    const nextHash = await hashPassword(input.next);
+
+    const outcome = await this.db.mutate(async (client, audit) => {
+      // A disabled login's token may outlive the disabling by minutes; it
+      // changes nothing in them. Thrown, so nothing is written.
+      const { rows: me } = await client.query<{ status: string }>('SELECT status FROM app_user WHERE id = $1', [
+        input.userId,
+      ]);
+      if (!me[0] || me[0].status === 'disabled') throw new UnauthorizedException('Sign-in required.');
+
+      const { rows } = await client.query<{
+        password_hash: string;
+        failed_attempts: number;
+        locked_until: Date | null;
+      }>('SELECT password_hash, failed_attempts, locked_until FROM user_credential WHERE user_id = $1 FOR UPDATE', [
+        input.userId,
+      ]);
+      const credential = rows[0];
+
+      if (credential) {
+        if (credential.locked_until && credential.locked_until > new Date()) {
+          audit({
+            action: 'auth.password_change_failed',
+            entityType: 'app_user',
+            entityId: input.userId,
+            summary: 'Password change attempted while locked',
+          });
+          return 'locked' as const;
+        }
+        const right = input.current !== undefined && (await verifyPassword(input.current, credential.password_hash));
+        if (!right) {
+          const failures = credential.failed_attempts + 1;
+          await client.query(
+            `UPDATE user_credential
+                SET failed_attempts = $2::int,
+                    locked_until = CASE WHEN $2::int >= $3::int
+                                        THEN now() + ($4::int || ' minutes')::interval
+                                        ELSE locked_until END
+              WHERE user_id = $1`,
+            [input.userId, failures, PASSWORD_MAX_FAILURES, PASSWORD_LOCK_MINUTES],
+          );
+          audit({
+            action: 'auth.password_change_failed',
+            entityType: 'app_user',
+            entityId: input.userId,
+            summary: `Wrong current password (${failures} consecutive)`,
+          });
+          return 'wrong_current' as const;
+        }
+      }
+
+      await client.query(
+        `INSERT INTO user_credential (user_id, tenant_id, password_hash)
+         VALUES ($1, app_current_tenant_id(), $2)
+         ON CONFLICT (user_id) DO UPDATE
+            SET password_hash = excluded.password_hash, failed_attempts = 0, locked_until = NULL`,
+        [input.userId, nextHash],
+      );
+      audit({
+        action: credential ? 'auth.password_changed' : 'auth.password_set',
+        entityType: 'app_user',
+        entityId: input.userId,
+        summary: credential ? 'Changed their own password' : 'Set a first password',
+      });
+      const ended = await client.query(
+        `UPDATE auth_session SET revoked_at = now(), revoked_reason = 'password_changed'
+          WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`,
+        [input.userId, input.sessionId],
+      );
+      audit({
+        action: 'auth.sessions_revoked',
+        entityType: 'app_user',
+        entityId: input.userId,
+        summary: `Password changed; ${ended.rowCount ?? 0} other session(s) ended`,
+      });
+      return 'changed' as const;
+    });
+
+    if (outcome === 'wrong_current') throw refuse('wrong_current', 'That is not your current password.');
+    if (outcome === 'locked') {
+      throw refuse('wrong_current', `Too many wrong passwords. Try again in ${PASSWORD_LOCK_MINUTES} minutes.`);
+    }
   }
 
   /** Used by seeding and by administrators setting a staff password. */

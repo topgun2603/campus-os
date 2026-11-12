@@ -104,7 +104,11 @@ export class PermissionService {
             -- A grant narrowed to particular children reaches those children's
             -- rows; asked about the school's money as a whole, it holds
             -- nothing (S2-PAY-10).
-            AND ($3::boolean IS NOT TRUE OR g.scope IS NULL)`,
+            AND ($3::boolean IS NOT TRUE OR g.scope IS NULL)
+            -- A disabled login keeps its grants, so enabling it gives them
+            -- back, but holds nothing while disabled: an access token issued
+            -- before it was disabled stops working now (S4-API-66).
+            AND NOT EXISTS (SELECT 1 FROM app_user u WHERE u.id = g.user_id AND u.status = 'disabled')`,
         [query.userId, query.module, query.unscoped === true],
       );
       return result.rows;
@@ -150,7 +154,8 @@ export class PermissionService {
             AND app_tenant_has_module(g.tenant_id, p.module)
             AND g.valid_from <= now()
             AND (g.valid_until IS NULL OR g.valid_until > now())
-            AND ($2::boolean IS NOT TRUE OR g.scope IS NULL)`,
+            AND ($2::boolean IS NOT TRUE OR g.scope IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM app_user u WHERE u.id = g.user_id AND u.status = 'disabled')`,
         [userId, options.unscoped === true],
       );
       return result.rows;
