@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -13,6 +14,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 
 /** More than any price this product will have; a typo of a zero is refused, not stored. */
@@ -94,6 +96,19 @@ export class CreatePlan {
   optionalModules?: string[];
 }
 
+export class SchoolModulesAcknowledged {
+  @ApiProperty({ format: 'uuid' })
+  @IsString()
+  @Matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, { message: 'schoolId must be a UUID' })
+  schoolId!: string;
+
+  @ApiProperty({ type: [String], description: 'The school modules (permission keys) acknowledged closed for it.' })
+  @IsArray()
+  @ArrayMaxSize(64)
+  @IsString({ each: true })
+  modules!: string[];
+}
+
 export class UpdatePlan {
   @ApiPropertyOptional({ maxLength: 80 })
   @IsOptional()
@@ -139,8 +154,10 @@ export class UpdatePlan {
   @ApiPropertyOptional({
     type: [String],
     description:
-      'Replaces the products. Refused (409, code plan_in_use) while any school is on the plan or scheduled to be: ' +
-      'make a new plan and move the schools to it. The name, price, cap and state can always be edited.',
+      'Replaces the products. Applies to every school on the plan from now, and to a school scheduled onto it from ' +
+      'its moment (S4-API-62): products it adds are held, products it drops end. Refused (409, code ' +
+      'package_closes_modules) while that closes a module a school holds data in and acknowledgeClosedModules does ' +
+      'not name it for that school.',
   })
   @IsOptional()
   @IsArray()
@@ -151,7 +168,9 @@ export class UpdatePlan {
 
   @ApiPropertyOptional({
     type: [String],
-    description: 'Replaces the included optional modules. Refused as products are while the plan is in use.',
+    description:
+      'Replaces the included optional modules. Applies to the schools on the plan as products do: a module it now ' +
+      'includes is switched on for each of them, one it now leaves out is switched off.',
   })
   @IsOptional()
   @IsArray()
@@ -163,6 +182,19 @@ export class UpdatePlan {
   @IsOptional()
   @IsIn(['active', 'retired'])
   state?: 'active' | 'retired';
+
+  @ApiPropertyOptional({
+    type: [SchoolModulesAcknowledged],
+    description:
+      'Per school, the modules this edit closes while the school still holds data in them, as the 409 ' +
+      'package_closes_modules listed them. Each must be named for its school; the data is kept either way.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(2_000)
+  @ValidateNested({ each: true })
+  @Type(() => SchoolModulesAcknowledged)
+  acknowledgeClosedModules?: SchoolModulesAcknowledged[];
 }
 
 export class AssignPlan {
@@ -220,6 +252,45 @@ export class Plan {
   @ApiProperty({ description: 'Schools on this plan today.' }) schools!: number;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
   @ApiProperty({ format: 'date-time', description: 'Last changed.' }) updatedAt!: string;
+}
+
+export class SchoolPackageApplied {
+  @ApiProperty({ format: 'uuid' }) schoolId!: string;
+  @ApiProperty() schoolName!: string;
+  @ApiProperty({ description: 'On the plan now (false: only scheduled onto it, so it gets the package at that moment).' })
+  onPlanNow!: boolean;
+  @ApiProperty({ type: [String], description: 'Products it holds from now (or from its scheduled moment) that it did not.' })
+  productsAdded!: string[];
+  @ApiProperty({ type: [String], description: 'Products it stops holding.' }) productsRemoved!: string[];
+  @ApiProperty({ type: [String], description: 'Optional modules switched on for it.' }) modulesSwitchedOn!: string[];
+  @ApiProperty({ type: [String], description: 'Optional modules switched off for it.' }) modulesSwitchedOff!: string[];
+  @ApiProperty({ type: [String], description: 'School modules the edit closes for it.' }) closedModules!: string[];
+  @ApiProperty({ type: [String], description: 'Of those, the ones it holds data in: kept, unreachable.' })
+  closedModulesWithData!: string[];
+}
+
+export class PackageApplied {
+  @ApiProperty({ description: 'Schools on the plan now that the edited package was applied to.' }) schools!: number;
+  @ApiProperty({ description: 'Schools only scheduled onto the plan, given the edited package from their moment.' })
+  scheduledSchools!: number;
+  @ApiProperty({ type: [SchoolPackageApplied] }) items!: SchoolPackageApplied[];
+}
+
+export class UpdatedPlan extends Plan {
+  @ApiProperty({
+    type: PackageApplied,
+    nullable: true,
+    description: 'What changing the package did to the schools on it (S4-API-62). Null when the package did not change.',
+  })
+  applied!: PackageApplied | null;
+}
+
+/** One entry of a 409 package_closes_modules: a school and the data-holding modules the edit closes for it. */
+export interface PackageClosesModulesSchool {
+  schoolId: string;
+  schoolName: string;
+  /** Modules the edit closes that the school holds data in, not yet acknowledged. */
+  modules: string[];
 }
 
 export class PlanOptionalModule {

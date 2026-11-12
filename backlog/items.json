@@ -6930,6 +6930,18 @@
         "S4-PLT-60"
       ],
       "notes": "Owner, 2026-11-12: making a plan should not mean scrolling every time; it should open in a popup with a proper, modern design, made once. The plan form leaves the page for a wide Radix dialog: the package's name, code, a two-way pricing switch with the rupee price and its unit, the student cap and a live summary (price, products, optional modules, a yearly figure for 800 students) on the left; the five products as tinted cards with icon, name and one line, ticked by the whole card, and each ticked product's optional modules as pill toggles, on the right; a footer that stays put. The dialog scrolls inside a pane on a short screen; the page never does. Light and dark."
+    },
+    {
+      "id": "S4-API-62",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Editing a package that schools are on applies it to every one of them, asking before it closes a module that holds data",
+      "deps": [
+        "S4-API-61",
+        "S4-PLT-62"
+      ],
+      "notes": "Owner, 2026-11-12: \"If I want to include a feature for starter plan now its not allowing\" - S4-API-61 refused a package edit while any school was on the plan (409 plan_in_use). ADR-0033 amended 2026-11-12. Editing a plan's products or optional modules now applies to every school whose plan in force is it, from now: tenant_product_change and tenant_module_switch rows for the keys the edit changed, in the same transaction as the plan update, with an audit event per row and one per school (tenant.package_reapplied). A school scheduled onto the plan gets the edited package at its moment, and a school on it with a later move to another plan keeps what that plan gives it from the move: rows are insert-only, so corrections land at the moment (or a millisecond after its existing rows). A module that closes for a school holding data in it is refused (409 package_closes_modules, per school with its name) until acknowledgeClosedModules names it for that school. The plan row is locked FOR UPDATE after each affected school's plan-change lock. The console plan dialog edits an in-use package, notes how many schools it reaches, shows the per-school confirm, and reports how many schools were updated. Billing unchanged. OpenAPI regenerated, client rebuilt."
     }
   ]
 }

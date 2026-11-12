@@ -22,7 +22,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
-import { AssignPlan, CreatePlan, Plan, PlanChange, PlanList, TenantOverview, UpdatePlan } from './plans.dto';
+import { AssignPlan, CreatePlan, Plan, PlanChange, PlanList, TenantOverview, UpdatedPlan, UpdatePlan } from './plans.dto';
 import { PlansService, TENANTS_MODULE } from './plans.service';
 
 /**
@@ -88,19 +88,24 @@ export class PlansController {
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'updatePlan',
-    summary: 'Edit a plan: its name, price, cap and state always; its package only while no school is on it',
+    summary: 'Edit a plan: its name, price, cap and state, and its package, which applies to every school on it',
     description:
-      'Changing the products or optional modules is refused (409, code plan_in_use) while a school is on the ' +
-      'plan or scheduled to be: make a new plan and move the schools to it.',
+      'Changing the products or optional modules applies to every school on the plan from now, and to a school ' +
+      'scheduled onto it from its moment, in the same transaction: product changes and module switches, each ' +
+      'audited (S4-API-62). `applied` says what it did per school.',
   })
-  @ApiOkResponse({ type: Plan })
+  @ApiOkResponse({ type: UpdatedPlan })
   @ApiForbiddenResponse({ description: 'Not a platform operator holding A on platform_tenants.' })
   @ApiNotFoundResponse({ description: 'No such plan.' })
-  @ApiConflictResponse({ description: 'The package changes while a school is on the plan (code plan_in_use).' })
+  @ApiConflictResponse({
+    description:
+      'The edit closes a module a school on the plan holds data in, not acknowledged for that school (code ' +
+      'package_closes_modules, with `schools`: each school and its modules); or a school on it is being changed.',
+  })
   @ApiUnprocessableEntityResponse({
     description: 'An unknown product or module, a core module listed, or an optional module outside the products.',
   })
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdatePlan): Promise<Plan> {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdatePlan): Promise<UpdatedPlan> {
     return this.plans.updatePlan(id, body);
   }
 

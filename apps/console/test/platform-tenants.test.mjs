@@ -512,49 +512,130 @@ test('unticking a product takes its optional modules with it, and ticking brings
   await m.unmount();
 });
 
-test('editing a plan schools are on locks its products and says why; one nobody is on sends the package only when it changed', async () => {
+test('editing a plan schools are on is allowed and says how many it reaches; a price edit sends no package', async () => {
+  const { source, calls } = fake({
+    updatePlan: async () => ({ ...plan(), applied: null }),
+  });
+  const m = await mount(source, { section: 'plans' });
+  // In use by one school: the package controls work, and the note says the change reaches it.
+  await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
+  await settle();
+  const form = window.document.querySelector('[data-dialog="plan"] [data-form="plan"]');
+  assert.equal(form.querySelector('[data-field="key"]').disabled, true, 'the key does not change');
+  assert.equal(form.querySelector('[data-product-toggle="transport"]').disabled, false);
+  assert.equal(form.querySelector('[data-optional="library"]').disabled, false);
+  assert.equal(form.querySelector('[data-part="package-applies"]').textContent, 'Changes apply to 1 school on this package.');
+  await type(form.querySelector('[data-field="price"]'), '16000');
+  await click(form.querySelector('[data-part="save-plan"]'));
+  await settle();
+  assert.equal(calls.updatePlan.length, 1);
+  assert.equal(calls.updatePlan[0].body.products, undefined, 'a price edit sends no package');
+  assert.equal(m.q('[data-part="tenants-message"]').textContent, t.platformTenants.saved);
+  await m.unmount();
+});
+
+test('a package edit that closes data-holding modules names each school and its modules, and resends acknowledged', async () => {
+  const closing = [
+    { schoolId: 'sch-1', schoolName: 'Greenwood Public', modules: ['library'] },
+    { schoolId: 'sch-2', schoolName: 'Riverdale High', modules: ['library', 'exams_grading'] },
+  ];
+  const { source, calls } = fake({
+    plans: async () => ({ items: [plan({ schools: 2 }), lite], modules: MODULES, ...CATALOGUE }),
+    updatePlan: async () => {
+      if (calls.updatePlan.length === 1) throw new PlansError(409, 'This edit closes modules.', 'package_closes_modules', [], closing);
+      return {
+        ...plan({ schools: 2 }),
+        applied: { schools: 2, scheduledSchools: 1, items: [{ schoolId: 'sch-1' }, { schoolId: 'sch-2' }, { schoolId: 'sch-3' }] },
+      };
+    },
+  });
+  const m = await mount(source, { section: 'plans' });
+  await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
+  await settle();
+  const form = window.document.querySelector('[data-dialog="plan"] [data-form="plan"]');
+  assert.equal(form.querySelector('[data-part="package-applies"]').textContent, 'Changes apply to 2 schools on this package.');
+  await click(form.querySelector('[data-optional="library"]'));
+  await click(form.querySelector('[data-part="save-plan"]'));
+  await settle();
+  assert.equal(calls.updatePlan.length, 1);
+  assert.equal(calls.updatePlan[0].body.acknowledgeClosedModules, undefined, 'the first press acknowledges nothing');
+
+  // The dialog stays, and names which school loses which module, by name.
+  const panel = window.document.querySelector('[data-dialog="plan"] [data-part="package-closes"]');
+  assert.ok(panel, 'the schools are named');
+  assert.match(panel.textContent, /hold data in/);
+  assert.equal(panel.querySelector('[data-school="sch-1"]').textContent, 'Greenwood Public: Library');
+  assert.equal(
+    panel.querySelector('[data-school="sch-2"]').textContent,
+    `Riverdale High: Library, ${moduleName(t, 'exams_grading')}`,
+  );
+  assert.equal(window.document.querySelector('[data-dialog="plan"] [data-part="save-plan"]'), null, 'saving again is the deliberate button');
+
+  await click(window.document.querySelector('[data-dialog="plan"] [data-part="close-and-save"]'));
+  await settle();
+  assert.equal(calls.updatePlan.length, 2);
+  assert.deepEqual(calls.updatePlan[1].body.acknowledgeClosedModules, [
+    { schoolId: 'sch-1', modules: ['library'] },
+    { schoolId: 'sch-2', modules: ['library', 'exams_grading'] },
+  ]);
+  assert.deepEqual(calls.updatePlan[1].body.optionalModules, calls.updatePlan[0].body.optionalModules, 'the same package, acknowledged');
+  assert.equal(window.document.querySelector('[data-dialog="plan"]'), null, 'the dialog closes once saved');
+  assert.equal(m.q('[data-part="tenants-message"]').textContent, t.platformTenants.savedApplied(2, 1));
+  assert.match(t.platformTenants.savedApplied(2, 1), /2 schools were moved to the new package, and 1 school scheduled onto it gets it/);
+  await m.unmount();
+});
+
+test('ticking the package again after the warning drops it: the next save asks the API afresh', async () => {
+  const { source, calls } = fake({
+    updatePlan: async () => {
+      if (calls.updatePlan.length === 1) {
+        throw new PlansError(409, 'x', 'package_closes_modules', [], [
+          { schoolId: 'sch-1', schoolName: 'Greenwood Public', modules: ['library'] },
+        ]);
+      }
+      return { ...plan(), applied: null };
+    },
+  });
+  const m = await mount(source, { section: 'plans' });
+  await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
+  await settle();
+  const form = window.document.querySelector('[data-dialog="plan"] [data-form="plan"]');
+  await click(form.querySelector('[data-optional="library"]'));
+  await click(form.querySelector('[data-part="save-plan"]'));
+  await settle();
+  assert.ok(window.document.querySelector('[data-dialog="plan"] [data-part="package-closes"]'));
+  await click(form.querySelector('[data-optional="library"]'));
+  assert.equal(window.document.querySelector('[data-dialog="plan"] [data-part="package-closes"]'), null);
+  await click(window.document.querySelector('[data-dialog="plan"] [data-part="save-plan"]'));
+  await settle();
+  assert.equal(calls.updatePlan.length, 2);
+  assert.equal(calls.updatePlan[1].body.acknowledgeClosedModules, undefined);
+  await m.unmount();
+});
+
+test('a plan nobody is on sends the package only when it changed, and has no note', async () => {
   const { source, calls } = fake({
     plans: async () => ({
       items: [plan(), plan({ id: 'plan-free', key: 'free', name: 'Free', schools: 0, products: ['school_erp'], optionalModules: ['library'] })],
       modules: MODULES,
       ...CATALOGUE,
     }),
-    updatePlan: async () => {
-      if (calls.updatePlan.length === 2) throw new PlansError(409, 'One school is on Free.', 'plan_in_use', []);
-      return plan();
-    },
+    updatePlan: async () => ({ ...plan(), applied: null }),
   });
   const m = await mount(source, { section: 'plans' });
-  // In use by one school: every package control is disabled, and the sentence says what to do.
-  await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
-  await settle();
-  let form = window.document.querySelector('[data-dialog="plan"] [data-form="plan"]');
-  assert.equal(form.querySelector('[data-field="key"]').disabled, true, 'the key does not change');
-  assert.equal(form.querySelector('[data-product-toggle="transport"]').disabled, true);
-  assert.equal(form.querySelector('[data-optional="library"]').disabled, true);
-  assert.match(form.querySelector('[data-part="package-locked"]').textContent, /in use by 1 school.*Make a new package instead/);
-  await type(form.querySelector('[data-field="price"]'), '16000');
-  await click(form.querySelector('[data-part="save-plan"]'));
-  await settle();
-  assert.equal(calls.updatePlan.length, 1);
-  assert.equal(calls.updatePlan[0].body.products, undefined, 'a price edit sends no package');
-
-  // Nobody on it: the controls work, and a change is sent as products and optionalModules.
   await click(m.q('[data-plan="plan-free"] [data-part="edit-plan"]'));
   await settle();
   await settle();
-  form = window.document.querySelector('[data-dialog="plan"] [data-form="plan"]');
-  assert.equal(form.querySelector('[data-part="package-locked"]'), null);
+  const form = window.document.querySelector('[data-dialog="plan"] [data-form="plan"]');
+  assert.equal(form.querySelector('[data-part="package-applies"]'), null);
   await click(form.querySelector('[data-optional="library"]'));
   await click(form.querySelector('[data-product-toggle="transport"]'));
   await click(form.querySelector('[data-part="save-plan"]'));
   await settle();
-  assert.equal(calls.updatePlan.length, 2);
-  assert.deepEqual(calls.updatePlan[1].body.products, ['school_erp', 'transport']);
-  assert.deepEqual(calls.updatePlan[1].body.optionalModules, []);
-  assert.equal(calls.updatePlan[1].body.modules, undefined, 'the module list is the API’s to derive');
-  // The API still refuses (a school is scheduled onto it): the sentence, not the raw message.
-  assert.match(form.querySelector('[data-part="refused"]').textContent, /in use, or scheduled for a school.*Make a new package instead/);
+  assert.equal(calls.updatePlan.length, 1);
+  assert.deepEqual(calls.updatePlan[0].body.products, ['school_erp', 'transport']);
+  assert.deepEqual(calls.updatePlan[0].body.optionalModules, []);
+  assert.equal(calls.updatePlan[0].body.modules, undefined, 'the module list is the API’s to derive');
   await m.unmount();
 });
 
@@ -622,6 +703,12 @@ test('Hindi: the screen and every problem are translated', async () => {
   for (const key of Object.keys(t.platformTenants)) {
     assert.ok(key in hi.platformTenants, `hi lacks ${key}`);
   }
+  // Editing a package schools are on (S4-API-62): translated, not copied.
+  assert.match(hi.platformTenants.planAppliesTo(3), /3 स्कूलों/);
+  assert.notEqual(hi.platformTenants.planAppliesTo(3), t.platformTenants.planAppliesTo(3));
+  assert.notEqual(hi.platformTenants.packageClosesLead, t.platformTenants.packageClosesLead);
+  assert.notEqual(hi.platformTenants.packageClosesConfirm, t.platformTenants.packageClosesConfirm);
+  assert.match(hi.platformTenants.savedApplied(2, 0), /2 स्कूलों/);
   await m.unmount();
 });
 

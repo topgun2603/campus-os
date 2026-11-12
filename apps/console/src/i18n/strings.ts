@@ -2033,7 +2033,11 @@ export interface Strings {
     coreIncluded: (n: number) => string;
     optionalIncluded: (n: number) => string;
     colProducts: string;
-    planInUse: (schools: number) => string;
+    /** A package schools are on can be edited; the change applies to each of them (S4-API-62). */
+    planAppliesTo: (schools: number) => string;
+    packageClosesLead: string;
+    packageClosesConfirm: string;
+    savedApplied: (schools: number, scheduled: number) => string;
     retireLabel: string;
     save: string;
     saved: string;
@@ -7849,12 +7853,16 @@ const en: Strings = {
     coreIncluded: (n) => `${n} core modules, included`,
     optionalIncluded: (n) => (n === 1 ? '1 optional module included' : `${n} optional modules included`),
     colProducts: 'Products',
-    planInUse: (n) =>
-      n === 1
-        ? 'This package is in use by 1 school, so its products and modules cannot change. Make a new package instead and move the school to it.'
-        : n > 1
-          ? `This package is in use by ${n} schools, so its products and modules cannot change. Make a new package instead and move the schools to it.`
-          : 'This package is in use, or scheduled for a school, so its products and modules cannot change. Make a new package instead.',
+    planAppliesTo: (n) =>
+      n === 1 ? 'Changes apply to 1 school on this package.' : `Changes apply to ${n} schools on this package.`,
+    packageClosesLead:
+      'Saving this closes modules these schools hold data in. The data is kept, out of reach, and comes back if the package includes the module again.',
+    packageClosesConfirm: 'Close them and save',
+    savedApplied: (n, scheduled) =>
+      `Plan saved. ${n === 1 ? '1 school was' : `${n} schools were`} moved to the new package` +
+      (scheduled > 0
+        ? `, and ${scheduled === 1 ? '1 school scheduled onto it gets' : `${scheduled} schools scheduled onto it get`} it from their start.`
+        : '.'),
     retireLabel: 'Retire this plan (no new school can be put on it)',
     save: 'Save',
     saved: 'Plan saved.',
@@ -14051,10 +14059,13 @@ const hi: Strings = {
     coreIncluded: (n) => `${n} मुख्य मॉड्यूल, शामिल`,
     optionalIncluded: (n) => `${n} वैकल्पिक मॉड्यूल शामिल`,
     colProducts: 'उत्पाद',
-    planInUse: (n) =>
-      n > 0
-        ? `यह पैकेज ${n} स्कूल में उपयोग में है, इसलिए इसके उत्पाद और मॉड्यूल नहीं बदल सकते। इसके बजाय नया पैकेज बनाएँ और स्कूल को उस पर ले जाएँ।`
-        : 'यह पैकेज उपयोग में है, या किसी स्कूल के लिए निर्धारित है, इसलिए इसके उत्पाद और मॉड्यूल नहीं बदल सकते। इसके बजाय नया पैकेज बनाएँ।',
+    planAppliesTo: (n) => `बदलाव इस पैकेज पर मौजूद ${n === 1 ? '1 स्कूल' : `${n} स्कूलों`} पर लागू होंगे।`,
+    packageClosesLead:
+      'सहेजने से वे मॉड्यूल बंद होंगे जिनमें इन स्कूलों का डेटा है। डेटा रखा जाता है, पहुँच से बाहर, और पैकेज में मॉड्यूल फिर से शामिल होने पर वापस आ जाता है।',
+    packageClosesConfirm: 'इन्हें बंद करें और सहेजें',
+    savedApplied: (n, scheduled) =>
+      `योजना सहेजी गई। ${n === 1 ? '1 स्कूल' : `${n} स्कूलों`} को नए पैकेज पर ले जाया गया` +
+      (scheduled > 0 ? `, और इस पर निर्धारित ${scheduled} स्कूलों को यह उनकी शुरुआत से मिलेगा।` : '।'),
     retireLabel: 'योजना बंद करें (किसी नए स्कूल को नहीं दी जाएगी)',
     save: 'सहेजें',
     saved: 'योजना सहेजी गई।',

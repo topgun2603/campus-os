@@ -67,3 +67,23 @@ packages."
 - S4-PLT-61: opening a school picks a package; school cards show it and its
   products.
 - DEC-10 is settled: prices are the operator's, on each package.
+
+## Amended 2026-11-12: editing a package that schools are on
+
+S4-API-61 refused a change to a package's products or optional modules while
+any school was on it or scheduled to be (409 `plan_in_use`), leaving "make a
+new package and move the schools" as the only way. The owner needs to add a
+module to a package schools are on ("If I want to include a feature for
+starter plan now its not allowing"), so the refusal goes (S4-API-62).
+
+Editing a package now re-applies it to its schools in the same transaction as
+the edit, audited: from now for every school whose plan in force is the
+package, and from its moment for a school scheduled onto it. Only the products
+and optional modules the edit changed are written, so a school's own extras
+are left alone; a school on the package with a later move to another plan
+keeps what that plan gives it from the move. A module that would close while a
+school holds data in it closes only after the operator acknowledges it for
+that school (409 `package_closes_modules`, listing each school and its
+modules); the data is kept, as on any downgrade. Name, price, cap, retiring
+and billing are unchanged. Making a new package and moving schools to it
+remains the way to change some schools and not others.

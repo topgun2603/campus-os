@@ -26,7 +26,8 @@ import { migrate } from '@campus-os/migrate';
  *   cell did not already grant;
  * - a school with nothing on file is closed by nothing; one on a plan is
  *   counted once in the MRR, at the plan's price;
- * - a plan's package does not change under a school on it;
+ * - a plan's package changes under the schools on it and applies to each
+ *   (S4-API-62; plan-package-edit-api.test.mjs has the rest);
  * - opening a school needs a package;
  * - a downgrade that closes a module holding data is refused until it is
  *   acknowledged, and the data is kept and comes back on an upgrade;
@@ -582,16 +583,26 @@ test('the app role cannot rewrite or delete a plan change', async () => {
 
 // ---------------------------------------------------------------- plan edits
 
-test('a plan’s package does not change while a school is on it; its price does, and one nobody is on can change', async () => {
-  // Both schools are on core.
-  const inUse = await patch(`platform/plans/${plan.core.id}`, token.operator, { products: ['transport', 'lms'] });
-  assert.equal(inUse.status, 409, JSON.stringify(inUse.body));
-  assert.equal(inUse.body.code, 'plan_in_use');
-  assert.equal(inUse.body.schools, 2);
+test('a plan’s package changes under the schools on it and applies to each (S4-API-62); its price changes too', async () => {
+  // Both schools are on core. Widening it gives both of them the product, from now.
+  const wider = await patch(`platform/plans/${plan.core.id}`, token.operator, { products: ['transport', 'lms'] });
+  assert.equal(wider.status, 200, JSON.stringify(wider.body));
+  assert.equal(wider.body.applied.schools, 2);
+  assert.deepEqual(wider.body.products, ['lms', 'transport'], 'catalogue order');
+  for (const school of [id.greenwood, id.riverdale]) {
+    const row = (await get('platform/tenants', token.operator)).body.items.find((s) => s.id === school);
+    assert.deepEqual(row.products, ['lms', 'transport']);
+  }
+  // And narrowing it back takes it away again: nothing behind LMS, so nothing to acknowledge.
+  const narrowed = await patch(`platform/plans/${plan.core.id}`, token.operator, { products: ['transport'] });
+  assert.equal(narrowed.status, 200, JSON.stringify(narrowed.body));
+  assert.deepEqual(narrowed.body.applied.items.map((i) => i.productsRemoved), [['lms'], ['lms']]);
   assert.deepEqual((await get('platform/plans', token.operator)).body.items.find((p) => p.id === plan.core.id).products, ['transport']);
 
   // The same package again is not a change.
-  assert.equal((await patch(`platform/plans/${plan.core.id}`, token.operator, { products: ['transport'] })).status, 200);
+  const same = await patch(`platform/plans/${plan.core.id}`, token.operator, { products: ['transport'] });
+  assert.equal(same.status, 200);
+  assert.equal(same.body.applied, null);
   const priced = await patch(`platform/plans/${plan.core.id}`, token.operator, { monthlyPaise: 400_000 });
   assert.equal(priced.status, 200);
   // Both schools are on core at 4,000 rupees now.

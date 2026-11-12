@@ -14,7 +14,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { planPrice, rupees } from './plan-price.js';
 import { PlansError } from './plans.source.js';
-import type { AssignPlan, CreatePlan, Plan, PlansSource, TenantOverview, TenantRow, UpdatePlan } from './plans.source.js';
+import type { AssignPlan, CreatePlan, PackageClosesSchool, Plan, PlansSource, TenantOverview, TenantRow, UpdatePlan } from './plans.source.js';
 import { ImpersonationError } from './impersonation.source.js';
 import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impersonation.source.js';
 import { DateTimeInput } from '../ui/index.js';
@@ -1563,13 +1563,15 @@ function PlanForm({
   });
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  // The schools an edit would close data-holding modules for, as the API's 409 named them (S4-API-62).
+  const [closing, setClosing] = useState<readonly PackageClosesSchool[] | null>(null);
   const set = (key: 'key' | 'name' | 'price' | 'cap') => (e: { target: { value: string } }) => {
     setDraft((d) => ({ ...d, [key]: e.target.value }));
   };
-  // A plan schools are on cannot change its package under them (the API refuses, 409).
+  // A package schools are on is edited like any other; the change applies to each of them (S4-API-62).
   const inUse = plan !== null && plan.schools > 0;
 
-  const submit = async () => {
+  const submit = async (acknowledge: readonly PackageClosesSchool[] = []) => {
     const made = planFromDraft(draft, plan !== null, plan ?? undefined);
     if ('problem' in made) {
       setRefused(t.platformTenants.problems[made.problem]);
@@ -1583,12 +1585,26 @@ function PlanForm({
     setRefused(null);
     try {
       if (plan) {
-        await source.updatePlan(plan.id, made.body as UpdatePlan);
-      } else await source.createPlan(made.body as CreatePlan);
-      onDone(t.platformTenants.saved);
+        const body: UpdatePlan = acknowledge.length
+          ? {
+              ...(made.body as UpdatePlan),
+              acknowledgeClosedModules: acknowledge.map((s) => ({ schoolId: s.schoolId, modules: [...s.modules] })),
+            }
+          : made.body;
+        const saved = await source.updatePlan(plan.id, body);
+        const applied = saved.applied;
+        onDone(
+          applied && applied.items.length > 0
+            ? t.platformTenants.savedApplied(applied.schools, applied.scheduledSchools)
+            : t.platformTenants.saved,
+        );
+      } else {
+        await source.createPlan(made.body as CreatePlan);
+        onDone(t.platformTenants.saved);
+      }
     } catch (error) {
-      if (error instanceof PlansError && error.status === 409 && error.code === 'plan_in_use') {
-        setRefused(t.platformTenants.planInUse(plan?.schools ?? 0));
+      if (error instanceof PlansError && error.status === 409 && error.code === 'package_closes_modules') {
+        setClosing(error.schools);
       } else if (error instanceof PlansError && error.status === 0) setRefused(t.platformTenants.offlineAction);
       else if (error instanceof PlansError && error.status === 403) setRefused(t.platformTenants.mayNotWrite);
       else if (error instanceof PlansError && [400, 409, 422].includes(error.status)) {
@@ -1720,12 +1736,35 @@ function PlanForm({
             catalogue={catalogue}
             products={draft.products}
             optionalModules={draft.optionalModules}
-            disabled={inUse}
-            onChange={(next) => setDraft((d) => ({ ...d, ...next }))}
+            disabled={false}
+            onChange={(next) => {
+              // What the 409 named was for the package as it was; a new tick asks the API again.
+              setClosing(null);
+              setDraft((d) => ({ ...d, ...next }));
+            }}
             t={t}
           />
         </section>
       </div>
+
+      {closing && closing.length > 0 ? (
+        <div
+          className="flex max-h-48 flex-none flex-col gap-2 overflow-y-auto border-t border-[#FDE68A] bg-[#FFFBEB] px-6 py-3"
+          role="alert"
+          data-part="package-closes"
+        >
+          <p className="m-0 text-body font-medium text-[#92400E]">{p.packageClosesLead}</p>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {closing.map((s) => (
+              <li key={s.schoolId} className="text-body text-[#92400E]" data-school={s.schoolId}>
+                <span className="font-semibold">{s.schoolName}</span>
+                {': '}
+                {s.modules.map((m) => moduleName(t, m)).join(', ')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-6 py-4">
         <span className="min-w-0 flex-1">
@@ -1734,8 +1773,8 @@ function PlanForm({
               {refused}
             </p>
           ) : inUse ? (
-            <p className="m-0 text-meta text-muted-foreground" data-part="package-locked">
-              {p.planInUse(plan.schools)}
+            <p className="m-0 text-meta text-muted-foreground" data-part="package-applies">
+              {p.planAppliesTo(plan.schools)}
             </p>
           ) : null}
         </span>
@@ -1743,9 +1782,21 @@ function PlanForm({
           <Button variant="secondary" disabled={busy} data-part="cancel" onClick={onCancel}>
             {p.cancel}
           </Button>
-          <Button disabled={busy} className="min-w-28 font-bold" data-part="save-plan" onClick={() => void submit()}>
-            {busy ? p.working : p.save}
-          </Button>
+          {closing && closing.length > 0 ? (
+            <Button
+              variant="destructive"
+              disabled={busy}
+              className="min-w-28 font-bold"
+              data-part="close-and-save"
+              onClick={() => void submit(closing)}
+            >
+              {busy ? p.working : p.packageClosesConfirm}
+            </Button>
+          ) : (
+            <Button disabled={busy} className="min-w-28 font-bold" data-part="save-plan" onClick={() => void submit()}>
+              {busy ? p.working : p.save}
+            </Button>
+          )}
         </span>
       </footer>
     </div>

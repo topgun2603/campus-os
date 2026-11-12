@@ -28988,6 +28988,30 @@
         ],
         "type": "object"
       },
+      "PackageApplied": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SchoolPackageApplied"
+            },
+            "type": "array"
+          },
+          "scheduledSchools": {
+            "description": "Schools only scheduled onto the plan, given the edited package from their moment.",
+            "type": "number"
+          },
+          "schools": {
+            "description": "Schools on the plan now that the edited package was applied to.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "schools",
+          "scheduledSchools",
+          "items"
+        ],
+        "type": "object"
+      },
       "PaperBlueprintMatch": {
         "properties": {
           "chapterPct": {
@@ -39524,6 +39548,97 @@
         ],
         "type": "object"
       },
+      "SchoolModulesAcknowledged": {
+        "properties": {
+          "modules": {
+            "description": "The school modules (permission keys) acknowledged closed for it.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "modules"
+        ],
+        "type": "object"
+      },
+      "SchoolPackageApplied": {
+        "properties": {
+          "closedModules": {
+            "description": "School modules the edit closes for it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "closedModulesWithData": {
+            "description": "Of those, the ones it holds data in: kept, unreachable.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "modulesSwitchedOff": {
+            "description": "Optional modules switched off for it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "modulesSwitchedOn": {
+            "description": "Optional modules switched on for it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "onPlanNow": {
+            "description": "On the plan now (false: only scheduled onto it, so it gets the package at that moment).",
+            "type": "boolean"
+          },
+          "productsAdded": {
+            "description": "Products it holds from now (or from its scheduled moment) that it did not.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "productsRemoved": {
+            "description": "Products it stops holding.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "onPlanNow",
+          "productsAdded",
+          "productsRemoved",
+          "modulesSwitchedOn",
+          "modulesSwitchedOff",
+          "closedModules",
+          "closedModulesWithData"
+        ],
+        "type": "object"
+      },
       "SchoolPlaces": {
         "properties": {
           "academicYear": {
@@ -47608,6 +47723,14 @@
       },
       "UpdatePlan": {
         "properties": {
+          "acknowledgeClosedModules": {
+            "description": "Per school, the modules this edit closes while the school still holds data in them, as the 409 package_closes_modules listed them. Each must be named for its school; the data is kept either way.",
+            "items": {
+              "$ref": "#/components/schemas/SchoolModulesAcknowledged"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          },
           "monthlyPaise": {
             "maximum": 10000000000,
             "minimum": 0,
@@ -47619,7 +47742,7 @@
             "type": "string"
           },
           "optionalModules": {
-            "description": "Replaces the included optional modules. Refused as products are while the plan is in use.",
+            "description": "Replaces the included optional modules. Applies to the schools on the plan as products do: a module it now includes is switched on for each of them, one it now leaves out is switched off.",
             "items": {
               "type": "string"
             },
@@ -47643,7 +47766,7 @@
             "type": "string"
           },
           "products": {
-            "description": "Replaces the products. Refused (409, code plan_in_use) while any school is on the plan or scheduled to be: make a new plan and move the schools to it. The name, price, cap and state can always be edited.",
+            "description": "Replaces the products. Applies to every school on the plan from now, and to a school scheduled onto it from its moment (S4-API-62): products it adds are held, products it drops end. Refused (409, code package_closes_modules) while that closes a module a school holds data in and acknowledgeClosedModules does not name it for that school.",
             "items": {
               "type": "string"
             },
@@ -47945,6 +48068,108 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpdatedPlan": {
+        "properties": {
+          "applied": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackageApplied"
+              }
+            ],
+            "description": "What changing the package did to the schools on it (S4-API-62). Null when the package did not change.",
+            "nullable": true,
+            "type": "object"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "modules": {
+            "description": "Derived: the school modules the package opens - its products less the optional modules left out.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "monthlyPaise": {
+            "description": "List price per month, in paise.",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "optionalModules": {
+            "description": "The optional plug-in modules it includes; the rest are switched off.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "perStudentYearPaise": {
+            "description": "Per student per year, in paise; 0 for a per-school plan.",
+            "type": "number"
+          },
+          "priceBasis": {
+            "enum": [
+              "per_school_month",
+              "per_student_year"
+            ],
+            "type": "string"
+          },
+          "products": {
+            "description": "The products the package holds, in catalogue order (ADR-0033).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "schools": {
+            "description": "Schools on this plan today.",
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "retired"
+            ],
+            "type": "string"
+          },
+          "studentCap": {
+            "nullable": true,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Last changed.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "monthlyPaise",
+          "priceBasis",
+          "perStudentYearPaise",
+          "studentCap",
+          "products",
+          "optionalModules",
+          "modules",
+          "state",
+          "schools",
+          "createdAt",
+          "updatedAt",
+          "applied"
+        ],
         "type": "object"
       },
       "UpsertOption": {
@@ -77573,7 +77798,7 @@
     },
     "/v1/platform/plans/{id}": {
       "patch": {
-        "description": "Changing the products or optional modules is refused (409, code plan_in_use) while a school is on the plan or scheduled to be: make a new plan and move the schools to it.",
+        "description": "Changing the products or optional modules applies to every school on the plan from now, and to a school scheduled onto it from its moment, in the same transaction: product changes and module switches, each audited (S4-API-62). `applied` says what it did per school.",
         "operationId": "updatePlan",
         "parameters": [
           {
@@ -77600,7 +77825,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Plan"
+                  "$ref": "#/components/schemas/UpdatedPlan"
                 }
               }
             },
@@ -77613,7 +77838,7 @@
             "description": "No such plan."
           },
           "409": {
-            "description": "The package changes while a school is on the plan (code plan_in_use)."
+            "description": "The edit closes a module a school on the plan holds data in, not acknowledged for that school (code package_closes_modules, with `schools`: each school and its modules); or a school on it is being changed."
           },
           "422": {
             "description": "An unknown product or module, a core module listed, or an optional module outside the products."
@@ -77624,7 +77849,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Edit a plan: its name, price, cap and state always; its package only while no school is on it",
+        "summary": "Edit a plan: its name, price, cap and state, and its package, which applies to every school on it",
         "tags": [
           "platform"
         ]
