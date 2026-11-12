@@ -6987,6 +6987,28 @@
         "S4-API-63"
       ],
       "notes": "Owner, 2026-11-12. A screen under Roles & audit, on roles_audit: the list of logins (name, phone or email, role chips with their reach, last sign-in) with search; a Give a role dialog (role cards, whole school / one campus / particular classes, optional end date); remove a role with a confirm; an Add a login dialog (name, phone or email, the role to start with). Five screen states, English and Hindi, the console's dialog look (S4-PLT-62), Framer Motion, light and dark."
+    },
+    {
+      "id": "S4-PLT-65",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1.5,
+      "title": "The platform console's forms open in dialogs: no button opens a form under the list",
+      "deps": [
+        "S4-PLT-62"
+      ],
+      "notes": "Owner, 2026-11-12: \"Dont give any button that is open the content below, it should open in the popup.. we can't search weather is opened or not below the screen\". Rule now in CLAUDE.md. Every button-opened form or editor in apps/console/src/platform (act-as, team, product sales and products panel, support desk, shorts and reviews moderation, quote builder, Claude add-on, module tiles, disputes, creators and payouts, commission, brands) moves into a Radix dialog in the package-dialog layout: header, a body that scrolls inside, a fixed footer. A once-only result may stay on the page. Tests follow the form into the portal."
+    },
+    {
+      "id": "S4-WEB-62",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "The school console's forms open in dialogs: no button opens a form under the page",
+      "deps": [
+        "S4-PLT-62"
+      ],
+      "notes": "Owner, 2026-11-12, as S4-PLT-65 for the school side: facilities and hostel, library, the timetable resolve and covers panels, school support, events, calendar, modules and GST settings, LMS courses, appraisal and alumni. Each button-opened form moves into a Radix dialog in the package-dialog layout. Collapsible menus and lists that only show more of what is there are not forms and stay."
     }
   ]
 }

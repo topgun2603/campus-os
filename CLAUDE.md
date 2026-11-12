@@ -88,6 +88,13 @@ motion is one vocabulary with one place to honour `prefers-reduced-motion` —
 which matters here, because the design system's loading rule is that skeletons
 mirror the final layout so nothing shifts when data lands.
 
+**A button that opens a form opens a dialog**, never content expanding below
+the page (owner, 2026-11-12: "we can't search whether it is opened or not
+below the screen"). Use the dialog layout of the package dialogs in
+`apps/console/src/platform/PlatformTenantsScreen.tsx` — header, a body that
+scrolls inside, a fixed footer — so it fits one screen. A result shown once,
+such as a new login's temporary password, may stay on the page.
+
 Open decisions in `backlog/items.json` gate specific items, and `backlog.mjs`
 warns when you start something one of them blocks. Do not quietly assume a
 decision is settled — check `docs/adr/` for the ones that are, and why. The
