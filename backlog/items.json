@@ -6964,6 +6964,29 @@
         "S4-PLT-63"
       ],
       "notes": "Owner, 2026-11-12, on the change-package dialog: arrange them by price and give proper colours. The package cards in the add-school and change-package dialogs sort by list price and wear each package's colour from the Plans page (plan order and tones move to plan-price.ts, one rule for both): a coloured band with the name, the price large and its unit, the products under it. The chosen card has a solid ring and a filled tick; keyboard focus is a dashed outline, since the dialog focuses the first card on opening and that must not read as chosen."
+    },
+    {
+      "id": "S4-API-63",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "People and access: a school lists everyone with a login and their roles, adds a login, and gives or takes a role with its reach, never above the giver's own",
+      "deps": [
+        "S1-DAT-01",
+        "S4-API-61"
+      ],
+      "notes": "Owner, 2026-11-12, starting a school from scratch: how to give access to the users of a school. Opening a school makes the principal's login; app access makes parents' and pupils' with their roles; a staff login (PUT /v1/staff/{id}/login-phone) carries no role, and nothing in the API grants one - its own description says 'on the roles screen', which only edits what a role may do. GET /v1/people (logins with their grants, search, cursor), POST /v1/people (a login by phone or email, optionally linked to a staff record), POST /v1/people/{userId}/grants (role, campus or whole school, class/subject reach mapped to role_grant.scope class_ids/subject_ids/own_sections, optional end date), DELETE /v1/people/{userId}/grants/{grantId} (ends it, valid_until now). roles_audit R to read, W to change. A giver may only grant a role whose every module level is at most their own; parent, pupil and platform roles are not grantable here (app access owns the first two). audit_event in the same transaction; cross-tenant zero rows; failure paths tested; OpenAPI regenerated."
+    },
+    {
+      "id": "S4-WEB-61",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "People & access in the console: everyone with a login and their roles, give or take a role with its reach, add a login",
+      "deps": [
+        "S4-API-63"
+      ],
+      "notes": "Owner, 2026-11-12. A screen under Roles & audit, on roles_audit: the list of logins (name, phone or email, role chips with their reach, last sign-in) with search; a Give a role dialog (role cards, whole school / one campus / particular classes, optional end date); remove a role with a confirm; an Add a login dialog (name, phone or email, the role to start with). Five screen states, English and Hindi, the console's dialog look (S4-PLT-62), Framer Motion, light and dark."
     }
   ]
 }
