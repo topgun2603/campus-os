@@ -60,6 +60,7 @@ function fakeFetch() {
   const fetcher = async (path, init = {}) => {
     calls.push({ path, method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : undefined });
     if (path.includes('/grantable-roles')) return json({ items: ROLES });
+    if (init.method === 'PATCH') return json({ ...person, ...JSON.parse(init.body) });
     if (path.includes('/grants')) {
       return json({ id: 'g1', roleId: 'r-teacher', roleKey: 'teacher', roleName: 'Teacher', campusId: null, campusName: null, classIds: [], subjectIds: [], ownSections: false, validUntil: null, grantedAt: '2026-11-12T00:00:00.000Z' }, 201);
     }
@@ -139,11 +140,13 @@ test('read-only on the platform: no add or give buttons', async () => {
   assert.ok(view.q('[data-part="people-list"]'));
   assert.equal(view.q('[data-part="add-login"]'), null);
   assert.equal(view.q('[data-part="give-role"]'), null);
+  assert.equal(view.q('[data-part="edit-details"]'), null);
   await view.unmount();
   const writer = await mount({ level: 'W' });
   await click(writer.q('[data-tab="people"]'));
   await settle();
   assert.ok(writer.q('[data-part="add-login"]'));
+  assert.ok(writer.q('[data-part="edit-details"]'));
   await writer.unmount();
 });
 
@@ -153,5 +156,26 @@ test('the tab names are in Hindi', async () => {
   const names = [...view.container.querySelectorAll('[role="tab"]')].map((x) => x.textContent);
   assert.deepEqual(names, [hi.tabs.overview, hi.tabs.people, hi.tabs.roles]);
   assert.notEqual(hi.tabs.people, stringsFor('en').platformSchool.tabs.people);
+  await view.unmount();
+});
+
+test('Edit details PATCHes the platform path with only what changed', async () => {
+  const f = fakeFetch();
+  const view = await mount({ fetcher: f.fetcher });
+  await click(view.q('[data-tab="people"]'));
+  await settle();
+  await click(view.q('[data-part="edit-details"]'));
+  await settle();
+  const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  await act(async () => {
+    set.call(d('[data-field="phone"]'), '+919000000002');
+    d('[data-field="phone"]').dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await click(d('[data-part="submit-edit"]'));
+  await settle();
+  const patch = f.calls.find((c) => c.method === 'PATCH');
+  assert.equal(patch.path, '/v1/platform/schools/s-1/people/u1');
+  assert.deepEqual(patch.body, { phone: '+919000000002' });
+  assert.ok(f.calls.every((c) => !c.path.startsWith('/v1/people')));
   await view.unmount();
 });

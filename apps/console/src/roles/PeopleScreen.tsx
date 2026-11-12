@@ -1,4 +1,4 @@
-import { Check, Plus, UserPlus, X } from 'lucide-react';
+import { Check, Pencil, Plus, UserPlus, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -29,7 +29,7 @@ import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
 import { day } from '../platform/PlatformTenantsScreen.js';
 import { PeopleError } from './people.source.js';
-import type { ClassChoice, Grant, GrantableRole, PeopleSource, Person, Reach } from './people.source.js';
+import type { ClassChoice, Grant, GrantableRole, PeopleSource, Person, PersonChanges, Reach } from './people.source.js';
 
 /**
  * People and access (S4-WEB-61): everyone with a login at this school, the
@@ -90,6 +90,7 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp }: PeopleScreenPro
   const [message, setMessage] = useState<string | null>(null);
   const [giving, setGiving] = useState<Person | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Person | null>(null);
   const [removing, setRemoving] = useState<{ person: Person; grant: Grant } | null>(null);
   const token = useRef(0);
 
@@ -218,6 +219,7 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp }: PeopleScreenPro
                         t={t}
                         locale={locale}
                         onGive={mayWrite ? () => setGiving(p) : undefined}
+                        onEdit={mayWrite ? () => setEditing(p) : undefined}
                         onRemove={mayWrite ? (grant) => setRemoving({ person: p, grant }) : undefined}
                       />
                     </motion.li>
@@ -248,6 +250,31 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp }: PeopleScreenPro
               onCancel={() => setGiving(null)}
               onDone={(said) => {
                 setGiving(null);
+                changed(said);
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editing !== null} onOpenChange={(open) => (open ? undefined : setEditing(null))}>
+        <DialogContent
+          className="flex max-h-[min(90vh,720px)] w-[calc(100vw-2rem)] max-w-[560px] flex-col gap-0 overflow-hidden p-0"
+          data-dialog="edit-details"
+        >
+          {editing ? (
+            <EditDetailsForm
+              key={editing.userId}
+              person={editing}
+              source={source}
+              t={t}
+              onCancel={() => setEditing(null)}
+              onGone={() => {
+                setEditing(null);
+                load(q.trim());
+              }}
+              onDone={(said) => {
+                setEditing(null);
                 changed(said);
               }}
             />
@@ -307,6 +334,7 @@ function PersonCard({
   t,
   locale,
   onGive,
+  onEdit,
   onRemove,
 }: {
   person: Person;
@@ -314,6 +342,7 @@ function PersonCard({
   locale: string;
   /** Absent for somebody who may only read: no button the API would refuse. */
   onGive?: (() => void) | undefined;
+  onEdit?: (() => void) | undefined;
   onRemove?: ((grant: Grant) => void) | undefined;
 }) {
   const contact = [person.phone, person.email].filter(Boolean).join(' · ');
@@ -363,11 +392,21 @@ function PersonCard({
           </span>
         ))}
       </span>
-      {onGive ? (
-        <Button variant="outline" size="sm" data-part="give-role" onClick={onGive}>
-          <Plus aria-hidden="true" />
-          {t.giveRole}
-        </Button>
+      {onGive || onEdit ? (
+        <span className="flex flex-none flex-wrap items-center gap-2">
+          {onEdit ? (
+            <Button variant="ghost" size="sm" data-part="edit-details" onClick={onEdit}>
+              <Pencil aria-hidden="true" />
+              {t.editDetails}
+            </Button>
+          ) : null}
+          {onGive ? (
+            <Button variant="outline" size="sm" data-part="give-role" onClick={onGive}>
+              <Plus aria-hidden="true" />
+              {t.giveRole}
+            </Button>
+          ) : null}
+        </span>
       ) : null}
     </Card>
   );
@@ -848,6 +887,97 @@ function AddLoginForm({
           ) : null}
         </div>
       ) : null}
+    </DialogFrame>
+  );
+}
+
+/** The edit refusals, as sentences; anything else falls back to the screen's own. */
+export function sayEditError(error: unknown, t: T): string {
+  if (error instanceof PeopleError && error.status !== 0) {
+    if (error.code in t.editErrors) return t.editErrors[error.code as keyof T['editErrors']];
+    if (error.status === 404) return t.editErrors.gone;
+    if (error.status === 400) return t.editErrors.bad_format;
+    if (error.status === 403) return t.editErrors.above_your_own;
+    if (error.status === 422) return t.editErrors.not_editable_here;
+  }
+  return sayError(error, t);
+}
+
+function EditDetailsForm({
+  person,
+  source,
+  t,
+  onCancel,
+  onDone,
+  onGone,
+}: {
+  person: Person;
+  source: PeopleSource;
+  t: T;
+  onCancel: () => void;
+  onDone: (said: string) => void;
+  onGone: () => void;
+}) {
+  const [name, setName] = useState(person.name);
+  const [phone, setPhone] = useState(person.phone ?? '');
+  const [email, setEmail] = useState(person.email ?? '');
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const n = name.trim();
+    const p = phone.trim();
+    const e = email.trim();
+    if (n.length < 2 || n.length > 120) return setProblem(t.nameLength);
+    if (!p && !e) return setProblem(t.editErrors.needs_phone_or_email);
+    const body: PersonChanges = {
+      ...(n !== person.name ? { name: n } : {}),
+      ...(p !== (person.phone ?? '') ? { phone: p || null } : {}),
+      ...(e !== (person.email ?? '') ? { email: e || null } : {}),
+    };
+    if (Object.keys(body).length === 0) return setProblem(t.nothingChanged);
+    setProblem(null);
+    setBusy(true);
+    try {
+      await source.update(person.userId, body);
+      onDone(t.saved(n));
+    } catch (error) {
+      if (error instanceof PeopleError && error.status === 404) return onGone();
+      setProblem(sayEditError(error, t));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <DialogFrame
+      title={t.editTitle(person.name)}
+      lead={t.editLead}
+      footer={
+        <>
+          <Button variant="secondary" data-part="cancel" onClick={onCancel}>
+            {t.cancel}
+          </Button>
+          <Button data-part="submit-edit" disabled={busy} onClick={submit}>
+            {busy ? t.saving : t.save}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-4">
+        <Field label={t.name}>
+          <Input value={name} data-field="name" autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label={t.phone} hint={t.phoneHint}>
+          <Input value={phone} data-field="phone" type="tel" inputMode="tel" autoComplete="off" onChange={(e) => setPhone(e.target.value)} />
+        </Field>
+        <Field label={t.email}>
+          <Input value={email} data-field="email" type="email" autoComplete="off" onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+      </div>
+      <p className="m-0 rounded-2xl bg-muted px-4 py-3 text-meta text-muted-foreground" data-part="sign-out-note">
+        {t.editSignOutNote}
+      </p>
+      {problem ? <Problem>{problem}</Problem> : null}
     </DialogFrame>
   );
 }

@@ -103,8 +103,8 @@ const CLASSES = [
   { id: 'c2', name: 'Grade 7', branchId: 'branch-main' },
 ];
 
-function fake({ people = [person(), person({ userId: 'u2', name: 'Ravi Kumar', phone: null, email: 'ravi@school.test', lastSignInAt: null, grants: [grant({ id: 'g2', roleId: 'r-accounts', roleKey: 'accounts', roleName: 'Accounts', campusId: 'branch-main', campusName: 'Anna Nagar Campus' }), grant({ id: 'g3', classIds: ['c1', 'c2'] })] })], list, grantErr, revokeErr, createErr } = {}) {
-  const calls = { list: [], grant: [], revoke: [], create: [] };
+function fake({ people = [person(), person({ userId: 'u2', name: 'Ravi Kumar', phone: null, email: 'ravi@school.test', lastSignInAt: null, grants: [grant({ id: 'g2', roleId: 'r-accounts', roleKey: 'accounts', roleName: 'Accounts', campusId: 'branch-main', campusName: 'Anna Nagar Campus' }), grant({ id: 'g3', classIds: ['c1', 'c2'] })] })], list, grantErr, revokeErr, createErr, updateErr } = {}) {
+  const calls = { list: [], grant: [], revoke: [], create: [], update: [] };
   return {
     calls,
     source: {
@@ -119,6 +119,11 @@ function fake({ people = [person(), person({ userId: 'u2', name: 'Ravi Kumar', p
         calls.create.push(body);
         if (createErr) throw createErr;
         return person({ userId: 'u9', name: body.name });
+      },
+      async update(userId, body) {
+        calls.update.push({ userId, body });
+        if (updateErr) throw updateErr;
+        return person({ userId, ...body });
       },
       async grant(userId, body) {
         calls.grant.push({ userId, body });
@@ -356,6 +361,7 @@ test('Hindi: every string is present and the screen renders in it', async () => 
   const keys = Object.keys(t);
   assert.deepEqual(Object.keys(hi.people).sort(), keys.sort());
   assert.deepEqual(Object.keys(hi.people.errors).sort(), Object.keys(t.errors).sort());
+  assert.deepEqual(Object.keys(hi.people.editErrors).sort(), Object.keys(t.editErrors).sort());
   assert.equal(hi.nav.items['People & access'] !== undefined, true);
   const view = await mount(fake().source, { locale: 'hi' });
   assert.match(view.container.textContent, /लोग और पहुँच/);
@@ -368,11 +374,13 @@ test('somebody who may only read roles sees everyone and their roles, and no but
   assert.ok(m.all('[data-grant]').length > 0, 'the roles are shown');
   assert.equal(m.q('[data-part="add-login"]'), null);
   assert.equal(m.q('[data-part="give-role"]'), null);
+  assert.equal(m.q('[data-part="edit-details"]'), null);
   assert.equal(m.q('[data-part="remove-grant"]'), null);
   await m.unmount();
   const w = await mount(fake().source, { level: 'W' });
   assert.ok(w.q('[data-part="add-login"]'));
   assert.ok(w.q('[data-part="give-role"]'));
+  assert.ok(w.q('[data-part="edit-details"]'));
   await w.unmount();
 });
 
@@ -381,4 +389,110 @@ test('the API’s other refusals each have a sentence', () => {
   assert.equal(sayError(new PeopleError(422, 'not_grantable_here'), t), t.errors.not_grantable_here);
   assert.equal(sayError(new PeopleError(422, 'unknown_class'), t), t.errors.bad_reach);
   assert.equal(sayError(new PeopleError(404, null), t), t.errors.gone);
+});
+
+async function openEdit(view, i = 0) {
+  await click(view.all('[data-part="edit-details"]')[i]);
+  await settle();
+}
+
+test('edit details: the dialog is prefilled and says a change signs them out', async () => {
+  const f = fake();
+  const view = await mount(f.source);
+  await openEdit(view);
+  assert.ok(dialog('edit-details'));
+  assert.equal(d('[data-field="name"]').value, 'Asha Menon');
+  assert.equal(d('[data-field="phone"]').value, '+919876543210');
+  assert.equal(d('[data-field="email"]').value, 'asha@school.test');
+  assert.match(d('[data-part="sign-out-note"]').textContent, /signed out of every device/);
+  await view.unmount();
+});
+
+test('edit details: only the changed fields are sent, then the list reloads with a message', async () => {
+  const f = fake();
+  const view = await mount(f.source);
+  await openEdit(view);
+  await type(d('[data-field="name"]'), 'Asha M. Menon');
+  const loads = f.calls.list.length;
+  await click(d('[data-part="submit-edit"]'));
+  await settle();
+  assert.deepEqual(f.calls.update, [{ userId: 'u1', body: { name: 'Asha M. Menon' } }]);
+  assert.equal(dialog('edit-details'), null);
+  assert.match(view.container.textContent, /Details saved for Asha M\. Menon\./);
+  assert.ok(f.calls.list.length > loads);
+  await view.unmount();
+});
+
+test('edit details: clearing the email sends null; nothing changed sends nothing', async () => {
+  const f = fake();
+  const view = await mount(f.source);
+  await openEdit(view);
+  await click(d('[data-part="submit-edit"]'));
+  assert.match(d('[data-part="problem"]').textContent, /Nothing has changed/);
+  assert.equal(f.calls.update.length, 0);
+  await type(d('[data-field="email"]'), '');
+  await click(d('[data-part="submit-edit"]'));
+  await settle();
+  assert.deepEqual(f.calls.update, [{ userId: 'u1', body: { email: null } }]);
+  await view.unmount();
+});
+
+test('edit details: a short name, or both mobile and email empty, is refused with no request', async () => {
+  const f = fake();
+  const view = await mount(f.source);
+  await openEdit(view);
+  await type(d('[data-field="name"]'), 'A');
+  await click(d('[data-part="submit-edit"]'));
+  assert.match(d('[data-part="problem"]').textContent, /2 to 120/);
+  await type(d('[data-field="name"]'), 'Asha');
+  await type(d('[data-field="phone"]'), '');
+  await type(d('[data-field="email"]'), '');
+  await click(d('[data-part="submit-edit"]'));
+  assert.match(d('[data-part="problem"]').textContent, /at least a mobile number or an email/);
+  assert.equal(f.calls.update.length, 0);
+  await view.unmount();
+});
+
+test('edit details: every refusal reads as its own sentence', async () => {
+  const cases = [
+    [new PeopleError(409, 'phone_taken'), t.editErrors.phone_taken],
+    [new PeopleError(409, 'email_taken'), t.editErrors.email_taken],
+    [new PeopleError(422, 'needs_phone_or_email'), t.editErrors.needs_phone_or_email],
+    [new PeopleError(403, 'above_your_own'), t.editErrors.above_your_own],
+    [new PeopleError(422, 'not_editable_here'), t.editErrors.not_editable_here],
+    [new PeopleError(400, ''), t.editErrors.bad_format],
+    [new PeopleError(0), t.errors.offline],
+  ];
+  for (const [updateErr, sentence] of cases) {
+    const view = await mount(fake({ updateErr }).source);
+    await openEdit(view);
+    await type(d('[data-field="name"]'), 'Asha Menon Jr');
+    await click(d('[data-part="submit-edit"]'));
+    await settle();
+    assert.equal(d('[data-part="problem"]').textContent, sentence);
+    assert.ok(dialog('edit-details'), 'the dialog stays open');
+    await view.unmount();
+  }
+});
+
+test('edit details: a 404 closes the dialog and refreshes the list', async () => {
+  const f = fake({ updateErr: new PeopleError(404, '') });
+  const view = await mount(f.source);
+  await openEdit(view);
+  const loads = f.calls.list.length;
+  await type(d('[data-field="name"]'), 'Asha Menon Jr');
+  await click(d('[data-part="submit-edit"]'));
+  await settle();
+  assert.equal(dialog('edit-details'), null);
+  assert.ok(f.calls.list.length > loads);
+  await view.unmount();
+});
+
+test('edit details: the dialog speaks Hindi', async () => {
+  const view = await mount(fake().source, { locale: 'hi' });
+  assert.equal(view.q('[data-part="edit-details"]').textContent, hi.people.editDetails);
+  await openEdit(view);
+  assert.match(d('[data-part="sign-out-note"]').textContent, /साइन आउट/);
+  assert.notEqual(hi.people.editDetails, t.editDetails);
+  await view.unmount();
 });

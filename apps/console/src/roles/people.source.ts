@@ -63,6 +63,13 @@ export interface NewPerson {
   reach?: Reach;
 }
 
+/** Only what changed; `null` clears the phone or email. */
+export interface PersonChanges {
+  name?: string;
+  phone?: string | null;
+  email?: string | null;
+}
+
 export interface NewGrant {
   roleId: string;
   reach?: Reach;
@@ -82,6 +89,8 @@ export interface PeopleSource {
   /** Classes of the current year, for "particular classes". Empty when unavailable. */
   classes(): Promise<ClassChoice[]>;
   create(body: NewPerson): Promise<Person>;
+  /** Name, mobile and email; `null` clears one. Changing a mobile or email signs them out everywhere. */
+  update(userId: string, body: PersonChanges): Promise<Person>;
   grant(userId: string, body: NewGrant): Promise<Grant>;
   revoke(userId: string, grantId: string): Promise<void>;
 }
@@ -152,6 +161,7 @@ export function apiPeopleSource(fetcher: Fetcher, client?: ApiClient, base = '/v
       }
     },
     create: (body) => call<Person>(base, json(body)),
+    update: (userId, body) => call<Person>(`${base}/${encodeURIComponent(userId)}`, { method: 'PATCH', body: JSON.stringify(body) }),
     grant: (userId, body) => call<Grant>(`${base}/${encodeURIComponent(userId)}/grants`, json(body)),
     async revoke(userId, grantId) {
       await call<void>(`${base}/${encodeURIComponent(userId)}/grants/${encodeURIComponent(grantId)}`, { method: 'DELETE' });

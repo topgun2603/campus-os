@@ -2726,6 +2726,25 @@ export interface Strings {
     created: (name: string) => string;
     personExists: string;
     giveToExisting: string;
+    editDetails: string;
+    editTitle: (name: string) => string;
+    editLead: string;
+    editSignOutNote: string;
+    phoneHint: string;
+    nameLength: string;
+    nothingChanged: string;
+    save: string;
+    saving: string;
+    saved: (name: string) => string;
+    editErrors: {
+      phone_taken: string;
+      email_taken: string;
+      needs_phone_or_email: string;
+      above_your_own: string;
+      not_editable_here: string;
+      bad_format: string;
+      gone: string;
+    };
     errors: {
       above_your_own: string;
       already_granted: string;
@@ -8745,6 +8764,25 @@ const en: Strings = {
     created: (name) => `${name} can now sign in.`,
     personExists: 'Someone with that phone or email already has a login.',
     giveToExisting: 'Give them a role instead',
+    editDetails: 'Edit details',
+    editTitle: (name) => `Edit details for ${name}`,
+    editLead: 'Their name, mobile number and email. Leave a field empty to remove it, but keep at least one of mobile or email.',
+    editSignOutNote: 'If you change the mobile number or the email, they are signed out of every device and sign in again with the new one.',
+    phoneHint: 'With country code, for example +91 98765 43210.',
+    nameLength: 'The name needs to be 2 to 120 characters.',
+    nothingChanged: 'Nothing has changed yet.',
+    save: 'Save',
+    saving: 'Saving...',
+    saved: (name) => `Details saved for ${name}.`,
+    editErrors: {
+      phone_taken: 'Someone else already uses that mobile number.',
+      email_taken: 'Someone else already uses that email.',
+      needs_phone_or_email: 'Keep at least a mobile number or an email, so they can still sign in.',
+      above_your_own: 'You cannot change a person who holds more access than you do.',
+      not_editable_here: 'This login cannot be edited here. Pupil and parent logins come from the student record.',
+      bad_format: 'Check the mobile number and email. One of them is not in a valid format.',
+      gone: 'That person is no longer here. The list has been refreshed.',
+    },
     errors: {
       above_your_own: 'You cannot give a role that holds more than your own access.',
       already_granted: 'They already hold this role with that reach.',
@@ -15083,6 +15121,25 @@ const hi: Strings = {
     created: (name) => `${name} अब साइन इन कर सकते हैं।`,
     personExists: 'इस फ़ोन या ईमेल वाले व्यक्ति का लॉगिन पहले से है।',
     giveToExisting: 'उन्हें भूमिका दें',
+    editDetails: 'विवरण बदलें',
+    editTitle: (name) => `${name} का विवरण बदलें`,
+    editLead: 'उनका नाम, मोबाइल नंबर और ईमेल। किसी खाने को हटाने के लिए उसे खाली छोड़ें, पर मोबाइल या ईमेल में से कम से कम एक रखें।',
+    editSignOutNote: 'मोबाइल नंबर या ईमेल बदलने पर वे हर डिवाइस से साइन आउट हो जाएँगे और नए नंबर या ईमेल से फिर साइन इन करेंगे।',
+    phoneHint: 'देश कोड के साथ, जैसे +91 98765 43210।',
+    nameLength: 'नाम 2 से 120 अक्षरों का होना चाहिए।',
+    nothingChanged: 'अभी कुछ नहीं बदला है।',
+    save: 'सहेजें',
+    saving: 'सहेज रहे हैं...',
+    saved: (name) => `${name} का विवरण सहेज लिया गया।`,
+    editErrors: {
+      phone_taken: 'यह मोबाइल नंबर कोई और इस्तेमाल कर रहा है।',
+      email_taken: 'यह ईमेल कोई और इस्तेमाल कर रहा है।',
+      needs_phone_or_email: 'मोबाइल नंबर या ईमेल में से कम से कम एक रखें, ताकि वे साइन इन कर सकें।',
+      above_your_own: 'आप ऐसे व्यक्ति को नहीं बदल सकते जिसकी पहुँच आपसे ज़्यादा है।',
+      not_editable_here: 'यह लॉगिन यहाँ नहीं बदला जा सकता। छात्र और अभिभावक के लॉगिन छात्र के रिकॉर्ड से आते हैं।',
+      bad_format: 'मोबाइल नंबर और ईमेल जाँचें। उनमें से एक सही रूप में नहीं है।',
+      gone: 'वह व्यक्ति अब यहाँ नहीं है। सूची ताज़ा कर दी गई है।',
+    },
     errors: {
       above_your_own: 'आप ऐसी भूमिका नहीं दे सकते जिसकी पहुँच आपकी अपनी पहुँच से ज़्यादा हो।',
       already_granted: 'उनके पास यह भूमिका इसी दायरे में पहले से है।',
