@@ -281,6 +281,50 @@ test('clearing a class teacher is a different request from leaving them alone', 
   await patch('principal', `/sections/${a.id}`, { name: 'A', classTeacherId: a.classTeacherId });
 });
 
+test('one room holds one section, and a room and seats can be changed after', async () => {
+  const eleven = classNamed((await view()).body, 'Grade 11');
+  const sectionOf = (body, name) => classNamed(body, 'Grade 11').sections.find((s) => s.name === name);
+
+  const first = await post('principal', `/classes/${eleven.id}/sections`, {
+    name: 'A',
+    room: 'Room 21',
+    capacity: 30,
+  });
+  assert.equal(first.status, 201);
+  const a = sectionOf(first.body, 'A');
+
+  // Trimmed and case-blind: the same door however it is typed.
+  const clash = await post('principal', `/classes/${eleven.id}/sections`, {
+    name: 'B',
+    room: ' room 21 ',
+  });
+  assert.equal(clash.status, 409);
+  assert.match(clash.body.message, /already Grade 11 A's room/);
+  assert.ok(!sectionOf((await view()).body, 'B'), 'and nothing was made');
+
+  const second = await post('principal', `/classes/${eleven.id}/sections`, { name: 'B', room: 'Room 22' });
+  const b = sectionOf(second.body, 'B');
+
+  const moved = await patch('principal', `/sections/${b.id}`, { room: 'ROOM 21' });
+  assert.equal(moved.status, 409, 'an edit cannot take a room that is in use either');
+
+  const edited = await patch('principal', `/sections/${b.id}`, { room: 'Room 23', capacity: 35 });
+  assert.equal(edited.status, 200);
+  assert.equal(sectionOf(edited.body, 'B').room, 'Room 23');
+  assert.equal(sectionOf(edited.body, 'B').capacity, 35);
+
+  // Saving a section with its own room is not a clash with itself.
+  const same = await patch('principal', `/sections/${a.id}`, { room: 'Room 21', capacity: 32 });
+  assert.equal(same.status, 200);
+
+  // A retired section gives its room back, and cannot have it again while taken.
+  await patch('principal', `/sections/${a.id}`, { active: false });
+  const freed = await patch('principal', `/sections/${b.id}`, { room: 'Room 21' });
+  assert.equal(freed.status, 200);
+  const restored = await patch('principal', `/sections/${a.id}`, { active: true });
+  assert.equal(restored.status, 409);
+});
+
 // ------------------------------------------------------------- the ordering
 
 test('a school puts its classes in its own order', async () => {

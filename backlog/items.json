@@ -7228,6 +7228,17 @@
       "title": "Day-one details: roll numbers, a guardian captured at admission, the school calendar no longer editable by every class teacher",
       "deps": [],
       "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). No roll-number field (the import mapped rollno to admission number); CreateStudent had no guardian; calendar writes needed only attendance W."
+    },
+    {
+      "id": "S4-WEB-69",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "One room holds one section, and a section's name, room and seats are edited in a dialog",
+      "deps": [
+        "S4-API-69"
+      ],
+      "notes": "Owner, 2026-11-12, while adding sections: the same room number could be given to several sections, and only the name could be changed after (an inline rename). POST /v1/academic/classes/{id}/sections and PATCH /v1/academic/sections/{id} refuse a room another active section of the same campus and year holds (trimmed, case-blind, advisory-locked; a retired section gives it back, restoring one into a taken room refuses). The pencil opens an Edit section dialog for name, room and seats; emptying room or seats clears them."
     }
   ]
 }

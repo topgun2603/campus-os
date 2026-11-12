@@ -465,6 +465,8 @@ export class AcademicService {
         'No such class.',
       );
 
+      await roomFree(client, parent.branch_id, parent.academic_year, body.room);
+
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO section (tenant_id, class_id, name, room, capacity, class_teacher_id)
          VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5)
@@ -546,10 +548,10 @@ export class AcademicService {
 
   async amendSection(tenantId: string, id: string, body: AmendSection): Promise<AcademicYearView> {
     const year = await this.db.mutate(async (client, audit) => {
-      const before = await row<SectionRow & { academic_year: string }>(
+      const before = await row<SectionRow & { academic_year: string; branch_id: string }>(
         client,
         `SELECT sec.id, sec.class_id, sec.name, sec.room, sec.capacity, sec.class_teacher_id,
-                sec.active, '0' AS student_count, c.academic_year
+                sec.active, '0' AS student_count, c.academic_year, c.branch_id
            FROM section sec JOIN class c ON c.id = sec.class_id
           WHERE sec.id = $1`,
         [id],
@@ -578,6 +580,12 @@ export class AcademicService {
         classTeacherId: keep(body.classTeacherId, before.class_teacher_id),
         active: body.active ?? before.active,
       };
+
+      // Only when the room changes or a retired section comes back, so a
+      // rename is not refused over a clash that predates this rule.
+      if (next.active && (next.room !== before.room || !before.active)) {
+        await roomFree(client, before.branch_id, before.academic_year, next.room, id);
+      }
 
       await client.query(
         `UPDATE section
@@ -905,6 +913,43 @@ async function nextOrdinal(
  * not exist, and the two must look identical from outside - a 404 that became a
  * 403 for the second case would confirm the id exists somewhere.
  */
+/**
+ * One room, one section: within a campus and a year, no two active sections
+ * share a room. Compared trimmed and case-blind, because "room 14" and
+ * "Room 14 " are the same door. A retired section gives its room back.
+ *
+ * The advisory lock serialises two clerks typing the same room at once; the
+ * year lives on class, not section, so a unique index cannot say this.
+ */
+async function roomFree(
+  client: PoolClient,
+  branchId: string,
+  academicYear: string,
+  room: string | null | undefined,
+  exceptSectionId?: string,
+): Promise<void> {
+  const wanted = room?.trim();
+  if (!wanted) return;
+  await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+    `section-room:${branchId}:${academicYear}:${wanted.toLowerCase()}`,
+  ]);
+  const { rows } = await client.query<{ class_name: string; name: string }>(
+    `SELECT c.name AS class_name, sec.name
+       FROM section sec JOIN class c ON c.id = sec.class_id
+      WHERE c.branch_id = $1 AND c.academic_year = $2 AND sec.active
+        AND lower(btrim(sec.room)) = lower($3)
+        AND ($4::uuid IS NULL OR sec.id <> $4::uuid)
+      LIMIT 1`,
+    [branchId, academicYear, wanted, exceptSectionId ?? null],
+  );
+  const taken = rows[0];
+  if (taken) {
+    throw new ConflictException(
+      `${wanted} is already ${taken.class_name} ${taken.name}'s room. Pick another room, or change that section's first.`,
+    );
+  }
+}
+
 async function row<T extends object>(
   client: PoolClient,
   sql: string,

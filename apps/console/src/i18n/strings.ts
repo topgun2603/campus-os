@@ -1007,6 +1007,9 @@ export interface Strings {
     subjectCodePlaceholder: string;
     addClassLead: (year: string) => string;
     addSectionLead: (klass: string) => string;
+    editSection: string;
+    editSectionLead: (section: string) => string;
+    roomHint: string;
     addClass: string;
     className: string;
     classHint: string;
@@ -6485,6 +6488,9 @@ const en: Strings = {
     subjectCodePlaceholder: 'Subject code (e.g. MATH)',
     addClassLead: (year) => `A new class in ${year}. Sections come next, once it exists.`,
     addSectionLead: (klass) => `A new section of ${klass}.`,
+    editSection: 'Edit section',
+    editSectionLead: (section) => `Name, room and seats for ${section}.`,
+    roomHint: 'Optional. One section per room.',
     retire: 'Retire',
     restore: 'Restore',
     retired: 'Retired',
@@ -12899,6 +12905,9 @@ const hi: Strings = {
     subjectCodePlaceholder: 'विषय कोड (जैसे MATH)',
     addClassLead: (year) => `${year} में नई कक्षा। यह बन जाने पर अनुभाग जोड़े जा सकते हैं।`,
     addSectionLead: (klass) => `${klass} का नया अनुभाग।`,
+    editSection: 'अनुभाग बदलें',
+    editSectionLead: (section) => `${section} का नाम, कमरा और सीटें।`,
+    roomHint: 'वैकल्पिक। एक कमरे में एक ही अनुभाग।',
     retire: 'हटाकर रखें',
     restore: 'वापस लाएँ',
     retired: 'हटाया हुआ',

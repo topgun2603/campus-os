@@ -13,7 +13,13 @@ import {
   Select,
 } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
-import type { AcademicClass, AcademicSubject, NewSection } from './academic.source.js';
+import type {
+  AcademicClass,
+  AcademicSection,
+  AcademicSubject,
+  NewSection,
+  SectionEdit,
+} from './academic.source.js';
 
 /**
  * Adding a class.
@@ -106,36 +112,45 @@ export function AddClassDialog({
 }
 
 /**
- * Adding a section.
+ * Adding a section, or editing one.
  *
  * Room and seats are optional and say so, because a school naming 8-C in
  * August has often not decided either, and a form that demands them collects
- * a number somebody invented to get past the form.
+ * a number somebody invented to get past the form. The same dialog edits, so
+ * a room decided in September is set where it would have been typed in August.
  */
-export function AddSectionDialog({
+export function SectionDialog({
   klass,
+  section,
   busy,
   error,
   onSave,
   onClose,
 }: {
   klass: AcademicClass;
+  /** Present when editing. */
+  section?: AcademicSection | undefined;
   busy: boolean;
   error?: string | null | undefined;
-  onSave: (body: NewSection) => void;
+  onSave: (body: NewSection | SectionEdit) => void;
   onClose: () => void;
 }) {
   const t = useStrings();
-  const [name, setName] = useState('');
-  const [room, setRoom] = useState('');
-  const [capacity, setCapacity] = useState('');
+  const [name, setName] = useState(section?.name ?? '');
+  const [room, setRoom] = useState(section?.room ?? '');
+  const [capacity, setCapacity] = useState(section?.capacity ? String(section.capacity) : '');
+  const title = section ? t.academic.editSection : t.academic.addSection;
 
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md" data-dialog="section">
         <DialogHeader>
-          <DialogTitle>{t.academic.addSection}</DialogTitle>
-          <DialogDescription>{t.academic.addSectionLead(klass.name)}</DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>
+            {section
+              ? t.academic.editSectionLead(`${klass.name} ${section.name}`)
+              : t.academic.addSectionLead(klass.name)}
+          </DialogDescription>
         </DialogHeader>
 
         <form
@@ -145,11 +160,17 @@ export function AddSectionDialog({
             const trimmed = name.trim();
             if (!trimmed || busy) return;
             const seats = Number.parseInt(capacity, 10);
-            onSave({
-              name: trimmed,
-              ...(room.trim() ? { room: room.trim() } : {}),
-              ...(Number.isFinite(seats) && seats > 0 ? { capacity: seats } : {}),
-            });
+            const capped = Number.isFinite(seats) && seats > 0;
+            onSave(
+              section
+                ? // Empty clears on an edit: room as "", seats as null.
+                  { name: trimmed, room: room.trim(), capacity: capped ? seats : null }
+                : {
+                    name: trimmed,
+                    ...(room.trim() ? { room: room.trim() } : {}),
+                    ...(capped ? { capacity: seats } : {}),
+                  },
+            );
           }}
         >
           <Field label={t.academic.sectionName} hint={t.academic.sectionHint}>
@@ -163,7 +184,7 @@ export function AddSectionDialog({
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t.academic.room} hint={t.academic.optional}>
+            <Field label={t.academic.room} hint={t.academic.roomHint}>
               <Input value={room} onChange={(e) => setRoom(e.target.value)} maxLength={60} />
             </Field>
             <Field label={t.academic.capacity} hint={t.academic.optional}>
@@ -188,7 +209,7 @@ export function AddSectionDialog({
             </Button>
             <Button type="submit" disabled={busy || !name.trim()}>
               {busy ? <Loader2 className="animate-spin" /> : null}
-              {t.academic.addSection}
+              {section ? t.academic.save : t.academic.addSection}
             </Button>
           </DialogFooter>
         </form>

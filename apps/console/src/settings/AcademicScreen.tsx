@@ -8,6 +8,7 @@ import { useModules } from '../shell/modules-context.js';
 import { AcademicError } from './academic.source.js';
 import type {
   AcademicSection,
+  NewSection,
   AcademicSource,
   AcademicSubject,
   AcademicYearView,
@@ -23,7 +24,7 @@ import {
   YearIcon,
 } from './AcademicParts.js';
 import type { DetailTab } from './AcademicParts.js';
-import { AddClassDialog, AddSectionDialog, SubjectClassesDialog } from './AcademicDialogs.js';
+import { AddClassDialog, SectionDialog, SubjectClassesDialog } from './AcademicDialogs.js';
 
 /**
  * Academic settings: the classes, sections and subjects a school runs.
@@ -69,6 +70,7 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const [doomed, setDoomed] = useState<Doomed | null>(null);
   const [asking, setAsking] = useState<Asking>(null);
+  const [editing, setEditing] = useState<AcademicSection | null>(null);
 
   /*
    * Whether to draw the controls at all.
@@ -150,6 +152,7 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
         if (settles) {
           setDoomed(null);
           setAsking(null);
+          setEditing(null);
         }
       })
       .catch((e: unknown) => {
@@ -346,9 +349,10 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
                     setError(null);
                     setAsking('section');
                   }}
-                  onRenameSection={(section, name) =>
-                    run(() => source.amendSection(section.id, { name }))
-                  }
+                  onEditSection={(section: AcademicSection) => {
+                    setError(null);
+                    setEditing(section);
+                  }}
                   onToggleSection={(section: AcademicSection) =>
                     run(() => source.amendSection(section.id, { active: !section.active }))
                   }
@@ -428,12 +432,24 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
       ) : null}
 
       {asking === 'section' && klass ? (
-        <AddSectionDialog
+        <SectionDialog
           klass={klass}
           busy={busy}
           error={error}
-          onSave={(body) => run(() => source.createSection(klass.id, body))}
+          onSave={(body) => run(() => source.createSection(klass.id, body as NewSection))}
           onClose={() => setAsking(null)}
+        />
+      ) : null}
+
+      {editing && klass ? (
+        <SectionDialog
+          key={editing.id}
+          klass={klass}
+          section={editing}
+          busy={busy}
+          error={error}
+          onSave={(body) => run(() => source.amendSection(editing.id, body))}
+          onClose={() => setEditing(null)}
         />
       ) : null}
 

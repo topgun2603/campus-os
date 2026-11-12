@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 330 items, 665.6 engineer-days
+Weeks 15-22 - 331 items, 666.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -697,3 +697,4 @@ Weeks 15-22 - 330 items, 665.6 engineer-days
 | `S4-API-73` | API | 1 | A school's own profile: logo, letterhead, phone, email, affiliation number and UDISE, used on receipts, report cards and certificates | - |
 | `S4-API-74` | API | 1 | Next year's structure from this year's: copy classes, sections, subjects and class teachers into the next academic year in one action | S4-API-69 |
 | `S4-API-75` | API | 1 | Day-one details: roll numbers, a guardian captured at admission, the school calendar no longer editable by every class teacher | - |
+| `S4-WEB-69` | WEB | 0.5 | One room holds one section, and a section's name, room and seats are edited in a dialog | S4-API-69 |

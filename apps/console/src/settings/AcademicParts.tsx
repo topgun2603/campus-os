@@ -436,7 +436,7 @@ export function ClassDetail({
   onToggle,
   onDelete,
   onAddSection,
-  onRenameSection,
+  onEditSection,
   onToggleSection,
   onDeleteSection,
 }: {
@@ -451,7 +451,7 @@ export function ClassDetail({
   onToggle: () => void;
   onDelete: () => void;
   onAddSection: () => void;
-  onRenameSection: (section: AcademicSection, name: string) => void;
+  onEditSection: (section: AcademicSection) => void;
   onToggleSection: (section: AcademicSection) => void;
   onDeleteSection: (section: AcademicSection) => void;
 }) {
@@ -590,7 +590,7 @@ export function ClassDetail({
           canWrite={canWrite}
           busy={busy}
           onAdd={onAddSection}
-          onRename={onRenameSection}
+          onEdit={onEditSection}
           onToggle={onToggleSection}
           onDelete={onDeleteSection}
         />
@@ -606,7 +606,7 @@ function SectionsTable({
   canWrite,
   busy,
   onAdd,
-  onRename,
+  onEdit,
   onToggle,
   onDelete,
 }: {
@@ -614,13 +614,11 @@ function SectionsTable({
   canWrite: boolean;
   busy: boolean;
   onAdd: () => void;
-  onRename: (section: AcademicSection, name: string) => void;
+  onEdit: (section: AcademicSection) => void;
   onToggle: (section: AcademicSection) => void;
   onDelete: (section: AcademicSection) => void;
 }) {
   const t = useStrings();
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [draft, setDraft] = useState('');
 
   return (
     <div className="flex flex-col gap-3">
@@ -675,53 +673,20 @@ function SectionsTable({
                   <td className="py-3 text-[12px] tabular-nums text-muted-foreground">{i + 1}</td>
 
                   <td className="py-3">
-                    {renaming === section.id ? (
-                      <form
-                        className="flex items-center gap-1.5"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          const next = draft.trim();
-                          if (next && next !== section.name) onRename(section, next);
-                          setRenaming(null);
-                        }}
+                    <span className="flex items-center gap-2">
+                      <span
+                        className={cn(
+                          'inline-flex min-w-[2.5rem] justify-center rounded-pill px-2.5 py-1 text-[12px] font-semibold',
+                          tintAt(i),
+                          !section.active && 'line-through opacity-60',
+                        )}
                       >
-                        <Input
-                          autoFocus
-                          value={draft}
-                          onChange={(e) => setDraft(e.target.value)}
-                          maxLength={40}
-                          aria-label={t.academic.sectionName}
-                          className="h-8 w-24"
-                        />
-                        <Button type="submit" size="icon" variant="ghost" title={t.academic.save}>
-                          <Check />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => setRenaming(null)}
-                          title={t.academic.cancel}
-                        >
-                          <X />
-                        </Button>
-                      </form>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        <span
-                          className={cn(
-                            'inline-flex min-w-[2.5rem] justify-center rounded-pill px-2.5 py-1 text-[12px] font-semibold',
-                            tintAt(i),
-                            !section.active && 'line-through opacity-60',
-                          )}
-                        >
-                          {section.name}
-                        </span>
-                        {!section.active ? (
-                          <Badge tone="skipped">{t.academic.retired}</Badge>
-                        ) : null}
+                        {section.name}
                       </span>
-                    )}
+                      {!section.active ? (
+                        <Badge tone="skipped">{t.academic.retired}</Badge>
+                      ) : null}
+                    </span>
                   </td>
 
                   <td className="py-3 text-[12.5px] text-muted-foreground">
@@ -746,11 +711,9 @@ function SectionsTable({
                           size="icon"
                           variant="ghost"
                           className="size-8"
-                          title={t.academic.rename}
-                          onClick={() => {
-                            setDraft(section.name);
-                            setRenaming(section.id);
-                          }}
+                          title={t.academic.editSection}
+                          aria-label={t.academic.editSection}
+                          onClick={() => onEdit(section)}
                         >
                           <Pencil className="size-3.5" />
                         </Button>
