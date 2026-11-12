@@ -15,10 +15,12 @@ import 'pills.dart';
 /// feature decides what they are.
 ///
 /// WhatsApp is the reference people bring with them, so the grammar is
-/// theirs: own messages on the right in the accent's tint, others on the
-/// left on the card, consecutive messages grouped with tightened corners,
-/// ticks for sent, delivered and read, a clock for a message waiting on the
-/// phone. What is ours is the safety: who can read a chat is said on it.
+/// theirs: own messages on the right in green, others on the left in white,
+/// on a doodled wallpaper; the first bubble of a run has a tail, the rest
+/// tuck under it; ticks for sent, delivered and read, a clock for a message
+/// waiting on the phone. So is the look (S4-MOB-28, the owner's choice): the
+/// colours are the `chat` tokens, not the accent. What is ours is the
+/// safety: who can read a chat is said on it.
 
 /// Where a message stands on its way to the reader.
 enum MessageStatus { queued, sent, delivered, read, failed }
@@ -29,18 +31,30 @@ enum BubblePosition { single, first, middle, last }
 /// The ticks: a clock while it waits on the phone, one tick sent, two
 /// delivered, two in the read colour read, and a warning when it failed.
 class MessageTicks extends StatelessWidget {
-  const MessageTicks({super.key, required this.status, this.onImage = false});
+  const MessageTicks({
+    super.key,
+    required this.status,
+    this.onImage = false,
+    this.onOwn = false,
+  });
 
   final MessageStatus status;
 
   /// Drawn over a photo, where everything is the colour of text on ink.
   final bool onImage;
 
+  /// Drawn in my own bubble, where the grey is the bubble's own.
+  final bool onOwn;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l = AppLocalizations.of(context);
-    final quiet = onImage ? t.colorTextOnInkSoft : t.colorTextMuted;
+    final quiet = onImage
+        ? t.colorTextOnInkSoft
+        : onOwn
+        ? t.chatOwnMeta
+        : t.colorTextMuted;
     final (icon, colour, label) = switch (status) {
       MessageStatus.queued => (
         Icons.schedule_rounded,
@@ -55,7 +69,7 @@ class MessageTicks extends StatelessWidget {
       ),
       MessageStatus.read => (
         Icons.done_all_rounded,
-        onImage ? t.colorAccentLime : t.pillReadInk,
+        onImage ? t.colorAccentLime : t.chatRead,
         l.chatStatusRead,
       ),
       MessageStatus.failed => (
@@ -98,9 +112,8 @@ class ReplyQuote extends StatelessWidget {
       borderRadius: BorderRadius.circular(CosRadius.chip),
       child: Container(
         decoration: BoxDecoration(
-          color: own
-              ? t.colorSurfaceCard.withValues(alpha: 0.7)
-              : t.colorSurfacePaper,
+          // A shade of whatever bubble it sits in, as WhatsApp does.
+          color: t.colorTextPrimary.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(CosRadius.chip),
           border: BorderDirectional(
             start: BorderSide(color: hue.ink(t), width: 4),
@@ -182,38 +195,38 @@ class BubbleFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    const big = Radius.circular(CosMobileRadius.bubble);
-    const small = Radius.circular(6);
+    const round = Radius.circular(CosMobileRadius.bubble);
     final startsRun =
         position == BubblePosition.single || position == BubblePosition.first;
     final endsRun =
         position == BubblePosition.single || position == BubblePosition.last;
-    // The sender's side tightens where a run continues, so a run of messages
-    // reads as one turn in the conversation.
-    final senderTop = startsRun ? big : small;
-    const senderBottom = small;
-    final radius = own
-        ? BorderRadiusDirectional.only(
-            topStart: big,
-            bottomStart: big,
-            topEnd: senderTop,
-            bottomEnd: senderBottom,
+    // The first bubble of a run squares the sender's top corner and grows a
+    // tail from it; the rest of the run tucks in under it, all corners round.
+    final radius = !startsRun
+        ? const BorderRadiusDirectional.all(round)
+        : own
+        ? const BorderRadiusDirectional.only(
+            topStart: round,
+            bottomStart: round,
+            bottomEnd: round,
           )
-        : BorderRadiusDirectional.only(
-            topEnd: big,
-            bottomEnd: big,
-            topStart: senderTop,
-            bottomStart: senderBottom,
+        : const BorderRadiusDirectional.only(
+            topEnd: round,
+            bottomEnd: round,
+            bottomStart: round,
           );
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     final resolved = radius.resolve(Directionality.of(context));
     final hue = senderName == null ? null : CosHueColors.of(senderName!);
+    final fill = own ? t.chatOwn : t.chatOther;
+    // A tail on the right is mine in LTR and theirs in RTL.
+    final tailRight = own != rtl;
 
     final bubble = Container(
       decoration: BoxDecoration(
-        color: own ? t.pillSelectedBg : t.colorSurfaceCard,
+        color: fill,
         borderRadius: resolved,
-        border: own ? null : Border.all(color: t.colorBorderHairline),
-        boxShadow: own ? null : t.shadowCard,
+        boxShadow: t.shadowCard,
       ),
       padding: padding,
       child: Column(
@@ -247,9 +260,13 @@ class BubbleFrame extends StatelessWidget {
       container: true,
       label: semanticLabel,
       child: Padding(
-        padding: EdgeInsets.only(
+        padding: EdgeInsetsDirectional.only(
           top: startsRun ? CosSpace.tight : 2,
           bottom: reactions.isEmpty ? (endsRun ? 2 : 0) : 14,
+          // Room for the tail on the sender's side, kept by every bubble of
+          // the run so they line up under the first.
+          start: own ? 0 : _tail,
+          end: own ? _tail : 0,
         ),
         child: Align(
           alignment: own
@@ -264,6 +281,16 @@ class BubbleFrame extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   bubble,
+                  if (startsRun)
+                    Positioned(
+                      top: 0,
+                      left: tailRight ? null : -_tail,
+                      right: tailRight ? -_tail : null,
+                      child: CustomPaint(
+                        size: const Size(_tail, _tail + 2),
+                        painter: _TailPainter(color: fill, right: tailRight),
+                      ),
+                    ),
                   if (reactions.isNotEmpty)
                     PositionedDirectional(
                       bottom: -14,
@@ -279,6 +306,133 @@ class BubbleFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Behind a conversation: the chat wall, with faint school doodles - books,
+/// pencils, stars - tiled across it the way WhatsApp tiles its own. Nothing
+/// is read against the doodles; they only tell a chat from every other page.
+class ChatWallpaper extends StatelessWidget {
+  const ChatWallpaper({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return ColoredBox(
+      color: t.chatWallpaper,
+      child: CustomPaint(
+        painter: _DoodlePainter(t.chatWallpaperMark),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _DoodlePainter extends CustomPainter {
+  _DoodlePainter(this.color);
+
+  final Color color;
+
+  static const _tile = 168.0;
+
+  /// Where each doodle sits in a tile: x, y (0-1), turn (radians), size.
+  static const _marks = <(IconData, double, double, double, double)>[
+    (Icons.menu_book_rounded, 0.08, 0.06, -0.3, 24),
+    (Icons.edit_rounded, 0.46, 0.02, 0.5, 20),
+    (Icons.star_border_rounded, 0.80, 0.10, 0.2, 22),
+    (Icons.calculate_outlined, 0.26, 0.30, 0.25, 22),
+    (Icons.lightbulb_outline_rounded, 0.64, 0.34, -0.4, 22),
+    (Icons.science_outlined, 0.04, 0.52, 0.35, 22),
+    (Icons.music_note_rounded, 0.42, 0.58, -0.2, 20),
+    (Icons.palette_outlined, 0.82, 0.60, 0.3, 22),
+    (Icons.sports_soccer_rounded, 0.20, 0.80, 0.0, 20),
+    (Icons.school_outlined, 0.58, 0.82, -0.25, 24),
+    (Icons.favorite_border_rounded, 0.90, 0.88, 0.4, 16),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glyphs = [
+      for (final (icon, x, y, turn, px) in _marks)
+        (
+          TextPainter(
+            text: TextSpan(
+              text: String.fromCharCode(icon.codePoint),
+              style: TextStyle(
+                fontFamily: icon.fontFamily,
+                package: icon.fontPackage,
+                fontSize: px,
+                color: color,
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout(),
+          x,
+          y,
+          turn,
+        ),
+    ];
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    for (var ty = 0.0; ty < size.height; ty += _tile) {
+      for (var tx = 0.0; tx < size.width; tx += _tile) {
+        for (final (p, x, y, turn) in glyphs) {
+          canvas
+            ..save()
+            ..translate(tx + x * _tile, ty + y * _tile)
+            ..rotate(turn);
+          p.paint(canvas, Offset.zero);
+          canvas.restore();
+        }
+      }
+    }
+    canvas.restore();
+    for (final (p, _, _, _) in glyphs) {
+      p.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DoodlePainter old) => old.color != color;
+}
+
+/// How far a bubble's tail reaches past its square corner.
+const double _tail = 8;
+
+/// The tail: a curved wedge from the bubble's square top corner, pointing
+/// out at the sender's side.
+class _TailPainter extends CustomPainter {
+  _TailPainter({required this.color, required this.right});
+
+  final Color color;
+
+  /// Points right (my bubble in LTR); otherwise left.
+  final bool right;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    // Drawn pointing left, then mirrored. The wedge's inner edge overlaps
+    // the bubble by a pixel so no seam shows between them.
+    final path = Path()
+      ..moveTo(w + 1, 0)
+      ..lineTo(1.5, 0)
+      ..quadraticBezierTo(-0.5, 0, 0.8, 1.6)
+      ..lineTo(w + 1, h)
+      ..close();
+    if (right) {
+      canvas
+        ..translate(w, 0)
+        ..scale(-1, 1);
+    }
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_TailPainter old) =>
+      old.color != color || old.right != right;
 }
 
 /// The reactions pinned under a bubble.
@@ -301,10 +455,10 @@ class ReactionsRow extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
-                color: r.mine ? t.pillSelectedBg : t.colorSurfaceCard,
+                color: r.mine ? t.chatOwn : t.chatOther,
                 borderRadius: BorderRadius.circular(CosRadius.pill),
                 border: Border.all(
-                  color: r.mine ? t.colorAccentIndigo : t.colorBorderStrong,
+                  color: r.mine ? t.chatAction : t.colorBorderHairline,
                 ),
               ),
               child: Text(
@@ -333,6 +487,7 @@ class _Meta extends StatelessWidget {
     this.status,
     this.edited = false,
     this.onImage = false,
+    this.own = false,
   });
 
   final String time;
@@ -340,11 +495,18 @@ class _Meta extends StatelessWidget {
   final bool edited;
   final bool onImage;
 
-  static TextStyle style(CosTokens t, bool onImage) =>
+  /// In my own bubble, whose grey is its own.
+  final bool own;
+
+  static TextStyle style(CosTokens t, bool onImage, [bool own = false]) =>
       CosMobileType.caption.copyWith(
         fontSize: 11.5,
         height: 1.2,
-        color: onImage ? t.colorTextOnInkSoft : t.colorTextMuted,
+        color: onImage
+            ? t.colorTextOnInkSoft
+            : own
+            ? t.chatOwnMeta
+            : t.colorTextMuted,
         fontFeatures: tabularFigures,
       );
 
@@ -356,13 +518,13 @@ class _Meta extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (edited) ...[
-          Text(l.chatEdited, style: style(t, onImage)),
+          Text(l.chatEdited, style: style(t, onImage, own)),
           const SizedBox(width: 4),
         ],
-        Text(time, style: style(t, onImage)),
+        Text(time, style: style(t, onImage, own)),
         if (status != null) ...[
           const SizedBox(width: 3),
-          MessageTicks(status: status!, onImage: onImage),
+          MessageTicks(status: status!, onImage: onImage, onOwn: own),
         ],
       ],
     );
@@ -514,7 +676,12 @@ class MessageBubble extends StatelessWidget {
           PositionedDirectional(
             end: 0,
             bottom: 0,
-            child: _Meta(time: time, status: shownStatus, edited: edited),
+            child: _Meta(
+              time: time,
+              status: shownStatus,
+              edited: edited,
+              own: own,
+            ),
           ),
         ],
       ),
@@ -585,14 +752,14 @@ class VoiceNoteBubble extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: t.colorAccentIndigo,
+                    color: t.chatAction,
                     shape: BoxShape.circle,
                   ),
                   child: Swap(
                     child: Icon(
                       playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                       key: ValueKey(playing),
-                      color: t.colorTextOnAccent,
+                      color: t.chatOnAction,
                       size: 26,
                     ),
                   ),
@@ -611,7 +778,7 @@ class VoiceNoteBubble extends StatelessWidget {
                       painter: _WavePainter(
                         samples: waveform,
                         progress: progress,
-                        played: t.colorAccentIndigo,
+                        played: t.chatAction,
                         rest: t.colorBorderStrong,
                       ),
                     ),
@@ -625,10 +792,10 @@ class VoiceNoteBubble extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.fade,
                           softWrap: false,
-                          style: _Meta.style(t, false),
+                          style: _Meta.style(t, false, own),
                         ),
                       ),
-                      _Meta(time: time, status: own ? status : null),
+                      _Meta(time: time, status: own ? status : null, own: own),
                     ],
                   ),
                 ],
@@ -798,7 +965,11 @@ class ImageBubble extends StatelessWidget {
                     PositionedDirectional(
                       end: 0,
                       bottom: 0,
-                      child: _Meta(time: time, status: own ? status : null),
+                      child: _Meta(
+                        time: time,
+                        status: own ? status : null,
+                        own: own,
+                      ),
                     ),
                   ],
                 ),
@@ -862,9 +1033,7 @@ class DocumentBubble extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(CosSpace.tight + 2),
               decoration: BoxDecoration(
-                color: own
-                    ? t.colorSurfaceCard.withValues(alpha: 0.7)
-                    : t.colorSurfacePaper,
+                color: t.colorTextPrimary.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(CosRadius.inner),
               ),
               child: Row(
@@ -895,7 +1064,7 @@ class DocumentBubble extends StatelessWidget {
                   ),
                   Icon(
                     Icons.download_rounded,
-                    color: t.colorAccentIndigo,
+                    color: t.chatAction,
                     semanticLabel: l.chatOpen,
                   ),
                 ],
@@ -904,7 +1073,7 @@ class DocumentBubble extends StatelessWidget {
             const SizedBox(height: 4),
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: _Meta(time: time, status: own ? status : null),
+              child: _Meta(time: time, status: own ? status : null, own: own),
             ),
           ],
         ),
@@ -930,7 +1099,7 @@ class DaySeparator extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: t.colorSurfaceCard,
+              color: t.chatOther,
               borderRadius: BorderRadius.circular(CosRadius.pill),
               boxShadow: t.shadowCard,
             ),
@@ -1074,15 +1243,18 @@ class _TypingIndicatorState extends State<TypingIndicator>
   }
 }
 
-/// The message box at the foot of a chat: attach, the text, and a microphone
-/// that becomes a send button the moment there is something to send. A reply
-/// in progress sits above it with a way to cancel.
+/// The message box at the foot of a chat, floating on the wallpaper as
+/// WhatsApp's does: a rounded field holding the text, the paperclip and the
+/// camera, and beside it a round microphone that becomes a send button the
+/// moment there is something to send. A reply in progress sits at the top of
+/// the field with a way to cancel.
 class ChatComposer extends StatefulWidget {
   const ChatComposer({
     super.key,
     required this.controller,
     required this.onSend,
     this.onAttach,
+    this.onCamera,
     this.onVoice,
     this.replyTo,
     this.onCancelReply,
@@ -1092,6 +1264,9 @@ class ChatComposer extends StatefulWidget {
   final TextEditingController controller;
   final VoidCallback onSend;
   final VoidCallback? onAttach;
+
+  /// A photo straight from the camera; hidden while there is text.
+  final VoidCallback? onCamera;
   final VoidCallback? onVoice;
 
   /// The message being replied to.
@@ -1108,108 +1283,115 @@ class _ChatComposerState extends State<ChatComposer> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l = AppLocalizations.of(context);
-    return DecoratedBox(
+    const radius = BorderRadius.all(
+      Radius.circular(CosMobileLayout.touchTarget / 2),
+    );
+    final field = Container(
       decoration: BoxDecoration(
-        color: t.colorSurfaceCard,
-        border: Border(top: BorderSide(color: t.colorBorderHairline)),
+        color: t.chatOther,
+        borderRadius: radius,
+        boxShadow: t.shadowCard,
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 6, 8, 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.replyTo != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: CosSpace.base,
-                    bottom: 6,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(child: widget.replyTo!),
-                      CosIconButton(
-                        icon: Icons.close_rounded,
-                        tooltip: l.chatCancelReply,
-                        onPressed: widget.onCancelReply,
-                      ),
-                    ],
-                  ),
-                ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.replyTo != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 0, 0),
+              child: Row(
                 children: [
+                  Expanded(child: widget.replyTo!),
                   CosIconButton(
-                    icon: Icons.add_circle_outline_rounded,
-                    tooltip: l.chatAttach,
-                    onPressed: widget.enabled ? widget.onAttach : null,
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: TextField(
-                        controller: widget.controller,
-                        enabled: widget.enabled,
-                        minLines: 1,
-                        maxLines: 5,
-                        textCapitalization: TextCapitalization.sentences,
-                        style: CosMobileType.body.copyWith(
-                          color: t.colorTextPrimary,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: l.chatComposerHint,
-                          isDense: true,
-                          fillColor: t.colorSurfacePaper,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(22),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(22),
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(22),
-                            borderSide: BorderSide(
-                              color: t.colorAccentIndigo,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: widget.controller,
-                    builder: (context, value, _) {
-                      final hasText = value.text.trim().isNotEmpty;
-                      return Swap(
-                        child: _RoundAction(
-                          key: ValueKey(hasText),
-                          icon: hasText
-                              ? Icons.send_rounded
-                              : Icons.mic_rounded,
-                          tooltip: hasText ? l.chatSend : l.chatRecordVoice,
-                          onPressed: !widget.enabled
-                              ? null
-                              : hasText
-                              ? widget.onSend
-                              : widget.onVoice,
-                        ),
-                      );
-                    },
+                    icon: Icons.close_rounded,
+                    tooltip: l.chatCancelReply,
+                    onPressed: widget.onCancelReply,
                   ),
                 ],
               ),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: widget.controller,
+                  enabled: widget.enabled,
+                  minLines: 1,
+                  maxLines: 5,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: CosMobileType.body.copyWith(color: t.colorTextPrimary),
+                  decoration: InputDecoration(
+                    hintText: l.chatComposerHint,
+                    isDense: true,
+                    filled: false,
+                    contentPadding: const EdgeInsetsDirectional.fromSTEB(
+                      18,
+                      13,
+                      4,
+                      13,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                  ),
+                ),
+              ),
+              if (widget.onAttach != null)
+                Transform.rotate(
+                  // WhatsApp's paperclip leans.
+                  angle: -math.pi / 4,
+                  child: CosIconButton(
+                    icon: Icons.attach_file_rounded,
+                    tooltip: l.chatAttach,
+                    onPressed: widget.enabled ? widget.onAttach : null,
+                  ),
+                ),
+              if (widget.onCamera != null)
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: widget.controller,
+                  builder: (context, value, _) => value.text.trim().isNotEmpty
+                      ? const SizedBox(width: 4)
+                      : CosIconButton(
+                          icon: Icons.photo_camera_outlined,
+                          tooltip: l.messagesAttachCamera,
+                          onPressed: widget.enabled ? widget.onCamera : null,
+                        ),
+                ),
             ],
           ),
+        ],
+      ),
+    );
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: field),
+            const SizedBox(width: 6),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: widget.controller,
+              builder: (context, value, _) {
+                final hasText = value.text.trim().isNotEmpty;
+                return Swap(
+                  child: _RoundAction(
+                    key: ValueKey(hasText),
+                    icon: hasText ? Icons.send_rounded : Icons.mic_rounded,
+                    tooltip: hasText ? l.chatSend : l.chatRecordVoice,
+                    onPressed: !widget.enabled
+                        ? null
+                        : hasText
+                        ? widget.onSend
+                        : widget.onVoice,
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -1247,15 +1429,13 @@ class _RoundAction extends StatelessWidget {
             width: CosMobileLayout.touchTarget,
             height: CosMobileLayout.touchTarget,
             decoration: BoxDecoration(
-              color: onPressed == null ? t.pillSkippedBg : t.colorAccentIndigo,
+              color: onPressed == null ? t.pillSkippedBg : t.chatAction,
               shape: BoxShape.circle,
             ),
             child: Icon(
               icon,
               size: 22,
-              color: onPressed == null
-                  ? t.colorTextDisabled
-                  : t.colorTextOnAccent,
+              color: onPressed == null ? t.colorTextDisabled : t.chatOnAction,
             ),
           ),
         ),
@@ -1430,7 +1610,7 @@ class ChatListRow extends StatelessWidget {
         ? Text(
             l.chatTyping,
             style: previewStyle.copyWith(
-              color: t.colorAccentIndigo,
+              color: t.chatAction,
               fontWeight: CosWeight.bold,
             ),
           )
@@ -1514,7 +1694,7 @@ class ChatListRow extends StatelessWidget {
                           style: CosMobileType.caption.copyWith(
                             fontSize: 12,
                             color: fresh && !muted
-                                ? t.colorAccentIndigo
+                                ? t.chatAction
                                 : t.colorTextMuted,
                             fontWeight: fresh
                                 ? CosWeight.bold
@@ -1549,7 +1729,11 @@ class ChatListRow extends StatelessWidget {
                         if (unread > 0)
                           Padding(
                             padding: const EdgeInsetsDirectional.only(start: 6),
-                            child: CountBadge(count: unread, muted: muted),
+                            child: CountBadge(
+                              count: unread,
+                              muted: muted,
+                              chat: true,
+                            ),
                           ),
                       ],
                     ),
@@ -1633,9 +1817,7 @@ class ChatHeaderTitle extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CosMobileType.caption.copyWith(
-                    color: typing != null
-                        ? t.colorAccentIndigo
-                        : t.colorTextMuted,
+                    color: typing != null ? t.chatAction : t.colorTextMuted,
                     fontWeight: typing != null
                         ? CosWeight.bold
                         : CosWeight.medium,

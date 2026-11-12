@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
+
 import 'gallery_samples.dart';
 
 /// One part of the gallery: every component of a kind, in every state.
@@ -1213,113 +1214,123 @@ class _ChatThreadSectionState extends State<_ChatThreadSection> {
           child: ModeratorBadge(),
         ),
         const _Spec('a conversation'),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: CosSpace.base),
-          decoration: BoxDecoration(
-            color: t.colorSurfacePaper,
-            borderRadius: BorderRadius.circular(CosMobileRadius.card),
-            border: Border.all(color: t.colorBorderHairline),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DaySeparator(label: l.chatYesterday),
-              SystemNotice(text: s.systemNotice, icon: Icons.group_add_rounded),
-              MessageBubble(
-                own: false,
-                text: m[0].$3,
-                time: '8:41',
-                senderName: m[0].$2,
-                position: BubblePosition.first,
-              ),
-              MessageBubble(
-                own: false,
-                text: m[1].$3,
-                time: '8:42',
-                senderName: m[1].$2,
-                position: BubblePosition.last,
-                reactions: const [
-                  Reaction('🙏', 3, mine: true),
-                  Reaction('👍', 1),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(CosMobileRadius.card),
+          child: ChatWallpaper(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: CosSpace.tight),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DaySeparator(label: l.chatYesterday),
+                  SystemNotice(
+                    text: s.systemNotice,
+                    icon: Icons.group_add_rounded,
+                  ),
+                  MessageBubble(
+                    own: false,
+                    text: m[0].$3,
+                    time: '8:41',
+                    senderName: m[0].$2,
+                    position: BubblePosition.first,
+                  ),
+                  MessageBubble(
+                    own: false,
+                    text: m[1].$3,
+                    time: '8:42',
+                    senderName: m[1].$2,
+                    position: BubblePosition.last,
+                    reactions: const [
+                      Reaction('🙏', 3, mine: true),
+                      Reaction('👍', 1),
+                    ],
+                  ),
+                  DaySeparator(label: l.chatToday),
+                  MessageBubble(
+                    own: true,
+                    text: m[2].$3,
+                    time: '9:02',
+                    status: MessageStatus.read,
+                    position: BubblePosition.first,
+                    reply: ReplyQuote(
+                      name: m[1].$2,
+                      text: s.replyText,
+                      own: true,
+                    ),
+                  ),
+                  MessageBubble(
+                    own: true,
+                    text: m[3].$3,
+                    time: '9:03',
+                    status: MessageStatus.delivered,
+                    position: BubblePosition.last,
+                    edited: true,
+                  ),
+                  VoiceNoteBubble(
+                    own: false,
+                    duration: '0:42',
+                    waveform: wave,
+                    progress: _playing ? 0.4 : 0,
+                    playing: _playing,
+                    onPlay: () => setState(() => _playing = !_playing),
+                    time: '9:10',
+                    senderName: s.teacher,
+                  ),
+                  ImageBubble(
+                    own: true,
+                    time: '9:12',
+                    caption: s.photoCaption,
+                    status: MessageStatus.sent,
+                  ),
+                  DocumentBubble(
+                    own: false,
+                    name: s.documentName,
+                    details: s.documentDetails,
+                    time: '9:15',
+                    senderName: s.teacher,
+                  ),
+                  MessageBubble(
+                    own: true,
+                    text: m[3].$3,
+                    time: '9:20',
+                    status: MessageStatus.queued,
+                  ),
+                  MessageBubble(
+                    own: true,
+                    text: m[2].$3,
+                    time: '9:21',
+                    status: MessageStatus.failed,
+                    onRetry: () {},
+                  ),
+                  const MessageBubble(
+                    own: false,
+                    text: '',
+                    time: '9:25',
+                    withdrawn: true,
+                  ),
+                  TypingIndicator(name: s.teacher),
+                  const SizedBox(height: CosSpace.tight),
                 ],
               ),
-              DaySeparator(label: l.chatToday),
-              MessageBubble(
-                own: true,
-                text: m[2].$3,
-                time: '9:02',
-                status: MessageStatus.read,
-                position: BubblePosition.first,
-                reply: ReplyQuote(name: m[1].$2, text: s.replyText, own: true),
-              ),
-              MessageBubble(
-                own: true,
-                text: m[3].$3,
-                time: '9:03',
-                status: MessageStatus.delivered,
-                position: BubblePosition.last,
-                edited: true,
-              ),
-              VoiceNoteBubble(
-                own: false,
-                duration: '0:42',
-                waveform: wave,
-                progress: _playing ? 0.4 : 0,
-                playing: _playing,
-                onPlay: () => setState(() => _playing = !_playing),
-                time: '9:10',
-                senderName: s.teacher,
-              ),
-              ImageBubble(
-                own: true,
-                time: '9:12',
-                caption: s.photoCaption,
-                status: MessageStatus.sent,
-              ),
-              DocumentBubble(
-                own: false,
-                name: s.documentName,
-                details: s.documentDetails,
-                time: '9:15',
-                senderName: s.teacher,
-              ),
-              MessageBubble(
-                own: true,
-                text: m[3].$3,
-                time: '9:20',
-                status: MessageStatus.queued,
-              ),
-              MessageBubble(
-                own: true,
-                text: m[2].$3,
-                time: '9:21',
-                status: MessageStatus.failed,
-                onRetry: () {},
-              ),
-              const MessageBubble(
-                own: false,
-                text: '',
-                time: '9:25',
-                withdrawn: true,
-              ),
-              TypingIndicator(name: s.teacher),
-              const SizedBox(height: CosSpace.tight),
-            ],
+            ),
           ),
         ),
         const _Spec('composer · replying'),
         ClipRRect(
           borderRadius: BorderRadius.circular(CosMobileRadius.card),
-          child: MediaQuery.removePadding(
-            context: context,
-            removeBottom: true,
-            child: ChatComposer(
-              controller: _draft,
-              onSend: () => _draft.clear(),
-              onAttach: () {},
-              onVoice: () {},
-              replyTo: ReplyQuote(name: m[1].$2, text: s.replyText),
-              onCancelReply: () {},
+          child: ChatWallpaper(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: ChatComposer(
+                controller: _draft,
+                onSend: () => _draft.clear(),
+                onAttach: () {},
+                onCamera: () {},
+                onVoice: () {},
+                replyTo: ReplyQuote(name: m[1].$2, text: s.replyText),
+                onCancelReply: () {},
+              ),
             ),
           ),
         ),

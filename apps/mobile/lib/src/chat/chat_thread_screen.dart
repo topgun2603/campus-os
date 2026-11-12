@@ -12,6 +12,7 @@ import 'package:campus_os_mobile_core/sync/outbox_handlers.dart';
 import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
 import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
+
 import 'chat_controller.dart';
 import 'chat_failure.dart';
 import 'chat_format.dart';
@@ -195,7 +196,6 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
 
   Future<void> _attach() async {
     final l = AppLocalizations.of(context);
-    final picker = ref.read(attachmentPickerProvider);
     final choice = await showAisSheet<String>(
       context,
       title: l.chatAttach,
@@ -225,6 +225,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       ),
     );
     if (choice == null) return;
+    await _pick(choice);
+  }
+
+  /// The camera, the gallery or a document, then the send.
+  Future<void> _pick(String choice) async {
+    final picker = ref.read(attachmentPickerProvider);
     final picked = choice == 'document'
         ? await picker.document()
         : await picker.photo(camera: choice == 'camera');
@@ -594,9 +600,19 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               text: previewOf(l, thread.pins.first),
               onTap: () => _pins(thread),
             ),
-          Expanded(child: _body(context, l, chat, channel, thread, unsent)),
-          if (channel != null && thread.load == ChatLoad.ready)
-            _bottom(context, l, channel),
+          Expanded(
+            child: ChatWallpaper(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: _body(context, l, chat, channel, thread, unsent),
+                  ),
+                  if (channel != null && thread.load == ChatLoad.ready)
+                    _bottom(context, l, channel),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -1039,6 +1055,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           controller: _composer,
           onSend: _send,
           onAttach: _attach,
+          onCamera: () => _pick('camera'),
           onVoice: _startVoice,
           replyTo: _editing != null
               ? ReplyQuote(name: l.messagesEditing, text: _editing!.body ?? '')

@@ -6402,6 +6402,17 @@
       "notes": "META-91. A Store entry in the parent app, shown only when the school holds the marketplace product, opening the marketplace's school-store mode for the child's campus with the parent already signed in."
     },
     {
+      "id": "S4-MOB-28",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1.5,
+      "title": "Chats look like WhatsApp: the wallpaper, green bubbles with a tail, a floating composer",
+      "deps": [
+        "S3-MOB-16"
+      ],
+      "notes": "Owner, 2026-11-11, on the parent app against the pilot: the chat should look like WhatsApp. S3-MOB-16 gave it the grammar (runs, ticks, swipe to reply); this gives it the look, in WhatsApp green by the owner's choice over the brand accent. The colours are a new chat group in tokens.json, so every app and both themes get them and the contrast tests hold them."
+    },
+    {
       "id": "S4-PUB-32",
       "slice": 4,
       "area": "PUB",

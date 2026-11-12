@@ -195,12 +195,20 @@ class DeltaChip extends StatelessWidget {
 
 /// An unread count, a badge on a tab. 99+ past ninety-nine.
 class CountBadge extends StatelessWidget {
-  const CountBadge({super.key, required this.count, this.muted = false});
+  const CountBadge({
+    super.key,
+    required this.count,
+    this.muted = false,
+    this.chat = false,
+  });
 
   final int count;
 
   /// Grey rather than accent: a muted chat still counts, quietly.
   final bool muted;
+
+  /// In the list of chats: the chat green, not the accent (S4-MOB-28).
+  final bool chat;
 
   @override
   Widget build(BuildContext context) {
@@ -212,13 +220,21 @@ class CountBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: muted ? t.colorTextMuted : t.colorAccentIndigo,
+        color: muted
+            ? t.colorTextMuted
+            : chat
+            ? t.chatAction
+            : t.colorAccentIndigo,
         borderRadius: BorderRadius.circular(CosRadius.pill),
       ),
       child: Text(
         text,
         style: CosMobileType.caption.copyWith(
-          color: muted ? t.colorSurfaceCard : t.colorTextOnAccent,
+          color: muted
+              ? t.colorSurfaceCard
+              : chat
+              ? t.chatOnAction
+              : t.colorTextOnAccent,
           fontWeight: CosWeight.black,
           height: 1.2,
           fontFeatures: tabularFigures,

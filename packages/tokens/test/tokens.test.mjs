@@ -274,6 +274,33 @@ test('every tint holds its text, its marks and its rail icon, in both themes', (
   assert.deepEqual(failures, []);
 });
 
+test('the chat colours hold every word and tick drawn on them, in both themes', () => {
+  /*
+   * WhatsApp's look, chosen by the owner for Messages (S4-MOB-28), but held
+   * to our floors: a time in my bubble, a name in theirs, the count on the
+   * send colour and the time of an unread chat in the list are all text; the
+   * read ticks and the send button are graphics, so 3:1.
+   */
+  const failures = [];
+  const note = (name, ratio, min) => {
+    if (ratio < min) failures.push(`${name} is ${ratio.toFixed(2)}:1, under ${min}`);
+  };
+  for (const theme of ['light', 'dark']) {
+    const c = { ...tokens.chat, ...(theme === 'dark' ? tokens.dark.chat : {}) };
+    const get = themed(theme);
+    const card = get('color.surface.card');
+    note(`${theme}: primary text on own`, contrast(get('color.text.primary'), c.own), FLOOR);
+    note(`${theme}: ownMeta on own`, contrast(c.ownMeta, c.own), FLOOR);
+    note(`${theme}: primary text on other`, contrast(get('color.text.primary'), c.other), FLOOR);
+    note(`${theme}: muted text on other`, contrast(get('color.text.muted'), c.other), FLOOR);
+    note(`${theme}: onAction on action`, contrast(c.onAction, c.action), FLOOR);
+    note(`${theme}: action on card`, contrast(c.action, card), FLOOR);
+    note(`${theme}: read on own`, contrast(c.read, c.own), 3);
+    note(`${theme}: action on wallpaper`, contrast(c.action, c.wallpaper), 3);
+  }
+  assert.deepEqual(failures, []);
+});
+
 test('radius never exceeds 22px outside the phone frame', () => {
   for (const [name, value] of Object.entries(tokens.radius)) {
     if (name.startsWith('$') || name === 'phone') continue;

@@ -39,7 +39,7 @@ const OUT = join(ROOT, 'packages', 'mobile_core', 'lib', 'theme', 'cos_tokens.da
 const tokens = JSON.parse(readFileSync(join(PKG, 'src', 'tokens.json'), 'utf8'));
 
 /** The groups whose values differ between light and dark. */
-const THEMED_COLOR = ['color', 'module', 'pill', 'state', 'tint'];
+const THEMED_COLOR = ['color', 'module', 'pill', 'state', 'tint', 'chat'];
 const THEMED_SHADOW = 'shadow';
 
 const camel = (parts) =>

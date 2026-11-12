@@ -89,6 +89,14 @@ class CosTokens extends ThemeExtension<CosTokens> {
     required this.tintTealInk,
     required this.tintTealSolid,
     required this.tintTealOnRail,
+    required this.chatWallpaper,
+    required this.chatWallpaperMark,
+    required this.chatOwn,
+    required this.chatOwnMeta,
+    required this.chatOther,
+    required this.chatAction,
+    required this.chatOnAction,
+    required this.chatRead,
     required this.shadowCard,
     required this.shadowRaised,
     required this.shadowModal,
@@ -170,6 +178,14 @@ class CosTokens extends ThemeExtension<CosTokens> {
   final Color tintTealInk;
   final Color tintTealSolid;
   final Color tintTealOnRail;
+  final Color chatWallpaper;
+  final Color chatWallpaperMark;
+  final Color chatOwn;
+  final Color chatOwnMeta;
+  final Color chatOther;
+  final Color chatAction;
+  final Color chatOnAction;
+  final Color chatRead;
   final List<BoxShadow> shadowCard;
   final List<BoxShadow> shadowRaised;
   final List<BoxShadow> shadowModal;
@@ -256,6 +272,14 @@ class CosTokens extends ThemeExtension<CosTokens> {
     tintTealInk: Color(0xFF0F766E),
     tintTealSolid: Color(0xFF0D9488),
     tintTealOnRail: Color(0xFF6ADBCF),
+    chatWallpaper: Color(0xFFEFEAE2),
+    chatWallpaperMark: Color(0xFFE3DCD2),
+    chatOwn: Color(0xFFD9FDD3),
+    chatOwnMeta: Color(0xFF5E6577),
+    chatOther: Color(0xFFFFFFFF),
+    chatAction: Color(0xFF008069),
+    chatOnAction: Color(0xFFFFFFFF),
+    chatRead: Color(0xFF0E8AC8),
     shadowCard: [BoxShadow(offset: Offset(0.0, 1.0), blurRadius: 2.0, spreadRadius: -1.0, color: Color(0x140F1218)), BoxShadow(offset: Offset(0.0, 2.0), blurRadius: 6.0, spreadRadius: -2.0, color: Color(0x0F0F1218))],
     shadowRaised: [BoxShadow(offset: Offset(0.0, 2.0), blurRadius: 4.0, spreadRadius: -2.0, color: Color(0x1A0F1218)), BoxShadow(offset: Offset(0.0, 8.0), blurRadius: 20.0, spreadRadius: -6.0, color: Color(0x240F1218))],
     shadowModal: [BoxShadow(offset: Offset(0.0, 8.0), blurRadius: 16.0, spreadRadius: -8.0, color: Color(0x330F1218)), BoxShadow(offset: Offset(0.0, 32.0), blurRadius: 72.0, spreadRadius: -16.0, color: Color(0x660F1218))],
@@ -338,6 +362,14 @@ class CosTokens extends ThemeExtension<CosTokens> {
     tintTealInk: Color(0xFF72E3D6),
     tintTealSolid: Color(0xFF0D9488),
     tintTealOnRail: Color(0xFF6ADBCF),
+    chatWallpaper: Color(0xFF0B141A),
+    chatWallpaperMark: Color(0xFF16232B),
+    chatOwn: Color(0xFF005C4B),
+    chatOwnMeta: Color(0xFFB3D4CD),
+    chatOther: Color(0xFF202C33),
+    chatAction: Color(0xFF00A884),
+    chatOnAction: Color(0xFF0B141A),
+    chatRead: Color(0xFF53BDEB),
     shadowCard: [BoxShadow(offset: Offset(0.0, 1.0), blurRadius: 2.0, spreadRadius: -1.0, color: Color(0x80000000))],
     shadowRaised: [BoxShadow(offset: Offset(0.0, 6.0), blurRadius: 18.0, spreadRadius: -4.0, color: Color(0xA6000000))],
     shadowModal: [BoxShadow(offset: Offset(0.0, 28.0), blurRadius: 68.0, spreadRadius: -12.0, color: Color(0xCC000000))],
@@ -421,6 +453,14 @@ class CosTokens extends ThemeExtension<CosTokens> {
     Color? tintTealInk,
     Color? tintTealSolid,
     Color? tintTealOnRail,
+    Color? chatWallpaper,
+    Color? chatWallpaperMark,
+    Color? chatOwn,
+    Color? chatOwnMeta,
+    Color? chatOther,
+    Color? chatAction,
+    Color? chatOnAction,
+    Color? chatRead,
     List<BoxShadow>? shadowCard,
     List<BoxShadow>? shadowRaised,
     List<BoxShadow>? shadowModal,
@@ -502,6 +542,14 @@ class CosTokens extends ThemeExtension<CosTokens> {
       tintTealInk: tintTealInk ?? this.tintTealInk,
       tintTealSolid: tintTealSolid ?? this.tintTealSolid,
       tintTealOnRail: tintTealOnRail ?? this.tintTealOnRail,
+      chatWallpaper: chatWallpaper ?? this.chatWallpaper,
+      chatWallpaperMark: chatWallpaperMark ?? this.chatWallpaperMark,
+      chatOwn: chatOwn ?? this.chatOwn,
+      chatOwnMeta: chatOwnMeta ?? this.chatOwnMeta,
+      chatOther: chatOther ?? this.chatOther,
+      chatAction: chatAction ?? this.chatAction,
+      chatOnAction: chatOnAction ?? this.chatOnAction,
+      chatRead: chatRead ?? this.chatRead,
       shadowCard: shadowCard ?? this.shadowCard,
       shadowRaised: shadowRaised ?? this.shadowRaised,
       shadowModal: shadowModal ?? this.shadowModal,
@@ -588,6 +636,14 @@ class CosTokens extends ThemeExtension<CosTokens> {
       tintTealInk: Color.lerp(tintTealInk, other.tintTealInk, t)!,
       tintTealSolid: Color.lerp(tintTealSolid, other.tintTealSolid, t)!,
       tintTealOnRail: Color.lerp(tintTealOnRail, other.tintTealOnRail, t)!,
+      chatWallpaper: Color.lerp(chatWallpaper, other.chatWallpaper, t)!,
+      chatWallpaperMark: Color.lerp(chatWallpaperMark, other.chatWallpaperMark, t)!,
+      chatOwn: Color.lerp(chatOwn, other.chatOwn, t)!,
+      chatOwnMeta: Color.lerp(chatOwnMeta, other.chatOwnMeta, t)!,
+      chatOther: Color.lerp(chatOther, other.chatOther, t)!,
+      chatAction: Color.lerp(chatAction, other.chatAction, t)!,
+      chatOnAction: Color.lerp(chatOnAction, other.chatOnAction, t)!,
+      chatRead: Color.lerp(chatRead, other.chatRead, t)!,
       shadowCard: BoxShadow.lerpList(shadowCard, other.shadowCard, t)!,
       shadowRaised: BoxShadow.lerpList(shadowRaised, other.shadowRaised, t)!,
       shadowModal: BoxShadow.lerpList(shadowModal, other.shadowModal, t)!,
@@ -808,7 +864,7 @@ abstract final class CosMobileLayout {
 abstract final class CosMobileRadius {
   static const double card = 20.0;
   static const double sheet = 22.0;
-  static const double bubble = 18.0;
+  static const double bubble = 10.0;
   static const double control = 14.0;
 }
 
