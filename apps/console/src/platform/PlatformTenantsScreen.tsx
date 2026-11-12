@@ -3,8 +3,9 @@ import { OpenSchoolForm, OpenedCard } from './OpenSchoolForm.js';
 import type { CreatedSchool, SchoolsSource } from './schools.source.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Plus } from 'lucide-react';
 import { Screen, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, DataTable, SearchBox, usePaged, DatePicker, Field, Input, Label, Select, Skeleton, Textarea, type Column } from '../ui/index.js';
+import { Badge, Button, Card, CardTitle, DataTable, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, SearchBox, usePaged, DatePicker, Field, Input, Label, Select, Skeleton, Textarea, type Column } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import { Icon } from '../shell/icons.js';
 import { cn } from '../lib/cn.js';
@@ -113,14 +114,50 @@ export function PlatformTenantsScreen({
 
   return (
     <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="platform-tenants" data-section={section}>
-      <header className="flex flex-col gap-1">
-        <h1 className="cos-type-page-title m-0">
-          {section === 'plans' ? t.platformTenants.plansPageTitle : t.platformTenants.title}
-        </h1>
-        <p className="cos-type-body m-0 text-muted-foreground">
-          {section === 'plans' ? t.platformTenants.plansLead : t.platformTenants.lead}
-        </p>
+      {/*
+        Adding a school is the first thing this screen is for, so it is the
+        large button at the top right rather than a small one in the table's
+        toolbar, and the form opens over the list in a dialog (S4-PLT-57).
+      */}
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <span className="flex min-w-0 flex-col gap-1">
+          <h1 className="cos-type-page-title m-0">
+            {section === 'plans' ? t.platformTenants.plansPageTitle : t.platformTenants.title}
+          </h1>
+          <p className="cos-type-body m-0 text-muted-foreground">
+            {section === 'plans' ? t.platformTenants.plansLead : t.platformTenants.lead}
+          </p>
+        </span>
+        {section === 'schools' && schools && loaded ? (
+          <Button size="lg" className="min-h-12 gap-2 px-6 text-[15px] font-bold shadow-raised" data-part="add-school" onClick={() => setAdding(true)}>
+            <Plus className="size-5" aria-hidden="true" />
+            {t.platformSchool.add}
+          </Button>
+        ) : null}
       </header>
+
+      {schools && loaded ? (
+        <Dialog open={adding} onOpenChange={setAdding}>
+          <DialogContent className="max-w-3xl" data-dialog="open-school">
+            <DialogHeader>
+              <DialogTitle>{t.platformSchool.formTitle}</DialogTitle>
+              <DialogDescription>{t.platformSchool.formLead}</DialogDescription>
+            </DialogHeader>
+            <OpenSchoolForm
+              source={schools}
+              plans={loaded.plans}
+              t={t}
+              framed={false}
+              onCancel={() => setAdding(false)}
+              onOpened={(made) => {
+                setAdding(false);
+                setOpened(made);
+                load();
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      ) : null}
 
       {message ? (
         <p className="m-0 text-body text-foreground" role="status" data-part="tenants-message">
@@ -174,27 +211,6 @@ export function PlatformTenantsScreen({
                     onDone={() => setOpened(null)}
                   />
                 </motion.div>
-              ) : adding && schools ? (
-                <motion.div
-                  key="adding"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <OpenSchoolForm
-                    source={schools}
-                    plans={loaded.plans}
-                    t={t}
-                    onCancel={() => setAdding(false)}
-                    onOpened={(made) => {
-                      setAdding(false);
-                      setOpened(made);
-                      load();
-                    }}
-                  />
-                </motion.div>
               ) : null}
             </AnimatePresence>
             <Tenants
@@ -202,7 +218,6 @@ export function PlatformTenantsScreen({
               plans={loaded.plans}
               t={t}
               onChange={(row) => setAssigning(row)}
-              onAdd={schools && !adding ? () => setAdding(true) : undefined}
               onView={onViewSchool}
               {...(acting
                 ? {

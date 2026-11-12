@@ -64,11 +64,11 @@ const settle = () =>
     await new Promise((r) => setTimeout(r, 30));
   });
 
-async function mount(source, { locale, section } = {}) {
+async function mount(source, { locale, section, props = {} } = {}) {
   const container = window.document.createElement('div');
   window.document.body.append(container);
   const root = createRoot(container);
-  const element = h(PlatformTenantsScreen, { source, ...(section ? { section } : {}) });
+  const element = h(PlatformTenantsScreen, { source, ...(section ? { section } : {}), ...props });
   const screen = locale ? h(LanguageProvider, { locale, setLocale: noop }, element) : element;
   await act(async () => {
     root.render(h(TenantProvider, { value: tenant({ user: { id: 'op', name: 'Ops', roles: ['platform_operator'] } }) }, screen));
@@ -531,5 +531,58 @@ test('Hindi: the screen and every problem are translated', async () => {
   for (const key of Object.keys(t.platformTenants)) {
     assert.ok(key in hi.platformTenants, `hi lacks ${key}`);
   }
+  await m.unmount();
+});
+
+test('adding a school is the large button at the top right, and its form opens in a dialog', async () => {
+  const sent = [];
+  const schools = {
+    open: async (body) => (sent.push(body), { id: 'sch-9', slug: body.slug, name: body.name, adminLogin: body.adminPhone, temporaryPassword: 'Temp-1234', trialEndsAt: null }),
+    profile: async () => null,
+    setStatus: async () => null,
+  };
+  const { source, calls } = fake();
+  const m = await mount(source, { props: { schools } });
+  const add = m.q('header [data-part="add-school"]');
+  assert.ok(add, 'the add button is in the page header');
+  assert.equal(m.all('[data-part="add-school"]').length, 1, 'a second, small add button in the toolbar');
+  assert.equal(window.document.querySelector('[data-dialog="open-school"]'), null, 'the form is open before it is asked for');
+
+  await click(add);
+  await settle();
+  const dialog = window.document.querySelector('[data-dialog="open-school"]');
+  assert.ok(dialog, 'no dialog');
+  assert.equal(dialog.getAttribute('role'), 'dialog');
+  assert.equal(m.q('[data-form="open-school"]'), null, 'the form is also drawn in the page');
+  await type(dialog.querySelector('[data-field="name"]'), 'Lotus Valley School');
+  await type(dialog.querySelector('[data-field="admin-name"]'), 'Rahul Menon');
+  await type(dialog.querySelector('[data-field="admin-phone"]'), '+919876500011');
+  const before = calls.tenants;
+  await click(dialog.querySelector('[data-part="open-school"]'));
+  await settle();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].slug, 'lotus-valley-school');
+  assert.equal(window.document.querySelector('[data-dialog="open-school"]'), null, 'the dialog stays open after opening the school');
+  assert.match(m.container.textContent, /Temp-1234/, 'the sign-in is shown once, on the page');
+  assert.ok(calls.tenants > before, 'the list is not reloaded');
+  await m.unmount();
+});
+
+test('cancel closes the dialog and sends nothing', async () => {
+  const sent = [];
+  const schools = { open: async (body) => (sent.push(body), null), profile: async () => null, setStatus: async () => null };
+  const m = await mount(fake().source, { props: { schools } });
+  await click(m.q('header [data-part="add-school"]'));
+  await settle();
+  await click(window.document.querySelector('[data-dialog="open-school"] [data-part="cancel"]'));
+  await settle();
+  assert.equal(window.document.querySelector('[data-dialog="open-school"]'), null);
+  assert.equal(sent.length, 0);
+  await m.unmount();
+});
+
+test('without a way to open schools there is no add button at all', async () => {
+  const m = await mount(fake().source);
+  assert.equal(m.q('[data-part="add-school"]'), null);
   await m.unmount();
 });

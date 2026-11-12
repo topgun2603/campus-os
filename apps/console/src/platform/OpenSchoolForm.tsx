@@ -91,6 +91,7 @@ export function OpenSchoolForm({
   onOpened,
   onCancel,
   initial,
+  framed = true,
 }: {
   source: SchoolsSource;
   plans: Plan[];
@@ -99,6 +100,11 @@ export function OpenSchoolForm({
   onCancel: () => void;
   /** Filled in from somewhere else: a sales lead becoming a trial (S4-PLT-37). */
   initial?: Partial<OpenSchoolDraft> | undefined;
+  /**
+   * In its own card with its own heading, as the brand form embeds it; false
+   * inside the Schools screen's dialog (S4-PLT-57), which titles it and scrolls it.
+   */
+  framed?: boolean;
 }) {
   const s = t.platformSchool;
   const [draft, setDraft] = useState<OpenSchoolDraft>(() =>
@@ -139,13 +145,15 @@ export function OpenSchoolForm({
     }
   };
 
-  return (
-    <Card pad="default" className="flex flex-col gap-5 rounded-[20px]" data-form="open-school">
-      <header className="flex flex-col gap-1">
-        <h2 className="m-0 text-[18px] font-bold text-foreground">{s.formTitle}</h2>
-        <p className="m-0 text-meta text-muted-foreground">{s.formLead}</p>
-      </header>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+  const body = (
+    <>
+      {framed ? (
+        <header className="flex flex-col gap-1">
+          <h2 className="m-0 text-[18px] font-bold text-foreground">{s.formTitle}</h2>
+          <p className="m-0 text-meta text-muted-foreground">{s.formLead}</p>
+        </header>
+      ) : null}
+      <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-2', framed && 'xl:grid-cols-3')}>
         <Field label={s.name}>
           <Input value={draft.name} maxLength={120} data-field="name" onChange={set('name')} />
         </Field>
@@ -180,7 +188,7 @@ export function OpenSchoolForm({
         </Field>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 rounded-2xl bg-[#F6F8FC] p-4 md:grid-cols-3">
+      <div className={cn('grid grid-cols-1 gap-4 rounded-2xl bg-muted p-4', framed ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
         <Field label={s.adminName}>
           <Input value={draft.adminName} maxLength={120} data-field="admin-name" onChange={set('adminName')} />
         </Field>
@@ -232,7 +240,17 @@ export function OpenSchoolForm({
           {busy ? s.opening : s.open}
         </Button>
       </span>
+    </>
+  );
+
+  return framed ? (
+    <Card pad="default" className="flex flex-col gap-5 rounded-[20px]" data-form="open-school">
+      {body}
     </Card>
+  ) : (
+    <div className="flex flex-col gap-5" data-form="open-school">
+      {body}
+    </div>
   );
 }
 
