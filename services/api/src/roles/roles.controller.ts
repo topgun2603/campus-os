@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Req, UnauthorizedException } from '@nestjs/common';
+import { schoolCaller } from '../authz/giver';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -36,7 +37,7 @@ export class RolesController {
   list(): Promise<RoleList> {
     const context = currentContext();
     if (!context) throw new UnauthorizedException('Sign-in required.');
-    return this.roles.list(context.tenantId);
+    return this.roles.list(schoolCaller());
   }
 
   @Put(':id')
@@ -82,6 +83,6 @@ export class RolesController {
     const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
     const context = currentContext();
     if (!claims || !context) throw new UnauthorizedException('Sign-in required.');
-    return this.roles.update(context.tenantId, id, body);
+    return this.roles.update(schoolCaller(), id, body);
   }
 }

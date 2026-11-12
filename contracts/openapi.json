@@ -79493,6 +79493,313 @@
         ]
       }
     },
+    "/v1/platform/schools/{schoolId}/people": {
+      "get": {
+        "description": "As GET /v1/people, for the school named: parents and pupils left out, by cursor, `q` on name, phone or email.",
+        "operationId": "platformSchoolPeople",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Matches name, phone or email, ignoring case.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "meera",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "From a previous response. Paging is by cursor, not page number.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 400,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeoplePage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A malformed cursor or limit."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Everybody with a login at a school, and the roles they hold",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "description": "As POST /v1/people: optionally a staff record’s login, optionally holding a role from the start. One transaction, audited in the school’s trail as the platform and in the platform’s.",
+        "operationId": "platformSchoolAddPerson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPerson"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Neither a phone nor an email, or a phone that is not a number."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school."
+          },
+          "409": {
+            "description": "`person_exists` (with `userId`): that phone or email is already a login there. `staff_has_login`: the staff record already has one."
+          },
+          "422": {
+            "description": "A campus, class or subject not at this school (`unknown_campus`, `unknown_class`, `unknown_subject`), an unknown role (`unknown_role`), a parent, pupil or platform role (`not_grantable_here`), or an end date in the past (`past_end`). Or `unknown_staff`."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a login at a school, by phone or email",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/people/grantable-roles": {
+      "get": {
+        "description": "Every role of the school except parent, pupil and the platform’s. `grantable` is always true and `why` null: a platform operator is not held to \"never above your own\".",
+        "operationId": "platformSchoolGrantableRoles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantableRoleList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The roles the platform may give at a school",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/people/{userId}/grants": {
+      "post": {
+        "description": "As POST /v1/people/{userId}/grants, without \"never above your own\": any role but parent, pupil and the platform’s, at a campus or the whole school, optionally narrowed.",
+        "operationId": "platformSchoolGrantRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantRole"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grant"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school. Or no such person at that school."
+          },
+          "409": {
+            "description": "`already_granted` (with `grantId`): that role at that campus is in force. `pupil_login`: the login is a pupil’s own."
+          },
+          "422": {
+            "description": "A campus, class or subject not at this school (`unknown_campus`, `unknown_class`, `unknown_subject`), an unknown role (`unknown_role`), a parent, pupil or platform role (`not_grantable_here`), or an end date in the past (`past_end`)."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give a person at a school a role, with its reach",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/people/{userId}/grants/{grantId}": {
+      "delete": {
+        "description": "As DELETE /v1/people/{userId}/grants/{grantId}. Never the school’s last admin grant; \"your own admin role\" does not arise, the operator holding none there.",
+        "operationId": "platformSchoolEndGrant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "grantId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Ended."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school. Or that person holds no such grant in force."
+          },
+          "409": {
+            "description": "`last_admin`: the school’s last admin grant."
+          },
+          "422": {
+            "description": "`not_grantable_here`: a parent or pupil role."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "End a role at a school now",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/schools/{schoolId}/places": {
       "get": {
         "description": "Names only. No visit is opened: nothing about a person is read.",
@@ -79525,6 +79832,113 @@
           }
         ],
         "summary": "A school's campuses, and the classes and sections of its newest year, by name - for its import template",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/roles": {
+      "get": {
+        "description": "As GET /v1/roles, for the school named: every role with its row, and the modules it has switched on.",
+        "operationId": "platformSchoolRoles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A school’s permission matrix",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/roles/{roleId}": {
+      "put": {
+        "description": "As PUT /v1/roles/{id}: the whole row, not a patch; only modules the school has. Audited, with the row before and after and the reason, in the school’s trail as the platform and in the platform’s.",
+        "operationId": "platformSchoolSaveRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "roleId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A module twice, or one the school does not have."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school. Or no such role there."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Replace a school role’s permissions",
         "tags": [
           "platform"
         ]

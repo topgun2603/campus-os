@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import { readAt, writeAt } from '../authz/giver';
+import type { At } from '../authz/giver';
 import type { RoleDto, RoleList, RolePermissionDto, UpdateRoleDto } from './roles.dto';
 
 interface RoleRow {
@@ -25,13 +27,18 @@ interface RoleRow {
  * only one a screen can send without first knowing exactly what it is
  * replacing - which it cannot, if somebody else edited the role while it was
  * open.
+ *
+ * The school edits its own, and the platform edits a school's while setting it
+ * up (S4-API-64): the same rows and the same checks, audited as the platform
+ * in both trails (authz/giver.ts).
  */
 @Injectable()
 export class RolesService {
   constructor(private readonly db: DatabaseService) {}
 
-  async list(tenantId: string): Promise<RoleList> {
-    return this.db.withTenant(tenantId, async (client) => {
+  async list(at: At): Promise<RoleList> {
+    const { tenantId } = at;
+    return readAt(this.db, at, async (client) => {
       const { rows } = await client.query<RoleRow>(
         `SELECT r.id, r.key, r.name,
                 (SELECT count(*) FROM role_grant g WHERE g.role_id = r.id) AS grant_count,
@@ -71,7 +78,8 @@ export class RolesService {
    * later - "who gave the accounts clerk the medical notes, and when" - and an
    * event that recorded only the new state could not answer it.
    */
-  async update(tenantId: string, roleId: string, body: UpdateRoleDto): Promise<RoleDto> {
+  async update(at: At, roleId: string, body: UpdateRoleDto): Promise<RoleDto> {
+    const { tenantId } = at;
     const seen = new Set<string>();
     for (const permission of body.permissions) {
       if (seen.has(permission.module)) {
@@ -82,7 +90,7 @@ export class RolesService {
       seen.add(permission.module);
     }
 
-    return this.db.mutate(async (client, audit) => {
+    return writeAt(this.db, at, async (client, audit) => {
       const before = await this.readOne(client, roleId);
       if (!before) throw new NotFoundException('No such role.');
 

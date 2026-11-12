@@ -8,8 +8,6 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
-  Req,
-  UnauthorizedException,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -24,10 +22,8 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
-import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
-import type { AccessTokenClaims } from '../auth/tokens.service';
+import { schoolCaller } from '../authz/giver';
 import { PeopleService } from './people.service';
 import {
   AddPerson,
@@ -39,15 +35,8 @@ import {
   Person,
 } from './people.dto';
 
-function caller(request: Request): { tenantId: string; userId: string } {
-  const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
-  const context = currentContext();
-  if (!claims || !context) throw new UnauthorizedException('Sign-in required.');
-  return { tenantId: context.tenantId, userId: claims.sub };
-}
-
-const NO_ACCESS = 'No access to roles and audit at this level.';
-const REACH_422 =
+export const NO_ACCESS = 'No access to roles and audit at this level.';
+export const REACH_422 =
   'A campus, class or subject not at this school (`unknown_campus`, `unknown_class`, ' +
   '`unknown_subject`), an unknown role (`unknown_role`), a parent, pupil or platform role ' +
   '(`not_grantable_here`), or an end date in the past (`past_end`).';
@@ -76,8 +65,8 @@ export class PeopleController {
   @ApiOkResponse({ type: PeoplePage })
   @ApiBadRequestResponse({ description: 'A malformed cursor or limit.' })
   @ApiForbiddenResponse({ description: NO_ACCESS })
-  list(@Query() query: PeopleQuery, @Req() request: Request): Promise<PeoplePage> {
-    return this.people.list(caller(request).tenantId, query);
+  list(@Query() query: PeopleQuery): Promise<PeoplePage> {
+    return this.people.list(schoolCaller(), query);
   }
 
   @Get('grantable-roles')
@@ -93,9 +82,8 @@ export class PeopleController {
   })
   @ApiOkResponse({ type: GrantableRoleList })
   @ApiForbiddenResponse({ description: NO_ACCESS })
-  grantable(@Req() request: Request): Promise<GrantableRoleList> {
-    const { tenantId, userId } = caller(request);
-    return this.people.grantableRoles(tenantId, userId);
+  grantable(): Promise<GrantableRoleList> {
+    return this.people.grantableRoles(schoolCaller());
   }
 
   @Post()
@@ -124,8 +112,8 @@ export class PeopleController {
       '`staff_has_login`: the staff record already has one.',
   })
   @ApiUnprocessableEntityResponse({ description: `${REACH_422} Or \`unknown_staff\`.` })
-  add(@Body() body: AddPerson, @Req() request: Request): Promise<Person> {
-    return this.people.add(caller(request).userId, body);
+  add(@Body() body: AddPerson): Promise<Person> {
+    return this.people.add(schoolCaller(), body);
   }
 
   @Post(':userId/grants')
@@ -152,9 +140,8 @@ export class PeopleController {
   grant(
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() body: GrantRole,
-    @Req() request: Request,
   ): Promise<Grant> {
-    return this.people.grant(caller(request).userId, userId, body);
+    return this.people.grant(schoolCaller(), userId, body);
   }
 
   @Delete(':userId/grants/:grantId')
@@ -179,8 +166,7 @@ export class PeopleController {
   async end(
     @Param('userId', ParseUUIDPipe) userId: string,
     @Param('grantId', ParseUUIDPipe) grantId: string,
-    @Req() request: Request,
   ): Promise<void> {
-    await this.people.end(caller(request).userId, userId, grantId);
+    await this.people.end(schoolCaller(), userId, grantId);
   }
 }

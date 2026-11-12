@@ -9,6 +9,8 @@ import {
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import type { AuditRecorder } from '../database/audit';
+import { readAt, writeAt } from '../authz/giver';
+import type { At, Giver } from '../authz/giver';
 import { toE164 } from '../app-access/phone';
 import { shortfalls, strongest, why } from './escalation';
 import type { Cell } from './escalation';
@@ -118,12 +120,12 @@ export class PeopleService {
 
   // ------------------------------------------------------------------ reading
 
-  async list(tenantId: string, query: PeopleQuery): Promise<PeoplePage> {
+  async list(at: At, query: PeopleQuery): Promise<PeoplePage> {
     const limit = query.limit ?? DEFAULT_LIMIT;
     const after = query.cursor ? decodeCursor(query.cursor) : null;
     const q = query.q?.trim() ? `%${escapeLike(query.q.trim())}%` : null;
 
-    return this.db.withTenant(tenantId, async (client) => {
+    return readAt(this.db, at, async (client) => {
       const params: unknown[] = [APP_ROLES];
       const where: string[] = [];
       if (q) {
@@ -149,11 +151,15 @@ export class PeopleService {
     });
   }
 
-  async grantableRoles(tenantId: string, callerId: string): Promise<GrantableRoleList> {
-    return this.db.withTenant(tenantId, async (client) => {
+  async grantableRoles(at: At): Promise<GrantableRoleList> {
+    return readAt(this.db, at, async (client) => {
       // Any campus: the list answers "could I give this somewhere". Giving it
-      // at a particular campus is checked again, against that campus.
-      const giver = strongest(await this.callerCells(client, callerId, { anyCampus: true }));
+      // at a particular campus is checked again, against that campus. A
+      // platform operator holds nothing in the school and is not held to it.
+      const giver =
+        at.giver.kind === 'school'
+          ? strongest(await this.callerCells(client, at.giver.userId, { anyCampus: true }))
+          : null;
       const { rows } = await client.query<RoleRow & { description: string | null; cells: Cell[] | null }>(
         `SELECT r.id, r.key, r.name, r.description,
                 (SELECT json_agg(json_build_object('module', p.module, 'level', p.level))
@@ -165,7 +171,7 @@ export class PeopleService {
       );
       return {
         items: rows.map((r) => {
-          const missing = shortfalls(giver, r.cells ?? []);
+          const missing = giver ? shortfalls(giver, r.cells ?? []) : [];
           return {
             id: r.id,
             key: r.key,
@@ -188,7 +194,7 @@ export class PeopleService {
    * A login is one person: a number or address that is already somebody's
    * login here is a 409 naming them, never a second login and never a merge.
    */
-  async add(callerId: string, body: AddPerson): Promise<Person> {
+  async add(at: At, body: AddPerson): Promise<Person> {
     let phone: string | null = null;
     if (body.phone !== undefined && body.phone.trim() !== '') {
       phone = toE164(body.phone);
@@ -203,99 +209,97 @@ export class PeopleService {
     const name = body.name.trim();
     if (name.length < 2) throw new BadRequestException('name must be at least 2 characters');
 
-    return this.db
-      .mutate(async (client, audit) => {
-        const { rows: holders } = await client.query<{ id: string }>(
-          `SELECT id FROM app_user
-            WHERE ($1::text IS NOT NULL AND phone = $1) OR ($2::text IS NOT NULL AND email = $2)
-            LIMIT 1`,
-          [phone, email],
+    return writeAt(this.db, at, async (client, audit) => {
+      const { rows: holders } = await client.query<{ id: string }>(
+        `SELECT id FROM app_user
+          WHERE ($1::text IS NOT NULL AND phone = $1) OR ($2::text IS NOT NULL AND email = $2)
+          LIMIT 1`,
+        [phone, email],
+      );
+      if (holders[0]) {
+        throw refuse(
+          ConflictException,
+          'person_exists',
+          'That phone number or email is already somebody’s login at this school.',
+          { userId: holders[0].id },
         );
-        if (holders[0]) {
+      }
+
+      // Everything that can be refused is asked before anything is written.
+      const role = body.roleId ? await this.grantableRole(client, body.roleId) : null;
+      const reach = role ? await this.checkReach(client, body.reach) : null;
+      if (role && reach) await this.mayGive(client, at.giver, role, reach.campusId);
+
+      let staff: { id: string; branch_id: string; full_name: string } | null = null;
+      if (body.staffId) {
+        const { rows } = await client.query<{
+          id: string;
+          branch_id: string;
+          full_name: string;
+          user_id: string | null;
+        }>('SELECT id, branch_id, full_name, user_id FROM staff WHERE id = $1 FOR UPDATE', [body.staffId]);
+        const found = rows[0];
+        if (!found) {
+          throw refuse(UnprocessableEntityException, 'unknown_staff', 'No such member of staff at this school.');
+        }
+        if (found.user_id) {
           throw refuse(
             ConflictException,
-            'person_exists',
-            'That phone number or email is already somebody’s login at this school.',
-            { userId: holders[0].id },
+            'staff_has_login',
+            `${found.full_name} already has a login. Give that login a role instead.`,
+            { userId: found.user_id },
           );
         }
+        staff = found;
+      }
 
-        // Everything that can be refused is asked before anything is written.
-        const role = body.roleId ? await this.grantableRole(client, body.roleId) : null;
-        const reach = role ? await this.checkReach(client, body.reach) : null;
-        if (role && reach) await this.mayGive(client, callerId, role, reach.campusId);
-
-        let staff: { id: string; branch_id: string; full_name: string } | null = null;
-        if (body.staffId) {
-          const { rows } = await client.query<{
-            id: string;
-            branch_id: string;
-            full_name: string;
-            user_id: string | null;
-          }>('SELECT id, branch_id, full_name, user_id FROM staff WHERE id = $1 FOR UPDATE', [body.staffId]);
-          const found = rows[0];
-          if (!found) {
-            throw refuse(UnprocessableEntityException, 'unknown_staff', 'No such member of staff at this school.');
-          }
-          if (found.user_id) {
-            throw refuse(
-              ConflictException,
-              'staff_has_login',
-              `${found.full_name} already has a login. Give that login a role instead.`,
-              { userId: found.user_id },
-            );
-          }
-          staff = found;
-        }
-
-        const { rows: made } = await client.query<{ id: string }>(
-          `INSERT INTO app_user (tenant_id, full_name, phone, email, status)
-           VALUES (app_current_tenant_id(), $1, $2, $3, 'invited')
-           RETURNING id`,
-          [name, phone, email],
-        );
-        const userId = made[0]!.id;
-        audit({
-          action: 'app_user.created',
-          entityType: 'app_user',
-          entityId: userId,
-          branchId: staff?.branch_id,
-          summary: `Login for ${name}`,
-          after: { fullName: name, phone, email, status: 'invited', staffId: staff?.id ?? null },
-        });
-
-        if (staff) {
-          await client.query('UPDATE staff SET user_id = $2 WHERE id = $1', [staff.id, userId]);
-          audit({
-            action: 'staff.login_linked',
-            entityType: 'staff',
-            entityId: staff.id,
-            branchId: staff.branch_id,
-            summary: `${staff.full_name} can sign in with ${phone ?? email}`,
-            before: { userId: null },
-            after: { userId, phone, email },
-          });
-        }
-
-        if (role && reach) {
-          await this.writeGrant(client, audit, { callerId, userId, userName: name, role, reach, until: null });
-        }
-
-        const person = (await this.people(client, [APP_ROLES, userId], ['u.id = $2'], '', true))[0];
-        return (await this.present(client, [person!]))[0]!;
-      })
-      .catch((error: unknown) => {
-        // Two requests racing to make one login: the unique indexes are the last word.
-        if ((error as { code?: string }).code === '23505') {
-          throw refuse(
-            ConflictException,
-            'person_exists',
-            'That phone number or email is already somebody’s login at this school.',
-            { userId: null },
-          );
-        }
-        throw error;
+      const { rows: made } = await client.query<{ id: string }>(
+        `INSERT INTO app_user (tenant_id, full_name, phone, email, status)
+         VALUES (app_current_tenant_id(), $1, $2, $3, 'invited')
+         RETURNING id`,
+        [name, phone, email],
+      );
+      const userId = made[0]!.id;
+      audit({
+        action: 'app_user.created',
+        entityType: 'app_user',
+        entityId: userId,
+        branchId: staff?.branch_id,
+        summary: `Login for ${name}`,
+        after: { fullName: name, phone, email, status: 'invited', staffId: staff?.id ?? null },
       });
+
+      if (staff) {
+        await client.query('UPDATE staff SET user_id = $2 WHERE id = $1', [staff.id, userId]);
+        audit({
+          action: 'staff.login_linked',
+          entityType: 'staff',
+          entityId: staff.id,
+          branchId: staff.branch_id,
+          summary: `${staff.full_name} can sign in with ${phone ?? email}`,
+          before: { userId: null },
+          after: { userId, phone, email },
+        });
+      }
+
+      if (role && reach) {
+        await this.writeGrant(client, audit, { giver: at.giver, userId, userName: name, role, reach, until: null });
+      }
+
+      const person = (await this.people(client, [APP_ROLES, userId], ['u.id = $2'], '', true))[0];
+      return (await this.present(client, [person!]))[0]!;
+    }).catch((error: unknown) => {
+      // Two requests racing to make one login: the unique indexes are the last word.
+      if ((error as { code?: string }).code === '23505') {
+        throw refuse(
+          ConflictException,
+          'person_exists',
+          'That phone number or email is already somebody’s login at this school.',
+          { userId: null },
+        );
+      }
+      throw error;
+    });
   }
 
   /**
@@ -307,51 +311,53 @@ export class PeopleService {
    * record says both. A grant there that has ended is given again - the
    * table holds one row per person, role and campus.
    */
-  async grant(callerId: string, userId: string, body: GrantRole): Promise<Grant> {
-    return this.db
-      .mutate(async (client, audit) => {
-        const { rows: users } = await client.query<{ id: string; full_name: string; pupil: boolean }>(
-          `SELECT u.id, u.full_name, EXISTS (SELECT 1 FROM student s WHERE s.user_id = u.id) AS pupil
-             FROM app_user u WHERE u.id = $1`,
-          [userId],
+  async grant(at: At, userId: string, body: GrantRole): Promise<Grant> {
+    return writeAt(this.db, at, async (client, audit) => {
+      const { rows: users } = await client.query<{ id: string; full_name: string; pupil: boolean }>(
+        `SELECT u.id, u.full_name, EXISTS (SELECT 1 FROM student s WHERE s.user_id = u.id) AS pupil
+           FROM app_user u WHERE u.id = $1`,
+        [userId],
+      );
+      const user = users[0];
+      if (!user) throw new NotFoundException('No such person at this school.');
+      if (user.pupil) {
+        throw refuse(
+          ConflictException,
+          'pupil_login',
+          'That login is a pupil’s own. A pupil’s login is never also a member of staff’s.',
         );
-        const user = users[0];
-        if (!user) throw new NotFoundException('No such person at this school.');
-        if (user.pupil) {
-          throw refuse(
-            ConflictException,
-            'pupil_login',
-            'That login is a pupil’s own. A pupil’s login is never also a member of staff’s.',
-          );
-        }
+      }
 
-        const role = await this.grantableRole(client, body.roleId);
-        const reach = await this.checkReach(client, body.reach);
-        const until = body.validUntil ? await this.endsAt(client, body.validUntil) : null;
-        await this.mayGive(client, callerId, role, reach.campusId);
+      const role = await this.grantableRole(client, body.roleId);
+      const reach = await this.checkReach(client, body.reach);
+      const until = body.validUntil ? await this.endsAt(client, body.validUntil) : null;
+      await this.mayGive(client, at.giver, role, reach.campusId);
 
-        const grantId = await this.writeGrant(client, audit, {
-          callerId,
-          userId,
-          userName: user.full_name,
-          role,
-          reach,
-          until,
-        });
-        const { userId: _owner, ...given } = (await this.grantsOf(client, [userId])).find((g) => g.id === grantId)!;
-        return given;
-      })
-      .catch((error: unknown) => {
-        if ((error as { code?: string }).code === '23505') {
-          throw refuse(ConflictException, 'already_granted', 'That role at that campus was just given. Refresh.');
-        }
-        throw error;
+      const grantId = await this.writeGrant(client, audit, {
+        giver: at.giver,
+        userId,
+        userName: user.full_name,
+        role,
+        reach,
+        until,
       });
+      const { userId: _owner, ...given } = (await this.grantsOf(client, [userId])).find((g) => g.id === grantId)!;
+      return given;
+    }).catch((error: unknown) => {
+      if ((error as { code?: string }).code === '23505') {
+        throw refuse(ConflictException, 'already_granted', 'That role at that campus was just given. Refresh.');
+      }
+      throw error;
+    });
   }
 
-  /** Ends a grant now. Refused for the school's last admin, and for one's own admin grant. */
-  async end(callerId: string, userId: string, grantId: string): Promise<void> {
-    await this.db.mutate(async (client, audit) => {
+  /**
+   * Ends a grant now. Refused for the school's last admin, whoever asks, and
+   * for one's own admin grant - which a platform operator, holding nothing in
+   * the school, never has.
+   */
+  async end(at: At, userId: string, grantId: string): Promise<void> {
+    await writeAt(this.db, at, async (client, audit) => {
       const { rows } = await client.query<GrantRow & { full_name: string }>(
         `SELECT g.id, g.user_id, g.role_id, r.key AS role_key, r.name AS role_name, g.branch_id,
                 NULL::text AS branch_name, g.scope, g.valid_until, g.valid_from, u.full_name
@@ -375,7 +381,7 @@ export class PeopleService {
       }
 
       if (ADMIN_ROLES.includes(grant.role_key)) {
-        if (userId === callerId) {
+        if (at.giver.kind === 'school' && userId === at.giver.userId) {
           throw refuse(
             ForbiddenException,
             'own_admin',
@@ -408,7 +414,7 @@ export class PeopleService {
 
       // Taking away is held to the same rule as giving: somebody who could not
       // have given this role cannot end it either.
-      await this.mayGive(client, callerId, { id: grant.role_id, key: grant.role_key, name: grant.role_name }, grant.branch_id);
+      await this.mayGive(client, at.giver, { id: grant.role_id, key: grant.role_key, name: grant.role_name }, grant.branch_id);
 
       await client.query(
         // Strictly after valid_from, which the window check insists on.
@@ -528,9 +534,13 @@ export class PeopleService {
     return rows[0].until;
   }
 
-  /** 403 above_your_own when the role gives more, anywhere, than the caller holds at that campus. */
-  private async mayGive(client: PoolClient, callerId: string, role: RoleRow, campusId: string | null): Promise<void> {
-    const giver = strongest(await this.callerCells(client, callerId, { anyCampus: false, campusId }));
+  /**
+   * 403 above_your_own when the role gives more, anywhere, than the caller
+   * holds at that campus. Not asked of a platform operator (authz/giver.ts).
+   */
+  private async mayGive(client: PoolClient, by: Giver, role: RoleRow, campusId: string | null): Promise<void> {
+    if (by.kind !== 'school') return;
+    const giver = strongest(await this.callerCells(client, by.userId, { anyCampus: false, campusId }));
     const { rows } = await client.query<Cell>('SELECT module, level FROM role_permission WHERE role_id = $1', [
       role.id,
     ]);
@@ -574,7 +584,7 @@ export class PeopleService {
     client: PoolClient,
     audit: AuditRecorder,
     input: {
-      callerId: string;
+      giver: Giver;
       userId: string;
       userName: string;
       role: RoleRow;
@@ -582,7 +592,9 @@ export class PeopleService {
       until: Date | null;
     },
   ): Promise<string> {
-    const { callerId, userId, role, reach, until } = input;
+    const { userId, role, reach, until } = input;
+    // granted_by names a login of this school; a platform operator has none here.
+    const grantedBy = input.giver.kind === 'school' ? input.giver.userId : null;
     const scope = reach.scope ? JSON.stringify(reach.scope) : null;
 
     const { rows: existing } = await client.query<{ id: string; in_force: boolean }>(
@@ -609,7 +621,7 @@ export class PeopleService {
         `UPDATE role_grant
             SET scope = $2::jsonb, valid_from = now(), valid_until = $3, granted_by = $4
           WHERE id = $1`,
-        [prior.id, scope, until, callerId],
+        [prior.id, scope, until, grantedBy],
       );
       grantId = prior.id;
     } else {
@@ -617,7 +629,7 @@ export class PeopleService {
         `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope, valid_until, granted_by)
          VALUES (app_current_tenant_id(), $1, $2, $3, $4::jsonb, $5, $6)
          RETURNING id`,
-        [userId, role.id, reach.campusId, scope, until, callerId],
+        [userId, role.id, reach.campusId, scope, until, grantedBy],
       );
       grantId = rows[0]!.id;
     }
