@@ -7077,6 +7077,157 @@
         "S4-API-65"
       ],
       "notes": "Owner, 2026-11-12. An Edit details button on each person card opens a dialog with name, mobile and email, saying that a change signs them out; refusals (above_your_own, phone_taken, email_taken, one of phone or email required) as sentences. Hidden for someone who may only read. English and Hindi, light and dark checked by screenshot."
+    },
+    {
+      "id": "S4-API-66",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "A login can always be got into: a temporary password on adding one by email, reset by an admin or the platform, changed by its owner, and disabled or enabled for a leaver",
+      "deps": [
+        "S4-API-65"
+      ],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). No password reset existed anywhere, nobody could change their own password, a People & access login added by email had no password, and a leaver could only lose roles. POST /v1/people/{userId}/password-reset and the platform twin (temporary password shown once, sessions ended, escalation guard as S4-API-65), POST /v1/me/password (current + new, ten-character floor), POST /v1/people/{userId}/disable and /enable (sessions ended, last-admin guard), add-by-email returns a temporary password. Audited, failure paths and cross-tenant tested."
+    },
+    {
+      "id": "S4-WEB-65",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Reset password, Change my password and Disable login in the console, with the sign-in shown once to hand over",
+      "deps": [
+        "S4-API-66"
+      ],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). Buttons on each person in People & access (school and platform), a Change password dialog in the profile menu, a disabled badge and Enable. Every one in a dialog; the temporary password shown once with a copyable school code + login + password block."
+    },
+    {
+      "id": "S4-PLT-68",
+      "slice": 4,
+      "area": "PLT",
+      "days": 0.5,
+      "title": "The principal's handoff: opening a school ends on a copyable card with the school's address, code, sign-in and temporary password, and the phone-only principal is asked for an email",
+      "deps": [
+        "S4-WEB-65"
+      ],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). OpenSchoolForm showed a temporary password once and sent nothing, and a principal opened with only a phone could not sign in to the web console (phone codes are not sent from the console in production). Require an email (or Google) for the principal, and end with a handoff card that copies the console address, school code, login and password in one go."
+    },
+    {
+      "id": "S4-API-67",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Phone-code sign-in works on the web console: codes sent through the configured SMS provider, and the console says plainly when it is not set up",
+      "deps": [
+        "S4-API-66"
+      ],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). auth.module binds OtpSender to LoggingOtpSender, which throws in production after writing the challenge; the console has no phone path (firebase.ts is Google only). Either an SMS-backed OtpSender on SMS_PROVIDER or Firebase phone on the console - decide in the item - and a clear refusal instead of a silent failure."
+    },
+    {
+      "id": "S4-API-68",
+      "slice": 4,
+      "area": "API",
+      "days": 0.3,
+      "title": "The operator command can clear a platform admin's two-step setup, so the last admin with a lost phone is not locked out",
+      "deps": [
+        "S4-API-58"
+      ],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). Only the team page could reset two-factor, and it needs another operator. platform:operator --reset-two-factor, audited."
+    },
+    {
+      "id": "S4-API-69",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A new school can enrol on day one: every class gets a section A when the template is applied, and sections can be added to all classes at once",
+      "deps": [],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). templates.apply inserted classes, subjects, holidays and grading but no section, and students and attendance hang off section. Also apply the template's terms, which were carried but never inserted."
+    },
+    {
+      "id": "S4-WEB-66",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Class teachers and own-sections reach: pick a class teacher on a section, and give a teacher \"my own sections\" or particular subjects in People & access",
+      "deps": [
+        "S4-API-69"
+      ],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). classTeacherId exists in the API but no screen sets it; the reach picker offered whole school, campus or classes only, so the own_sections and subject_ids scopes the database reads were unreachable."
+    },
+    {
+      "id": "S4-API-70",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "The standard roles a school needs: subject teacher, office clerk, admissions clerk, librarian, HR clerk and vice-principal, and timetable and class setup on their own module rather than role administration",
+      "deps": [],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). authz/default-matrix.json had class_teacher, hod, accounts, transport, transport_crew, principal, parent and pupil only, and timetable, academic structure and settings were gated on roles_audit, so delegating the timetable meant giving away role administration. New presets applied to existing schools without touching their own changes; a migration moving those routes to an academic_setup module."
+    },
+    {
+      "id": "S4-API-71",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A new school has the fee heads and bell schedule it needs to start: Tuition, Admission, Transport, Exam and a default day of periods",
+      "deps": [],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). fee_head and period were created only by hand or by the seeds. Installed at school open and editable after (S3-API-59 and S3-API-60 remain the invoice and counter-payment items)."
+    },
+    {
+      "id": "S4-WEB-67",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "A school can register its SMS sender and templates (DLT) and see whether messages really go, and the parent-access panel shows the school code to pass on by hand",
+      "deps": [],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). The welcome SMS needs an approved sms_sender and dlt_template_id; PUT /v1/sms/sender and /templates existed with no screen, approval was set by no code, and SMS_PROVIDER is unset on the pilot. A settings screen for sender and templates, platform approval, and a warning on the platform System screen whenever SMS or push is only being logged."
+    },
+    {
+      "id": "S4-API-72",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "A notice to the whole school or a class reaches every guardian, and each section gets its class chat with the teachers and guardians on it",
+      "deps": [],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). user_notice was written only by app access and two marketplace flows, there was no composer, and section channels needed a hand-built roster. A notice composer API fanning out to guardians (and push), and a section channel created with the section and kept in step with its roster."
+    },
+    {
+      "id": "S4-WEB-68",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Adding a member of staff can give them a login and a role in the same dialog, and the staff register flags anyone with no login or no role",
+      "deps": [
+        "S4-API-66"
+      ],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). POST /v1/staff made no login, so a teacher could be on the payroll with no access and nothing flagged it."
+    },
+    {
+      "id": "S4-API-73",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A school's own profile: logo, letterhead, phone, email, affiliation number and UDISE, used on receipts, report cards and certificates",
+      "deps": [],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). branch held name, address and state only; nothing carried a school identity onto printed documents."
+    },
+    {
+      "id": "S4-API-74",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Next year's structure from this year's: copy classes, sections, subjects and class teachers into the next academic year in one action",
+      "deps": [
+        "S4-API-69"
+      ],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). Promotion needs target sections in the next year and there was no copy; built by hand class by class."
+    },
+    {
+      "id": "S4-API-75",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Day-one details: roll numbers, a guardian captured at admission, the school calendar no longer editable by every class teacher",
+      "deps": [],
+      "notes": "Day-one journey audit, 2026-11-12 (owner: \"we have to think through and fill all the gaps\"). No roll-number field (the import mapped rollno to admission number); CreateStudent had no guardian; calendar writes needed only attendance W."
     }
   ]
 }

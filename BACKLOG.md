@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 315 items, 650.3000000000001 engineer-days
+Weeks 15-22 - 330 items, 665.6 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -682,3 +682,18 @@ Weeks 15-22 - 315 items, 650.3000000000001 engineer-days
 | `S4-WEB-63` | WEB | 0.5 | Roles read plainly: the role editor opens in a dialog, levels are words, a legend says what each colour means, modules and hidden fields by name, and a school with no switch-list is offered every module | S4-WEB-61 |
 | `S4-API-65` | API | 1 | A person's name, mobile and email can be changed: only by someone who could give every role they hold, refused when another login has it, and the change ends their sessions | S4-API-63, S4-API-64 |
 | `S4-WEB-64` | WEB | 0.5 | Edit details for a person in People & access: name, mobile and email in a dialog, on the school's screen and the platform's school page | S4-API-65 |
+| `S4-API-66` | API | 1.5 | A login can always be got into: a temporary password on adding one by email, reset by an admin or the platform, changed by its owner, and disabled or enabled for a leaver | S4-API-65 |
+| `S4-WEB-65` | WEB | 1 | Reset password, Change my password and Disable login in the console, with the sign-in shown once to hand over | S4-API-66 |
+| `S4-PLT-68` | PLT | 0.5 | The principal's handoff: opening a school ends on a copyable card with the school's address, code, sign-in and temporary password, and the phone-only principal is asked for an email | S4-WEB-65 |
+| `S4-API-67` | API | 1 | Phone-code sign-in works on the web console: codes sent through the configured SMS provider, and the console says plainly when it is not set up | S4-API-66 |
+| `S4-API-68` | API | 0.3 | The operator command can clear a platform admin's two-step setup, so the last admin with a lost phone is not locked out | S4-API-58 |
+| `S4-API-69` | API | 1 | A new school can enrol on day one: every class gets a section A when the template is applied, and sections can be added to all classes at once | - |
+| `S4-WEB-66` | WEB | 1 | Class teachers and own-sections reach: pick a class teacher on a section, and give a teacher "my own sections" or particular subjects in People & access | S4-API-69 |
+| `S4-API-70` | API | 1.5 | The standard roles a school needs: subject teacher, office clerk, admissions clerk, librarian, HR clerk and vice-principal, and timetable and class setup on their own module rather than role administration | - |
+| `S4-API-71` | API | 0.5 | A new school has the fee heads and bell schedule it needs to start: Tuition, Admission, Transport, Exam and a default day of periods | - |
+| `S4-WEB-67` | WEB | 1.5 | A school can register its SMS sender and templates (DLT) and see whether messages really go, and the parent-access panel shows the school code to pass on by hand | - |
+| `S4-API-72` | API | 1.5 | A notice to the whole school or a class reaches every guardian, and each section gets its class chat with the teachers and guardians on it | - |
+| `S4-WEB-68` | WEB | 1 | Adding a member of staff can give them a login and a role in the same dialog, and the staff register flags anyone with no login or no role | S4-API-66 |
+| `S4-API-73` | API | 1 | A school's own profile: logo, letterhead, phone, email, affiliation number and UDISE, used on receipts, report cards and certificates | - |
+| `S4-API-74` | API | 1 | Next year's structure from this year's: copy classes, sections, subjects and class teachers into the next academic year in one action | S4-API-69 |
+| `S4-API-75` | API | 1 | Day-one details: roll numbers, a guardian captured at admission, the school calendar no longer editable by every class teacher | - |
