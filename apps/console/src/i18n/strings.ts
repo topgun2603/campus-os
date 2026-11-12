@@ -631,6 +631,19 @@ export interface Strings {
       schoolStaff: string;
       schoolStaffLink: string;
       opening: string;
+      /** Beside the card, from a laptop's width: what this console is for. */
+      eyebrow: string;
+      headline: string;
+      headlineAccent: string;
+      pitch: string;
+      features: {
+        schools: { title: string; text: string };
+        money: { title: string; text: string };
+        safety: { title: string; text: string };
+      };
+      restricted: string;
+      /** Between the password and Google: the team has no school account to name. */
+      or: string;
     };
     twoFactor: {
       enrolTitle: string;
@@ -5762,6 +5775,17 @@ const en: Strings = {
       schoolStaff: 'Work at a school?',
       schoolStaffLink: 'Go to the school sign-in',
       opening: 'Opening the platform console',
+      eyebrow: 'Platform console',
+      headline: 'Every school,',
+      headlineAccent: 'one control room.',
+      pitch: 'Open schools, set their plans and modules, settle the marketplace and keep every campus safe.',
+      features: {
+        schools: { title: 'Schools and plans', text: 'Open a school, choose its modules, follow its trial.' },
+        money: { title: 'Marketplace and payouts', text: 'Sellers, creators, commission and settlements.' },
+        safety: { title: 'Security and support', text: 'Sign-in alerts, data requests and help for schools.' },
+      },
+      restricted: 'For the Campus OS platform team only. Sign-ins here are monitored.',
+      or: 'or',
     },
     twoFactor: {
       enrolTitle: 'Protect your account',
@@ -11911,6 +11935,17 @@ const hi: Strings = {
       schoolStaff: 'स्कूल में काम करते हैं?',
       schoolStaffLink: 'स्कूल के साइन इन पर जाएँ',
       opening: 'प्लेटफ़ॉर्म कंसोल खुल रहा है',
+      eyebrow: 'प्लेटफ़ॉर्म कंसोल',
+      headline: 'हर स्कूल,',
+      headlineAccent: 'एक नियंत्रण कक्ष।',
+      pitch: 'स्कूल खोलें, उनकी योजनाएँ और मॉड्यूल तय करें, मार्केटप्लेस का हिसाब करें और हर परिसर को सुरक्षित रखें।',
+      features: {
+        schools: { title: 'स्कूल और योजनाएँ', text: 'स्कूल खोलें, उसके मॉड्यूल चुनें, उसका ट्रायल देखें।' },
+        money: { title: 'मार्केटप्लेस और भुगतान', text: 'विक्रेता, रचनाकार, कमीशन और सेटलमेंट।' },
+        safety: { title: 'सुरक्षा और सहायता', text: 'साइन-इन अलर्ट, डेटा अनुरोध और स्कूलों की मदद।' },
+      },
+      restricted: 'केवल Campus OS प्लेटफ़ॉर्म टीम के लिए। यहाँ के साइन-इन की निगरानी होती है।',
+      or: 'या',
     },
     twoFactor: {
       enrolTitle: 'अपना खाता सुरक्षित करें',
