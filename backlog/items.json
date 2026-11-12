@@ -6841,6 +6841,17 @@
         "S4-PLT-53"
       ],
       "notes": "Owner, 2026-11-12, starting from scratch: there was no way to make the first platform admin short of the full demo seed (seed:year), which also builds Greenwood. platform:operator --email <e> [--name <n>] needs the platform tenant (platform:bootstrap), reads the password from a hidden prompt or from stdin, holds it to the sign-in API's ten-character floor, creates the login or resets its password, grants platform_operator, and writes audit_event in the same transaction. Runs on a laptop or the pilot with DATABASE_MIGRATION_URL."
+    },
+    {
+      "id": "S4-PLT-56",
+      "slice": 4,
+      "area": "PLT",
+      "days": 0.2,
+      "title": "Signing in lands the platform team on its home, with its welcome, not on the school dashboard's no-permission state",
+      "deps": [
+        "S4-PLT-53"
+      ],
+      "notes": "Owner, 2026-11-12, first sign-in as platform admin: it should welcome, not say you cannot open student records. / is the school dashboard, gated on student_records, which a platform operator does not hold. landingFor sends whoever cannot open it to /platform/home when they hold platform_tenants (its greeting by first name is the welcome), else to the first screen the rail offers them; only somebody who can open nothing meets the refusal. Replaces the history entry, so Back does not return to the refusal."
     }
   ]
 }

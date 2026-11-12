@@ -14,7 +14,7 @@ import { RouterProvider } from '@tanstack/react-router';
  * that the rail knows which of them the reader is on.
  */
 const { makeRouter } = await import('../dist-test/app/router.js');
-const { NAV_PATHS } = await import('../dist-test/app/routes.js');
+const { NAV_PATHS, landingFor } = await import('../dist-test/app/routes.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 import { tenant } from './fixture.mjs';
 
@@ -203,4 +203,16 @@ test('a student profile keeps the Students section lit', async () => {
   // The reader has not left People by opening one of them, and a rail that
   // goes dark says they have.
   assert.equal(currentHref(await at('/students/student-003')), '/students');
+});
+
+test('signing in lands the platform team on its home, not on a school dashboard it cannot open', () => {
+  assert.equal(landingFor(new Set(['platform_tenants', 'support'])), '/platform/home');
+  assert.equal(landingFor(new Set(['student_records', 'platform_tenants'])), null, 'whoever can open the dashboard stays on it');
+  assert.equal(landingFor(null), null, 'nobody has said: the dashboard, as before');
+});
+
+test('anybody else who cannot open the dashboard lands on the first screen the rail offers them', () => {
+  const to = landingFor(new Set(['attendance']));
+  assert.ok(to && to !== '/' && NAV_PATHS.includes(to), `landed on ${to}`);
+  assert.equal(landingFor(new Set()), null, 'nothing to open: the refusal, which is the truth');
 });

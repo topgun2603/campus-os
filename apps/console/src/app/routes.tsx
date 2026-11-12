@@ -1,6 +1,6 @@
 import { Outlet, createRootRoute, createRoute, redirect, useNavigate, useParams } from '@tanstack/react-router';
 import { AppShell } from '../shell/AppShell.js';
-import { NAV } from '../shell/nav.js';
+import { NAV, reachableNav } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
 import { CameFrom } from '../students/CameFrom.js';
@@ -42,7 +42,7 @@ import { VendorReviewScreen, apiVendorReviewSource } from '../platform/VendorRev
 import { apiMarketplaceSource } from '../platform/marketplace.source.js';
 import { apiPreviewPlayerSource } from '../platform/preview.source.js';
 import { useStrings } from '../i18n/context.js';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { apiNetworkSource } from '../lms/network.source.js';
 import { apiSalesSource } from '../lms/sales.source.js';
 import { FeeRiskScreen } from '../fee-risk/FeeRiskScreen.js';
@@ -483,12 +483,42 @@ const certificatesRoute = createRoute({
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: () => (
+  component: () => <Landing />,
+});
+
+/**
+ * Where signing in lands.
+ *
+ * The school dashboard, for whoever can open it. Somebody who cannot was shown
+ * its no-permission state as the first thing after signing in - the platform
+ * team, whose console has no school dashboard at all (owner, 2026-11-12). So
+ * they go to their own home, and anybody else to the first screen the rail
+ * offers them. Only somebody who can open nothing meets the refusal.
+ */
+export function landingFor(reach: ReadonlySet<string> | null): string | null {
+  if (!reach || reach.has(MODULE_OF['/']!)) return null;
+  if (reach.has('platform_tenants')) return '/platform/home';
+  const first = reachableNav(reach)
+    .flatMap((group) => group.items)
+    .find((item) => item.to !== '/');
+  return first?.to ?? null;
+}
+
+function Landing() {
+  const modules = useModules();
+  const navigate = useNavigate();
+  const reach = useMemo(() => (modules ? new Set(modules.modules.map((m) => m.key)) : null), [modules]);
+  const elsewhere = landingFor(reach);
+  useEffect(() => {
+    if (elsewhere) void navigate({ to: elsewhere, replace: true });
+  }, [elsewhere, navigate]);
+  if (elsewhere) return null;
+  return (
     <Gated path="/">
       <DashboardScreen />
     </Gated>
-  ),
-});
+  );
+}
 
 const attendanceRoute = createRoute({
   getParentRoute: () => rootRoute,
