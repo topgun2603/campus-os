@@ -24,7 +24,7 @@ node scripts/backlog.mjs status
 | DEC-07 | Slice 1 | Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant? | **Postgres columns on role_grant - see docs/adr/0006-permissions-in-postgres.md** | Gowtham |
 | DEC-08 | Slice 2 | How many legs does a payment split into, and what constrains each? | **One leg - every rupee settles to the school's own linked account. See docs/adr/0009-one-settlement-leg.md. No vendor leg and no platform leg: the platform is billed outside the payment rail, and money a school holds for somebody else is a ledger liability rather than a settlement destination.** | Gowtham |
 | DEC-09 | Slice 4 | Which pupils must be handed to a verified collector at drop-off, and may older pupils walk home alone? | open - assumed LKG to class 5 always need a verified handover; class 6 and above alight with one tap when a parent has given walk-home consent. | Gowtham |
-| DEC-10 | Slice 4 | What does each product cost per student, and what does each optional module add? | open - assumed Each product has a per-student monthly base covering its core modules; each optional module (Examinations, Accounts, Library, Inventory, Hostel, Events, Sports) adds its own per-student price; switching one off removes it from the next invoice. Prices are entered by the operator, not fixed in code. | Gowtham |
+| DEC-10 | Slice 4 | What does each product cost per student, and what does each optional module add? | **A plan is a package of products and the optional modules it includes, priced by the operator on the package itself (one price a month, or per student per year); every school is on a package; product list prices are reference figures. See docs/adr/0033-plans-are-packages-of-products.md.** | Gowtham |
 
 ## Slice 1 - Tenant spine
 
@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 298 items, 632.1 engineer-days
+Weeks 15-22 - 301 items, 636.6 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -665,3 +665,6 @@ Weeks 15-22 - 298 items, 632.1 engineer-days
 | `S4-PLT-57` | PLT | 0.3 | Adding a school is the large button at the top right of Schools, and its form opens in a dialog | S4-PLT-53 |
 | `S4-PLT-58` | PLT | 0.2 | A platform admin can hold every platform-team role: platform:operator --all-roles adds the LMS and careers operators to the platform operator | S4-PLT-55 |
 | `S4-PLT-59` | PLT | 0.2 | A school's closed modules show by name, as chips, on the Schools cards and table, not as a comma list of keys | - |
+| `S4-API-61` | API | 2.5 | A plan is a package: it holds products and the optional modules it includes, assigning it sets the school's products, and only products open modules | S4-API-37, S4-PLT-21 |
+| `S4-PLT-60` | PLT | 1 | The plan form picks a package's products and optional modules, not permission keys | S4-API-61 |
+| `S4-PLT-61` | PLT | 1 | Opening a school picks its package, and the Schools cards show the package and its products | S4-API-61, S4-PLT-57 |

@@ -136,8 +136,9 @@
       "question": "What does each product cost per student, and what does each optional module add?",
       "assumed": "Each product has a per-student monthly base covering its core modules; each optional module (Examinations, Accounts, Library, Inventory, Hostel, Events, Sports) adds its own per-student price; switching one off removes it from the next invoice. Prices are entered by the operator, not fixed in code.",
       "owner": "Gowtham",
-      "resolved": false,
-      "notes": "ADR-0029. Gates nothing to build, since prices are data; it decides what the console shows by default and what the first invoices say."
+      "resolved": true,
+      "notes": "ADR-0029. Gates nothing to build, since prices are data; it decides what the console shows by default and what the first invoices say.",
+      "chose": "A plan is a package of products and the optional modules it includes, priced by the operator on the package itself (one price a month, or per student per year); every school is on a package; product list prices are reference figures. See docs/adr/0033-plans-are-packages-of-products.md."
     }
   ],
   "items": [
@@ -6883,6 +6884,41 @@
       "title": "A school's closed modules show by name, as chips, on the Schools cards and table, not as a comma list of keys",
       "deps": [],
       "notes": "Owner, 2026-11-12, with a screenshot of Sairam's card: ai_student_insights, smart_lms, learning_progress... is the API's vocabulary, and it did not look nice. Each closed module now shows by the name the plan form uses (planModules.items), sorted, as small chips: the first four and '+N more', with every name in the tooltip. A module with no name yet reads as words from its key. English and Hindi."
+    },
+    {
+      "id": "S4-API-61",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "A plan is a package: it holds products and the optional modules it includes, assigning it sets the school's products, and only products open modules",
+      "deps": [
+        "S4-API-37",
+        "S4-PLT-21"
+      ],
+      "notes": "ADR-0033, META-106. plan gains products and included optional modules (validated against PRODUCTS and PLUG_IN_MODULES); plan.modules is derived from them. Assigning a plan from a date writes tenant_product_change and tenant_module_switch rows to match in the same transaction, audited, with the 409 acknowledgement when a module holding data would close. app_tenant_plan_modules reads products only; its plan fall-back goes. A migration converts each existing plan to the products its modules belong to and gives each school on a plan the matching holdings. Opening a school requires a plan. The overview MRR counts each school once, at its plan price. Billing unchanged. OpenAPI regenerated, clients rebuilt; cross-tenant and failure-path tests."
+    },
+    {
+      "id": "S4-PLT-60",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "The plan form picks a package's products and optional modules, not permission keys",
+      "deps": [
+        "S4-API-61"
+      ],
+      "notes": "ADR-0033. Five product cards (ERP, LMS, Transport, Marketplace, Careers), and under each chosen product its optional plug-in modules, on by default; core modules shown as included, not choosable. Price, basis, cap and allowances as now. The plan list shows each package's products. Five states, English and Hindi."
+    },
+    {
+      "id": "S4-PLT-61",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "Opening a school picks its package, and the Schools cards show the package and its products",
+      "deps": [
+        "S4-API-61",
+        "S4-PLT-57"
+      ],
+      "notes": "ADR-0033. The add-school dialog's plan choice becomes a required Package with what it includes beside it; no-plan is gone. Each school card and table row shows its package and product chips; Change plan reads Change package and lists the products and modules it adds or closes before confirming. The separate products panel under Schools goes, since a package sets them. English and Hindi."
     }
   ]
 }
