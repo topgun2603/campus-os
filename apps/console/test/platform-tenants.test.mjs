@@ -447,7 +447,7 @@ test('a new plan: a bad key is refused here, a good one is sent in paise with th
   const m = await mount(source, { section: 'plans' });
   await click(m.q('[data-part="new-plan"]'));
   await settle();
-  const form = m.q('[data-form="plan"]');
+  const form = window.document.querySelector('[data-dialog="plan"] [data-form="plan"]');
   // A card per product (two in this catalogue), none ticked yet; no list of permission keys.
   assert.equal(form.querySelectorAll('[data-product]').length, 2);
   assert.equal(form.querySelector('[data-module]'), null);
@@ -493,7 +493,7 @@ test('unticking a product takes its optional modules with it, and ticking brings
   const m = await mount(source, { section: 'plans' });
   await click(m.q('[data-part="new-plan"]'));
   await settle();
-  const form = m.q('[data-form="plan"]');
+  const form = window.document.querySelector('[data-dialog="plan"] [data-form="plan"]');
   await type(form.querySelector('[data-field="key"]'), 'both');
   await type(form.querySelector('[data-field="name"]'), 'Both');
   await type(form.querySelector('[data-field="price"]'), '100');
@@ -528,7 +528,7 @@ test('editing a plan schools are on locks its products and says why; one nobody 
   // In use by one school: every package control is disabled, and the sentence says what to do.
   await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
   await settle();
-  let form = m.q('[data-form="plan"]');
+  let form = window.document.querySelector('[data-dialog="plan"] [data-form="plan"]');
   assert.equal(form.querySelector('[data-field="key"]').disabled, true, 'the key does not change');
   assert.equal(form.querySelector('[data-product-toggle="transport"]').disabled, true);
   assert.equal(form.querySelector('[data-optional="library"]').disabled, true);
@@ -543,7 +543,7 @@ test('editing a plan schools are on locks its products and says why; one nobody 
   await click(m.q('[data-plan="plan-free"] [data-part="edit-plan"]'));
   await settle();
   await settle();
-  form = m.all('[data-form="plan"]').at(-1);
+  form = window.document.querySelector('[data-dialog="plan"] [data-form="plan"]');
   assert.equal(form.querySelector('[data-part="package-locked"]'), null);
   await click(form.querySelector('[data-optional="library"]'));
   await click(form.querySelector('[data-product-toggle="transport"]'));
@@ -737,5 +737,33 @@ test('Change package: the button says so, and the form lists what the new packag
   // Moving a school to the package it is already on changes nothing.
   await choose(form, t.platformTenants.planLabel, 'Full');
   assert.match(form.querySelector('[data-part="change-none"]').textContent, /same products and modules/i);
+  await m.unmount();
+});
+
+test('a package is made in a dialog over the list, with a summary that follows the price and the products', async () => {
+  const { source, calls } = fake();
+  const m = await mount(source, { section: 'plans' });
+  assert.equal(window.document.querySelector('[data-dialog="plan"]'), null, 'open before it is asked for');
+  await click(m.q('[data-part="new-plan"]'));
+  await settle();
+  const dialog = window.document.querySelector('[data-dialog="plan"]');
+  assert.equal(dialog.getAttribute('role'), 'dialog');
+  assert.equal(m.q('[data-form="plan"]'), null, 'the form is also drawn in the page under the list');
+  assert.match(dialog.textContent, /New package/);
+  const summary = () => dialog.querySelector('[data-part="plan-summary"]').textContent;
+  assert.match(summary(), /Set a price/);
+  await type(dialog.querySelector('[data-field="price"]'), '600');
+  assert.match(dialog.querySelector('[data-part="plan-example"]').textContent, /800 students pays ₹4,80,000/);
+  await click(dialog.querySelector('[data-product-toggle="school_erp"]'));
+  assert.match(summary(), /1 product · 1 optional module/);
+  // Per school: the unit changes and the year is twelve months.
+  await click(dialog.querySelector('[data-basis="per_school_month"]'));
+  assert.equal(dialog.querySelector('[data-basis="per_school_month"]').getAttribute('aria-checked'), 'true');
+  assert.match(summary(), /per school \/ month/);
+  assert.match(dialog.querySelector('[data-part="plan-example"]').textContent, /₹7,200/);
+  await click(dialog.querySelector('[data-part="cancel"]'));
+  await settle();
+  assert.equal(window.document.querySelector('[data-dialog="plan"]'), null);
+  assert.equal(calls.createPlan.length, 0);
   await m.unmount();
 });

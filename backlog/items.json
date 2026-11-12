@@ -6919,6 +6919,17 @@
         "S4-PLT-57"
       ],
       "notes": "ADR-0033. The add-school dialog's plan choice becomes a required Package with what it includes beside it; no-plan is gone. Each school card and table row shows its package and product chips; Change plan reads Change package and lists the products and modules it adds or closes before confirming. The separate products panel under Schools goes, since a package sets them. English and Hindi."
+    },
+    {
+      "id": "S4-PLT-62",
+      "slice": 4,
+      "area": "PLT",
+      "days": 0.5,
+      "title": "A package is made in a dialog that fits on one screen: details and a live price summary beside the product cards",
+      "deps": [
+        "S4-PLT-60"
+      ],
+      "notes": "Owner, 2026-11-12: making a plan should not mean scrolling every time; it should open in a popup with a proper, modern design, made once. The plan form leaves the page for a wide Radix dialog: the package's name, code, a two-way pricing switch with the rupee price and its unit, the student cap and a live summary (price, products, optional modules, a yearly figure for 800 students) on the left; the five products as tinted cards with icon, name and one line, ticked by the whole card, and each ticked product's optional modules as pill toggles, on the right; a footer that stays put. The dialog scrolls inside a pane on a short screen; the page never does. Light and dark."
     }
   ]
 }

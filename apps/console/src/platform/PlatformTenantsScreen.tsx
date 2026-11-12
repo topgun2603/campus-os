@@ -287,17 +287,15 @@ export function PlatformTenantsScreen({
             ) : (
             <>
             <Plans plans={loaded.plans} t={t} onEdit={(plan) => setEditing(plan)} onNew={() => setEditing('new')} />
-            <AnimatePresence initial={false}>
-              {editing ? (
-                <motion.div
-                  key={editing === 'new' ? 'new-plan' : editing.id}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
+            {/* The package opens over the list, never under it (S4-PLT-62). */}
+            <Dialog open={editing !== null} onOpenChange={(open) => (open ? undefined : setEditing(null))}>
+              <DialogContent
+                className="flex max-h-[min(90vh,860px)] w-[calc(100vw-2rem)] max-w-[1080px] flex-col gap-0 overflow-hidden p-0"
+                data-dialog="plan"
+              >
+                {editing ? (
                   <PlanForm
+                    key={editing === 'new' ? 'new-plan' : editing.id}
                     plan={editing === 'new' ? null : editing}
                     catalogue={loaded.catalogue}
                     source={source}
@@ -305,9 +303,9 @@ export function PlatformTenantsScreen({
                     onDone={done}
                     onCancel={() => setEditing(null)}
                   />
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+                ) : null}
+              </DialogContent>
+            </Dialog>
             </>
             )}
           </motion.div>
@@ -1601,75 +1599,156 @@ function PlanForm({
     }
   };
 
+  const p = t.platformTenants;
+  const perStudent = draft.basis === 'per_student_year';
+  const amount = Number(draft.price);
+  const priced = draft.price.trim() !== '' && Number.isFinite(amount) && amount > 0;
+  // What one school pays a year: 800 students on a per-student price, twelve months on a flat one.
+  const EXAMPLE_STUDENTS = 800;
+  const yearPaise = priced ? Math.round(amount * 100) * (perStudent ? EXAMPLE_STUDENTS : 12) : 0;
+  const optionalCount = draft.optionalModules.length;
+
+  /*
+   * One screen, two panes (S4-PLT-62): what the package is called and costs on
+   * the left with a summary that follows every keystroke, what it includes on
+   * the right. On a short screen a pane scrolls inside the dialog; the page
+   * under it never moves.
+   */
   return (
-    <Card pad="default" className="flex flex-col gap-3" data-form="plan">
-      <CardTitle>{t.platformTenants.planFormTitle(plan !== null)}</CardTitle>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label={t.platformTenants.keyLabel} hint={t.platformTenants.keyHint}>
-          <Input value={draft.key} disabled={plan !== null} maxLength={32} data-field="key" onChange={set('key')} />
-        </Field>
-        <Field label={t.platformTenants.nameLabel}>
-          <Input value={draft.name} maxLength={80} data-field="name" onChange={set('name')} />
-        </Field>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="plan-basis">{t.platformTenants.basisLabel}</Label>
-          <Select
-            label={t.platformTenants.basisLabel}
-            value={draft.basis}
-            onChange={(v) => setDraft((d) => ({ ...d, basis: v as PlanDraft['basis'] }))}
-            options={[
-              { value: 'per_student_year', label: t.platformTenants.basisPerStudent },
-              { value: 'per_school_month', label: t.platformTenants.basisPerSchool },
-            ]}
+    <div className="flex min-h-0 flex-1 flex-col" data-form="plan">
+      <DialogHeader className="border-b border-border px-6 pb-4 pt-5">
+        <DialogTitle className="text-[20px] font-extrabold tracking-tight">{p.planFormTitle(plan !== null)}</DialogTitle>
+        <DialogDescription>{p.planFormLead}</DialogDescription>
+      </DialogHeader>
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-[340px_minmax(0,1fr)] md:overflow-hidden">
+        {/* The fields scroll on a short screen; the summary under them never leaves it. */}
+        <section className="flex min-h-0 flex-col border-border bg-muted/40 md:border-r">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 p-6 pb-4 md:overflow-y-auto">
+          <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3">
+            <Field label={p.nameLabel}>
+              <Input value={draft.name} maxLength={80} placeholder="Standard" data-field="name" onChange={set('name')} />
+            </Field>
+            <label className="flex flex-col gap-1.5" title={p.keyHint}>
+              <span className="text-body font-medium text-[var(--cos-color-text-secondary)]">{p.keyLabel}</span>
+              <Input value={draft.key} disabled={plan !== null} maxLength={32} placeholder="standard" className="font-mono" data-field="key" onChange={set('key')} />
+            </label>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <span className="text-body font-medium text-[var(--cos-color-text-secondary)]">{p.pricingLabel}</span>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label={p.basisLabel} data-field="basis">
+              {(
+                [
+                  ['per_student_year', p.basisShortStudent, p.basisPerStudent],
+                  ['per_school_month', p.basisShortSchool, p.basisPerSchool],
+                ] as const
+              ).map(([value, label, full]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={draft.basis === value}
+                  title={full}
+                  data-basis={value}
+                  onClick={() => setDraft((d) => ({ ...d, basis: value }))}
+                  className={cn(
+                    'rounded-lg px-2 py-2 text-[12.5px] font-semibold transition-colors',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    draft.basis === value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="flex h-11 items-center gap-2 rounded-inner border border-input bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
+              <span className="text-[17px] font-bold text-muted-foreground" aria-hidden="true">
+                ₹
+              </span>
+              <input
+                inputMode="decimal"
+                value={draft.price}
+                placeholder="0"
+                aria-label={perStudent ? p.pricePerStudentLabel : p.priceLabel}
+                data-field="price"
+                onChange={set('price')}
+                className="min-w-0 flex-1 bg-transparent text-[17px] font-bold tabular-nums text-foreground outline-none placeholder:text-muted-foreground/60"
+              />
+              <span className="whitespace-nowrap text-[12px] font-medium text-muted-foreground">
+                {perStudent ? p.unitPerStudentYear : p.unitPerSchoolMonth}
+              </span>
+            </label>
+          </div>
+
+          <label className="flex flex-col gap-1.5" title={p.capHint}>
+            <span className="text-body font-medium text-[var(--cos-color-text-secondary)]">{p.capLabel}</span>
+            <Input inputMode="numeric" value={draft.cap} placeholder="—" data-field="cap" onChange={set('cap')} />
+          </label>
+
+          {plan ? (
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-body">
+              {p.retireLabel}
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={draft.retired}
+                data-field="retired"
+                onChange={() => setDraft((d) => ({ ...d, retired: !d.retired }))}
+              />
+            </label>
+          ) : null}
+          </div>
+
+          <div className="mx-6 mb-6 flex flex-none flex-col gap-1.5 rounded-2xl bg-gradient-to-br from-primary to-[color-mix(in_oklab,var(--color-primary),black_30%)] p-4 text-primary-foreground shadow-raised" data-part="plan-summary">
+            <span className="text-[11px] font-bold uppercase tracking-[0.12em] opacity-75">{p.summaryTitle}</span>
+            <span className="text-[24px] font-extrabold leading-none tabular-nums">
+              {priced ? rupees(Math.round(amount * 100)) : '₹ —'}
+              <span className="ml-1.5 text-[12px] font-semibold opacity-80">{perStudent ? p.unitPerStudentYear : p.unitPerSchoolMonth}</span>
+            </span>
+            <span className="text-[13px] opacity-90">
+              {p.summaryProducts(draft.products.length)} · {p.summaryOptional(optionalCount)}
+            </span>
+            <span className="border-t border-white/20 pt-2 text-[12.5px] opacity-90" data-part="plan-example">
+              {priced ? p.summaryExample(perStudent ? EXAMPLE_STUDENTS : 1, rupees(yearPaise)) : p.summaryNoPrice}
+            </span>
+          </div>
+        </section>
+
+        <section className="min-h-0 p-6 md:overflow-y-auto">
+          <PackagePicker
+            catalogue={catalogue}
+            products={draft.products}
+            optionalModules={draft.optionalModules}
+            disabled={inUse}
+            onChange={(next) => setDraft((d) => ({ ...d, ...next }))}
+            t={t}
           />
-        </div>
-        <Field
-          label={draft.basis === 'per_student_year' ? t.platformTenants.pricePerStudentLabel : t.platformTenants.priceLabel}
-        >
-          <Input inputMode="decimal" value={draft.price} data-field="price" onChange={set('price')} />
-        </Field>
-        <Field label={t.platformTenants.capLabel} hint={t.platformTenants.capHint}>
-          <Input inputMode="numeric" value={draft.cap} data-field="cap" onChange={set('cap')} />
-        </Field>
+        </section>
       </div>
-      <PackagePicker
-        catalogue={catalogue}
-        products={draft.products}
-        optionalModules={draft.optionalModules}
-        disabled={inUse}
-        onChange={(next) => setDraft((d) => ({ ...d, ...next }))}
-        t={t}
-      />
-      {inUse ? (
-        <p className="m-0 text-meta text-muted-foreground" data-part="package-locked">
-          {t.platformTenants.planInUse(plan.schools)}
-        </p>
-      ) : null}
-      {plan ? (
-        <label className="flex items-center gap-1.5 text-body">
-          <input
-            type="checkbox"
-            checked={draft.retired}
-            data-field="retired"
-            onChange={() => setDraft((d) => ({ ...d, retired: !d.retired }))}
-          />
-          {t.platformTenants.retireLabel}
-        </label>
-      ) : null}
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" size="sm" disabled={busy} data-part="cancel" onClick={onCancel}>
-          {t.platformTenants.cancel}
-        </Button>
-        <Button size="sm" disabled={busy} data-part="save-plan" onClick={() => void submit()}>
-          {busy ? t.platformTenants.working : t.platformTenants.save}
-        </Button>
-      </span>
-    </Card>
+
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-6 py-4">
+        <span className="min-w-0 flex-1">
+          {refused ? (
+            <p className="m-0 text-meta font-medium text-destructive" role="alert" data-part="refused">
+              {refused}
+            </p>
+          ) : inUse ? (
+            <p className="m-0 text-meta text-muted-foreground" data-part="package-locked">
+              {p.planInUse(plan.schools)}
+            </p>
+          ) : null}
+        </span>
+        <span className="flex gap-2">
+          <Button variant="secondary" disabled={busy} data-part="cancel" onClick={onCancel}>
+            {p.cancel}
+          </Button>
+          <Button disabled={busy} className="min-w-28 font-bold" data-part="save-plan" onClick={() => void submit()}>
+            {busy ? p.working : p.save}
+          </Button>
+        </span>
+      </footer>
+    </div>
   );
 }
 

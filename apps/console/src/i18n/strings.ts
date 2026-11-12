@@ -2000,6 +2000,19 @@ export interface Strings {
     uncapped: string;
     retired: string;
     planFormTitle: (editing: boolean) => string;
+    /** Under the dialog's title (S4-PLT-62). */
+    planFormLead: string;
+    pricingLabel: string;
+    basisShortStudent: string;
+    basisShortSchool: string;
+    unitPerStudentYear: string;
+    unitPerSchoolMonth: string;
+    summaryTitle: string;
+    summaryProducts: (n: number) => string;
+    summaryOptional: (n: number) => string;
+    /** What a school of this many students would pay a year, on a per-student price. */
+    summaryExample: (students: number, amount: string) => string;
+    summaryNoPrice: string;
     keyLabel: string;
     keyHint: string;
     nameLabel: string;
@@ -7797,7 +7810,7 @@ const en: Strings = {
     already: 'The school is already on this plan at that time, or that moment is taken. Nothing was recorded.',
     cancel: 'Cancel',
     plansTitle: 'Plans',
-    newPlan: 'New plan',
+    newPlan: 'New package',
     editPlan: 'Edit',
     colKey: 'Key',
     colName: 'Name',
@@ -7806,7 +7819,18 @@ const en: Strings = {
     colSchools: 'Schools',
     uncapped: 'Uncapped',
     retired: 'Retired',
-    planFormTitle: (editing) => (editing ? 'Edit plan' : 'New plan'),
+    planFormTitle: (editing) => (editing ? 'Edit package' : 'New package'),
+    planFormLead: 'Choose what the package includes and what a school pays for it.',
+    pricingLabel: 'Pricing',
+    basisShortStudent: 'Per student',
+    basisShortSchool: 'Per school',
+    unitPerStudentYear: 'per student / year',
+    unitPerSchoolMonth: 'per school / month',
+    summaryTitle: 'Summary',
+    summaryProducts: (n) => (n === 1 ? '1 product' : `${n} products`),
+    summaryOptional: (n) => (n === 1 ? '1 optional module' : `${n} optional modules`),
+    summaryExample: (students, amount) => `A school of ${students} students pays ${amount} a year`,
+    summaryNoPrice: 'Set a price to see what a school pays.',
     keyLabel: 'Key',
     keyHint: 'Lower case letters, digits and _. Cannot change later.',
     nameLabel: 'Name',
@@ -13988,7 +14012,7 @@ const hi: Strings = {
     already: 'स्कूल उस समय पहले से इसी योजना पर है, या वह क्षण पहले से लिया जा चुका है। कुछ दर्ज नहीं हुआ।',
     cancel: 'रद्द करें',
     plansTitle: 'योजनाएँ',
-    newPlan: 'नई योजना',
+    newPlan: 'नया पैकेज',
     editPlan: 'संपादित करें',
     colKey: 'कुंजी',
     colName: 'नाम',
@@ -13997,7 +14021,18 @@ const hi: Strings = {
     colSchools: 'स्कूल',
     uncapped: 'असीमित',
     retired: 'बंद',
-    planFormTitle: (editing) => (editing ? 'योजना संपादित करें' : 'नई योजना'),
+    planFormTitle: (editing) => (editing ? 'पैकेज संपादित करें' : 'नया पैकेज'),
+    planFormLead: 'चुनें कि पैकेज में क्या शामिल है और स्कूल इसके लिए कितना देता है।',
+    pricingLabel: 'मूल्य',
+    basisShortStudent: 'प्रति छात्र',
+    basisShortSchool: 'प्रति स्कूल',
+    unitPerStudentYear: 'प्रति छात्र / वर्ष',
+    unitPerSchoolMonth: 'प्रति स्कूल / माह',
+    summaryTitle: 'सारांश',
+    summaryProducts: (n) => `${n} उत्पाद`,
+    summaryOptional: (n) => `${n} वैकल्पिक मॉड्यूल`,
+    summaryExample: (students, amount) => `${students} छात्रों वाला स्कूल साल में ${amount} देता है`,
+    summaryNoPrice: 'स्कूल कितना देगा, यह देखने के लिए मूल्य डालें।',
     keyLabel: 'कुंजी',
     keyHint: 'छोटे अक्षर, अंक और _। बाद में नहीं बदलती।',
     nameLabel: 'नाम',
