@@ -230,3 +230,38 @@ export class GrantRole {
   @IsISO8601()
   validUntil?: string;
 }
+
+/**
+ * A person's name and sign-in identifiers (S4-API-65). Only the fields sent
+ * change; `null` clears a phone or an email. One of the two must remain.
+ */
+export class UpdatePerson {
+  @ApiPropertyOptional({ example: 'Meera Sharma', minLength: 2, maxLength: 120 })
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  name?: string;
+
+  @ApiPropertyOptional({
+    example: '+919876543210',
+    nullable: true,
+    type: String,
+    description: 'E.164; an Indian number as typed is normalised. Null clears it.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  phone?: string | null;
+
+  @ApiPropertyOptional({
+    example: 'meera@school.example',
+    nullable: true,
+    type: String,
+    description: 'Stored lowercased. Null clears it.',
+  })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  email?: string | null;
+}

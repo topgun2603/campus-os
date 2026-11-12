@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -17,9 +17,18 @@ import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/
 import { TENANTS_MODULE } from '../platform/plans.service';
 import { RolesService } from '../roles/roles.service';
 import { RoleDto, RoleList, UpdateRoleDto } from '../roles/roles.dto';
-import { REACH_422 } from './people.controller';
+import { REACH_422, UPDATE_409, UPDATE_422, UPDATE_PERSON } from './people.controller';
 import { PeopleService } from './people.service';
-import { AddPerson, Grant, GrantRole, GrantableRoleList, PeoplePage, PeopleQuery, Person } from './people.dto';
+import {
+  AddPerson,
+  Grant,
+  GrantRole,
+  GrantableRoleList,
+  PeoplePage,
+  PeopleQuery,
+  Person,
+  UpdatePerson,
+} from './people.dto';
 
 const NOT_PERMITTED = 'Not a platform operator holding platform_tenants (R to read, W to change).';
 const NO_SCHOOL = 'No such school: an unknown id, or a tenant that is not a school.';
@@ -98,6 +107,29 @@ export class PlatformSchoolPeopleController {
   @ApiUnprocessableEntityResponse({ description: `${REACH_422} Or \`unknown_staff\`.` })
   add(@Param('schoolId', ParseUUIDPipe) schoolId: string, @Body() body: AddPerson): Promise<Person> {
     return this.people.add(platformCaller(schoolId), body);
+  }
+
+  @Patch('people/:userId')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'W' })
+  @ApiOperation({
+    operationId: 'platformSchoolUpdatePerson',
+    summary: 'Change the name, phone or email of a person at a school',
+    description:
+      `As PATCH /v1/people/{userId}, without "never above your own": the operator may edit anyone there, ` +
+      `the principal included. ${UPDATE_PERSON} In the school’s trail as the platform and in the platform’s.`,
+  })
+  @ApiOkResponse({ type: Person })
+  @ApiBadRequestResponse({ description: 'Nothing to change, a name too short, or a phone or email that is not one.' })
+  @ApiForbiddenResponse({ description: NOT_PERMITTED })
+  @ApiNotFoundResponse({ description: `${NO_SCHOOL} Or no such person at that school.` })
+  @ApiConflictResponse({ description: UPDATE_409 })
+  @ApiUnprocessableEntityResponse({ description: UPDATE_422 })
+  update(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() body: UpdatePerson,
+  ): Promise<Person> {
+    return this.people.update(platformCaller(schoolId), userId, body);
   }
 
   @Post('people/:userId/grants')

@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -33,6 +34,7 @@ import {
   PeoplePage,
   PeopleQuery,
   Person,
+  UpdatePerson,
 } from './people.dto';
 
 export const NO_ACCESS = 'No access to roles and audit at this level.';
@@ -40,6 +42,16 @@ export const REACH_422 =
   'A campus, class or subject not at this school (`unknown_campus`, `unknown_class`, ' +
   '`unknown_subject`), an unknown role (`unknown_role`), a parent, pupil or platform role ' +
   '(`not_grantable_here`), or an end date in the past (`past_end`).';
+
+export const UPDATE_PERSON =
+  'Only the fields sent change; `null` clears a phone or an email, and one of the two must remain. ' +
+  'A changed phone or email ends every session of that login. The staff record’s own phone and ' +
+  'email are the register’s and are left alone. Audited with the values before and after.';
+export const UPDATE_409 =
+  '`phone_taken` / `email_taken`: another login at this school signs in with it (email ignoring case).';
+export const UPDATE_422 =
+  '`needs_phone_or_email`: the change would leave neither. `not_editable_here`: a parent’s or ' +
+  'pupil’s login, which the student record manages.';
 
 /**
  * People and access (S4-API-63): everybody at the school with a login who is
@@ -114,6 +126,26 @@ export class PeopleController {
   @ApiUnprocessableEntityResponse({ description: `${REACH_422} Or \`unknown_staff\`.` })
   add(@Body() body: AddPerson): Promise<Person> {
     return this.people.add(schoolCaller(), body);
+  }
+
+  @Patch(':userId')
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'updatePerson',
+    summary: 'Change a person’s name, phone or email',
+    description: UPDATE_PERSON,
+  })
+  @ApiOkResponse({ type: Person })
+  @ApiBadRequestResponse({ description: 'Nothing to change, a name too short, or a phone or email that is not one.' })
+  @ApiForbiddenResponse({
+    description: `${NO_ACCESS} Or \`above_your_own\`: they hold a role you could not give.`,
+  })
+  @ApiNotFoundResponse({ description: 'No such person at this school.' })
+  @ApiConflictResponse({ description: UPDATE_409 })
+  @ApiUnprocessableEntityResponse({ description: UPDATE_422 })
+  update(@Param('userId', ParseUUIDPipe) userId: string, @Body() body: UpdatePerson): Promise<Person> {
+    return this.people.update(schoolCaller(), userId, body);
   }
 
   @Post(':userId/grants')

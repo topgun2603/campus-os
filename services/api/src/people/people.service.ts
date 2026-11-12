@@ -23,6 +23,7 @@ import type {
   PeopleQuery,
   Person,
   Reach,
+  UpdatePerson,
 } from './people.dto';
 
 /**
@@ -461,6 +462,172 @@ export class PeopleService {
     });
   }
 
+  /**
+   * A person's name, phone and email (S4-API-65).
+   *
+   * Changing what somebody signs in with is an account-takeover path: point
+   * the principal's login at your own number and the next OTP is yours. So a
+   * school user edits a person only when every role that person holds is one
+   * they could give - the rule granting and ending already follow - and
+   * editing oneself is always allowed. A platform operator, holding nothing
+   * in the school, is not held to it.
+   *
+   * A changed phone or email ends every open session of the login: whoever
+   * signed in with the old one is not necessarily this person, which is
+   * usually why it is being corrected. A name alone ends nothing.
+   *
+   * The staff record's own phone and email are left alone: they are the
+   * register's facts, not the login's (migration 0187), and app access does
+   * not keep them in step either - the staff register shows both.
+   *
+   * A parent's or pupil's login is app access's (the student record), so it
+   * is `not_editable_here` - the edit's counterpart of `not_grantable_here`.
+   */
+  async update(at: At, userId: string, body: UpdatePerson): Promise<Person> {
+    if (body.name === undefined && body.phone === undefined && body.email === undefined) {
+      throw new BadRequestException('Nothing to change: send a name, a phone or an email.');
+    }
+    let name: string | undefined;
+    if (body.name !== undefined) {
+      name = typeof body.name === 'string' ? body.name.trim() : '';
+      if (name.length < 2) throw new BadRequestException('name must be at least 2 characters');
+    }
+    let phone: string | null | undefined;
+    if (body.phone === null) phone = null;
+    else if (body.phone !== undefined) {
+      phone = toE164(body.phone);
+      if (!phone) {
+        throw new BadRequestException(`${body.phone} is not a phone number. Ten digits, or + and the country code.`);
+      }
+    }
+    let email: string | null | undefined;
+    if (body.email === null) email = null;
+    else if (body.email !== undefined) email = body.email.trim().toLowerCase();
+
+    try {
+      return await writeAt(this.db, at, async (client, audit) => {
+        const { rows: users } = await client.query<{
+          id: string;
+          full_name: string;
+          phone: string | null;
+          email: string | null;
+        }>('SELECT id, full_name, phone, email FROM app_user WHERE id = $1 FOR UPDATE', [userId]);
+        const user = users[0];
+        if (!user) throw new NotFoundException('No such person at this school.');
+
+        if (!(await this.people(client, [APP_ROLES, userId], ['u.id = $2'], ''))[0]) {
+          throw refuse(
+            UnprocessableEntityException,
+            'not_editable_here',
+            'A parent’s or a pupil’s login is changed from the student record, through app access.',
+          );
+        }
+
+        if (at.giver.kind === 'school' && at.giver.userId !== userId) {
+          const { rows: held } = await client.query<RoleRow & { branch_id: string | null }>(
+            `SELECT r.id, r.key, r.name, g.branch_id
+               FROM role_grant g JOIN role r ON r.id = g.role_id
+              WHERE g.user_id = $1 AND (g.valid_until IS NULL OR g.valid_until > now())
+              ORDER BY r.name, g.id`,
+            [userId],
+          );
+          for (const grant of held) {
+            await this.mayGive(client, at.giver, grant, grant.branch_id, `edit ${user.full_name}, who holds`);
+          }
+        }
+
+        const next = {
+          name: name ?? user.full_name,
+          phone: phone === undefined ? user.phone : phone,
+          email: email === undefined ? user.email : email,
+        };
+        if (!next.phone && !next.email) {
+          throw refuse(
+            UnprocessableEntityException,
+            'needs_phone_or_email',
+            'A login needs a phone number or an email address to sign in with. Keep one of the two.',
+          );
+        }
+
+        const before: Record<string, string | null> = {};
+        const after: Record<string, string | null> = {};
+        if (next.name !== user.full_name) {
+          before['fullName'] = user.full_name;
+          after['fullName'] = next.name;
+        }
+        if (next.phone !== user.phone) {
+          before['phone'] = user.phone;
+          after['phone'] = next.phone;
+        }
+        if (next.email !== user.email) {
+          before['email'] = user.email;
+          after['email'] = next.email;
+        }
+
+        if (Object.keys(after).length === 0) {
+          const same = (await this.people(client, [APP_ROLES, userId], ['u.id = $2'], '', true))[0]!;
+          throw new Unchanged((await this.present(client, [same]))[0]!);
+        }
+
+        if ('phone' in after && next.phone) {
+          const { rows } = await client.query('SELECT 1 FROM app_user WHERE phone = $1 AND id <> $2', [next.phone, userId]);
+          if (rows[0]) throw refuse(ConflictException, 'phone_taken', 'That phone number is somebody else’s login at this school.');
+        }
+        if ('email' in after && next.email) {
+          const { rows } = await client.query('SELECT 1 FROM app_user WHERE lower(email) = $1 AND id <> $2', [
+            next.email,
+            userId,
+          ]);
+          if (rows[0]) throw refuse(ConflictException, 'email_taken', 'That email is somebody else’s login at this school.');
+        }
+
+        await client.query('UPDATE app_user SET full_name = $2, phone = $3, email = $4 WHERE id = $1', [
+          userId,
+          next.name,
+          next.phone,
+          next.email,
+        ]);
+        audit({
+          action: 'app_user.details_changed',
+          entityType: 'app_user',
+          entityId: userId,
+          summary: `Login details of ${next.name} changed: ${Object.keys(after).join(', ')}`,
+          before,
+          after,
+        });
+
+        if ('phone' in after || 'email' in after) {
+          const ended = await client.query(
+            `UPDATE auth_session SET revoked_at = now(), revoked_reason = 'identity_changed'
+              WHERE user_id = $1 AND revoked_at IS NULL`,
+            [userId],
+          );
+          audit({
+            action: 'auth.sessions_revoked',
+            entityType: 'app_user',
+            entityId: userId,
+            summary: `Sign-in details changed; ${ended.rowCount ?? 0} session(s) ended`,
+          });
+        }
+
+        const person = (await this.people(client, [APP_ROLES, userId], ['u.id = $2'], '', true))[0]!;
+        return (await this.present(client, [person]))[0]!;
+      });
+    } catch (error: unknown) {
+      if (error instanceof Unchanged) return error.person;
+      if ((error as { code?: string }).code === '23505') {
+        // Two requests racing for one number or address: the unique indexes are the last word.
+        const email = String((error as { constraint?: string }).constraint ?? '').includes('email');
+        throw refuse(
+          ConflictException,
+          email ? 'email_taken' : 'phone_taken',
+          `That ${email ? 'email' : 'phone number'} is somebody else’s login at this school.`,
+        );
+      }
+      throw error;
+    }
+  }
+
   // ---------------------------------------------------------------- internals
 
   /** The role, refused when it is unknown or one this screen does not give. */
@@ -538,7 +705,13 @@ export class PeopleService {
    * 403 above_your_own when the role gives more, anywhere, than the caller
    * holds at that campus. Not asked of a platform operator (authz/giver.ts).
    */
-  private async mayGive(client: PoolClient, by: Giver, role: RoleRow, campusId: string | null): Promise<void> {
+  private async mayGive(
+    client: PoolClient,
+    by: Giver,
+    role: RoleRow,
+    campusId: string | null,
+    doing = 'give or end',
+  ): Promise<void> {
     if (by.kind !== 'school') return;
     const giver = strongest(await this.callerCells(client, by.userId, { anyCampus: false, campusId }));
     const { rows } = await client.query<Cell>('SELECT module, level FROM role_permission WHERE role_id = $1', [
@@ -549,7 +722,7 @@ export class PeopleService {
       throw refuse(
         ForbiddenException,
         'above_your_own',
-        `You cannot give or end ${role.name}${campusId ? ' at this campus' : ' for the whole school'}: ${why(missing)}`,
+        `You cannot ${doing} ${role.name}${campusId ? ' at this campus' : ' for the whole school'}: ${why(missing)}`,
         { modules: missing.map((m) => m.module) },
       );
     }
@@ -738,6 +911,13 @@ export class PeopleService {
       validUntil: g.valid_until?.toISOString() ?? null,
       grantedAt: g.valid_from.toISOString(),
     }));
+  }
+}
+
+/** An edit that changes nothing: rolled back unwritten, and answered with the person as they are. */
+class Unchanged extends Error {
+  constructor(readonly person: Person) {
+    super('unchanged');
   }
 }
 

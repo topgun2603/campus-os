@@ -468,6 +468,135 @@ test('a failed audit write on either side rolls the change back', async () => {
   assert.equal((await one('SELECT valid_until FROM role_grant WHERE id = $1', [grantId])).valid_until, null);
 });
 
+// ------------------------------------------------------- editing (S4-API-65)
+
+const patch = (path, payload, who = 'ops') => call('PATCH', path, who, payload);
+
+test('edits the principal’s name and phone, ending their sessions, in both trails', async () => {
+  const signedIn = await fetch(`${base}/v1/auth/password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ tenantSlug: 'other-school', email: 'principal@other-school.example', password: PASSWORD }),
+  }).then(async (r) => ({ status: r.status, body: await r.json() }));
+  assert.equal(signedIn.status, 200);
+
+  // Not held to "above your own": the operator holds nothing there, and the principal holds everything.
+  const r = await patch(at(o.tenantId, `people/${o.principal}`), { name: 'Zubin Head', phone: '98765 00011' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.name, 'Zubin Head');
+  assert.equal(r.body.phone, '+919876500011');
+  assert.equal(r.body.email, 'principal@other-school.example');
+  assert.equal(r.body.grants[0].roleKey, 'principal');
+
+  const refreshed = await fetch(`${base}/v1/auth/refresh`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refreshToken: signedIn.body.refreshToken }),
+  });
+  assert.equal(refreshed.status, 401);
+  const open = await one('SELECT count(*)::int AS n FROM auth_session WHERE user_id = $1 AND revoked_at IS NULL', [o.principal]);
+  assert.equal(open.n, 0);
+
+  const school = await trail(o.tenantId, 'app_user.details_changed', o.principal);
+  assert.equal(school.length, 1);
+  assert.equal(school[0].actor_label, 'Gowtham Ops (platform)');
+  assert.equal(school[0].impersonated_by, id['ops@campusos.example']);
+  assert.deepEqual(school[0].after, { fullName: 'Zubin Head', phone: '+919876500011' });
+  const before = await one(
+    `SELECT before FROM audit_event WHERE tenant_id = $1 AND action = 'app_user.details_changed' AND entity_id = $2`,
+    [o.tenantId, o.principal],
+  );
+  assert.deepEqual(before.before, { fullName: 'Zubin Principal', phone: null });
+
+  const platform = await trail(id.platform, 'app_user.details_changed', o.principal);
+  assert.equal(platform.length, 1);
+  assert.equal(platform[0].after.schoolId, o.tenantId);
+  assert.equal(platform[0].after.phone, '+919876500011');
+  assert.equal((await trail(o.tenantId, 'auth.sessions_revoked', o.principal)).length, 1);
+  assert.equal((await trail(id.platform, 'auth.sessions_revoked', o.principal)).length, 1);
+});
+
+test('the same refusals as in the school: taken, neither, parent, another school’s person', async () => {
+  const add = await post(at(s.tenantId, 'people'), { name: 'Edit Me', email: freshEmail(s, 'editme') });
+  assert.equal(add.status, 201, JSON.stringify(add.body));
+  const userId = add.body.userId;
+
+  const taken = await patch(at(s.tenantId, `people/${userId}`), { email: 'PRINCIPAL@setup-school.example' });
+  assert.equal(taken.status, 409);
+  assert.equal(taken.body.code, 'email_taken');
+  // The other school's principal's number is not this school's.
+  const elsewhere = await patch(at(s.tenantId, `people/${userId}`), { phone: '+919876500011' });
+  assert.equal(elsewhere.status, 200, JSON.stringify(elsewhere.body));
+  // Here, it is now taken.
+  const second = await post(at(s.tenantId, 'people'), { name: 'Edit Me Too', email: freshEmail(s, 'editmetoo') });
+  const phoneTaken = await patch(at(s.tenantId, `people/${second.body.userId}`), { phone: '9876500011' });
+  assert.equal(phoneTaken.status, 409);
+  assert.equal(phoneTaken.body.code, 'phone_taken');
+  // Nothing to change is a 200 with the person as they are.
+  const unchanged = await patch(at(o.tenantId, `people/${o.principal}`), { name: 'Zubin Head' });
+  assert.equal(unchanged.status, 200, JSON.stringify(unchanged.body));
+  assert.equal((await trail(o.tenantId, 'app_user.details_changed', o.principal)).length, 1);
+
+  const neither = await patch(at(s.tenantId, `people/${userId}`), { phone: null, email: null });
+  assert.equal(neither.status, 422);
+  assert.equal(neither.body.code, 'needs_phone_or_email');
+
+  const parent = (
+    await one(
+      `INSERT INTO app_user (tenant_id, full_name, phone, status) VALUES ($1, 'A Parent', '+919876500022', 'active') RETURNING id`,
+      [s.tenantId],
+    )
+  ).id;
+  await owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id, scope) VALUES ($1, $2, $3, $4)', [
+    s.tenantId,
+    parent,
+    s.roles.parent,
+    JSON.stringify({ own_children: true }),
+  ]);
+  const notHere = await patch(at(s.tenantId, `people/${parent}`), { name: 'Not Here' });
+  assert.equal(notHere.status, 422);
+  assert.equal(notHere.body.code, 'not_editable_here');
+
+  // Another school's person, named under this school, is nobody - and untouched.
+  const foreign = await patch(at(s.tenantId, `people/${o.principal}`), { name: 'Hijacked' });
+  assert.equal(foreign.status, 404);
+  assert.equal((await one('SELECT full_name FROM app_user WHERE id = $1', [o.principal])).full_name, 'Zubin Head');
+});
+
+test('an edit whose audit fails on either side is undone', async () => {
+  const add = await post(at(s.tenantId, 'people'), { name: 'Kept Name', email: freshEmail(s, 'keptname') });
+  assert.equal(add.status, 201);
+  for (const where of [s.tenantId, id.platform]) {
+    await owner.query(`
+      CREATE FUNCTION refuse_platform_people_audit() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN IF NEW.tenant_id = '${where}' THEN RAISE EXCEPTION 'audit is down'; END IF; RETURN NEW; END $$`);
+    await owner.query(
+      'CREATE TRIGGER refuse_platform_people_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION refuse_platform_people_audit()',
+    );
+    try {
+      const r = await patch(at(s.tenantId, `people/${add.body.userId}`), { name: 'Never Saved', phone: '+919876500033' });
+      assert.equal(r.status, 500, JSON.stringify(r.body));
+    } finally {
+      await owner.query('DROP TRIGGER refuse_platform_people_audit ON audit_event');
+      await owner.query('DROP FUNCTION refuse_platform_people_audit()');
+    }
+    const row = await one('SELECT full_name, phone FROM app_user WHERE id = $1', [add.body.userId]);
+    assert.deepEqual(row, { full_name: 'Kept Name', phone: null }, where);
+  }
+});
+
+test('editing needs platform_tenants W; a school user, even the principal, is refused', async () => {
+  for (const who of ['principal', 'viewer', 'sales']) {
+    const r = await patch(at(s.tenantId, `people/${s.principal}`), { name: `Renamed By ${who}` }, who);
+    assert.equal(r.status, 403, who);
+  }
+  assert.equal((await patch(at(s.tenantId, `people/${s.principal}`), { name: 'Anonymous' }, null)).status, 401);
+  for (const school of [randomUUID(), id.platform, id.creator]) {
+    assert.equal((await patch(at(school, `people/${s.principal}`), { name: 'Nowhere' })).status, 404, school);
+  }
+  assert.equal((await one('SELECT full_name FROM app_user WHERE id = $1', [s.principal])).full_name, 'Aarav Principal');
+});
+
 // --------------------------------------------------------------------- the door
 
 test('a school user is refused every one of these routes, even their own school’s', async () => {

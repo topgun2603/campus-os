@@ -719,3 +719,254 @@ test('without roles_audit it is a 403; with read only, writing is a 403', async 
   assert.equal((await del(`people/${s.people.clerk}/grants/${grant.id}`, 'reader')).status, 403);
   assert.equal((await post(`people/${s.people.clerk}/grants`, 'reader', { roleId: s.roles.reader })).status, 403);
 });
+
+// ------------------------------------------------------- editing (S4-API-65)
+
+const patch = (path, who, payload) => call('PATCH', path, who, payload);
+
+async function signInWhole(slug, email) {
+  const response = await fetch(`${base}/v1/auth/password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ tenantSlug: slug, email, password: PASSWORD }),
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+async function refresh(refreshToken) {
+  const response = await fetch(`${base}/v1/auth/refresh`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
+  return response.status;
+}
+
+const edits = async (userId) =>
+  (
+    await owner.query(
+      `SELECT before, after, actor_user_id FROM audit_event
+        WHERE tenant_id = $1 AND action = 'app_user.details_changed' AND entity_id = $2 ORDER BY occurred_at`,
+      [s.tenantId, userId],
+    )
+  ).rows;
+
+test('a name is changed, on the record, and nobody is signed out', async () => {
+  const userId = await freshPerson('Uma Rename');
+  await auth.setPassword(s.tenantId, userId, PASSWORD);
+  const signedIn = await signInWhole('people-school', 'umarename@people-school.example');
+  assert.equal(signedIn.status, 200);
+
+  const r = await patch(`people/${userId}`, 'principal', { name: '  Uma Renamed ' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.userId, userId);
+  assert.equal(r.body.name, 'Uma Renamed');
+  assert.equal(r.body.email, 'umarename@people-school.example');
+  assert.ok(Array.isArray(r.body.grants));
+
+  const [edit] = await edits(userId);
+  assert.deepEqual(edit.before, { fullName: 'Uma Rename' });
+  assert.deepEqual(edit.after, { fullName: 'Uma Renamed' });
+  assert.equal(edit.actor_user_id, s.people.principal);
+  assert.equal(await refresh(signedIn.body.refreshToken), 200, 'a name alone ends nothing');
+});
+
+test('a changed phone ends every session of that login', async () => {
+  const userId = await freshPerson('Vani Phone');
+  await auth.setPassword(s.tenantId, userId, PASSWORD);
+  const signedIn = await signInWhole('people-school', 'vaniphone@people-school.example');
+  assert.equal(signedIn.status, 200);
+
+  const r = await patch(`people/${userId}`, 'principal', { phone: '098765 11111' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.phone, '+919876511111');
+
+  assert.equal(await refresh(signedIn.body.refreshToken), 401);
+  const sessions = await owner.query('SELECT revoked_at, revoked_reason FROM auth_session WHERE user_id = $1', [userId]);
+  assert.ok(sessions.rows.length > 0);
+  for (const row of sessions.rows) {
+    assert.ok(row.revoked_at);
+    assert.equal(row.revoked_reason, 'identity_changed');
+  }
+  const [edit] = await edits(userId);
+  assert.deepEqual(edit.before, { phone: null });
+  assert.deepEqual(edit.after, { phone: '+919876511111' });
+  const revoked = await one(
+    `SELECT count(*)::int AS n FROM audit_event WHERE tenant_id = $1 AND action = 'auth.sessions_revoked' AND entity_id = $2`,
+    [s.tenantId, userId],
+  );
+  assert.equal(revoked.n, 1);
+});
+
+test('a changed email is stored lowercased, signs in, and the old one no longer does', async () => {
+  const userId = await freshPerson('Wasim Email');
+  await auth.setPassword(s.tenantId, userId, PASSWORD);
+  const signedIn = await signInWhole('people-school', 'wasimemail@people-school.example');
+  assert.equal(signedIn.status, 200);
+
+  const r = await patch(`people/${userId}`, 'principal', { email: 'Wasim.New@People-School.example' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.email, 'wasim.new@people-school.example');
+  assert.equal(await refresh(signedIn.body.refreshToken), 401);
+  assert.equal((await signInWhole('people-school', 'wasimemail@people-school.example')).status, 401);
+  assert.equal((await signInWhole('people-school', 'wasim.new@people-school.example')).status, 200);
+  const [edit] = await edits(userId);
+  assert.deepEqual(edit.before, { email: 'wasimemail@people-school.example' });
+  assert.deepEqual(edit.after, { email: 'wasim.new@people-school.example' });
+});
+
+test('a phone or an email may be cleared, but never both: needs_phone_or_email', async () => {
+  const userId = await freshPerson('Xena Clear');
+  const withPhone = await patch(`people/${userId}`, 'principal', { phone: '+919876522222' });
+  assert.equal(withPhone.status, 200, JSON.stringify(withPhone.body));
+
+  const noPhone = await patch(`people/${userId}`, 'principal', { phone: null });
+  assert.equal(noPhone.status, 200, JSON.stringify(noPhone.body));
+  assert.equal(noPhone.body.phone, null);
+  assert.equal(noPhone.body.email, 'xenaclear@people-school.example');
+
+  const neither = await patch(`people/${userId}`, 'principal', { email: null });
+  assert.equal(neither.status, 422);
+  assert.equal(neither.body.code, 'needs_phone_or_email');
+  const both = await patch(`people/${userId}`, 'principal', { phone: null, email: null });
+  assert.equal(both.status, 422);
+  assert.equal(both.body.code, 'needs_phone_or_email');
+  const row = await one('SELECT phone, email FROM app_user WHERE id = $1', [userId]);
+  assert.deepEqual(row, { phone: null, email: 'xenaclear@people-school.example' });
+
+  // Swapping one for the other in one request is fine.
+  const swapped = await patch(`people/${userId}`, 'principal', { phone: '9876533333', email: null });
+  assert.equal(swapped.status, 200, JSON.stringify(swapped.body));
+  assert.equal(swapped.body.email, null);
+  assert.equal(swapped.body.phone, '+919876533333');
+});
+
+test('another login’s phone or email is a 409, email ignoring case', async () => {
+  const userId = await freshPerson('Yamini Taken');
+  const holder = await post('people', 'principal', { name: 'Phone Holder', phone: '+919876544444' });
+  assert.equal(holder.status, 201);
+
+  const phone = await patch(`people/${userId}`, 'principal', { phone: '98765 44444' });
+  assert.equal(phone.status, 409);
+  assert.equal(phone.body.code, 'phone_taken');
+  const email = await patch(`people/${userId}`, 'principal', { email: 'CLERK@People-School.EXAMPLE' });
+  assert.equal(email.status, 409);
+  assert.equal(email.body.code, 'email_taken');
+  const row = await one('SELECT phone, email FROM app_user WHERE id = $1', [userId]);
+  assert.deepEqual(row, { phone: null, email: 'yaminitaken@people-school.example' });
+
+  // Their own, sent again, is no conflict and no change: nothing is written.
+  const same = await patch(`people/${userId}`, 'principal', { email: 'YaminiTaken@people-school.example' });
+  assert.equal(same.status, 200, JSON.stringify(same.body));
+  assert.deepEqual(await edits(userId), []);
+
+  // Another school's login with that email is a different person.
+  const elsewhere = await patch(`people/${userId}`, 'principal', { email: 'principal@other-school.example' });
+  assert.equal(elsewhere.status, 200, JSON.stringify(elsewhere.body));
+});
+
+test('a malformed edit is a 400', async () => {
+  const userId = await freshPerson('Zara Malformed');
+  for (const payload of [{}, { phone: '12' }, { phone: '' }, { email: 'not-an-email' }, { name: 'Z' }, { name: null }, { status: 'disabled' }]) {
+    const r = await patch(`people/${userId}`, 'principal', payload);
+    assert.equal(r.status, 400, `${JSON.stringify(payload)}: ${JSON.stringify(r.body)}`);
+  }
+  assert.equal((await patch('people/not-a-uuid', 'principal', { name: 'Fine Name' })).status, 400);
+});
+
+test('editing somebody who holds a role above the editor’s own is refused: above_your_own', async () => {
+  // The clerk manages people (roles_audit W) but could not give the principal role.
+  const r = await patch(`people/${s.people.principal}`, 'clerk', { email: 'clerk-owns-this@people-school.example' });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'above_your_own');
+  const row = await one('SELECT email FROM app_user WHERE id = $1', [s.people.principal]);
+  assert.equal(row.email, 'principal@people-school.example');
+  // A name too: the rule is about the person, not the field.
+  assert.equal((await patch(`people/${s.people.principal}`, 'clerk', { name: 'Renamed By Clerk' })).status, 403);
+
+  // Somebody holding only roles within the clerk's own is theirs to edit, and so is a login holding nothing.
+  const reader = await freshPerson('Abha Reader');
+  assert.equal((await post(`people/${reader}/grants`, 'principal', { roleId: s.roles.reader })).status, 201);
+  assert.equal((await patch(`people/${reader}`, 'clerk', { name: 'Abha Reads' })).status, 200);
+  const bare = await freshPerson('Bela Bare');
+  assert.equal((await patch(`people/${bare}`, 'clerk', { name: 'Bela Still Bare' })).status, 200);
+});
+
+test('editing oneself is allowed', async () => {
+  const r = await patch(`people/${s.people.clerk}`, 'clerk', { name: 'Aarav Clerk Senior' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.name, 'Aarav Clerk Senior');
+  const [edit] = await edits(s.people.clerk);
+  assert.equal(edit.actor_user_id, s.people.clerk);
+});
+
+test('a parent’s or a pupil’s login is app access’s: not_editable_here', async () => {
+  const parentOnly = (
+    await one(
+      `INSERT INTO app_user (tenant_id, full_name, phone, status) VALUES ($1, 'Only A Parent', '+919876555555', 'active') RETURNING id`,
+      [s.tenantId],
+    )
+  ).id;
+  await owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, $4, $5)', [
+    s.tenantId,
+    parentOnly,
+    s.roles.parent,
+    s.main,
+    JSON.stringify({ own_children: true }),
+  ]);
+  for (const userId of [parentOnly, s.people.pupil]) {
+    const r = await patch(`people/${userId}`, 'principal', { phone: '+919876566666' });
+    assert.equal(r.status, 422, JSON.stringify(r.body));
+    assert.equal(r.body.code, 'not_editable_here');
+  }
+  assert.equal((await one('SELECT phone FROM app_user WHERE id = $1', [parentOnly])).phone, '+919876555555');
+});
+
+test('another school’s person is not found, and untouched', async () => {
+  const r = await patch(`people/${o.people.teacher}`, 'principal', { name: 'Hijacked' });
+  assert.equal(r.status, 404);
+  const unknown = await patch(`people/${randomUUID()}`, 'principal', { name: 'Nobody At All' });
+  assert.equal(unknown.status, 404);
+  const row = await one('SELECT full_name FROM app_user WHERE id = $1', [o.people.teacher]);
+  assert.equal(row.full_name, 'Zubin Teacher');
+  const trail = await one(
+    `SELECT count(*)::int AS n FROM audit_event WHERE action = 'app_user.details_changed' AND entity_id = $1`,
+    [o.people.teacher],
+  );
+  assert.equal(trail.n, 0);
+});
+
+test('a failed audit write leaves the person and their sessions as they were', async () => {
+  for (const action of ['app_user.details_changed', 'auth.sessions_revoked']) {
+    const userId = await freshPerson(`Rolled Edit ${action.replace(/\W/g, '')}`);
+    const email = `rollededit${action.replace(/\W/g, '').toLowerCase()}@people-school.example`;
+    await auth.setPassword(s.tenantId, userId, PASSWORD);
+    const signedIn = await signInWhole('people-school', email);
+    assert.equal(signedIn.status, 200, JSON.stringify(signedIn.body));
+    await owner.query(`
+      CREATE FUNCTION refuse_people_audit() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN IF NEW.action = '${action}' THEN RAISE EXCEPTION 'audit is down'; END IF; RETURN NEW; END $$`);
+    await owner.query(
+      'CREATE TRIGGER refuse_people_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION refuse_people_audit()',
+    );
+    try {
+      const r = await patch(`people/${userId}`, 'principal', { name: 'Never Saved', phone: '+919876577777' });
+      assert.equal(r.status, 500, `${action}: ${JSON.stringify(r.body)}`);
+    } finally {
+      await owner.query('DROP TRIGGER refuse_people_audit ON audit_event');
+      await owner.query('DROP FUNCTION refuse_people_audit()');
+    }
+    const row = await one('SELECT full_name, phone FROM app_user WHERE id = $1', [userId]);
+    assert.notEqual(row.full_name, 'Never Saved', action);
+    assert.equal(row.phone, null, action);
+    assert.equal(await refresh(signedIn.body.refreshToken), 200, `${action}: the session was not ended`);
+  }
+});
+
+test('editing needs roles_audit W, and a sign-in', async () => {
+  const target = s.people.teacher;
+  assert.equal((await patch(`people/${target}`, 'reader', { name: 'Read Only Edit' })).status, 403);
+  assert.equal((await patch(`people/${target}`, 'teacher', { name: 'No Module Edit' })).status, 403);
+  assert.equal((await patch(`people/${target}`, null, { name: 'Anonymous Edit' })).status, 401);
+  assert.equal((await one('SELECT full_name FROM app_user WHERE id = $1', [target])).full_name, 'Aarav Teacher');
+});
