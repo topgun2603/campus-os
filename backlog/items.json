@@ -7248,6 +7248,15 @@
       "title": "Each side of a support ticket is told when the other acts: a raised ticket or a school reply reaches the desk, an answer, wait, reopen or close reaches the school",
       "deps": [],
       "notes": "Owner, 2026-11-12: \"support tickets raised to and fro, the notification is not sent\". The desk wrote tickets and messages and told nobody. user_notice rows: the school side (the raiser and anyone at the school who wrote on it, less the actor) in the ticket transaction; the desk side (the assignee, or every active holder of platform_support W/A when unassigned; an assignee handed a ticket by someone else) in its own platform-tenant transaction after the school one commits, logged and swallowed on failure. Internal notes and reopen reasons are never sent to the school. POST /v1/me/notices/read marks the caller's own notices read (given ids, or all). Audited both sides."
+    },
+    {
+      "id": "S4-API-77",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "A full staff record: personal, contact, qualification and statutory details, designation and department from Settings, a photograph, and certificates with a preview",
+      "deps": [],
+      "notes": "Owner, 2026-11-12: adding staff did not hold enough, designation and department should come from Settings, and photos and academic certificates should be uploaded and previewed. Migration 0278 adds the profile columns (PAN, UAN and Aadhaar last four only - the full number is never stored), staff photo columns and staff_document (RLS, same file limits as homework), and the Department, Employment type and Staff document type lists for existing schools. Designation, department, employment type, gender, blood group and document type are held to the school's active Settings options (free text only where a school has no such list). GET /v1/staff/form-options; POST/GET/DELETE /v1/staff/{id}/photo (600px square, EXIF stripped); GET/POST /v1/staff/{id}/documents, GET .../{documentId}/file (inline, sandboxed CSP), DELETE. Bytes typed by signature, never the label; audited; profile changes audit field names, not values."
     }
   ]
 }

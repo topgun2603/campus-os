@@ -7,10 +7,12 @@ import {
   IsIn,
   IsInt,
   IsISO8601,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -246,6 +248,61 @@ export class StaffMember {
       'login that has only an email - set it with PUT /v1/staff/{id}/login-phone.',
   })
   loginPhone!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'female', description: 'A value of the school’s Gender list.' })
+  gender!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '1988-04-12' })
+  dateOfBirth!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'o_pos', description: 'A value of the school’s Blood group list.' })
+  bloodGroup!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  fatherOrSpouseName!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  address!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  altPhone!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  emergencyName!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  emergencyPhone!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Permanent', description: 'A label of the school’s Employment type list.' })
+  employmentType!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'M.Sc., B.Ed.' })
+  qualification!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Physics' })
+  specialization!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, type: Number, example: 6.5, description: 'Years of experience before joining.' })
+  experienceYears!: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'ABCDE1234F' })
+  pan!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '4321',
+    description: 'The last four digits of Aadhaar. The full number is never stored.',
+  })
+  aadhaarLast4!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '100200300400', description: 'Universal Account Number (EPF).' })
+  uan!: string | null;
+
+  @ApiProperty({ description: 'Whether a photograph is on the record: GET /v1/staff/{id}/photo.' })
+  hasPhoto!: boolean;
+
+  @ApiPropertyOptional({ nullable: true, description: 'When the photograph last changed: a cache key for the image.' })
+  photoUpdatedAt!: string | null;
 }
 
 export class StaffPage {
@@ -472,7 +529,198 @@ export class LeaveDecision {
   note?: string;
 }
 
-export class CreateStaff {
+/** The last four digits of an Aadhaar number, from the four or from all twelve. */
+const lastFourOfAadhaar = ({ value }: { value: unknown }): unknown => {
+  if (typeof value !== 'string') return value;
+  const digits = value.replace(/[\s-]/g, '');
+  return /^[0-9]{12}$/.test(digits) ? digits.slice(-4) : digits;
+};
+
+const upperTrimmed = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.trim().toUpperCase() : value;
+
+const trimmedValue = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.trim() : value;
+
+/**
+ * The fields of a staff record beyond the register's own (S4-API-77). One
+ * class that both the add and the edit body extend, so the two cannot drift.
+ * On an edit, null or an empty string clears a field and absent leaves it
+ * alone; on an add, either is the same as not saying.
+ */
+export class StaffProfileFields {
+  @ApiPropertyOptional({ nullable: true, example: 'female', description: 'A value of the Gender list.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  gender?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '1988-04-12' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  dateOfBirth?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'o_pos', description: 'A value of the Blood group list.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  bloodGroup?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'R. Iyer' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  fatherOrSpouseName?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  address?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  altPhone?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  emergencyName?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  emergencyPhone?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Permanent', description: 'One of the Employment type list.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  employmentType?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'M.Sc., B.Ed.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  qualification?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Physics' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  specialization?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, type: Number, example: 6.5, description: 'Years before joining.' })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 1 })
+  @Min(0)
+  @Max(60)
+  experienceYears?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'ABCDE1234F' })
+  @IsOptional()
+  @Transform(upperTrimmed)
+  @Matches(/^([A-Z]{5}[0-9]{4}[A-Z])?$/, {
+    message: 'A PAN is five letters, four digits and a letter, like ABCDE1234F.',
+  })
+  pan?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '4321',
+    description:
+      'The last four digits, or the whole number - only its last four are kept. The full ' +
+      'Aadhaar number is never stored.',
+  })
+  @IsOptional()
+  @Transform(lastFourOfAadhaar)
+  @Matches(/^([0-9]{4})?$/, { message: 'Give the last four digits of the Aadhaar number.' })
+  aadhaarLast4?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '100200300400', description: 'Universal Account Number (EPF).' })
+  @IsOptional()
+  @Transform(trimmedValue)
+  @Matches(/^([0-9]{12})?$/, { message: 'A UAN is twelve digits.' })
+  uan?: string | null;
+}
+
+/** One choice the staff form offers, from the school's own Settings lists. */
+export class StaffFormOption {
+  @ApiProperty({ example: 'pgt' })
+  value!: string;
+
+  @ApiProperty({ example: 'Post Graduate Teacher (PGT)' })
+  label!: string;
+}
+
+export class StaffFormOptions {
+  @ApiProperty({ type: [StaffFormOption], description: 'Settings → Staff designation. The label is stored.' })
+  designations!: StaffFormOption[];
+
+  @ApiProperty({ type: [StaffFormOption], description: 'Settings → Department. The label is stored.' })
+  departments!: StaffFormOption[];
+
+  @ApiProperty({ type: [StaffFormOption], description: 'Settings → Employment type. The label is stored.' })
+  employmentTypes!: StaffFormOption[];
+
+  @ApiProperty({ type: [StaffFormOption], description: 'Settings → Staff document type. The label is stored.' })
+  documentTypes!: StaffFormOption[];
+
+  @ApiProperty({ type: [StaffFormOption], description: 'Settings → Gender. The value is stored.' })
+  genders!: StaffFormOption[];
+
+  @ApiProperty({ type: [StaffFormOption], description: 'Settings → Blood group. The value is stored.' })
+  bloodGroups!: StaffFormOption[];
+}
+
+export class StaffDocument {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'B.Ed. certificate' })
+  docType!: string;
+
+  @ApiProperty({ example: 'B.Ed., Madras University, 2012' })
+  title!: string;
+
+  @ApiProperty({ enum: ['photo', 'pdf'] })
+  kind!: 'photo' | 'pdf';
+
+  @ApiProperty({ example: 'application/pdf' })
+  contentType!: string;
+
+  @ApiProperty({ example: 284133 })
+  byteSize!: number;
+
+  @ApiProperty({ example: 'bed-certificate.pdf' })
+  fileName!: string;
+
+  @ApiProperty({ example: 'Meera Iyer' })
+  uploadedBy!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+}
+
+export class UploadStaffDocument {
+  @ApiProperty({ example: 'B.Ed. certificate', description: 'One of the Staff document type list.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  docType!: string;
+
+  @ApiPropertyOptional({ example: 'B.Ed., Madras University, 2012', description: 'Defaults to the document type.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  title?: string;
+}
+
+export class CreateStaff extends StaffProfileFields {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   branchId!: string;
@@ -532,7 +780,7 @@ export class CreateStaff {
   userId?: string;
 }
 
-export class UpdateStaff {
+export class UpdateStaff extends StaffProfileFields {
   @ApiPropertyOptional({ example: 'Meera Iyer' })
   @IsOptional()
   @IsString()

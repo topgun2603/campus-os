@@ -13865,6 +13865,30 @@
       },
       "CreateStaff": {
         "properties": {
+          "aadhaarLast4": {
+            "description": "The last four digits, or the whole number - only its last four are kept. The full Aadhaar number is never stored.",
+            "example": "4321",
+            "nullable": true,
+            "pattern": "^([0-9]{4})?$",
+            "type": "string"
+          },
+          "address": {
+            "maxLength": 300,
+            "nullable": true,
+            "type": "string"
+          },
+          "altPhone": {
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "bloodGroup": {
+            "description": "A value of the Blood group list.",
+            "example": "o_pos",
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
           "branchId": {
             "format": "uuid",
             "type": "string"
@@ -13872,6 +13896,11 @@
           "category": {
             "example": "teaching",
             "maxLength": 40,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "1988-04-12",
+            "nullable": true,
             "type": "string"
           },
           "department": {
@@ -13890,10 +13919,41 @@
             "maxLength": 160,
             "type": "string"
           },
+          "emergencyName": {
+            "maxLength": 120,
+            "nullable": true,
+            "type": "string"
+          },
+          "emergencyPhone": {
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
           "employeeNo": {
             "example": "EMP-0041",
             "maxLength": 32,
             "minLength": 1,
+            "type": "string"
+          },
+          "employmentType": {
+            "description": "One of the Employment type list.",
+            "example": "Permanent",
+            "maxLength": 80,
+            "nullable": true,
+            "type": "string"
+          },
+          "experienceYears": {
+            "description": "Years before joining.",
+            "example": 6.5,
+            "maximum": 60,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "fatherOrSpouseName": {
+            "example": "R. Iyer",
+            "maxLength": 120,
+            "nullable": true,
             "type": "string"
           },
           "fullName": {
@@ -13902,13 +13962,45 @@
             "minLength": 1,
             "type": "string"
           },
+          "gender": {
+            "description": "A value of the Gender list.",
+            "example": "female",
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
           "joinedOn": {
             "example": "2020-06-01",
+            "type": "string"
+          },
+          "pan": {
+            "example": "ABCDE1234F",
+            "nullable": true,
+            "pattern": "^([A-Z]{5}[0-9]{4}[A-Z])?$",
             "type": "string"
           },
           "phone": {
             "example": "+919876543210",
             "maxLength": 32,
+            "type": "string"
+          },
+          "qualification": {
+            "example": "M.Sc., B.Ed.",
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "specialization": {
+            "example": "Physics",
+            "maxLength": 120,
+            "nullable": true,
+            "type": "string"
+          },
+          "uan": {
+            "description": "Universal Account Number (EPF).",
+            "example": "100200300400",
+            "nullable": true,
+            "pattern": "^([0-9]{12})?$",
             "type": "string"
           },
           "userId": {
@@ -43613,6 +43705,133 @@
         ],
         "type": "object"
       },
+      "StaffDocument": {
+        "properties": {
+          "byteSize": {
+            "example": 284133,
+            "type": "number"
+          },
+          "contentType": {
+            "example": "application/pdf",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "docType": {
+            "example": "B.Ed. certificate",
+            "type": "string"
+          },
+          "fileName": {
+            "example": "bed-certificate.pdf",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "photo",
+              "pdf"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "example": "B.Ed., Madras University, 2012",
+            "type": "string"
+          },
+          "uploadedBy": {
+            "example": "Meera Iyer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "docType",
+          "title",
+          "kind",
+          "contentType",
+          "byteSize",
+          "fileName",
+          "uploadedBy",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "StaffFormOption": {
+        "properties": {
+          "label": {
+            "example": "Post Graduate Teacher (PGT)",
+            "type": "string"
+          },
+          "value": {
+            "example": "pgt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "type": "object"
+      },
+      "StaffFormOptions": {
+        "properties": {
+          "bloodGroups": {
+            "description": "Settings → Blood group. The value is stored.",
+            "items": {
+              "$ref": "#/components/schemas/StaffFormOption"
+            },
+            "type": "array"
+          },
+          "departments": {
+            "description": "Settings → Department. The label is stored.",
+            "items": {
+              "$ref": "#/components/schemas/StaffFormOption"
+            },
+            "type": "array"
+          },
+          "designations": {
+            "description": "Settings → Staff designation. The label is stored.",
+            "items": {
+              "$ref": "#/components/schemas/StaffFormOption"
+            },
+            "type": "array"
+          },
+          "documentTypes": {
+            "description": "Settings → Staff document type. The label is stored.",
+            "items": {
+              "$ref": "#/components/schemas/StaffFormOption"
+            },
+            "type": "array"
+          },
+          "employmentTypes": {
+            "description": "Settings → Employment type. The label is stored.",
+            "items": {
+              "$ref": "#/components/schemas/StaffFormOption"
+            },
+            "type": "array"
+          },
+          "genders": {
+            "description": "Settings → Gender. The value is stored.",
+            "items": {
+              "$ref": "#/components/schemas/StaffFormOption"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "designations",
+          "departments",
+          "employmentTypes",
+          "documentTypes",
+          "genders",
+          "bloodGroups"
+        ],
+        "type": "object"
+      },
       "StaffLogin": {
         "properties": {
           "appStatus": {
@@ -43662,12 +43881,37 @@
       },
       "StaffMember": {
         "properties": {
+          "aadhaarLast4": {
+            "description": "The last four digits of Aadhaar. The full number is never stored.",
+            "example": "4321",
+            "nullable": true,
+            "type": "string"
+          },
+          "address": {
+            "nullable": true,
+            "type": "string"
+          },
+          "altPhone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bloodGroup": {
+            "description": "A value of the school’s Blood group list.",
+            "example": "o_pos",
+            "nullable": true,
+            "type": "string"
+          },
           "branchId": {
             "format": "uuid",
             "type": "string"
           },
           "category": {
             "example": "teaching",
+            "nullable": true,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "1988-04-12",
             "nullable": true,
             "type": "string"
           },
@@ -43686,17 +43930,51 @@
             "nullable": true,
             "type": "string"
           },
+          "emergencyName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "emergencyPhone": {
+            "nullable": true,
+            "type": "string"
+          },
           "employeeNo": {
             "example": "EMP-0041",
+            "type": "string"
+          },
+          "employmentType": {
+            "description": "A label of the school’s Employment type list.",
+            "example": "Permanent",
+            "nullable": true,
+            "type": "string"
+          },
+          "experienceYears": {
+            "description": "Years of experience before joining.",
+            "example": 6.5,
+            "nullable": true,
+            "type": "number"
+          },
+          "fatherOrSpouseName": {
+            "nullable": true,
             "type": "string"
           },
           "fullName": {
             "example": "Meera Iyer",
             "type": "string"
           },
+          "gender": {
+            "description": "A value of the school’s Gender list.",
+            "example": "female",
+            "nullable": true,
+            "type": "string"
+          },
           "hasLogin": {
             "description": "Whether this person has a login. Most support staff do not, and the register says so rather than implying an account that was never created.",
             "example": false,
+            "type": "boolean"
+          },
+          "hasPhoto": {
+            "description": "Whether a photograph is on the record: GET /v1/staff/{id}/photo.",
             "type": "boolean"
           },
           "id": {
@@ -43717,8 +43995,28 @@
             "nullable": true,
             "type": "string"
           },
+          "pan": {
+            "example": "ABCDE1234F",
+            "nullable": true,
+            "type": "string"
+          },
           "phone": {
             "example": "+919876543210",
+            "nullable": true,
+            "type": "string"
+          },
+          "photoUpdatedAt": {
+            "description": "When the photograph last changed: a cache key for the image.",
+            "nullable": true,
+            "type": "string"
+          },
+          "qualification": {
+            "example": "M.Sc., B.Ed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "specialization": {
+            "example": "Physics",
             "nullable": true,
             "type": "string"
           },
@@ -43730,6 +44028,12 @@
             "description": "Why somebody is on leave or has left, in the school’s words.",
             "nullable": true,
             "type": "string"
+          },
+          "uan": {
+            "description": "Universal Account Number (EPF).",
+            "example": "100200300400",
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -43739,7 +44043,8 @@
           "status",
           "joinedOn",
           "branchId",
-          "hasLogin"
+          "hasLogin",
+          "hasPhoto"
         ],
         "type": "object"
       },
@@ -48356,9 +48661,38 @@
       },
       "UpdateStaff": {
         "properties": {
+          "aadhaarLast4": {
+            "description": "The last four digits, or the whole number - only its last four are kept. The full Aadhaar number is never stored.",
+            "example": "4321",
+            "nullable": true,
+            "pattern": "^([0-9]{4})?$",
+            "type": "string"
+          },
+          "address": {
+            "maxLength": 300,
+            "nullable": true,
+            "type": "string"
+          },
+          "altPhone": {
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "bloodGroup": {
+            "description": "A value of the Blood group list.",
+            "example": "o_pos",
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
           "category": {
             "example": "teaching",
             "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "1988-04-12",
             "nullable": true,
             "type": "string"
           },
@@ -48381,10 +48715,48 @@
             "nullable": true,
             "type": "string"
           },
+          "emergencyName": {
+            "maxLength": 120,
+            "nullable": true,
+            "type": "string"
+          },
+          "emergencyPhone": {
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "employmentType": {
+            "description": "One of the Employment type list.",
+            "example": "Permanent",
+            "maxLength": 80,
+            "nullable": true,
+            "type": "string"
+          },
+          "experienceYears": {
+            "description": "Years before joining.",
+            "example": 6.5,
+            "maximum": 60,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "fatherOrSpouseName": {
+            "example": "R. Iyer",
+            "maxLength": 120,
+            "nullable": true,
+            "type": "string"
+          },
           "fullName": {
             "example": "Meera Iyer",
             "maxLength": 120,
             "minLength": 1,
+            "type": "string"
+          },
+          "gender": {
+            "description": "A value of the Gender list.",
+            "example": "female",
+            "maxLength": 40,
+            "nullable": true,
             "type": "string"
           },
           "joinedOn": {
@@ -48396,9 +48768,27 @@
             "example": "2026-10-28",
             "type": "string"
           },
+          "pan": {
+            "example": "ABCDE1234F",
+            "nullable": true,
+            "pattern": "^([A-Z]{5}[0-9]{4}[A-Z])?$",
+            "type": "string"
+          },
           "phone": {
             "example": "+919876543210",
             "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "qualification": {
+            "example": "M.Sc., B.Ed.",
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "specialization": {
+            "example": "Physics",
+            "maxLength": 120,
             "nullable": true,
             "type": "string"
           },
@@ -48416,6 +48806,13 @@
             "description": "Why on leave or left. Required when left.",
             "maxLength": 300,
             "nullable": true,
+            "type": "string"
+          },
+          "uan": {
+            "description": "Universal Account Number (EPF).",
+            "example": "100200300400",
+            "nullable": true,
+            "pattern": "^([0-9]{12})?$",
             "type": "string"
           }
         },
@@ -85598,6 +85995,34 @@
         ]
       }
     },
+    "/v1/staff/form-options": {
+      "get": {
+        "description": "Designation, department, employment type, document type, gender and blood group, active options only, in the school’s own order. Gated with the register rather than with Settings, so a payroll clerk can fill the form without reading the student lists.",
+        "operationId": "getStaffFormOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFormOptions"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The staff form’s dropdowns, from the school’s Settings lists",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
     "/v1/staff/leave": {
       "get": {
         "description": "Narrowed to the campuses whose staff the caller reaches. Naming one person with staffId asks about them, and somebody out of reach is a 403 rather than an empty list.",
@@ -86212,6 +86637,217 @@
         ]
       }
     },
+    "/v1/staff/{id}/documents": {
+      "get": {
+        "operationId": "listStaffDocuments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StaffDocument"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or a member of staff on a campus the caller’s grants do not cover - the same answer for another school and for an id that names nobody. Nothing is read or stored."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A staff record’s certificates and documents",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "A PDF up to 20 MB, or a JPEG, PNG or WebP photo up to 10 MB (re-encoded, metadata removed). docType is one of the school’s Staff document type list. Answers with the record’s documents as they now stand.",
+        "operationId": "addStaffDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "docType": {
+                    "description": "One of the Staff document type list.",
+                    "maxLength": 80,
+                    "type": "string"
+                  },
+                  "file": {
+                    "description": "A PDF (20 MB) or a JPEG, PNG or WebP photo (10 MB).",
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "title": {
+                    "description": "Defaults to the document type.",
+                    "maxLength": 120,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file",
+                  "docType"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StaffDocument"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or a member of staff on a campus the caller’s grants do not cover - the same answer for another school and for an id that names nobody. Nothing is read or stored."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Upload a certificate or other document to a staff record",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/{id}/documents/{documentId}": {
+      "delete": {
+        "operationId": "removeStaffDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "documentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StaffDocument"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or a member of staff on a campus the caller’s grants do not cover - the same answer for another school and for an id that names nobody. Nothing is read or stored."
+          },
+          "404": {
+            "description": "No such document on this record."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a document from a staff record",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/{id}/documents/{documentId}/file": {
+      "get": {
+        "description": "Served inline, so a browser previews a PDF or a photo; the file name is the cleaned one.",
+        "operationId": "getStaffDocumentFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "documentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or a member of staff on a campus the caller’s grants do not cover - the same answer for another school and for an id that names nobody. Nothing is read or stored."
+          },
+          "404": {
+            "description": "No such document on this record."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A staff document’s bytes, to preview or download",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
     "/v1/staff/{id}/login": {
       "get": {
         "description": "Their login phone, and whether they have ever signed in with it.",
@@ -86300,6 +86936,124 @@
           }
         ],
         "summary": "Set or confirm the phone a member of staff signs in with",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/{id}/photo": {
+      "delete": {
+        "operationId": "removeStaffPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or a member of staff on a campus the caller’s grants do not cover - the same answer for another school and for an id that names nobody. Nothing is read or stored."
+          },
+          "404": {
+            "description": "This person has no photograph."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a staff photograph",
+        "tags": [
+          "staff"
+        ]
+      },
+      "get": {
+        "operationId": "getStaffPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or a member of staff on a campus the caller’s grants do not cover - the same answer for another school and for an id that names nobody. Nothing is read or stored."
+          },
+          "404": {
+            "description": "This person has no photograph."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A staff photograph",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "JPEG, PNG or WebP, up to 10 MB; stored as a 600-pixel square JPEG with its metadata (EXIF, GPS) removed. The type is read from the bytes, not the label.",
+        "operationId": "setStaffPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "photo": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "photo"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or a member of staff on a campus the caller’s grants do not cover - the same answer for another school and for an id that names nobody. Nothing is read or stored."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Upload or replace a staff photograph",
         "tags": [
           "staff"
         ]

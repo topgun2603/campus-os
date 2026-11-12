@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 332 items, 666.6 engineer-days
+Weeks 15-22 - 333 items, 668.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -699,3 +699,4 @@ Weeks 15-22 - 332 items, 666.6 engineer-days
 | `S4-API-75` | API | 1 | Day-one details: roll numbers, a guardian captured at admission, the school calendar no longer editable by every class teacher | - |
 | `S4-WEB-69` | WEB | 0.5 | One room holds one section, and a section's name, room and seats are edited in a dialog | S4-API-69 |
 | `S4-API-76` | API | 0.5 | Each side of a support ticket is told when the other acts: a raised ticket or a school reply reaches the desk, an answer, wait, reopen or close reaches the school | - |
+| `S4-API-77` | API | 1.5 | A full staff record: personal, contact, qualification and statutory details, designation and department from Settings, a photograph, and certificates with a preview | - |

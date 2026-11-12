@@ -1,11 +1,15 @@
 import { Module } from '@nestjs/common';
 import { StaffController } from './staff.controller';
+import { StaffFilesController } from './staff-files.controller';
+import { StaffFilesService } from './staff-files.service';
 import { StaffImportService } from './staff-import';
 import { StaffService } from './staff.service';
 
 @Module({
-  controllers: [StaffController],
-  providers: [StaffService, StaffImportService],
+  // The files controller first: its /staff/form-options must be matched
+  // before the register's bare /staff/:id reads it as an id.
+  controllers: [StaffFilesController, StaffController],
+  providers: [StaffService, StaffImportService, StaffFilesService],
   exports: [StaffService, StaffImportService],
 })
 export class StaffModule {}

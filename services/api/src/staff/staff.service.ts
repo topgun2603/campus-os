@@ -4,6 +4,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
 import { rupees } from '../finance/finance.service';
@@ -27,6 +28,7 @@ import type {
   RequestLeave,
   SalaryLine,
   SetSalaryLine,
+  StaffFormOptions,
   StaffPage,
   StaffQuery,
 } from './staff.dto';
@@ -65,11 +67,105 @@ interface StaffRow {
   user_id: string | null;
   has_login: boolean;
   login_phone: string | null;
+  gender: string | null;
+  date_of_birth: string | null;
+  blood_group: string | null;
+  father_or_spouse_name: string | null;
+  address: string | null;
+  alt_phone: string | null;
+  emergency_name: string | null;
+  emergency_phone: string | null;
+  employment_type: string | null;
+  qualification: string | null;
+  specialization: string | null;
+  experience_years: string | null;
+  pan: string | null;
+  aadhaar_last4: string | null;
+  uan: string | null;
+  has_photo: boolean;
+  photo_updated_at: Date | null;
+}
+
+interface ListedField {
+  key: string;
+  column: string;
+  list?: string;
+  by?: 'value' | 'label';
+}
+
+/**
+ * The profile fields (S4-API-77): the body's name, the column, and which of
+ * the school's Settings lists it must come from. `label` lists store what the
+ * register prints; `value` lists store the code, as the student record does.
+ */
+const PROFILE_FIELDS: readonly ListedField[] = [
+  { key: 'gender', column: 'gender', list: 'gender', by: 'value' },
+  { key: 'dateOfBirth', column: 'date_of_birth' },
+  { key: 'bloodGroup', column: 'blood_group', list: 'blood_group', by: 'value' },
+  { key: 'fatherOrSpouseName', column: 'father_or_spouse_name' },
+  { key: 'address', column: 'address' },
+  { key: 'altPhone', column: 'alt_phone' },
+  { key: 'emergencyName', column: 'emergency_name' },
+  { key: 'emergencyPhone', column: 'emergency_phone' },
+  { key: 'employmentType', column: 'employment_type', list: 'employment_type', by: 'label' },
+  { key: 'qualification', column: 'qualification' },
+  { key: 'specialization', column: 'specialization' },
+  { key: 'experienceYears', column: 'experience_years' },
+  { key: 'pan', column: 'pan' },
+  { key: 'aadhaarLast4', column: 'aadhaar_last4' },
+  { key: 'uan', column: 'uan' },
+];
+
+/** Designation and department are the register's own columns, from lists too. */
+const LISTED_REGISTER_FIELDS: readonly ListedField[] = [
+  { key: 'designation', column: 'designation', list: 'staff_designation', by: 'label' },
+  { key: 'department', column: 'department', list: 'staff_department', by: 'label' },
+];
+
+const LIST_NAMES: Record<string, string> = {
+  gender: 'Gender',
+  blood_group: 'Blood group',
+  employment_type: 'Employment type',
+  staff_designation: 'Staff designation',
+  staff_department: 'Department',
+  staff_document_type: 'Staff document type',
+};
+
+/**
+ * What a list allows, as the stored form of `sent`: the option's label or
+ * value, matched without regard to case. A school with no such list, or one
+ * it has emptied, keeps free text - that is a school that has not set up its
+ * lists yet, and refusing every entry would leave it unable to add anyone.
+ */
+export async function fromList(
+  client: PoolClient,
+  list: string,
+  by: 'value' | 'label',
+  sent: string,
+): Promise<string> {
+  const { rows } = await client.query<{ value: string; label: string }>(
+    `SELECT o.value, o.label FROM lookup_option o JOIN lookup_list l ON l.id = o.list_id
+      WHERE l.key = $1 AND o.active`,
+    [list],
+  );
+  if (rows.length === 0) return sent;
+  const wanted = sent.trim().toLowerCase();
+  const hit = rows.find((o) => o.label.toLowerCase() === wanted || o.value.toLowerCase() === wanted);
+  if (!hit) {
+    throw new UnprocessableEntityException(
+      `${sent.trim()} is not in Settings → ${LIST_NAMES[list] ?? list}. Add it there first, or pick one from the list.`,
+    );
+  }
+  return by === 'label' ? hit.label : hit.value;
 }
 
 const STAFF_SELECT = `SELECT s.id, s.employee_no, s.full_name, s.category, s.designation, s.status,
        s.joined_on::text, s.left_on::text, s.department, s.phone, s.email, s.status_note,
-       s.branch_id, s.user_id, (s.user_id IS NOT NULL) AS has_login, u.phone AS login_phone
+       s.branch_id, s.user_id, (s.user_id IS NOT NULL) AS has_login, u.phone AS login_phone,
+       s.gender, s.date_of_birth::text, s.blood_group, s.father_or_spouse_name, s.address,
+       s.alt_phone, s.emergency_name, s.emergency_phone, s.employment_type, s.qualification,
+       s.specialization, s.experience_years::text, s.pan, s.aadhaar_last4, s.uan,
+       (s.photo_key IS NOT NULL) AS has_photo, s.photo_updated_at
   FROM staff s LEFT JOIN app_user u ON u.id = s.user_id`;
 
 function staffMember(r: StaffRow): StaffMember {
@@ -89,7 +185,58 @@ function staffMember(r: StaffRow): StaffMember {
     branchId: r.branch_id,
     hasLogin: r.has_login,
     loginPhone: r.login_phone,
+    gender: r.gender,
+    dateOfBirth: r.date_of_birth,
+    bloodGroup: r.blood_group,
+    fatherOrSpouseName: r.father_or_spouse_name,
+    address: r.address,
+    altPhone: r.alt_phone,
+    emergencyName: r.emergency_name,
+    emergencyPhone: r.emergency_phone,
+    employmentType: r.employment_type,
+    qualification: r.qualification,
+    specialization: r.specialization,
+    experienceYears: r.experience_years === null ? null : Number(r.experience_years),
+    pan: r.pan,
+    aadhaarLast4: r.aadhaar_last4,
+    uan: r.uan,
+    hasPhoto: r.has_photo,
+    photoUpdatedAt: r.photo_updated_at ? r.photo_updated_at.toISOString() : null,
   };
+}
+
+/** An optional field as sent: undefined is "not said", '' and null are "clear it". */
+function said(body: object, key: string): { sent: false } | { sent: true; value: string | number | null } {
+  const raw = (body as Record<string, unknown>)[key];
+  if (raw === undefined) return { sent: false };
+  if (raw === null) return { sent: true, value: null };
+  if (typeof raw === 'string') return { sent: true, value: raw.trim() === '' ? null : raw.trim() };
+  return { sent: true, value: raw as number };
+}
+
+/**
+ * The listed and profile columns of a body, checked against the school's
+ * lists. Only what was sent; on an edit, a value equal to what is held skips
+ * the list check, so a record holding a since-retired designation can still
+ * have its phone number corrected.
+ */
+async function profileColumns(
+  client: PoolClient,
+  body: object,
+  held: Record<string, unknown> | null,
+): Promise<Map<string, string | number | null>> {
+  const out = new Map<string, string | number | null>();
+  for (const field of [...LISTED_REGISTER_FIELDS, ...PROFILE_FIELDS]) {
+    const got = said(body, field.key);
+    if (!got.sent) continue;
+    let value = got.value;
+    const unchanged = held !== null && String(held[field.column] ?? '') === String(value ?? '');
+    if (typeof value === 'string' && field.list && field.by && !unchanged) {
+      value = await fromList(client, field.list, field.by, value);
+    }
+    out.set(field.column, value);
+  }
+  return out;
 }
 
 @Injectable()
@@ -132,32 +279,8 @@ export class StaffService {
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
 
     return this.db.withTenant(tenantId, async (client) => {
-      const { rows } = await client.query<{
-        id: string;
-        employee_no: string;
-        full_name: string;
-        category: string | null;
-        designation: string | null;
-        status: string;
-        joined_on: string;
-        left_on: string | null;
-        department: string | null;
-        phone: string | null;
-        email: string | null;
-        status_note: string | null;
-        branch_id: string;
-        has_login: boolean;
-        login_phone: string | null;
-        total: string;
-      }>(
-        `SELECT s.id, s.employee_no, s.full_name, s.category, s.designation, s.status,
-                s.joined_on::text, s.left_on::text,
-                s.department, s.phone, s.email, s.status_note, s.branch_id,
-                (s.user_id IS NOT NULL) AS has_login,
-                u.phone AS login_phone,
-                count(*) OVER () AS total
-           FROM staff s
-           LEFT JOIN app_user u ON u.id = s.user_id
+      const { rows } = await client.query<StaffRow & { total: string }>(
+        `${STAFF_SELECT.replace('SELECT ', 'SELECT count(*) OVER () AS total, ')}
            ${where}
           ORDER BY s.full_name, s.id
           LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
@@ -165,23 +288,7 @@ export class StaffService {
       );
 
       return {
-        items: rows.map((r) => ({
-          id: r.id,
-          employeeNo: r.employee_no,
-          fullName: r.full_name,
-          category: r.category,
-          designation: r.designation,
-          status: r.status,
-          joinedOn: r.joined_on,
-          leftOn: r.left_on,
-          department: r.department,
-          phone: r.phone,
-          email: r.email,
-          statusNote: r.status_note,
-          branchId: r.branch_id,
-          hasLogin: r.has_login,
-          loginPhone: r.login_phone,
-        })),
+        items: rows.map(staffMember),
         page,
         pageSize,
         total: rows.length ? Number(rows[0]?.total ?? 0) : 0,
@@ -369,14 +476,42 @@ export class StaffService {
     });
   }
 
+  /** The staff form's dropdowns, from the school's own Settings lists. */
+  async formOptions(tenantId: string): Promise<StaffFormOptions> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ key: string; value: string; label: string }>(
+        `SELECT l.key, o.value, o.label
+           FROM lookup_option o JOIN lookup_list l ON l.id = o.list_id
+          WHERE o.active AND l.key = ANY($1::text[])
+          ORDER BY o.ordinal, o.label`,
+        [['staff_designation', 'staff_department', 'employment_type', 'staff_document_type', 'gender', 'blood_group']],
+      );
+      const of = (key: string) => rows.filter((r) => r.key === key).map(({ value, label }) => ({ value, label }));
+      return {
+        designations: of('staff_designation'),
+        departments: of('staff_department'),
+        employmentTypes: of('employment_type'),
+        documentTypes: of('staff_document_type'),
+        genders: of('gender'),
+        bloodGroups: of('blood_group'),
+      };
+    });
+  }
+
   async create(body: CreateStaff): Promise<{ id: string }> {
     return this.db.mutate(async (client, audit) => {
+      // Checked before the insert, so a refusal names the list rather than a
+      // constraint, and outside the try, so it is not translated as one.
+      const profile = await profileColumns(client, body, null);
+      const extra = [...profile.entries()].filter(([column]) => column !== 'designation' && column !== 'department');
       try {
         const { rows } = await client.query<{ id: string }>(
           `INSERT INTO staff
              (tenant_id, branch_id, employee_no, full_name, joined_on, category, designation, user_id,
-              department, phone, email)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+              department, phone, email${extra.map(([column]) => `, ${column}`).join('')})
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10${extra
+             .map((_, i) => `, $${11 + i}`)
+             .join('')})
            RETURNING id`,
           [
             body.branchId,
@@ -384,11 +519,12 @@ export class StaffService {
             body.fullName,
             body.joinedOn,
             body.category ?? null,
-            body.designation ?? null,
+            profile.get('designation') ?? null,
             body.userId ?? null,
-            body.department ?? null,
+            profile.get('department') ?? null,
             body.phone ?? null,
             body.email ?? null,
+            ...extra.map(([, value]) => value),
           ],
         );
         const created = rows[0];
@@ -450,6 +586,10 @@ export class StaffService {
       const pick = (sent: string | null | undefined, current: string | null): string | null =>
         sent === undefined ? current : sent;
       const note = status === 'active' && body.statusNote === undefined ? null : blank(body.statusNote);
+      const profile = await profileColumns(client, body, before as unknown as Record<string, unknown>);
+      const listed = (column: string, held: string | null): string | null =>
+        profile.has(column) ? (profile.get(column) as string | null) : held;
+      const extra = [...profile.entries()].filter(([column]) => column !== 'designation' && column !== 'department');
 
       try {
         await client.query(
@@ -461,9 +601,9 @@ export class StaffService {
           [
             id,
             body.fullName ?? before.full_name,
-            pick(blank(body.designation), before.designation),
+            listed('designation', before.designation),
             pick(blank(body.category), before.category),
-            pick(blank(body.department), before.department),
+            listed('department', before.department),
             pick(blank(body.phone), before.phone),
             pick(blank(body.email), before.email),
             body.joinedOn ?? before.joined_on,
@@ -472,6 +612,12 @@ export class StaffService {
             pick(note, before.status_note),
           ],
         );
+        if (extra.length > 0) {
+          await client.query(
+            `UPDATE staff SET ${extra.map(([column], i) => `${column} = $${i + 2}`).join(', ')} WHERE id = $1`,
+            [id, ...extra.map(([, value]) => value)],
+          );
+        }
 
         let grantsEnded = 0;
         if (status === 'left' && before.status !== 'left' && before.user_id) {
@@ -501,6 +647,9 @@ export class StaffService {
             leftOn,
             statusNote: pick(note, before.status_note),
             grantsEnded,
+            // Which profile fields changed, not their values: a PAN or a
+            // date of birth has no business in an audit trail anyone reads.
+            changed: [...profile.keys()],
           },
         });
       } catch (error) {
@@ -1081,6 +1230,9 @@ function translateStaff(error: unknown): unknown {
   }
   if (message.includes('staff_user_unique')) {
     return new ConflictException('That login already belongs to another staff record.');
+  }
+  if (message.includes('staff_born_before_joining')) {
+    return new UnprocessableEntityException('A date of birth comes before the day they joined.');
   }
   if (message.includes('staff_left_has_a_date') || message.includes('staff_dates_ordered')) {
     return new UnprocessableEntityException('A leaving date and a status of left go together.');
