@@ -7054,6 +7054,29 @@
         "S4-WEB-61"
       ],
       "notes": "Owner, 2026-11-12, on the Roles page: the editor opened below the page; N R W A meant nothing; without withdrawn body could not be understood; the colours had no legend; and the change-role popup showed nothing. The editor is a dialog with the table scrolling between a fixed header and footer; levels read No access, View, Edit, Full, with a one-line hint each; a legend on the page explains the three badge colours and the hidden-field line; modules show by name and hidden fields as Can't see: Withdrawn chat messages, Medical notes. The empty popup was the API: a school whose modules_enabled is NULL (nothing switched off) was offered no modules and refused every save; the roles queries now fall back to the full school module list, still narrowed by the package. English and Hindi."
+    },
+    {
+      "id": "S4-API-65",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A person's name, mobile and email can be changed: only by someone who could give every role they hold, refused when another login has it, and the change ends their sessions",
+      "deps": [
+        "S4-API-63",
+        "S4-API-64"
+      ],
+      "notes": "Owner, 2026-11-12: what if I want to edit and add a mobile number or email to the people in a role. PATCH /v1/people/{userId} and PATCH /v1/platform/schools/{schoolId}/people/{userId}, body {name?, phone?, email?} (null clears phone or email; one of the two must remain). Changing a sign-in identifier is an account-takeover path, so a school user may edit a person only when every role that person holds is one the editor could give (the S4-API-63 guard), and a platform operator may edit anyone. 409 phone_taken / email_taken when another login in the school has it. A changed phone or email ends every session of that login (auth_session revoked, reason identity_changed); a linked staff record's phone follows the login. audit_event before and after in the same transaction (both trails on the platform route); cross-tenant zero rows; failure paths tested; OpenAPI regenerated."
+    },
+    {
+      "id": "S4-WEB-64",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Edit details for a person in People & access: name, mobile and email in a dialog, on the school's screen and the platform's school page",
+      "deps": [
+        "S4-API-65"
+      ],
+      "notes": "Owner, 2026-11-12. An Edit details button on each person card opens a dialog with name, mobile and email, saying that a change signs them out; refusals (above_your_own, phone_taken, email_taken, one of phone or email required) as sentences. Hidden for someone who may only read. English and Hindi, light and dark checked by screenshot."
     }
   ]
 }

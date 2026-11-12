@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 313 items, 648.8000000000001 engineer-days
+Weeks 15-22 - 315 items, 650.3000000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -680,3 +680,5 @@ Weeks 15-22 - 313 items, 648.8000000000001 engineer-days
 | `S4-PLT-66` | PLT | 1 | A school's page in the platform console has People and Roles: give its people roles and shape what each role may do before the principal takes over | S4-API-64, S4-WEB-61 |
 | `S4-PLT-67` | PLT | 0.2 | A school card opens the school: a click anywhere on it, or Enter, and the View school button goes | S4-PLT-57 |
 | `S4-WEB-63` | WEB | 0.5 | Roles read plainly: the role editor opens in a dialog, levels are words, a legend says what each colour means, modules and hidden fields by name, and a school with no switch-list is offered every module | S4-WEB-61 |
+| `S4-API-65` | API | 1 | A person's name, mobile and email can be changed: only by someone who could give every role they hold, refused when another login has it, and the change ends their sessions | S4-API-63, S4-API-64 |
+| `S4-WEB-64` | WEB | 0.5 | Edit details for a person in People & access: name, mobile and email in a dialog, on the school's screen and the platform's school page | S4-API-65 |
