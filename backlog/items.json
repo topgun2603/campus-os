@@ -7009,6 +7009,29 @@
         "S4-PLT-62"
       ],
       "notes": "Owner, 2026-11-12, as S4-PLT-65 for the school side: facilities and hostel, library, the timetable resolve and covers panels, school support, events, calendar, modules and GST settings, LMS courses, appraisal and alumni. Each button-opened form moves into a Radix dialog in the package-dialog layout. Collapsible menus and lists that only show more of what is there are not forms and stay."
+    },
+    {
+      "id": "S4-API-64",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "The platform sets up a school's people and roles: its logins and grants, and what each of its roles may do, from the platform, audited as the platform",
+      "deps": [
+        "S4-API-63"
+      ],
+      "notes": "Owner, 2026-11-12: add roles in the platform console for the schools - chosen: set up one school's roles and people before handing it to the principal. Under /v1/platform/schools/{schoolId}: people (list, add a login, grant, end a grant - the S4-API-63 contract, operationIds prefixed platformSchool), grantable-roles (every school role but parent, pupil and platform; the escalation guard does not apply to a platform operator, the last-admin guard does), roles (list, and change a role's permissions as PUT /v1/roles/{id} does). platform_tenants R to read, W to change. Each write audited in the school's trail and the platform's, as acting-as is, in the same transaction; cross-tenant isolation and failure paths tested; OpenAPI regenerated."
+    },
+    {
+      "id": "S4-PLT-66",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "A school's page in the platform console has People and Roles: give its people roles and shape what each role may do before the principal takes over",
+      "deps": [
+        "S4-API-64",
+        "S4-WEB-61"
+      ],
+      "notes": "Owner, 2026-11-12. The school page (SchoolDetailScreen) gains tabs Overview / People / Roles. People is the S4-WEB-61 screen on a platform source for that school; Roles is the PermissionDesigner on platform load/save. Every form in a dialog (CLAUDE.md). English and Hindi; five states; light and dark checked by screenshot."
     }
   ]
 }

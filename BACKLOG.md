@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 309 items, 645.6 engineer-days
+Weeks 15-22 - 311 items, 648.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -676,3 +676,5 @@ Weeks 15-22 - 309 items, 645.6 engineer-days
 | `S4-WEB-61` | WEB | 1.5 | People & access in the console: everyone with a login and their roles, give or take a role with its reach, add a login | S4-API-63 |
 | `S4-PLT-65` | PLT | 1.5 | The platform console's forms open in dialogs: no button opens a form under the list | S4-PLT-62 |
 | `S4-WEB-62` | WEB | 1.5 | The school console's forms open in dialogs: no button opens a form under the page | S4-PLT-62 |
+| `S4-API-64` | API | 1.5 | The platform sets up a school's people and roles: its logins and grants, and what each of its roles may do, from the platform, audited as the platform | S4-API-63 |
+| `S4-PLT-66` | PLT | 1 | A school's page in the platform console has People and Roles: give its people roles and shape what each role may do before the principal takes over | S4-API-64, S4-WEB-61 |
