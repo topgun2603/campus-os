@@ -267,16 +267,22 @@ export function OpenSchoolForm({
  * name, its price and the products it holds. Cards, not a drop-down, because
  * there are two to five packages and the operator is choosing what is sold.
  */
-function PackageCards({
+export function PackageCards({
   plans,
   value,
   onChange,
   t,
+  current,
+  group = 'open-package',
 }: {
   plans: Plan[];
   value: string;
   onChange: (planId: string) => void;
   t: Strings;
+  /** The package the school is on now, marked so the change reads as a change (S4-PLT-63). */
+  current?: string | null | undefined;
+  /** The radio group's name, so two sets of cards on a page do not share one. */
+  group?: string;
 }) {
   const s = t.platformSchool;
   return (
@@ -302,13 +308,18 @@ function PackageCards({
                 <span className="flex items-center gap-2.5">
                   <input
                     type="radio"
-                    name="open-package"
+                    name={group}
                     className="size-4 accent-primary"
                     checked={chosen}
                     data-package-choice={p.id}
                     onChange={() => onChange(p.id)}
                   />
                   <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-foreground">{p.name}</span>
+                  {current === p.id ? (
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground" data-part="package-current">
+                      {s.packageCurrent}
+                    </span>
+                  ) : null}
                   <span className="text-meta font-semibold tabular-nums text-muted-foreground" data-part="package-price">
                     {planPrice(p, t)}
                   </span>

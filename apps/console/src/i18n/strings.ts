@@ -1978,6 +1978,8 @@ export interface Strings {
     changeTitle: (plan: string) => string;
     changeNone: string;
     assignTitle: (school: string) => string;
+    assignLeadOn: (plan: string) => string;
+    assignLeadNone: string;
     planLabel: string;
     planPick: string;
     fromLabel: string;
@@ -2508,6 +2510,8 @@ export interface Strings {
     adminEmailHint: string;
     plan: string;
     packageNone: string;
+    /** On the package a school is on now, in the change-package dialog. */
+    packageCurrent: string;
     noPlan: string;
     trialDays: string;
     trialHint: string;
@@ -7802,6 +7806,8 @@ const en: Strings = {
     changeTitle: (plan) => `What moving to ${plan} changes`,
     changeNone: 'The same products and modules as now.',
     assignTitle: (school) => `Package for ${school}`,
+    assignLeadOn: (plan) => `On ${plan} now. Pick the package it moves to, and from when.`,
+    assignLeadNone: 'Pick the package this school is on, and from when.',
     planLabel: 'Package',
     planPick: 'Choose a package',
     fromLabel: 'From',
@@ -8408,6 +8414,7 @@ const en: Strings = {
     adminEmailHint: 'Optional. With it they get a password; without it they sign in with a phone code.',
     plan: 'Package',
     packageNone: 'There is no active package yet. Make one on the Plans page first.',
+    packageCurrent: 'Current',
     noPlan: 'No plan yet',
     trialDays: 'Trial days',
     trialHint: '0 to 90; 0 for no trial.',
@@ -14008,6 +14015,8 @@ const hi: Strings = {
     changeTitle: (plan) => `${plan} पर जाने से क्या बदलेगा`,
     changeNone: 'उत्पाद और मॉड्यूल वही रहेंगे जो अभी हैं।',
     assignTitle: (school) => `${school} के लिए पैकेज`,
+    assignLeadOn: (plan) => `अभी ${plan} पर। वह पैकेज चुनें जिस पर यह जाएगा, और कब से।`,
+    assignLeadNone: 'वह पैकेज चुनें जिस पर यह स्कूल रहेगा, और कब से।',
     planLabel: 'पैकेज',
     planPick: 'पैकेज चुनें',
     fromLabel: 'कब से',
@@ -14626,6 +14635,7 @@ const hi: Strings = {
     adminEmailHint: 'वैकल्पिक। इससे उन्हें पासवर्ड मिलता है; इसके बिना वे फ़ोन कोड से साइन इन करते हैं।',
     plan: 'पैकेज',
     packageNone: 'अभी कोई सक्रिय पैकेज नहीं है। पहले योजनाएँ पेज पर एक पैकेज बनाएँ।',
+    packageCurrent: 'वर्तमान',
     noPlan: 'अभी कोई योजना नहीं',
     trialDays: 'ट्रायल दिन',
     trialHint: '0 से 90; ट्रायल न हो तो 0।',

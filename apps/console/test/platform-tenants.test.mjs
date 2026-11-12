@@ -221,7 +221,13 @@ function fake({ load, plans, assign, createPlan, updatePlan } = {}) {
 async function openAssign(m, schoolId = 'sch-1') {
   await click(m.q(`[data-tenant="${schoolId}"] [data-part="change-plan"]`));
   await settle();
-  return m.q('[data-form="assign"]');
+  return window.document.querySelector('[data-dialog="assign"] [data-form="assign"]');
+}
+
+/** Chooses a package card by its name, as a person clicks it. */
+async function pickPackage(form, name) {
+  const card = [...form.querySelectorAll('[data-package]')].find((c) => c.textContent.includes(name));
+  await click(card.querySelector('input'));
 }
 
 test('loading: a skeleton that mirrors the cards', async () => {
@@ -248,7 +254,7 @@ test('no permission: a caller without the platform cell is told, not shown an er
   });
   const m = await mount(source);
   assert.match(m.container.textContent, /schools and plans/);
-  assert.equal(m.q('[data-form="assign"]'), null);
+  assert.equal(window.document.querySelector('[data-dialog="assign"] [data-form="assign"]'), null);
   assert.equal(m.q('[data-part="tenants"]'), null);
   await m.unmount();
 });
@@ -341,7 +347,7 @@ test('a change without a plan or a reason is refused before anything is sent', a
   const form = await openAssign(m);
   await click(form.querySelector('[data-part="assign"]'));
   assert.match(form.querySelector('[data-part="refused"]').textContent, /Choose a package first/);
-  await choose(form, t.platformTenants.planLabel, 'Lite');
+  await pickPackage(form, 'Lite');
   await click(form.querySelector('[data-part="assign"]'));
   assert.match(form.querySelector('[data-part="refused"]').textContent, /Say why/);
   await type(form.querySelector('[data-field="reason"]'), 'Moving down');
@@ -356,7 +362,7 @@ test('a good change is sent with its reason and date, then the list reloads', as
   const { source, calls } = fake();
   const m = await mount(source);
   const form = await openAssign(m);
-  await choose(form, t.platformTenants.planLabel, 'Lite');
+  await pickPackage(form, 'Lite');
   await type(form.querySelector('[data-field="from"]'), '2099-01-01T00:00');
   await type(form.querySelector('[data-field="reason"]'), 'New term');
   await click(form.querySelector('[data-part="assign"]'));
@@ -368,7 +374,7 @@ test('a good change is sent with its reason and date, then the list reloads', as
   assert.equal(new Date(calls.assign[0].body.effectiveFrom).getFullYear(), 2099);
   assert.equal(calls.tenants, 2);
   assert.match(m.q('[data-part="tenants-message"]').textContent, /Plan recorded/);
-  assert.equal(m.q('[data-form="assign"]'), null);
+  assert.equal(window.document.querySelector('[data-dialog="assign"] [data-form="assign"]'), null);
   await m.unmount();
 });
 
@@ -381,7 +387,7 @@ test('a downgrade that strands data names the modules and needs a second, delibe
   });
   const m = await mount(source);
   const form = await openAssign(m);
-  await choose(form, t.platformTenants.planLabel, 'Lite');
+  await pickPackage(form, 'Lite');
   await type(form.querySelector('[data-field="reason"]'), 'Moving down');
   await click(form.querySelector('[data-part="assign"]'));
   await settle();
@@ -407,7 +413,7 @@ test('a double change: the plain 409 says nothing was recorded and keeps the for
   });
   const m = await mount(source);
   const form = await openAssign(m);
-  await choose(form, t.platformTenants.planLabel, 'Lite');
+  await pickPackage(form, 'Lite');
   await type(form.querySelector('[data-field="reason"]'), 'Pressed twice');
   await click(form.querySelector('[data-part="assign"]'));
   await settle();
@@ -426,7 +432,7 @@ test('a reader is told they may not change, and offline sends nothing', async ()
   });
   const m = await mount(denied.source);
   const form = await openAssign(m);
-  await choose(form, t.platformTenants.planLabel, 'Lite');
+  await pickPackage(form, 'Lite');
   await type(form.querySelector('[data-field="reason"]'), 'Trying');
   await click(form.querySelector('[data-part="assign"]'));
   await settle();
@@ -810,7 +816,7 @@ test('Change package: the button says so, and the form lists what the new packag
   assert.equal(t.platformTenants.changePlan, 'Change package');
   const form = await openAssign(m);
   assert.equal(form.querySelector('[data-part="package-change"]'), null, 'nothing to compare until one is chosen');
-  await choose(form, t.platformTenants.planLabel, 'Lite');
+  await pickPackage(form, 'Lite');
   const change = form.querySelector('[data-part="package-change"]');
   assert.match(change.textContent, /What moving to Lite changes/);
   // Greenwood holds the ERP and Transport and four modules; Lite is the ERP with attendance.
@@ -822,7 +828,7 @@ test('Change package: the button says so, and the form lists what the new packag
   assert.equal(change.querySelector('[data-part="modules-opened"]'), null);
   assert.equal(calls.assign.length, 0, 'listing a change records nothing');
   // Moving a school to the package it is already on changes nothing.
-  await choose(form, t.platformTenants.planLabel, 'Full');
+  await pickPackage(form, 'Full');
   assert.match(form.querySelector('[data-part="change-none"]').textContent, /same products and modules/i);
   await m.unmount();
 });

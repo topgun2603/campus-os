@@ -1,5 +1,5 @@
 import { PackagePicker, ProductChips, productName, type PlanCatalogue } from './PackagePicker.js';
-import { OpenSchoolForm, OpenedCard } from './OpenSchoolForm.js';
+import { OpenSchoolForm, OpenedCard, PackageCards } from './OpenSchoolForm.js';
 import type { CreatedSchool, SchoolsSource } from './schools.source.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -262,17 +262,15 @@ export function PlatformTenantsScreen({
                 </motion.div>
               ) : null}
             </AnimatePresence>
-            <AnimatePresence initial={false}>
-              {assigning ? (
-                <motion.div
-                  key={`assign-${assigning.id}`}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
+            {/* Changing a school's package opens over the list, as adding one does (S4-PLT-63). */}
+            <Dialog open={assigning !== null} onOpenChange={(open) => (open ? undefined : setAssigning(null))}>
+              <DialogContent
+                className="flex max-h-[min(90vh,820px)] w-[calc(100vw-2rem)] max-w-[760px] flex-col gap-0 overflow-hidden p-0"
+                data-dialog="assign"
+              >
+                {assigning ? (
                   <AssignForm
+                    key={assigning.id}
                     school={assigning}
                     plans={loaded.plans}
                     source={source}
@@ -280,9 +278,9 @@ export function PlatformTenantsScreen({
                     onDone={done}
                     onCancel={() => setAssigning(null)}
                   />
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+                ) : null}
+              </DialogContent>
+            </Dialog>
             </>
             ) : (
             <>
@@ -1131,48 +1129,63 @@ function AssignForm({
     }
   };
 
+  /*
+   * A dialog in three bands (S4-PLT-63): the packages as cards, with the one
+   * the school is on marked; what the choice changes, as soon as one is
+   * picked; and when and why. The footer holds the buttons and any refusal,
+   * and stays put while the middle scrolls on a short screen.
+   */
   return (
-    <Card pad="default" className="flex flex-col gap-3" data-form="assign" data-school={school.id}>
-      <CardTitle>{t.platformTenants.assignTitle(school.name)}</CardTitle>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="assign-plan">{t.platformTenants.planLabel}</Label>
-          <Select
-            label={t.platformTenants.planLabel}
-            value={draft.planId}
-            onChange={(v) => set('planId')({ target: { value: v } })}
-            placeholder={t.platformTenants.planPick}
-            options={choices.map((p) => ({ value: p.id, label: `${p.name}, ${planPrice(p, t)}` }))}
-          />
-        </div>
+    <div className="flex min-h-0 flex-1 flex-col" data-form="assign" data-school={school.id}>
+      <DialogHeader className="border-b border-border px-6 pb-4 pt-5">
+        <DialogTitle className="text-[20px] font-extrabold tracking-tight">{t.platformTenants.assignTitle(school.name)}</DialogTitle>
+        <DialogDescription>{school.plan ? t.platformTenants.assignLeadOn(school.plan.name) : t.platformTenants.assignLeadNone}</DialogDescription>
+      </DialogHeader>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-6">
+        <PackageCards
+          plans={choices}
+          value={draft.planId}
+          onChange={(id) => set('planId')({ target: { value: id } })}
+          t={t}
+          current={school.plan?.id ?? null}
+          group={`assign-package-${school.id}`}
+        />
         {chosen ? <PackageChange school={school} plan={chosen} t={t} /> : null}
-        <Field label={t.platformTenants.fromLabel} hint={t.platformTenants.fromHint}>
-          <DateTimeInput value={draft.effectiveFrom} data-field="from" onChange={(v) => set('effectiveFrom')({ target: { value: v } })} />
-        </Field>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label={t.platformTenants.fromLabel} hint={t.platformTenants.fromHint}>
+            <DateTimeInput value={draft.effectiveFrom} data-field="from" onChange={(v) => set('effectiveFrom')({ target: { value: v } })} />
+          </Field>
+          <Field label={t.platformTenants.reasonLabel}>
+            <Textarea rows={2} maxLength={500} value={draft.reason} data-field="reason" onChange={set('reason')} />
+          </Field>
+        </div>
       </div>
-      <Field label={t.platformTenants.reasonLabel}>
-        <Textarea rows={2} maxLength={500} value={draft.reason} data-field="reason" onChange={set('reason')} />
-      </Field>
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" size="sm" disabled={busy} data-part="cancel" onClick={onCancel}>
-          {t.platformTenants.cancel}
-        </Button>
-        {needsAck.length > 0 ? (
-          <Button size="sm" disabled={busy} data-part="confirm-close" onClick={() => void submit(needsAck)}>
-            {busy ? t.platformTenants.working : t.platformTenants.confirmClose}
+
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-6 py-4">
+        <span className="min-w-0 flex-1">
+          {refused ? (
+            <p className="m-0 text-meta font-medium text-destructive" role="alert" data-part="refused">
+              {refused}
+            </p>
+          ) : null}
+        </span>
+        <span className="flex gap-2">
+          <Button variant="secondary" disabled={busy} data-part="cancel" onClick={onCancel}>
+            {t.platformTenants.cancel}
           </Button>
-        ) : (
-          <Button size="sm" disabled={busy} data-part="assign" onClick={() => void submit([])}>
-            {busy ? t.platformTenants.working : t.platformTenants.assign}
-          </Button>
-        )}
-      </span>
-    </Card>
+          {needsAck.length > 0 ? (
+            <Button variant="destructive" disabled={busy} className="font-bold" data-part="confirm-close" onClick={() => void submit(needsAck)}>
+              {busy ? t.platformTenants.working : t.platformTenants.confirmClose}
+            </Button>
+          ) : (
+            <Button disabled={busy} className="min-w-28 font-bold" data-part="assign" onClick={() => void submit([])}>
+              {busy ? t.platformTenants.working : t.platformTenants.assign}
+            </Button>
+          )}
+        </span>
+      </footer>
+    </div>
   );
 }
 
