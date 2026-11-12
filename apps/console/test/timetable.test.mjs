@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isSelectTrigger, pickByValue } from './select-driver.mjs';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { tenant } from './fixture.mjs';
@@ -237,6 +238,7 @@ const click = (el) =>
   });
 
 async function choose(el, value) {
+  if (isSelectTrigger(el)) return pickByValue(window, act, el, value);
   const setValue = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
   await act(async () => {
     setValue.call(el, value);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
@@ -232,9 +232,6 @@ function GstSkeleton() {
   );
 }
 
-const selectClass =
-  'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground disabled:opacity-60';
-
 /** The GSTIN and state fields, with the check made as the person types. */
 function useRegistrationForm(initialGstin: string, initialState: string) {
   const [text, setText] = useState(initialGstin);
@@ -302,20 +299,16 @@ function GstinFields({ form, write, t, idPrefix }: { form: Form; write: boolean;
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${idPrefix}-state`}>{t.gst.state}</Label>
-        <select
+        <Select
           id={`${idPrefix}-state`}
-          className={selectClass}
+          label={t.gst.state}
           value={effectiveState}
           disabled={!write || form.derived !== null}
-          onChange={(e) => form.setStateCode(e.target.value)}
-        >
-          <option value="">{t.gst.stateNone}</option>
-          {GST_STATE_OPTIONS.map((s) => (
-            <option key={s.code} value={s.code}>
-              {t.gst.stateFrom(s.code, s.name)}
-            </option>
-          ))}
-        </select>
+          onChange={form.setStateCode}
+          placeholder={t.gst.stateNone}
+          clearable
+          options={GST_STATE_OPTIONS.map((s) => ({ value: s.code, label: t.gst.stateFrom(s.code, s.name) }))}
+        />
         <p className="m-0 text-meta text-muted-foreground">{t.gst.stateHint}</p>
       </div>
     </div>

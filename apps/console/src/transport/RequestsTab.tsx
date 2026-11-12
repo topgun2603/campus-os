@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Card, CardDescription, CardTitle, DateInput, Input, Label, Textarea } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, DateInput, Input, Label, Select, Textarea } from '../ui/index.js';
 import { DataTable, type Column } from '../ui/data-table.js';
 import { useStrings } from '../i18n/context.js';
 import {
@@ -501,18 +501,14 @@ function PhonedIn({ source, onDone }: { source: TransportSource; onDone: (name: 
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="phoned-session">{t.colSession}</Label>
-          <select
+          <Select
             id="phoned-session"
-            className="h-10 rounded-control border border-input bg-card px-3 text-body"
+            label={t.colSession}
+            className="w-auto min-w-32"
             value={session}
-            onChange={(e) => setSession(e.target.value as 'morning' | 'evening' | 'both')}
-          >
-            {(['both', 'morning', 'evening'] as const).map((s) => (
-              <option key={s} value={s}>
-                {t.session[s]}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setSession(v as 'morning' | 'evening' | 'both')}
+            options={(['both', 'morning', 'evening'] as const).map((s) => ({ value: s, label: t.session[s] }))}
+          />
         </div>
         <div className="flex min-w-[200px] flex-col gap-1">
           <Label htmlFor="phoned-reason">{t.colReason}</Label>

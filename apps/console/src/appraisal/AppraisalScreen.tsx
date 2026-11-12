@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Textarea } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select, Textarea } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -164,7 +164,6 @@ function useMounted() {
   return mounted;
 }
 
-const select = 'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground';
 
 function ErrorLine({ id, message }: { id: string; message: string | null }) {
   return message ? (
@@ -413,25 +412,25 @@ function OpenForm({
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="open-teacher">{t.appraisal.opening.teacher}</Label>
-          <select id="open-teacher" className={select} value={staffId} onChange={(e) => setStaffId(e.target.value)}>
-            <option value="">{t.appraisal.opening.pickTeacher}</option>
-            {(options.data?.teachers ?? []).map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name} · {x.employeeNo}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="open-teacher"
+            label={t.appraisal.opening.teacher}
+            value={staffId}
+            onChange={setStaffId}
+            placeholder={t.appraisal.opening.pickTeacher}
+            options={(options.data?.teachers ?? []).map((x) => ({ value: x.id, label: `${x.name} · ${x.employeeNo}` }))}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="open-appraiser">{t.appraisal.opening.appraiser}</Label>
-          <select id="open-appraiser" className={select} value={appraiserUserId} onChange={(e) => setAppraiserUserId(e.target.value)}>
-            <option value="">{t.appraisal.opening.pickAppraiser}</option>
-            {(options.data?.appraisers ?? []).map((x) => (
-              <option key={`${x.userId}:${x.branchId ?? ''}`} value={x.userId}>
-                {x.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="open-appraiser"
+            label={t.appraisal.opening.appraiser}
+            value={appraiserUserId}
+            onChange={setAppraiserUserId}
+            placeholder={t.appraisal.opening.pickAppraiser}
+            options={(options.data?.appraisers ?? []).map((x) => ({ value: x.userId, label: x.name }))}
+          />
         </div>
       </div>
       {teacher && !teacher.hasLogin ? (

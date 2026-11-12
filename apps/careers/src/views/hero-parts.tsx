@@ -5,8 +5,8 @@
  * stream of fresh openings that turns over every few seconds.
  *
  * The search is a plain GET form to /jobs, so it works before JavaScript and
- * a search engine's sitelinks box can use it; script only makes the city a
- * proper select.
+ * a search engine's sitelinks box can use it; the city is the site's own
+ * select, its choice carried by a hidden field.
  */
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, MapPin, Search } from 'lucide-react';
@@ -15,6 +15,7 @@ import type { JobSummary } from '../careers-api.ts';
 import { postedAgo, salaryText } from '../careers-api.ts';
 import { Button } from '../ui/button.tsx';
 import { Crest } from '../ui/parts.tsx';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.tsx';
 
 export function HeroSearch({ cities, suggestions }: { cities: string[]; suggestions: { label: string; href: string }[] }) {
   return (
@@ -39,18 +40,7 @@ export function HeroSearch({ cities, suggestions }: { cities: string[]; suggesti
             className="h-full min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none placeholder:text-muted-foreground"
           />
         </label>
-        <label className="flex h-14 items-center gap-3 rounded-[22px] bg-white px-5 text-foreground">
-          <MapPin className="size-5 flex-none text-primary" aria-hidden="true" />
-          <span className="sr-only">City</span>
-          <select name="city" defaultValue="" className="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-[15px] font-medium outline-none">
-            <option value="">Any city</option>
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CityPicker cities={cities} />
         <Button type="submit" variant="cta" className="h-14 rounded-[22px] px-8 text-base shadow-glow">
           Search jobs
         </Button>
@@ -143,6 +133,40 @@ export function LiveStream({ jobs, now }: { jobs: JobSummary[]; now: number }) {
           ))}
         </AnimatePresence>
       </ul>
+    </div>
+  );
+}
+
+/** "Any city" stands for no city; Radix keeps the empty value for itself. */
+const ANY_CITY = 'any';
+
+/**
+ * The search's city: the site's own (shadcn) select rather than the
+ * browser's. The hidden field carries the choice into the GET form, so "Any
+ * city" sends nothing and a search before script loads still works.
+ */
+function CityPicker({ cities }: { cities: string[] }) {
+  const [city, setCity] = useState(ANY_CITY);
+  return (
+    <div className="flex h-14 items-center gap-3 rounded-[22px] bg-white pl-5 pr-2 text-foreground">
+      <MapPin className="size-5 flex-none text-primary" aria-hidden="true" />
+      <input type="hidden" name="city" value={city === ANY_CITY ? '' : city} />
+      <Select value={city} onValueChange={setCity}>
+        <SelectTrigger
+          aria-label="City"
+          className="h-full w-full min-w-0 flex-1 rounded-[16px] border-0 bg-transparent px-0 pr-2 text-[15px] font-medium shadow-none hover:border-0 focus-visible:ring-0 [&>span]:truncate"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="max-h-80 rounded-[20px]">
+          <SelectItem value={ANY_CITY}>Any city</SelectItem>
+          {cities.map((c) => (
+            <SelectItem key={c} value={c}>
+              {c}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

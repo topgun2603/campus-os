@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Select } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -196,19 +196,17 @@ export function GroupFinanceScreen({ source, now }: { source: FinanceSource; now
               <div className="flex flex-wrap items-center gap-2">
                 <label className="flex items-center gap-2 text-meta text-muted-foreground">
                   {f.scopeLabel}
-                  <select
-                    data-part="scope"
-                    className="rounded-md border border-border-strong bg-card px-2 py-1 text-body text-foreground"
+                  <Select
+                    label={f.scopeLabel}
+                    data={{ 'data-part': 'scope' }}
+                    className="h-8 w-auto px-2"
                     value={shownScope}
-                    onChange={(e) => setScope(e.target.value)}
-                  >
-                    <option value={GROUP}>{f.consolidated}</option>
-                    {data.branches.map((b) => (
-                      <option key={b.branchId} value={b.branchId}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setScope}
+                    options={[
+                      { value: GROUP, label: f.consolidated },
+                      ...data.branches.map((b) => ({ value: b.branchId, label: b.name })),
+                    ]}
+                  />
                 </label>
                 <Button variant="secondary" size="sm" data-part="export" disabled={exporting === 'busy'} onClick={exportCsv}>
                   {exporting === 'busy' ? f.exporting : f.exportCsv}

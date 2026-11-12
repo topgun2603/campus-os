@@ -23,6 +23,7 @@ import { GST_STATES, GSTIN_RE, PHONE_RE, PO_RE, type FieldErrors } from '../chec
 import { PIN_RE } from '../delivery.ts';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.tsx';
 import { Appear, Spinner, StepSwap, useOnline } from '../ui/motion.tsx';
 import { ProductCardSkeleton } from '../ui/parts.tsx';
 
@@ -378,14 +379,19 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
                     <input id="address" className={input} value={form.address} onChange={(e) => set('address', e.target.value)} aria-invalid={Boolean(errors['address'])} autoComplete="street-address" placeholder="Flat, building, street, area, city" />
                   </Field>
                   <Field id="deliveryState" label="State" error={errors['state']}>
-                    <select id="deliveryState" className={input} value={form.state} onChange={(e) => set('state', e.target.value)} aria-invalid={Boolean(errors['state'])}>
-                      <option value="">Choose</option>
-                      {GST_STATES.map(([code, name]) => (
-                        <option key={code} value={code}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
+                    <Select {...(form.state ? { value: form.state } : {})} onValueChange={(v) => set('state', v)}>
+                      <SelectTrigger id="deliveryState" className={cn(input, 'w-full')} aria-invalid={Boolean(errors['state'])}>
+                        {/* The chosen state's name, given here: the items are not mounted until the list opens. */}
+                        <SelectValue placeholder="Choose">{GST_STATES.find(([code]) => code === form.state)?.[1]}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent className="max-h-80">
+                        {GST_STATES.map(([code, name]) => (
+                          <SelectItem key={code} value={code}>
+                            {name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </Field>
                   <Field id="pincode" label="PIN code" error={errors['pincode']}>
                     <input id="pincode" className={input} value={form.pincode} onChange={(e) => set('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))} aria-invalid={Boolean(errors['pincode'])} inputMode="numeric" autoComplete="postal-code" />

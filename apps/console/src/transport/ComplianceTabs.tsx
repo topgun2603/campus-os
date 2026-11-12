@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Card, CardDescription, CardTitle, DateInput, Field, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, DateInput, Field, Input, Label, Select } from '../ui/index.js';
 import { DataTable, type Column } from '../ui/data-table.js';
 import { useStrings } from '../i18n/context.js';
 import {
@@ -16,7 +16,6 @@ import {
 } from './transport.source.js';
 
 const PAGE_SIZE = 25;
-const select = 'h-10 rounded-control border border-input bg-card px-3 text-body';
 
 const STATE_TONE: Record<PaperState, 'highRisk' | 'pending' | 'skipped' | 'paid'> = {
   expired: 'highRisk',
@@ -399,13 +398,14 @@ export function VehicleLogTab({
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <Label htmlFor="log-vehicle">{t.vehicle}</Label>
-          <select id="log-vehicle" className={select} value={vehicleId} onChange={(e) => moved(setVehicleId)(e.target.value)}>
-            {vehicles.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.registrationNo}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="log-vehicle"
+            label={t.vehicle}
+            className="w-auto min-w-40"
+            value={vehicleId}
+            onChange={moved(setVehicleId)}
+            options={vehicles.map((v) => ({ value: v.id, label: v.registrationNo }))}
+          />
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="log-from">{t.from}</Label>
@@ -539,13 +539,13 @@ function EntryForm({ source, vehicleId, onAdded }: { source: TransportSource; ve
       <div className="grid gap-3 md:grid-cols-4">
         <div className="flex flex-col gap-1">
           <Label htmlFor="log-kind">{t.kind}</Label>
-          <select id="log-kind" className={select} value={kind} onChange={(e) => setKind(e.target.value as LogKind)}>
-            {(['odometer', 'fuel', 'service'] as const).map((k) => (
-              <option key={k} value={k}>
-                {t.kinds[k]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="log-kind"
+            label={t.kind}
+            value={kind}
+            onChange={(v) => setKind(v as LogKind)}
+            options={(['odometer', 'fuel', 'service'] as const).map((k) => ({ value: k, label: t.kinds[k] }))}
+          />
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="log-date">{t.date}</Label>

@@ -8,6 +8,7 @@ import {
 import type { ColumnDef, RowData } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import { Button } from './button.js';
+import { Select } from './select.js';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableWrapper } from './table.js';
 import { cn } from '../lib/cn.js';
 
@@ -406,7 +407,7 @@ export function DataTable<T extends RowData>({
  * keeps the order.
  *
  * The label comes from the column's own header when that is a string. A
- * header can be any renderer, and rendering one into a `<select>` is not
+ * header can be any renderer, and rendering one into the dropdown is not
  * possible - so the id is the fallback, which is at least the word the API
  * orders by.
  */
@@ -429,31 +430,26 @@ function SortControl({
     <div className="flex items-center gap-[var(--cos-space-tight)]">
       <label className="flex items-center gap-1.5 text-muted-foreground">
         <span className="text-label font-bold uppercase tracking-label">Sort by</span>
-        <select
-          className={cn(NATIVE_SELECT, 'h-8 px-[var(--cos-space-tight)] text-body')}
+        <Select
+          label="Sort by"
+          className="h-8 w-auto px-2 text-xs"
           value={current}
-          onChange={(event) => {
-            const id = event.target.value;
-            // Empty is the server's own order, which is what the table shows
-            // before any header is clicked.
+          // Empty is the server's own order, which is what the table shows
+          // before any header is clicked. It is only shown while it is the
+          // state you are in: once a column is chosen there is no "unsort" on
+          // the API, and an option that does nothing is the filter chip
+          // problem again.
+          placeholder="Default"
+          onChange={(id) => {
             if (id) sort.onSort(id, sort.descending);
           }}
-        >
-          {/* Only offered while it is the state you are in: once a column is
-              chosen there is no "unsort" on the API, and an option that does
-              nothing is the filter chip problem again. */}
-          {current === '' ? <option value="">Default</option> : null}
-          {offered.map((column) => (
-            <option key={column.id} value={column.id}>
-              {labelOf(column)}
-            </option>
-          ))}
-        </select>
+          options={offered.map((column) => ({ value: column.id, label: labelOf(column) }))}
+        />
       </label>
 
       <button
         type="button"
-        className={cn(NATIVE_SELECT, 'flex size-8 items-center justify-center')}
+        className={cn(CONTROL_FRAME, 'flex size-8 items-center justify-center')}
         onClick={() => sort.onSort(sort.by ?? (offered[0]?.id ?? ''), !sort.descending)}
         aria-label={sort.descending ? 'Sort ascending' : 'Sort descending'}
         title={sort.descending ? 'Sort ascending' : 'Sort descending'}
@@ -465,14 +461,12 @@ function SortControl({
 }
 
 /**
- * The frame a native control wears here.
+ * The frame the sort-direction button wears, beside the sort dropdown.
  *
- * `ui/select.tsx` is the Radix dropdown and is a field with a label; these
- * two sit inside a row of the smallest controls on the screen and would be
- * the largest thing in it. So they stay native and borrow the input's own
- * border, radius and ring instead.
+ * It borrows the input's own border, radius and ring so the two read as one
+ * control.
  */
-const NATIVE_SELECT = cn(
+const CONTROL_FRAME = cn(
   'cursor-pointer rounded-chip border border-input bg-card text-[var(--cos-color-text-secondary)]',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
   'focus-visible:ring-offset-2 focus-visible:ring-offset-background',
@@ -640,9 +634,8 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
 /**
  * How many rows at a time.
  *
- * A native select rather than the design system's own, because this sits
- * inside the pager beside two small steppers and the styled one is a
- * field with a label - it would be the largest control in a row of the
+ * The Radix dropdown in a compact size, so it sits inside the pager beside
+ * two small steppers without being the largest control in a row of the
  * smallest.
  *
  * Pushed to the far end: it is a setting, and the two steppers and the range
@@ -660,17 +653,13 @@ function PageSize({
   return (
     <label className="ml-auto inline-flex items-center gap-1.5 text-muted-foreground">
       <span className="text-meta">Show</span>
-      <select
-        className={cn(NATIVE_SELECT, 'px-[var(--cos-space-tight)] py-1 text-meta')}
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-      >
-        {sizes.map((size) => (
-          <option key={size} value={size}>
-            {size === 0 ? 'Everyone' : size}
-          </option>
-        ))}
-      </select>
+      <Select
+        label="Show"
+        className="h-8 w-auto px-2 text-xs"
+        value={String(value)}
+        onChange={(size) => onChange(Number(size))}
+        options={sizes.map((size) => ({ value: String(size), label: size === 0 ? 'Everyone' : String(size) }))}
+      />
     </label>
   );
 }

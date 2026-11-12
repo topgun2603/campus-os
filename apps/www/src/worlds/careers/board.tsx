@@ -3,9 +3,10 @@
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { useCalm } from './calm.ts';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
-import { useId, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Button } from '../../ui/button.tsx';
 import { EASE } from '../../ui/motion.tsx';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select.tsx';
 
 /**
  * The board. The filter is a sentence, and it really filters: choose a word and
@@ -42,29 +43,31 @@ const SAMPLES: Listing[] = [
 const uniq = (key: 'subject' | 'board' | 'city') => [...new Set(SAMPLES.map((s) => s[key]))].sort();
 const BOARD_PARAM: Record<string, string> = { CBSE: 'cbse', ICSE: 'icse', 'State board': 'state' };
 
-/** A word in the sentence: the native select, invisible, over the word it picks. */
+/** "Any" stands for no choice; Radix keeps the empty value for itself. */
+const ANY = '__any__';
+
+/** A word in the sentence that opens the site's own list of what it can be. */
 function Pick({ label, value, any, options, onChange }: { label: string; value: string; any: string; options: string[]; onChange: (v: string) => void }) {
-  const id = useId();
   return (
     <span className="careers-pick relative inline-block whitespace-nowrap">
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      <span
-        aria-hidden="true"
-        className={`border-b-[3px] pb-0.5 italic ${value ? 'border-[var(--highlight-ink)] text-[var(--highlight-ink)]' : 'border-ink/35 text-ink'}`}
-      >
-        {value || any}
-        <ChevronDown className="ml-1 inline size-[0.42em] align-baseline not-italic" strokeWidth={2.5} />
-      </span>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 size-full cursor-pointer appearance-none text-[16px] opacity-0">
-        <option value="">{any}</option>
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
+      <Select value={value || ANY} onValueChange={(v) => onChange(v === ANY ? '' : v)}>
+        <SelectTrigger
+          aria-label={label}
+          className={`cursor-pointer border-b-[3px] pb-0.5 italic outline-none ${value ? 'border-[var(--highlight-ink)] text-[var(--highlight-ink)]' : 'border-ink/35 text-ink'}`}
+        >
+          {/* The word itself, given here: the items are not mounted until the list opens. */}
+          <SelectValue>{value || any}</SelectValue>
+          <ChevronDown className="ml-1 inline size-[0.42em] align-baseline not-italic" strokeWidth={2.5} aria-hidden="true" />
+        </SelectTrigger>
+        <SelectContent align="start" className="text-base">
+          <SelectItem value={ANY}>{any}</SelectItem>
+          {options.map((o) => (
+            <SelectItem key={o} value={o}>
+              {o}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </span>
   );
 }

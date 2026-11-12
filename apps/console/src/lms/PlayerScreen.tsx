@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Card, CardDescription, CardTitle } from '../ui/index.js';
+import { Badge, Card, CardDescription, CardTitle, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -346,20 +346,16 @@ function LearnerPick({
       <label htmlFor="player-learner" className="text-meta font-semibold">
         {t.player.recordFor}
       </label>
-      <select
+      <Select
         id="player-learner"
+        label={t.player.recordFor}
         value={value}
         disabled={!learners}
-        onChange={(e) => onChange(e.target.value)}
-        className="min-h-[var(--cos-layout-touch-target)] rounded-inner border border-border-strong bg-card px-3 text-body focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <option value="">{t.player.preview}</option>
-        {(learners ?? []).map((l) => (
-          <option key={l.studentId} value={l.studentId}>
-            {l.studentName}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+        placeholder={t.player.preview}
+        clearable
+        options={(learners ?? []).map((l) => ({ value: l.studentId, label: l.studentName }))}
+      />
       <p className="m-0 text-meta text-muted-foreground" data-part="preview-note">
         {value ? ' ' : failed ? t.player.learnersFailed : t.player.previewNote}
       </p>
@@ -956,22 +952,17 @@ function LessonPane({
               </IconButton>
               <label className="flex items-center gap-1 text-meta">
                 <span className="sr-only">{t.player.speed}</span>
-                <select
-                  aria-label={t.player.speed}
-                  value={speed}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
+                <Select
+                  label={t.player.speed}
+                  className="w-auto"
+                  value={String(speed)}
+                  onChange={(v) => {
+                    const next = Number(v);
                     setSpeed(next);
                     if (video.current) video.current.playbackRate = next;
                   }}
-                  className="min-h-[var(--cos-layout-touch-target)] rounded-inner border border-border-strong bg-card px-2 focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {SPEEDS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}×
-                    </option>
-                  ))}
-                </select>
+                  options={SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }))}
+                />
               </label>
               <IconButton
                 label={cues.length === 0 ? t.player.noCaptions : captionsOn ? t.player.captionsOff : t.player.captionsOn}

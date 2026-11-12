@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RefreshCw, ScanLine, Sparkles, Upload } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, SectionLabel } from '../ui/index.js';
+import { Badge, Button, Card, CardTitle, SectionLabel, Select, type SelectOption } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -302,34 +302,37 @@ export function AnswerSheetScreen({
         {exams ? (
           <>
             <Card className="flex flex-wrap items-end gap-[var(--cos-space-base)]" data-part="pickers">
-              <Picker label={t2.examLabel} id="sheets-exam" value={examId} onChange={(v) => { setExamId(v); setPaperId(''); }}>
-                <option value="">{t2.pickExam}</option>
-                {exams.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name} · {e.className}
-                  </option>
-                ))}
-              </Picker>
+              <Picker
+                label={t2.examLabel}
+                id="sheets-exam"
+                value={examId}
+                onChange={(v) => { setExamId(v); setPaperId(''); }}
+                placeholder={t2.pickExam}
+                options={exams.map((e) => ({ value: e.id, label: `${e.name} · ${e.className}` }))}
+              />
               {exam ? (
-                <Picker label={t2.paperLabel} id="sheets-paper" value={paperId} onChange={setPaperId}>
-                  <option value="">{t2.pickPaper}</option>
-                  {exam.papers.map((p) => (
-                    <option key={p.id} value={p.id} disabled={p.status !== 'signed_off'}>
-                      {p.subjectName}
-                      {p.setLabel ? ` ${p.setLabel}` : ''}
-                    </option>
-                  ))}
-                </Picker>
+                <Picker
+                  label={t2.paperLabel}
+                  id="sheets-paper"
+                  value={paperId}
+                  onChange={setPaperId}
+                  placeholder={t2.pickPaper}
+                  options={exam.papers.map((p) => ({
+                    value: p.id,
+                    label: `${p.subjectName}${p.setLabel ? ` ${p.setLabel}` : ''}`,
+                    disabled: p.status !== 'signed_off',
+                  }))}
+                />
               ) : null}
               {roster && sectionIds.length > 1 ? (
-                <Picker label={t2.sectionLabel} id="sheets-section" value={sectionId} onChange={setSectionId}>
-                  <option value="">{t2.allSections}</option>
-                  {sectionIds.map((id) => (
-                    <option key={id} value={id}>
-                      {sections.get(id) ?? id.slice(0, 8)}
-                    </option>
-                  ))}
-                </Picker>
+                <Picker
+                  label={t2.sectionLabel}
+                  id="sheets-section"
+                  value={sectionId}
+                  onChange={setSectionId}
+                  placeholder={t2.allSections}
+                  options={sectionIds.map((id) => ({ value: id, label: sections.get(id) ?? id.slice(0, 8) }))}
+                />
               ) : null}
             </Card>
 
@@ -569,27 +572,22 @@ function Picker({
   id,
   value,
   onChange,
-  children,
+  placeholder,
+  options,
 }: {
   label: string;
   id: string;
   value: string;
   onChange: (value: string) => void;
-  children: React.ReactNode;
+  placeholder: string;
+  options: readonly SelectOption[];
 }) {
   return (
     <span className="flex min-w-48 flex-col gap-1">
       <label htmlFor={id} className="text-meta font-semibold text-muted-foreground">
         {label}
       </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-9 rounded-chip border border-input bg-card px-3 text-body text-foreground shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {children}
-      </select>
+      <Select id={id} label={label} value={value} onChange={onChange} placeholder={placeholder} clearable options={options} />
     </span>
   );
 }

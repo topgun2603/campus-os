@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isSelectTrigger, pickByValue, valuesOf } from './select-driver.mjs';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { tenant } from './fixture.mjs';
@@ -354,6 +355,7 @@ const click = (el) =>
   });
 
 async function type(el, value) {
+  if (isSelectTrigger(el)) return pickByValue(window, act, el, value);
   const proto = el.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
   const setValue = Object.getOwnPropertyDescriptor(proto, 'value').set;
   await act(async () => {
@@ -438,8 +440,8 @@ test('the picker is fed by the crew list: a driver on no route is offered, and t
   const { $, unmount } = await mount(source, { modules: OFFICE });
   await settle();
   assert.deepEqual(source.calls.crew, ['branch-main']);
-  assert.deepEqual([...$('#rt-driver').options].map((o) => o.value), ['', 'crew-d', 'crew-d2']);
-  assert.deepEqual([...$('#rt-attendant').options].map((o) => o.value), ['', 'crew-a']);
+  assert.deepEqual(await valuesOf(window, act, $('#rt-driver')), ['', 'crew-d', 'crew-d2']);
+  assert.deepEqual(await valuesOf(window, act, $('#rt-attendant')), ['', 'crew-a']);
   await type($('#rt-driver'), 'crew-d2');
   assert.deepEqual(source.calls.updateRoute[0], ['route-1', { driverId: 'crew-d2' }]);
   await unmount();
@@ -455,7 +457,7 @@ test('the crew list failing says so, and the route keeps its current crew', asyn
   const { $, unmount } = await mount(fakeSource({ crew: new TransportError(403) }), { modules: OFFICE });
   await settle();
   assert.ok($('[data-part="route-error"]'));
-  assert.deepEqual([...$('#rt-driver').options].map((o) => o.value), ['', 'crew-d']);
+  assert.deepEqual(await valuesOf(window, act, $('#rt-driver')), ['', 'crew-d']);
   await unmount();
 });
 
@@ -792,7 +794,7 @@ test('crew: a driver needs a licence; the crew added is then offered on routes',
   assert.deepEqual(source.calls.addCrew, [{ staffId: 'st-1', duty: 'driver', licenceNo: 'KA0120200001', licenceExpiresOn: '2030-01-01' }]);
   assert.ok($('[data-crew="crew-new"]'));
   await openTab($, 'routes');
-  assert.ok([...$('#rt-driver').options].some((o) => o.value === 'crew-new'), 'offered as a driver');
+  assert.ok((await valuesOf(window, act, $('#rt-driver'))).includes('crew-new'), 'offered as a driver');
   await unmount();
 });
 

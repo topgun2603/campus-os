@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isSelectTrigger, pickByValue } from './select-driver.mjs';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { tenant } from './fixture.mjs';
@@ -257,10 +258,7 @@ test('an empty month is a zero where it was recorded, and "Not recorded" where i
   const m = await mount(source, { modules: READER });
   assert.equal(cell(m, 'fees_collected', '2026-08').textContent, '₹0.00');
   const select = m.$('[data-part="scope"]');
-  await act(async () => {
-    select.value = 'b-South';
-    select.dispatchEvent(new window.Event('change', { bubbles: true }));
-  });
+  await pickByValue(window, act, select, 'b-South');
   await settle();
   assert.equal(source.calls.length, 1, 'switching scope is not another read');
   assert.equal(m.$('[data-scope]').getAttribute('data-scope'), 'b-South');

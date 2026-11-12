@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -221,19 +221,15 @@ export function ConsentScreen({ source }: { source: ConsentSource }) {
                   {classes.length > 1 ? (
                     <div className="flex min-w-[200px] flex-col gap-1.5">
                       <Label htmlFor="consent-class">{t.consent.classFilter}</Label>
-                      <select
+                      <Select
+                        label={t.consent.classFilter}
                         id="consent-class"
                         value={klass}
-                        onChange={(e) => setKlass(e.target.value)}
-                        className="h-10 rounded-inner border border-border-strong bg-card px-3 text-body text-foreground"
-                      >
-                        <option value="">{t.consent.allClasses}</option>
-                        {classes.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setKlass}
+                        placeholder={t.consent.allClasses}
+                        clearable
+                        options={classes.map((c) => ({ value: c, label: c }))}
+                      />
                     </div>
                   ) : null}
                 </div>
@@ -502,18 +498,13 @@ function PurposeSelect({
   t: Strings;
 }) {
   return (
-    <select
+    <Select
       id={id}
+      label={t.consent.purpose}
       value={value}
-      onChange={(e) => onChange(e.target.value as ConsentPurpose)}
-      className="h-10 rounded-inner border border-border-strong bg-card px-3 text-body text-foreground"
-    >
-      {PURPOSES.map((p) => (
-        <option key={p} value={p}>
-          {t.consent.purposes[p]}
-        </option>
-      ))}
-    </select>
+      onChange={(v) => onChange(v as ConsentPurpose)}
+      options={PURPOSES.map((p) => ({ value: p, label: t.consent.purposes[p] ?? p }))}
+    />
   );
 }
 
@@ -529,18 +520,13 @@ function MethodSelect({
   t: Strings;
 }) {
   return (
-    <select
+    <Select
       id={id}
+      label={t.consent.method}
       value={value}
-      onChange={(e) => onChange(e.target.value as ConsentMethod)}
-      className="h-10 rounded-inner border border-border-strong bg-card px-3 text-body text-foreground"
-    >
-      {METHODS.map((m) => (
-        <option key={m} value={m}>
-          {t.consent.methods[m]}
-        </option>
-      ))}
-    </select>
+      onChange={(v) => onChange(v as ConsentMethod)}
+      options={METHODS.map((m) => ({ value: m, label: t.consent.methods[m] ?? m }))}
+    />
   );
 }
 

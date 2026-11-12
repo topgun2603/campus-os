@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isSelectTrigger, pickByValue } from './select-driver.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -277,7 +278,7 @@ test('loading: the skeleton mirrors the two cards, and nothing is offered yet', 
 test('ready: the school’s GSTIN and each campus’s, with whether it can invoice', async () => {
   const { $, container, unmount } = await mount(fakeSource(), { modules: ADMIN });
   assert.equal($('#school-gstin').value, TN);
-  assert.equal($('#school-state').value, '33');
+  assert.equal($('#school-state').dataset.value, '33');
   const rows = [...container.querySelectorAll('[data-part="campus"]')];
   assert.equal(rows.length, 2);
   assert.equal(rows[0].querySelector('[data-part="effective-gstin"]').textContent, TN);
@@ -444,7 +445,7 @@ test('typing a bad GSTIN shows the API’s sentence for it and keeps Save off', 
 
   await type(input, TN.toLowerCase());
   assert.equal($('[data-part="problem"]'), null);
-  assert.equal($('#school-state').value, '33', 'the state is read from the GSTIN');
+  assert.equal($('#school-state').dataset.value, '33', 'the state is read from the GSTIN');
   assert.equal($('#school-state').disabled, true);
   assert.equal($('[data-action="save-school"]').disabled, false);
   await unmount();
@@ -462,7 +463,7 @@ test('saving the school sends the normalised GSTIN, and no state: the API reads 
   assert.deepEqual(source.calls.school, [{ gstin: MH }]);
   assert.equal($('[data-part="saved"]').textContent, t.gst.saved);
   assert.equal($('#school-gstin').value, MH, 'the screen follows what the API returned');
-  assert.equal($('#school-state').value, '27');
+  assert.equal($('#school-state').dataset.value, '27');
   await unmount();
 });
 
@@ -470,11 +471,7 @@ test('clearing the GSTIN records only where the school is', async () => {
   const source = fakeSource({ setSchool: UNREGISTERED });
   const { $, unmount } = await mount(source, { modules: ADMIN });
   await type($('#school-gstin'), '');
-  await act(async () => {
-    const select = $('#school-state');
-    select.value = '29';
-    select.dispatchEvent(new window.Event('change', { bubbles: true }));
-  });
+  await pickByValue(window, act, $('#school-state'), '29');
   await submit($('[data-panel="school"] form'));
   await settle();
   assert.deepEqual(source.calls.school, [{ gstin: null, stateCode: '29' }]);
@@ -519,7 +516,7 @@ test('a campus registered separately: edit, save, and what is sent is that campu
   await settle();
   const input = north.querySelector('input');
   assert.equal(input.value, '');
-  assert.equal(north.querySelector('select').value, '27');
+  assert.match(north.querySelector('[data-slot="select-trigger"]').textContent, /27/, 'the campus state shows as chosen');
   await type(input, MH);
   await submit(north.querySelector('form'));
   await settle();

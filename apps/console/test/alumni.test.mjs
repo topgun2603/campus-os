@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isSelectTrigger, pickByValue } from './select-driver.mjs';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { tenant } from './fixture.mjs';
@@ -263,6 +264,7 @@ async function mount(source, { modules, locale = 'en', strict = false } = {}) {
 
 const click = (el) => act(async () => void el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })));
 async function type(el, value) {
+  if (isSelectTrigger(el)) return pickByValue(window, act, el, value);
   const proto = el.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
   const setValue = Object.getOwnPropertyDescriptor(proto, 'value').set;
   await act(async () => {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -623,18 +623,13 @@ function IssuePanel({
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`copy-${title.id}`}>{t.library.copyLabel}</Label>
-          <select
+          <Select
             id={`copy-${title.id}`}
-            className="h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground"
+            label={t.library.copyLabel}
             value={copyId}
-            onChange={(e) => setCopyId(e.target.value)}
-          >
-            {shelf.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.accessionNo}
-              </option>
-            ))}
-          </select>
+            onChange={setCopyId}
+            options={shelf.map((c) => ({ value: c.id, label: c.accessionNo }))}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${prefix}-${title.id}`}>{kind === 'staff' ? t.library.staffLabel : t.library.pupilLabel}</Label>

@@ -8,6 +8,7 @@ import {
   CardTitle,
   Field,
   Input,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -281,23 +282,23 @@ function RaiseForm({
       <div className="flex flex-wrap gap-4">
         <label className="flex flex-col gap-1 text-body">
           {t.schoolSupport.categoryLabel}
-          <select value={category} data-field="category" onChange={(e) => setCategory(e.target.value as typeof category)}>
-            {categories.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Select
+            label={t.schoolSupport.categoryLabel}
+            data={{ 'data-field': 'category' }}
+            value={category}
+            onChange={(v) => setCategory(v as typeof category)}
+            options={categories.map(([value, label]) => ({ value, label }))}
+          />
         </label>
         <label className="flex flex-col gap-1 text-body">
           {t.schoolSupport.priorityLabel}
-          <select value={priority} data-field="priority" onChange={(e) => setPriority(e.target.value as typeof priority)}>
-            {priorities.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Select
+            label={t.schoolSupport.priorityLabel}
+            data={{ 'data-field': 'priority' }}
+            value={priority}
+            onChange={(v) => setPriority(v as typeof priority)}
+            options={priorities.map(([value, label]) => ({ value, label }))}
+          />
         </label>
       </div>
       <Field label={t.schoolSupport.bodyLabel}>

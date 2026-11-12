@@ -68,6 +68,8 @@ export const SelectItem = forwardRef<
 >(({ className, children, hint, ...props }, ref) => (
   <SelectPrimitive.Item
     ref={ref}
+    // The value is in the DOM so a test or a script can pick a row by it rather than by its words.
+    data-value={props.value}
     className={cn(
       'relative flex w-full cursor-pointer select-none items-center gap-2 rounded-chip',
       'py-1.5 pl-2 pr-8 text-body outline-none',
@@ -91,10 +93,26 @@ export const SelectItem = forwardRef<
 ));
 SelectItem.displayName = 'SelectItem';
 
+export const SelectLabel = forwardRef<
+  React.ElementRef<typeof SelectPrimitive.Label>,
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
+>(({ className, ...props }, ref) => (
+  <SelectPrimitive.Label ref={ref} className={cn('px-2 py-1.5 text-meta font-semibold text-muted-foreground', className)} {...props} />
+));
+SelectLabel.displayName = 'SelectLabel';
+
 export interface SelectOption {
   value: string;
   label: string;
   hint?: string;
+  /** Shown but not choosable, for a row that exists to say why it cannot be picked. */
+  disabled?: boolean;
+}
+
+/** A titled run of options, for a list that is really two or three lists. */
+export interface SelectOptionGroup {
+  label: string;
+  options: readonly SelectOption[];
 }
 
 /**
@@ -108,29 +126,38 @@ export interface SelectOption {
  * own words - Radix cannot hold the empty string as a value.
  */
 export function Select({
+  id,
   label,
   value,
   onChange,
   options,
+  groups = [],
   placeholder,
   clearable = false,
   disabled = false,
   emptyLabel,
   className,
+  data,
 }: {
+  /** Put on the trigger, so a visible <label htmlFor> still points at the control. */
+  id?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: readonly SelectOption[];
+  /** Titled runs of options after the loose ones. */
+  groups?: readonly SelectOptionGroup[];
   placeholder?: string | undefined;
   clearable?: boolean;
   disabled?: boolean;
   /** Said when there is nothing to choose, which is not the same as choosing nothing. */
   emptyLabel?: string | undefined;
   className?: string;
+  /** data-* attributes for the trigger, for the hooks tests and scripts find a control by. */
+  data?: Readonly<Record<`data-${string}`, string>>;
 }): React.ReactElement {
   const CLEARED = '__any__';
-  const nothing = options.length === 0 && emptyLabel !== undefined;
+  const nothing = options.length === 0 && groups.length === 0 && emptyLabel !== undefined;
   /*
    * What the closed control says, decided here rather than left to Radix.
    *
@@ -140,7 +167,7 @@ export function Select({
    * blank until clicked for exactly that reason (S1-WEB-25), so the label is
    * passed in as the value's children.
    */
-  const chosen = options.find((option) => option.value === value);
+  const chosen = [...options, ...groups.flatMap((group) => group.options)].find((option) => option.value === value);
   const shown = nothing ? emptyLabel : (chosen?.label ?? placeholder ?? label);
   return (
     <SelectRoot
@@ -152,18 +179,36 @@ export function Select({
       onValueChange={(next) => onChange(next === CLEARED ? '' : next)}
       disabled={disabled || nothing}
     >
-      <SelectTrigger className={className} aria-label={label}>
+      <SelectTrigger {...(id ? { id } : {})} {...data} data-value={value} className={className} aria-label={label}>
         {/* With no value Radix draws the placeholder and ignores the children. */}
         <SelectValue placeholder={nothing ? emptyLabel : (placeholder ?? label)}>{shown}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {clearable && placeholder ? <SelectItem value={CLEARED}>{placeholder}</SelectItem> : null}
         {options.map((option) => (
-          <SelectItem key={option.value} value={option.value} {...(option.hint ? { hint: option.hint } : {})}>
-            {option.label}
-          </SelectItem>
+          <Row key={option.value} option={option} />
+        ))}
+        {groups.map((group) => (
+          <SelectGroup key={group.label}>
+            <SelectLabel>{group.label}</SelectLabel>
+            {group.options.map((option) => (
+              <Row key={option.value} option={option} />
+            ))}
+          </SelectGroup>
         ))}
       </SelectContent>
     </SelectRoot>
+  );
+}
+
+function Row({ option }: { option: SelectOption }): React.ReactElement {
+  return (
+    <SelectItem
+      value={option.value}
+      {...(option.hint ? { hint: option.hint } : {})}
+      {...(option.disabled ? { disabled: true } : {})}
+    >
+      {option.label}
+    </SelectItem>
   );
 }

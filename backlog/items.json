@@ -6768,6 +6768,15 @@
       "title": "The console's could-not-load-your-school card is centred and drawn",
       "deps": [],
       "notes": "Owner, 2026-11-11, with a screenshot: the context-failed card sat in the top-left corner and should appear \"cleanly in the centre with more graphical way\". SIGNIN_PAGE became a column for the two-panel sign-in, so the card it hosts lost its centring. The card now centres on the night, carries the drawn ErrorArt the in-shell error state uses (exported from ui/screen.tsx), and Try again is a full-width primary button; it rises in through Framer Motion. No new strings."
+    },
+    {
+      "id": "S4-WEB-60",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Every dropdown in the web apps is the shadcn select: the console's screens, its table sort and page size, market checkout's state, and the careers city and sentence filter",
+      "deps": [],
+      "notes": "No browser-native <select> remains in the console, market, careers or www. The console's Select gains an id for <label htmlFor>, titled option groups, disabled rows and data-* hooks, and carries data-value on the trigger and each row; test/select-driver.mjs opens a Radix select and picks a row by value, since a test can no longer set .value. The table's sort and page-size controls, which stayed native because the old Select was a labelled field, use it in a compact size. www gains @radix-ui/react-select for the careers sentence filter; careers' hero city picker carries its choice in a hidden field so the GET search still works before script."
     }
   ]
 }

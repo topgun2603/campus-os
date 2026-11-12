@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isSelectTrigger, optionsOf, pickByValue } from './select-driver.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -282,6 +283,7 @@ const click = (el) =>
   });
 
 async function type(el, value) {
+  if (isSelectTrigger(el)) return pickByValue(window, act, el, value);
   const proto = el.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
   const setValue = Object.getOwnPropertyDescriptor(proto, 'value').set;
   await act(async () => {
@@ -909,7 +911,7 @@ test('only a bookable space is offered; cancelling a booking sends its id, and a
   await openTab($, 'spaces');
   await click($('[data-action="book-open"]'));
   await settleMotion();
-  assert.deepEqual($$('#book-space option').map((o) => o.textContent), ['Auditorium'], 'the store is not bookable');
+  assert.deepEqual(await optionsOf(window, act, $('#book-space')), ['Auditorium'], 'the store is not bookable');
   await click($('[data-action="book-cancel"]'));
   await settleMotion();
 

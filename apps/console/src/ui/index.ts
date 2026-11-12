@@ -60,8 +60,9 @@ export {
   SelectContent,
   SelectItem,
   SelectGroup,
+  SelectLabel,
 } from './select.js';
-export type { SelectOption } from './select.js';
+export type { SelectOption, SelectOptionGroup } from './select.js';
 
 export {
   TableWrapper,

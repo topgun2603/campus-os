@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
 import { GoLink } from '../lib/go.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
@@ -61,7 +61,6 @@ const ease = [0.22, 1, 0.36, 1] as const;
 type Tab = 'routes' | 'vehicles' | 'crew' | 'manifest' | 'preTrip' | 'requests' | 'papers' | 'fleetLog';
 const TABS: readonly Tab[] = ['routes', 'vehicles', 'crew', 'manifest', 'preTrip', 'requests', 'papers', 'fleetLog'];
 
-const select = 'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground';
 
 export function isOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -526,13 +525,13 @@ function CampusSelect({ id, value, onChange }: { id: string; value: string; onCh
   const { branches } = useTenant();
   return (
     <Field id={id} label={t.transport.campus}>
-      <select id={id} className={select} value={value} onChange={(e) => onChange(e.target.value)}>
-        {branches.map((b) => (
-          <option key={b.id} value={b.id}>
-            {b.name}
-          </option>
-        ))}
-      </select>
+      <Select
+        id={id}
+        label={t.transport.campus}
+        value={value}
+        onChange={onChange}
+        options={branches.map((b) => ({ value: b.id, label: b.name }))}
+      />
     </Field>
   );
 }
@@ -681,16 +680,17 @@ function RouteForm({
       </Field>
       <CampusSelect id="route-campus" value={branchId} onChange={setBranchId} />
       <Field id="route-vehicle" label={t.transport.routes.vehicle}>
-        <select id="route-vehicle" className={select} value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
-          <option value="">{t.transport.routes.noVehicle}</option>
-          {data.vehicles
+        <Select
+          id="route-vehicle"
+          label={t.transport.routes.vehicle}
+          value={vehicleId}
+          onChange={setVehicleId}
+          placeholder={t.transport.routes.noVehicle}
+          clearable
+          options={data.vehicles
             .filter((v) => v.branchId === branchId && v.status === 'active')
-            .map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.registrationNo} · {t.transport.vehicles.seats(v.capacity)}
-              </option>
-            ))}
-        </select>
+            .map((v) => ({ value: v.id, label: `${v.registrationNo} · ${t.transport.vehicles.seats(v.capacity)}` }))}
+        />
       </Field>
       <ErrorLine id="route-error" message={error} />
       <div className="flex gap-2">
@@ -793,52 +793,40 @@ function RouteDetail({
         ) : null}
         <div className="grid gap-3 md:grid-cols-3">
           <Field id="rt-vehicle" label={t.transport.routes.vehicle}>
-            <select
+            <Select
               id="rt-vehicle"
-              className={select}
+              label={t.transport.routes.vehicle}
               disabled={!can || busy}
               value={route.vehicle?.id ?? ''}
-              onChange={(e) => change({ vehicleId: e.target.value || null })}
-            >
-              <option value="">{t.transport.routes.noVehicle}</option>
-              {sameCampus.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.registrationNo} · {t.transport.vehicles.seats(v.capacity)}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => change({ vehicleId: v || null })}
+              placeholder={t.transport.routes.noVehicle}
+              clearable
+              options={sameCampus.map((v) => ({ value: v.id, label: `${v.registrationNo} · ${t.transport.vehicles.seats(v.capacity)}` }))}
+            />
           </Field>
           <Field id="rt-driver" label={t.transport.routes.driver}>
-            <select
+            <Select
               id="rt-driver"
-              className={select}
+              label={t.transport.routes.driver}
               disabled={!can || busy}
               value={route.driver?.id ?? ''}
-              onChange={(e) => change({ driverId: e.target.value || null })}
-            >
-              <option value="">{t.transport.routes.unassigned}</option>
-              {crew.drivers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => change({ driverId: v || null })}
+              placeholder={t.transport.routes.unassigned}
+              clearable
+              options={crew.drivers.map((c) => ({ value: c.id, label: c.name }))}
+            />
           </Field>
           <Field id="rt-attendant" label={t.transport.routes.attendant}>
-            <select
+            <Select
               id="rt-attendant"
-              className={select}
+              label={t.transport.routes.attendant}
               disabled={!can || busy}
               value={route.attendant?.id ?? ''}
-              onChange={(e) => change({ attendantId: e.target.value || null })}
-            >
-              <option value="">{t.transport.routes.unassigned}</option>
-              {crew.attendants.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => change({ attendantId: v || null })}
+              placeholder={t.transport.routes.unassigned}
+              clearable
+              options={crew.attendants.map((c) => ({ value: c.id, label: c.name }))}
+            />
           </Field>
         </div>
         {error ? <Refusal error={error} part="route-error" /> : null}
@@ -1056,13 +1044,13 @@ function AssignPanel({
       />
       <ErrorLine id="search-error" message={searchError} />
       <Field id="assign-stop" label={t.transport.routes.stopChoice}>
-        <select id="assign-stop" className={select} value={stopId} onChange={(e) => setStopId(e.target.value)}>
-          {stops.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.seq}. {s.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          id="assign-stop"
+          label={t.transport.routes.stopChoice}
+          value={stopId}
+          onChange={setStopId}
+          options={stops.map((s) => ({ value: s.id, label: `${s.seq}. ${s.name}` }))}
+        />
       </Field>
       {isFull(route) ? (
         <p className="m-0 text-meta text-destructive" data-part="full-note">
@@ -1245,13 +1233,13 @@ function VehicleForm({ source, onDone, onCancel }: { source: TransportSource; on
         </Field>
         <CampusSelect id="veh-campus" value={branchId} onChange={setBranchId} />
         <Field id="veh-kind" label={t.transport.vehicles.kind}>
-          <select id="veh-kind" className={select} value={kind} onChange={(e) => setKind(e.target.value as VehicleKind)}>
-            {(['bus', 'van', 'car'] as const).map((k) => (
-              <option key={k} value={k}>
-                {t.transport.vehicles.kinds[k]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="veh-kind"
+            label={t.transport.vehicles.kind}
+            value={kind}
+            onChange={(v) => setKind(v as VehicleKind)}
+            options={(['bus', 'van', 'car'] as const).map((k) => ({ value: k, label: t.transport.vehicles.kinds[k] }))}
+          />
         </Field>
         <Field id="veh-capacity" label={t.transport.vehicles.capacity}>
           <Input id="veh-capacity" inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
@@ -1402,13 +1390,13 @@ function CrewForm({ source, onDone, onCancel }: { source: TransportSource; onDon
         onError={(e) => setError(writeFailure(t, e))}
       />
       <Field id="crew-duty" label={t.transport.crew.duty}>
-        <select id="crew-duty" className={select} value={duty} onChange={(e) => setDuty(e.target.value as CrewDuty)}>
-          {(['driver', 'attendant'] as const).map((d) => (
-            <option key={d} value={d}>
-              {t.transport.crew.duties[d]}
-            </option>
-          ))}
-        </select>
+        <Select
+          id="crew-duty"
+          label={t.transport.crew.duty}
+          value={duty}
+          onChange={(v) => setDuty(v as CrewDuty)}
+          options={(['driver', 'attendant'] as const).map((d) => ({ value: d, label: t.transport.crew.duties[d] }))}
+        />
       </Field>
       {duty === 'driver' ? (
         <div className="grid gap-3 md:grid-cols-2">
@@ -1453,14 +1441,15 @@ function ManifestTab({
   return (
     <div className="flex flex-col gap-[var(--cos-space-base)]">
       <Field id="manifest-route" label={t.transport.manifest.pick}>
-        <select id="manifest-route" className={select} value={routeId ?? ''} onChange={(e) => setRouteId(e.target.value || null)}>
-          <option value="">—</option>
-          {routes.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.code} · {r.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          id="manifest-route"
+          label={t.transport.manifest.pick}
+          value={routeId ?? ''}
+          onChange={(v) => setRouteId(v || null)}
+          placeholder="—"
+          clearable
+          options={routes.map((r) => ({ value: r.id, label: `${r.code} · ${r.name}` }))}
+        />
       </Field>
       {routeId ? (
         <ManifestPanel key={routeId} source={source} routeId={routeId} can={can} onChanged={onChanged} />

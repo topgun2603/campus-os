@@ -27,9 +27,9 @@
   filter: blur(12px);
 }
 
-/* A select wearing the sentence it sits in. */
+/* A dropdown wearing the sentence it sits in. */
 @utility careers-pick {
-  &:has(select:focus-visible) {
+  &:has(button:focus-visible) {
     outline: 3px solid var(--highlight-ink);
     outline-offset: 4px;
     border-radius: 4px;

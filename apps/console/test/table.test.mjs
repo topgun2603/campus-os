@@ -275,7 +275,7 @@ test('the grid can be sorted, because it has no headers to click', () => {
   assert.match(html, /Sort by/);
   // The column's own header, not its id: "Name" is the word on the table, and
   // "name" is only what the API orders by.
-  assert.match(html, /<option value="name"[^>]*>Name<\/option>/);
+  assert.match(html, /<button[^>]*data-slot="select-trigger"[^>]*aria-label="Sort by"[^>]*>(?:<span[^>]*>)?Name</);
   // And a column the server cannot order by is not offered here either - the
   // same rule the headers follow.
   assert.ok(!html.includes('value="form"'));

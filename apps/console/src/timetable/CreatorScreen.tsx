@@ -17,7 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Field, Input, StatCard, StatRow } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Field, Input, StatCard, StatRow, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -25,7 +25,7 @@ import type { Strings } from '../i18n/strings.js';
 import { dayName } from './timetable.js';
 import { TimetableError, type Period, type TimetableProposal } from './timetable.source.js';
 import { atLeast, isOffline, useLevel } from './TimetableScreen.js';
-import { ease, failureText, selectClass } from './shared.js';
+import { ease, failureText } from './shared.js';
 import {
   buildDay,
   colourOf,
@@ -170,13 +170,14 @@ export function CreatorScreen({
         {tenant.branches.length > 1 ? (
           <label className="flex flex-col gap-1 text-meta font-semibold" htmlFor="creator-campus">
             {c.campus}
-            <select id="creator-campus" className={selectClass} value={branchId} onChange={(e) => setBranchId(e.target.value)} data-part="creator-campus">
-              {tenant.branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              id="creator-campus"
+              label={c.campus}
+              data={{ 'data-part': 'creator-campus' }}
+              value={branchId}
+              onChange={setBranchId}
+              options={tenant.branches.map((b) => ({ value: b.id, label: b.name }))}
+            />
           </label>
         ) : null}
       </header>
@@ -1060,19 +1061,23 @@ function ReviewStep({
           </div>
           {view === 'class' ? (
             <Field label={c.pickSection} className="min-w-[180px]">
-              <select className={selectClass} value={sectionId} onChange={(e) => setSectionId(e.target.value)} data-field="section">
-                {sectionsWith.map((s) => (
-                  <option key={s.id} value={s.id}>{s.label}</option>
-                ))}
-              </select>
+              <Select
+                label={c.pickSection}
+                data={{ 'data-field': 'section' }}
+                value={sectionId}
+                onChange={setSectionId}
+                options={sectionsWith.map((s) => ({ value: s.id, label: s.label }))}
+              />
             </Field>
           ) : (
             <Field label={c.pickTeacher} className="min-w-[200px]">
-              <select className={selectClass} value={teacherId} onChange={(e) => setTeacherId(e.target.value)} data-field="teacher">
-                {teachersWith.map((x) => (
-                  <option key={x.staffId} value={x.staffId}>{x.name}</option>
-                ))}
-              </select>
+              <Select
+                label={c.pickTeacher}
+                data={{ 'data-field': 'teacher' }}
+                value={teacherId}
+                onChange={setTeacherId}
+                options={teachersWith.map((x) => ({ value: x.staffId, label: x.name }))}
+              />
             </Field>
           )}
         </div>

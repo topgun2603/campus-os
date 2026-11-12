@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 287 items, 625.1 engineer-days
+Weeks 15-22 - 288 items, 626.6 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -654,3 +654,4 @@ Weeks 15-22 - 287 items, 625.1 engineer-days
 | `S4-MKT-21` | MKT | 0.5 | Anything collected from a shop is paid online first: no cash at the counter | S4-MKT-17 |
 | `S4-MKT-22` | MKT | 3 | A paid pick-up nobody collects goes to a person to refund after 7 days | S4-MKT-21 |
 | `S4-WEB-59` | WEB | 0.1 | The console's could-not-load-your-school card is centred and drawn | - |
+| `S4-WEB-60` | WEB | 1.5 | Every dropdown in the web apps is the shadcn select: the console's screens, its table sort and page size, market checkout's state, and the careers city and sentence filter | - |

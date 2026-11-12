@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardTitle, Input, Label, Select } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -185,7 +185,6 @@ function useSection<T>(load: () => Promise<T>) {
   return { data, failure, loadedAt, reload: () => void read(false), refresh: () => void read(true) };
 }
 
-const select = 'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground';
 const panel = 'flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3';
 
 export function AlumniScreen({ source }: { source: AlumniSource }) {
@@ -828,33 +827,34 @@ function DonationForm({
     >
       <div className="grid gap-3 md:grid-cols-2">
         <Field id="donation-mode" label={g.mode}>
-          <select id="donation-mode" className={select} value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
-            {(['cheque', 'bank_transfer', 'cash', 'online'] as const).map((m) => (
-              <option key={m} value={m}>
-                {g.modes[m]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="donation-mode"
+            label={g.mode}
+            value={mode}
+            onChange={(v) => setMode(v as Mode)}
+            options={(['cheque', 'bank_transfer', 'cash', 'online'] as const).map((m) => ({ value: m, label: g.modes[m] }))}
+          />
         </Field>
         <Field id="donation-campaign" label={g.campaign}>
-          <select id="donation-campaign" className={select} value={campaignId} onChange={(e) => setCampaignId(e.target.value)}>
-            <option value="">{g.generalFund}</option>
-            {campaigns.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="donation-campaign"
+            label={g.campaign}
+            value={campaignId}
+            onChange={setCampaignId}
+            placeholder={g.generalFund}
+            clearable
+            options={campaigns.map((c) => ({ value: c.id, label: c.name }))}
+          />
         </Field>
         {campaignId === '' ? (
           <Field id="donation-campus" label={t.alumni.campus}>
-            <select id="donation-campus" className={select} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              id="donation-campus"
+              label={t.alumni.campus}
+              value={branchId}
+              onChange={setBranchId}
+              options={branches.map((b) => ({ value: b.id, label: b.name }))}
+            />
           </Field>
         ) : null}
         <Field id="donation-name" label={g.donorName}>
@@ -961,13 +961,13 @@ function CampaignForm({
     >
       <div className="grid gap-3 md:grid-cols-2">
         <Field id="campaign-campus" label={t.alumni.campus}>
-          <select id="campaign-campus" className={select} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="campaign-campus"
+            label={t.alumni.campus}
+            value={branchId}
+            onChange={setBranchId}
+            options={branches.map((b) => ({ value: b.id, label: b.name }))}
+          />
         </Field>
         <Field id="campaign-name" label={g.campaignName}>
           <Input id="campaign-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
@@ -976,13 +976,13 @@ function CampaignForm({
           <Input id="campaign-goal" inputMode="decimal" value={goal} onChange={(e) => setGoal(e.target.value)} />
         </Field>
         <Field id="campaign-type" label={g.donationType}>
-          <select id="campaign-type" className={select} value={type} onChange={(e) => setType(e.target.value as DonationType)}>
-            {(['others', 'specific_grant', 'corpus'] as const).map((k) => (
-              <option key={k} value={k}>
-                {g.types[k]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="campaign-type"
+            label={g.donationType}
+            value={type}
+            onChange={(v) => setType(v as DonationType)}
+            options={(['others', 'specific_grant', 'corpus'] as const).map((k) => ({ value: k, label: g.types[k] }))}
+          />
         </Field>
         <Field id="campaign-starts" label={g.startsOn}>
           <DateInput id="campaign-starts" value={startsOn} onChange={(v) => setStartsOn(v)} />
@@ -1182,13 +1182,7 @@ function Form10bdCard({
       <CardTitle>{f.heading}</CardTitle>
       <p className="m-0 text-meta text-muted-foreground">{f.lead}</p>
       <Field id="form10bd-year" label={f.year}>
-        <select id="form10bd-year" className={select} value={year} onChange={(e) => setYear(e.target.value)}>
-          {years.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
+        <Select id="form10bd-year" label={f.year} value={year} onChange={setYear} options={years.map((y) => ({ value: String(y), label: String(y) }))} />
       </Field>
       <ErrorLine id="form10bd-error" message={error} />
       <Button size="sm" variant="secondary" disabled={busy || offline} data-action="form10bd" onClick={download}>
@@ -1419,13 +1413,16 @@ function AlumnusRow({
         >
           <div className="grid gap-3 md:grid-cols-2">
             <Field id={`gb-kind-${alumnus.id}`} label={reg.giveBack.kind}>
-              <select id={`gb-kind-${alumnus.id}`} className={select} value={kind} onChange={(e) => setKind(e.target.value as GiveBackKind)}>
-                {(['career_talk', 'mentorship', 'internship', 'content', 'other'] as const).map((k) => (
-                  <option key={k} value={k}>
-                    {reg.giveBack.kinds[k]}
-                  </option>
-                ))}
-              </select>
+              <Select
+                id={`gb-kind-${alumnus.id}`}
+                label={reg.giveBack.kind}
+                value={kind}
+                onChange={(v) => setKind(v as GiveBackKind)}
+                options={(['career_talk', 'mentorship', 'internship', 'content', 'other'] as const).map((k) => ({
+                  value: k,
+                  label: reg.giveBack.kinds[k],
+                }))}
+              />
             </Field>
             <Field id={`gb-day-${alumnus.id}`} label={reg.giveBack.happenedOn}>
               <DateInput id={`gb-day-${alumnus.id}`} value={day} max={todayInIndia()} onChange={(v) => setDay(v)} />
@@ -1528,13 +1525,13 @@ function AlumnusForm({
     >
       <div className="grid gap-3 md:grid-cols-2">
         <Field id="alumnus-campus" label={t.alumni.campus}>
-          <select id="alumnus-campus" className={select} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="alumnus-campus"
+            label={t.alumni.campus}
+            value={branchId}
+            onChange={setBranchId}
+            options={branches.map((b) => ({ value: b.id, label: b.name }))}
+          />
         </Field>
         <Field id="alumnus-name" label={reg.fullName}>
           <Input id="alumnus-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
@@ -1543,13 +1540,16 @@ function AlumnusForm({
           <Input id="alumnus-batch" inputMode="numeric" value={batch} maxLength={4} onChange={(e) => setBatch(e.target.value)} />
         </Field>
         <Field id="alumnus-source" label={reg.optInSource}>
-          <select id="alumnus-source" className={select} value={optIn} onChange={(e) => setOptIn(e.target.value as OptInSource)}>
-            {(['form', 'email', 'event', 'in_person', 'phone', 'other'] as const).map((s) => (
-              <option key={s} value={s}>
-                {reg.sources[s]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="alumnus-source"
+            label={reg.optInSource}
+            value={optIn}
+            onChange={(v) => setOptIn(v as OptInSource)}
+            options={(['form', 'email', 'event', 'in_person', 'phone', 'other'] as const).map((s) => ({
+              value: s,
+              label: reg.sources[s],
+            }))}
+          />
         </Field>
         <Field id="alumnus-city" label={reg.city}>
           <Input id="alumnus-city" value={city} maxLength={80} onChange={(e) => setCity(e.target.value)} />

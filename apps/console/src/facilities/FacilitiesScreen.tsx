@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -170,9 +170,6 @@ function useSection<T>(load: () => Promise<T>) {
   }, [read]);
   return { data, setData, failure, loadedAt, reload: () => void read(false), refresh: () => void read(true) };
 }
-
-const select =
-  'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground';
 
 export function FacilitiesScreen({ source }: { source: FacilitiesSource }) {
   const t = useStrings();
@@ -663,23 +660,23 @@ function BlockForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="block-kind">{t.facilities.hostel.blockKindLabel}</Label>
-          <select id="block-kind" className={select} value={kind} onChange={(e) => setKind(e.target.value as BlockKind)}>
-            {(['boys', 'girls', 'mixed'] as const).map((k) => (
-              <option key={k} value={k}>
-                {t.facilities.hostel.blockKind[k]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="block-kind"
+            label={t.facilities.hostel.blockKindLabel}
+            value={kind}
+            onChange={(v) => setKind(v as BlockKind)}
+            options={(['boys', 'girls', 'mixed'] as const).map((k) => ({ value: k, label: t.facilities.hostel.blockKind[k] }))}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="block-campus">{t.facilities.campus}</Label>
-          <select id="block-campus" className={select} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="block-campus"
+            label={t.facilities.campus}
+            value={branchId}
+            onChange={setBranchId}
+            options={branches.map((b) => ({ value: b.id, label: b.name }))}
+          />
         </div>
       </div>
       <ErrorLine id="block-error" message={error} />
@@ -1253,37 +1250,33 @@ function RaiseForm({
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="raise-target">{t.facilities.maintenance.target}</Label>
-          <select id="raise-target" className={select} value={target} onChange={(e) => setTarget(e.target.value)}>
-            <option value="">{t.facilities.maintenance.pickTarget}</option>
-            {snapshot.rooms.length ? (
-              <optgroup label={t.facilities.maintenance.roomsGroup}>
-                {snapshot.rooms.map((r) => (
-                  <option key={r.id} value={`room:${r.id}`}>
-                    {r.label}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-            {snapshot.spaces.length ? (
-              <optgroup label={t.facilities.maintenance.spacesGroup}>
-                {snapshot.spaces.map((s) => (
-                  <option key={s.id} value={`space:${s.id}`}>
-                    {s.name}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-          </select>
+          <Select
+            id="raise-target"
+            label={t.facilities.maintenance.target}
+            value={target}
+            onChange={setTarget}
+            placeholder={t.facilities.maintenance.pickTarget}
+            clearable
+            options={[]}
+            groups={[
+              ...(snapshot.rooms.length
+                ? [{ label: t.facilities.maintenance.roomsGroup, options: snapshot.rooms.map((r) => ({ value: `room:${r.id}`, label: r.label })) }]
+                : []),
+              ...(snapshot.spaces.length
+                ? [{ label: t.facilities.maintenance.spacesGroup, options: snapshot.spaces.map((s) => ({ value: `space:${s.id}`, label: s.name })) }]
+                : []),
+            ]}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="raise-priority">{t.facilities.maintenance.priorityLabel}</Label>
-          <select id="raise-priority" className={select} value={priority} onChange={(e) => setPriority(e.target.value as TicketPriority)}>
-            {(['low', 'normal', 'urgent'] as const).map((p) => (
-              <option key={p} value={p}>
-                {t.facilities.maintenance.priority[p]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="raise-priority"
+            label={t.facilities.maintenance.priorityLabel}
+            value={priority}
+            onChange={(v) => setPriority(v as TicketPriority)}
+            options={(['low', 'normal', 'urgent'] as const).map((p) => ({ value: p, label: t.facilities.maintenance.priority[p] }))}
+          />
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
@@ -1770,13 +1763,13 @@ function SpaceForm({ source, onDone, onCancel }: { source: FacilitiesSource; onD
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="space-campus">{t.facilities.campus}</Label>
-          <select id="space-campus" className={select} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="space-campus"
+            label={t.facilities.campus}
+            value={branchId}
+            onChange={setBranchId}
+            options={branches.map((b) => ({ value: b.id, label: b.name }))}
+          />
         </div>
       </div>
       <label className="flex items-center gap-2 text-body" htmlFor="space-bookable">
@@ -1853,13 +1846,13 @@ function BookForm({
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex flex-col gap-1.5 md:col-span-2">
           <Label htmlFor="book-space">{t.facilities.spaces.spaceLabel}</Label>
-          <select id="book-space" className={select} value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
-            {spaces.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="book-space"
+            label={t.facilities.spaces.spaceLabel}
+            value={spaceId}
+            onChange={setSpaceId}
+            options={spaces.map((s) => ({ value: s.id, label: s.name }))}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="book-date">{t.facilities.spaces.dateLabel}</Label>

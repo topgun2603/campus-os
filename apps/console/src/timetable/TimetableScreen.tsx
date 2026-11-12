@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Label, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
@@ -11,7 +11,7 @@ import type { Strings } from '../i18n/strings.js';
 import { byCell, dayName, gapsOf, isTeaching, sectionsOf, shownDays, teachersOf } from './timetable.js';
 import { TimetableError } from './timetable.source.js';
 import type { Period, TimetableEntry, TimetableGrid, TimetableSource } from './timetable.source.js';
-import { ease, failureText, selectClass } from './shared.js';
+import { ease, failureText } from './shared.js';
 import { CoversPanel } from './CoversPanel.js';
 import { ResolvePanel } from './ResolvePanel.js';
 
@@ -209,43 +209,40 @@ export function TimetableScreen({ source, onCreate, campus }: { source: Timetabl
                 <div className="flex flex-wrap gap-3">
                   {tenant.branches.length > 1 ? (
                     <Filter label={t.timetable.campus} id="tt-campus">
-                      <select
+                      <Select
                         id="tt-campus"
-                        className={selectClass}
+                        label={t.timetable.campus}
                         value={branchId}
-                        onChange={(e) => {
-                          setBranchId(e.target.value);
+                        onChange={(v) => {
+                          setBranchId(v);
                           setSectionId('');
                           setTeacherId('');
                         }}
-                      >
-                        {tenant.branches.map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.name}
-                          </option>
-                        ))}
-                      </select>
+                        options={tenant.branches.map((b) => ({ value: b.id, label: b.name }))}
+                      />
                     </Filter>
                   ) : null}
                   <Filter label={t.timetable.section} id="tt-section">
-                    <select id="tt-section" className={selectClass} value={sectionId} onChange={(e) => setSectionId(e.target.value)}>
-                      <option value="">{t.timetable.allSections}</option>
-                      {sections.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
+                    <Select
+                      id="tt-section"
+                      label={t.timetable.section}
+                      value={sectionId}
+                      onChange={setSectionId}
+                      placeholder={t.timetable.allSections}
+                      clearable
+                      options={sections.map((s) => ({ value: s.id, label: s.label }))}
+                    />
                   </Filter>
                   <Filter label={t.timetable.teacher} id="tt-teacher">
-                    <select id="tt-teacher" className={selectClass} value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
-                      <option value="">{t.timetable.allTeachers}</option>
-                      {teachers.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
+                    <Select
+                      id="tt-teacher"
+                      label={t.timetable.teacher}
+                      value={teacherId}
+                      onChange={setTeacherId}
+                      placeholder={t.timetable.allTeachers}
+                      clearable
+                      options={teachers.map((s) => ({ value: s.id, label: s.name }))}
+                    />
                   </Filter>
                 </div>
               </div>

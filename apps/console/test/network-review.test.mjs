@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { optionsOf } from './select-driver.mjs';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { tenant } from './fixture.mjs';
@@ -782,7 +783,10 @@ test('the reviewer’s player: the preview’s lessons, read-only, and no learne
     ['lesson-1', 'lesson-2'],
   );
   // Nobody to record progress for: the only choice is the preview itself.
-  assert.equal(m.all('#player-learner option').length, 1);
+  const learner = m.q('#player-learner');
+  assert.equal(learner.dataset.value, '', 'nobody is chosen');
+  assert.match(learner.textContent, /preview/i, 'and the preview is what it says');
+  assert.deepEqual((await optionsOf(window, act, learner)).length, 1, 'with no one else on offer');
   assert.ok(m.container.innerHTML.includes('http://api/v1/learning/media/grant-lesson-1'), 'the grant is what plays');
   await m.unmount();
 });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
@@ -97,9 +97,6 @@ const KIND_TONE: Record<CalendarKind, 'highRisk' | 'pending' | 'selected' | 'pai
   exam: 'pending',
   event: 'selected',
 };
-
-const selectClass =
-  'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground disabled:opacity-60';
 
 export function CalendarScreen({ source }: { source: CalendarSource }) {
   const t = useStrings();
@@ -226,22 +223,18 @@ export function CalendarScreen({ source }: { source: CalendarSource }) {
                 {calendar.campuses.length > 1 ? (
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="calendar-campus">{t.calendar.campus}</Label>
-                    <select
+                    <Select
                       id="calendar-campus"
-                      className={selectClass}
+                      label={t.calendar.campus}
                       value={campusId}
-                      onChange={(e) => {
-                        setCampusId(e.target.value);
+                      onChange={(v) => {
+                        setCampusId(v);
                         setEditing(null);
                       }}
-                    >
-                      <option value="">{t.calendar.allCampuses}</option>
-                      {calendar.campuses.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder={t.calendar.allCampuses}
+                      clearable
+                      options={calendar.campuses.map((c) => ({ value: c.id, label: c.name }))}
+                    />
                   </div>
                 ) : null}
               </div>
@@ -575,34 +568,24 @@ function EntryForm({
         {mode === 'add' ? (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${idPrefix}-campus`}>{t.calendar.campus}</Label>
-            <select
+            <Select
               id={`${idPrefix}-campus`}
-              className={selectClass}
+              label={t.calendar.campus}
               value={values.branchId}
-              onChange={(e) => set('branchId', e.target.value)}
-            >
-              {campuses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => set('branchId', v)}
+              options={campuses.map((c) => ({ value: c.id, label: c.name }))}
+            />
           </div>
         ) : null}
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-kind`}>{t.calendar.kind}</Label>
-          <select
+          <Select
             id={`${idPrefix}-kind`}
-            className={selectClass}
+            label={t.calendar.kind}
             value={values.kind}
-            onChange={(e) => set('kind', e.target.value as CalendarKind)}
-          >
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {t.calendar.kinds[k]}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => set('kind', v as CalendarKind)}
+            options={KINDS.map((k) => ({ value: k, label: t.calendar.kinds[k] }))}
+          />
         </div>
         <div className="flex flex-col gap-1.5 md:col-span-2">
           <Label htmlFor={`${idPrefix}-title`}>{t.calendar.entryTitle}</Label>

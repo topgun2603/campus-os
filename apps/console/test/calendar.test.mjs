@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isSelectTrigger, pickByValue } from './select-driver.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -153,6 +154,7 @@ const click = (el) =>
   });
 
 async function type(el, value) {
+  if (isSelectTrigger(el)) return pickByValue(window, act, el, value);
   const proto = el.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
   const setValue = Object.getOwnPropertyDescriptor(proto, 'value').set;
   await act(async () => {
@@ -412,7 +414,7 @@ test('adding sends the campus, kind, trimmed title, optional note and days, then
   assert.equal(source.calls.read, 2, 'the list is the server’s, not a guess');
   assert.equal($('[data-part="saved"]').textContent, t.calendar.saved);
   assert.equal($('#add-title').value, '', 'ready for the next');
-  assert.equal($('#add-campus').value, NORTH.id, 'the campus stays for the next one');
+  assert.equal($('#add-campus').dataset.value, NORTH.id, 'the campus stays for the next one');
 
   await type($('#add-title'), 'Sports meet');
   await type($('#add-note'), ' Bring water ');
