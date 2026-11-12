@@ -67,6 +67,8 @@ import { DashboardScreen } from '../dash/DashboardScreen.js';
 import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
 import { AuditScreen } from '../audit/AuditScreen.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
+import { PeopleScreen } from '../roles/PeopleScreen.js';
+import { apiPeopleSource } from '../roles/people.source.js';
 import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
 import { CalendarScreen } from '../calendar/CalendarScreen.js';
@@ -549,6 +551,18 @@ const rolesRoute = createRoute({
     // apart two halves of the same question.
     <Gated path="/governance">
       <PermissionDesigner />
+    </Gated>
+  ),
+});
+
+// People and access (S4-WEB-61): who has a login and which roles they hold.
+const peopleSource = apiPeopleSource((path, init) => authedFetch(path, init), api);
+const peopleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/governance/people',
+  component: () => (
+    <Gated path="/governance">
+      <PeopleScreen source={peopleSource} />
     </Gated>
   ),
 });
@@ -1789,6 +1803,7 @@ export const routeTree = rootRoute.addChildren([
   attendanceRoute,
   auditRoute,
   rolesRoute,
+  peopleRoute,
   studentsRoute,
   studentRoute,
   settingsRoute,

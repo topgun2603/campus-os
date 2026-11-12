@@ -72,7 +72,7 @@ test('every link in the nav rail resolves to a route', async () => {
   // Seventy-three since Sellers and pricing joined the Platform (S4-PLT-51).
   // Seventy-five since Promote a class joined People (S4-WEB-46), seventy-six with Careers (S4-WEB-50).
   // Seventy-seven since Careers oversight joined the Schools section (S4-PLT-04).
-  assert.equal(NAV_PATHS.length, 77, 'every destination in the rail');
+  assert.equal(NAV_PATHS.length, 78, 'every destination in the rail');
   for (const path of NAV_PATHS) {
     const html = await at(path);
     assert.ok(!html.includes('No such page'), `${path} has no route`);

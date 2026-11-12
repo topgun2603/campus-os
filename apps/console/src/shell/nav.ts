@@ -362,6 +362,7 @@ export const NAV: readonly NavGroup[] = [
     hue: 'purple',
     items: [
       { label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance', hue: 'purple' },
+      { label: 'People & access', to: '/governance/people', module: 'roles_audit', icon: 'access', hue: 'teal' },
       /*
        * Settings is the lists the school picks from.
        *

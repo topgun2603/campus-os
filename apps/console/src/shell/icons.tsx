@@ -673,6 +673,17 @@ const PATHS = {
   ),
 
   /* Two people: the platform's own team. */
+  /* People & access (S4-WEB-61): a person and the key they are given. */
+  access: (
+    <>
+      <circle cx="9" cy="8.4" r="3.2" />
+      <path d="M3.6 19.4c.6-3.2 2.9-5 5.4-5 1 0 1.9.2 2.7.6" />
+      <circle cx="16.4" cy="14.2" r="2.2" />
+      <path d="M17.9 15.8 20.6 18.5" />
+      <path d="m19.4 17.3.9-.9" />
+    </>
+  ),
+
   team: (
     <>
       <circle cx="9" cy="8.6" r="3" />

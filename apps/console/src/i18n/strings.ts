@@ -2634,6 +2634,85 @@ export interface Strings {
     module: string;
   };
   /** The platform team (S4-PLT-15). */
+  /** People and access (S4-WEB-61). */
+  people: {
+    title: string;
+    lead: string;
+    add: string;
+    search: string;
+    module: string;
+    offline: string;
+    failed: string;
+    emptyTitle: string;
+    emptyLine: string;
+    noMatch: (q: string) => string;
+    loadMore: string;
+    lastSignIn: (when: string) => string;
+    neverSignedIn: string;
+    disabled: string;
+    giveRole: string;
+    noRoles: string;
+    removeRole: (role: string) => string;
+    wholeSchool: string;
+    classesCount: (n: number) => string;
+    ownSections: string;
+    until: (day: string) => string;
+    giveTitle: (name: string) => string;
+    giveLead: string;
+    rolesLabel: string;
+    rolesLoading: string;
+    reachLabel: string;
+    reachWhole: string;
+    reachCampus: string;
+    reachClasses: string;
+    campusLabel: string;
+    classesLabel: string;
+    noClasses: string;
+    endLabel: string;
+    endHint: string;
+    give: string;
+    giving: string;
+    cancel: string;
+    chooseRole: string;
+    chooseCampus: string;
+    chooseClasses: string;
+    given: (role: string, name: string) => string;
+    removeTitle: (role: string, name: string) => string;
+    removeBody: string;
+    remove: string;
+    removing: string;
+    removed: (role: string, name: string) => string;
+    addTitle: string;
+    addLead: string;
+    name: string;
+    phone: string;
+    email: string;
+    contactHint: string;
+    nameNeeded: string;
+    contactNeeded: string;
+    firstRole: string;
+    firstRoleHint: string;
+    create: string;
+    creating: string;
+    created: (name: string) => string;
+    personExists: string;
+    giveToExisting: string;
+    errors: {
+      above_your_own: string;
+      already_granted: string;
+      bad_reach: string;
+      last_admin: string;
+      own_admin: string;
+      forbidden: string;
+      staff_has_login: string;
+      pupil_login: string;
+      not_grantable_here: string;
+      past_end: string;
+      gone: string;
+      offline: string;
+      generic: string;
+    };
+  };
   platformTeam: {
     title: string;
     lead: string;
@@ -5913,6 +5992,7 @@ const en: Strings = {
       'Teacher appraisal': 'Teacher appraisal',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
+      'People & access': 'People & access',
       Schools: 'Schools',
       Plans: 'Plans',
       'Course reviews': 'Course reviews',
@@ -8539,6 +8619,84 @@ const en: Strings = {
     failed: 'The audit trail could not be loaded.',
     offline: 'You are offline. The trail will load when you are back.',
     module: 'platform tenants',
+  },
+  people: {
+    title: 'People & access',
+    lead: 'Everyone with a login at this school, and the roles each holds. Give a role to the whole school, one campus or particular classes. Every change is audited.',
+    add: 'Add a login',
+    search: 'Search by name, phone or email',
+    module: 'roles and audit',
+    offline: 'You are offline. The list will load when you are back.',
+    failed: 'The list of people could not be loaded.',
+    emptyTitle: 'No one has a login yet',
+    emptyLine: 'Add the first login and give them a role.',
+    noMatch: (q) => `No one matches "${q}".`,
+    loadMore: 'Show more',
+    lastSignIn: (when) => `Last signed in ${when}`,
+    neverSignedIn: 'Never signed in',
+    disabled: 'Disabled',
+    giveRole: 'Give a role',
+    noRoles: 'No role yet',
+    removeRole: (role) => `Remove the role ${role}`,
+    wholeSchool: 'Whole school',
+    classesCount: (n) => (n === 1 ? '1 class' : `${n} classes`),
+    ownSections: 'own sections',
+    until: (day) => `until ${day}`,
+    giveTitle: (name) => `Give ${name} a role`,
+    giveLead: 'Pick the role, then say where it applies. They get it the next time they open the app.',
+    rolesLabel: 'Role',
+    rolesLoading: 'Loading the roles...',
+    reachLabel: 'Where it applies',
+    reachWhole: 'Whole school',
+    reachCampus: 'One campus',
+    reachClasses: 'Particular classes',
+    campusLabel: 'Campus',
+    classesLabel: 'Classes',
+    noClasses: 'No classes are set up for this campus yet.',
+    endLabel: 'Ends on',
+    endHint: 'Optional. Leave empty for no end.',
+    give: 'Give role',
+    giving: 'Giving...',
+    cancel: 'Cancel',
+    chooseRole: 'Choose a role.',
+    chooseCampus: 'Choose a campus.',
+    chooseClasses: 'Tick at least one class.',
+    given: (role, name) => `${name} now has the role ${role}.`,
+    removeTitle: (role, name) => `Remove ${role} from ${name}?`,
+    removeBody: 'They lose what this role lets them do at once. Their other roles stay. The change is audited.',
+    remove: 'Remove role',
+    removing: 'Removing...',
+    removed: (role, name) => `${name} no longer has the role ${role}.`,
+    addTitle: 'Add a login',
+    addLead: 'Someone new who needs to sign in. A phone number or an email is enough.',
+    name: 'Name',
+    phone: 'Phone',
+    email: 'Email',
+    contactHint: 'One of the two is required.',
+    nameNeeded: 'Enter a name.',
+    contactNeeded: 'Enter a phone number or an email.',
+    firstRole: 'First role',
+    firstRoleHint: 'Optional. You can give roles later.',
+    create: 'Add login',
+    creating: 'Adding...',
+    created: (name) => `${name} can now sign in.`,
+    personExists: 'Someone with that phone or email already has a login.',
+    giveToExisting: 'Give them a role instead',
+    errors: {
+      above_your_own: 'You cannot give a role that holds more than your own access.',
+      already_granted: 'They already hold this role with that reach.',
+      bad_reach: 'That campus or class is not part of this school.',
+      last_admin: 'This is the last administrator. Give the role to someone else first.',
+      own_admin: 'You cannot remove your own administrator role.',
+      forbidden: 'You are not allowed to change who has access.',
+      staff_has_login: 'That member of staff already has a login. Give it a role instead.',
+      pupil_login: 'That is a pupil’s own login. Pupils get their access from the student’s app access.',
+      not_grantable_here: 'Parent and pupil roles are given from a student’s app access, not here.',
+      past_end: 'The end date has to be in the future.',
+      gone: 'That person or role is no longer here. The list has been refreshed.',
+      offline: 'You are offline. Nothing was changed.',
+      generic: 'That did not work and nothing was changed. Try again.',
+    },
   },
   platformTeam: {
     title: 'Platform team',
@@ -12128,6 +12286,7 @@ const hi: Strings = {
       'Teacher appraisal': 'शिक्षक मूल्यांकन',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
+      'People & access': 'लोग और पहुँच',
       Schools: 'स्कूल',
       Plans: 'योजनाएँ',
       'Course reviews': 'पाठ्यक्रम समीक्षा',
@@ -14760,6 +14919,84 @@ const hi: Strings = {
     failed: 'ऑडिट ट्रेल लोड नहीं हो सका।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर ट्रेल लोड होगा।',
     module: 'platform tenants',
+  },
+  people: {
+    title: 'लोग और पहुँच',
+    lead: 'इस स्कूल में जिनके पास लॉगिन है और हर किसी की भूमिकाएँ। भूमिका पूरे स्कूल, एक कैंपस या कुछ कक्षाओं को दें। हर बदलाव ऑडिट होता है।',
+    add: 'लॉगिन जोड़ें',
+    search: 'नाम, फ़ोन या ईमेल से खोजें',
+    module: 'भूमिकाएँ और लेखा',
+    offline: 'आप ऑफ़लाइन हैं। वापस आने पर सूची लोड होगी।',
+    failed: 'लोगों की सूची लोड नहीं हो सकी।',
+    emptyTitle: 'अभी किसी के पास लॉगिन नहीं है',
+    emptyLine: 'पहला लॉगिन जोड़ें और उन्हें एक भूमिका दें।',
+    noMatch: (q) => `"${q}" से कोई मेल नहीं खाता।`,
+    loadMore: 'और दिखाएँ',
+    lastSignIn: (when) => `आख़िरी साइन-इन ${when}`,
+    neverSignedIn: 'कभी साइन इन नहीं किया',
+    disabled: 'बंद',
+    giveRole: 'भूमिका दें',
+    noRoles: 'अभी कोई भूमिका नहीं',
+    removeRole: (role) => `भूमिका ${role} हटाएँ`,
+    wholeSchool: 'पूरा स्कूल',
+    classesCount: (n) => `${n} कक्षाएँ`,
+    ownSections: 'अपने सेक्शन',
+    until: (day) => `${day} तक`,
+    giveTitle: (name) => `${name} को भूमिका दें`,
+    giveLead: 'भूमिका चुनें, फिर बताएँ कि वह कहाँ लागू होगी। अगली बार ऐप खोलने पर उन्हें मिल जाएगी।',
+    rolesLabel: 'भूमिका',
+    rolesLoading: 'भूमिकाएँ लोड हो रही हैं...',
+    reachLabel: 'कहाँ लागू होगी',
+    reachWhole: 'पूरा स्कूल',
+    reachCampus: 'एक कैंपस',
+    reachClasses: 'कुछ कक्षाएँ',
+    campusLabel: 'कैंपस',
+    classesLabel: 'कक्षाएँ',
+    noClasses: 'इस कैंपस की कक्षाएँ अभी बनी नहीं हैं।',
+    endLabel: 'समाप्ति तिथि',
+    endHint: 'वैकल्पिक। बिना अंत के लिए खाली छोड़ें।',
+    give: 'भूमिका दें',
+    giving: 'दी जा रही है...',
+    cancel: 'रद्द करें',
+    chooseRole: 'एक भूमिका चुनें।',
+    chooseCampus: 'एक कैंपस चुनें।',
+    chooseClasses: 'कम से कम एक कक्षा चुनें।',
+    given: (role, name) => `${name} के पास अब ${role} भूमिका है।`,
+    removeTitle: (role, name) => `${name} से ${role} हटाएँ?`,
+    removeBody: 'इस भूमिका से मिली पहुँच तुरंत चली जाएगी। उनकी बाकी भूमिकाएँ बनी रहेंगी। बदलाव ऑडिट होगा।',
+    remove: 'भूमिका हटाएँ',
+    removing: 'हटाई जा रही है...',
+    removed: (role, name) => `${name} के पास अब ${role} भूमिका नहीं है।`,
+    addTitle: 'लॉगिन जोड़ें',
+    addLead: 'कोई नया व्यक्ति जिसे साइन इन करना है। फ़ोन नंबर या ईमेल काफ़ी है।',
+    name: 'नाम',
+    phone: 'फ़ोन',
+    email: 'ईमेल',
+    contactHint: 'दोनों में से एक ज़रूरी है।',
+    nameNeeded: 'नाम लिखें।',
+    contactNeeded: 'फ़ोन नंबर या ईमेल लिखें।',
+    firstRole: 'पहली भूमिका',
+    firstRoleHint: 'वैकल्पिक। भूमिकाएँ बाद में भी दी जा सकती हैं।',
+    create: 'लॉगिन जोड़ें',
+    creating: 'जोड़ा जा रहा है...',
+    created: (name) => `${name} अब साइन इन कर सकते हैं।`,
+    personExists: 'इस फ़ोन या ईमेल वाले व्यक्ति का लॉगिन पहले से है।',
+    giveToExisting: 'उन्हें भूमिका दें',
+    errors: {
+      above_your_own: 'आप ऐसी भूमिका नहीं दे सकते जिसकी पहुँच आपकी अपनी पहुँच से ज़्यादा हो।',
+      already_granted: 'उनके पास यह भूमिका इसी दायरे में पहले से है।',
+      bad_reach: 'वह कैंपस या कक्षा इस स्कूल की नहीं है।',
+      last_admin: 'यह आख़िरी एडमिन है। पहले यह भूमिका किसी और को दें।',
+      own_admin: 'आप अपनी एडमिन भूमिका खुद नहीं हटा सकते।',
+      forbidden: 'आपको पहुँच बदलने की अनुमति नहीं है।',
+      staff_has_login: 'इस स्टाफ़ सदस्य का लॉगिन पहले से है। उसे भूमिका दें।',
+      pupil_login: 'यह छात्र का अपना लॉगिन है। छात्रों की पहुँच छात्र के ऐप एक्सेस से मिलती है।',
+      not_grantable_here: 'अभिभावक और छात्र की भूमिकाएँ छात्र के ऐप एक्सेस से दी जाती हैं, यहाँ से नहीं।',
+      past_end: 'समाप्ति तिथि भविष्य में होनी चाहिए।',
+      gone: 'वह व्यक्ति या भूमिका अब यहाँ नहीं है। सूची ताज़ा कर दी गई है।',
+      offline: 'आप ऑफ़लाइन हैं। कुछ नहीं बदला।',
+      generic: 'यह नहीं हो सका और कुछ नहीं बदला। फिर कोशिश करें।',
+    },
   },
   platformTeam: {
     title: 'प्लेटफ़ॉर्म टीम',
