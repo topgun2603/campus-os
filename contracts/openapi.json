@@ -35748,6 +35748,20 @@
         },
         "type": "object"
       },
+      "ReadMyNotices": {
+        "properties": {
+          "ids": {
+            "description": "The notices read. Absent marks every unread one: \"Mark all read\".",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "Reason": {
         "properties": {
           "reason": {
@@ -71448,6 +71462,47 @@
           }
         ],
         "summary": "In-app notices addressed to the caller",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/notices/read": {
+      "post": {
+        "description": "The ids given, or every unread notice when none are given. Only the caller’s own notices are touched. Answers with the notices as they now stand.",
+        "operationId": "readMyNotices",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadMyNotices"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyNotice"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Mark the caller’s own notices read",
         "tags": [
           "me"
         ]

@@ -198,4 +198,26 @@ export class MeService {
       return rows;
     });
   }
+
+  /**
+   * Marks the caller's own notices read, the given ones or every unread one.
+   * Another person's notice id matches nothing: the user filter is in the
+   * UPDATE, not only in the read. Already-read ones keep their first read_at.
+   */
+  async readNotices(tenantId: string, userId: string, ids: readonly string[] | undefined): Promise<MyNotice[]> {
+    await this.db.mutate(async (client, audit) => {
+      const { rowCount } = await client.query(
+        `UPDATE user_notice SET read_at = now()
+          WHERE user_id = $1 AND read_at IS NULL AND ($2::uuid[] IS NULL OR id = ANY($2::uuid[]))`,
+        [userId, ids ? [...ids] : null],
+      );
+      audit({
+        action: 'notice.read',
+        entityType: 'user_notice',
+        summary: ids ? `Read ${rowCount ?? 0} notice(s)` : `Marked all notices read (${rowCount ?? 0})`,
+        after: { read: rowCount ?? 0, all: !ids },
+      });
+    });
+    return this.notices(tenantId, userId);
+  }
 }

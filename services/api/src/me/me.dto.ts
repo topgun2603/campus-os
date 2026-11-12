@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ArrayMaxSize, IsArray, IsOptional, IsUUID } from 'class-validator';
 
 export class ContextSchool {
   @ApiProperty({ format: 'uuid' })
@@ -226,4 +227,17 @@ export class MyNotice {
 
   @ApiProperty({ format: 'date-time', nullable: true, type: String })
   readAt!: string | null;
+}
+
+export class ReadMyNotices {
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    description: 'The notices read. Absent marks every unread one: "Mark all read".',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsUUID('all', { each: true })
+  ids?: string[];
 }

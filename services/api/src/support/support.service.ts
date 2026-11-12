@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
   UnprocessableEntityException,
@@ -11,6 +12,7 @@ import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import type { AuditRecorder } from '../database/audit';
+import { excerpt, noticeDesk, noticeSchool } from './support-notices';
 import type {
   AddSupportNote,
   ReopenSupportTicket,
@@ -95,6 +97,8 @@ const TICKET_COLUMNS =
  */
 @Injectable()
 export class SupportService {
+  private readonly logger = new Logger(SupportService.name);
+
   constructor(
     private readonly db: DatabaseService,
     private readonly permissions: PermissionService,
@@ -117,7 +121,7 @@ export class SupportService {
 
   async raise(body: RaiseSupportTicket): Promise<SupportTicket> {
     const me = caller();
-    const id = await this.db.mutate(async (client, audit) => {
+    const { id, number, school } = await this.db.mutate(async (client, audit) => {
       // Two tickets raised at once take turns, so the numbers have no gap or twin.
       await client.query("SELECT pg_advisory_xact_lock(hashtextextended('support_ticket:' || app_current_tenant_id()::text, 0))");
       const { rows } = await client.query<{ id: string }>(
@@ -138,14 +142,29 @@ export class SupportService {
         summary: `Raised a support ticket: ${body.subject.trim()}`,
         after: { subject: body.subject.trim(), category: body.category ?? 'other', priority: body.priority ?? 'normal' },
       });
-      return ticket.id;
+      const { rows: made } = await client.query<{ number: number; school: string }>(
+        'SELECT t.number, n.name AS school FROM support_ticket t, tenant n WHERE t.id = $1 AND n.id = app_current_tenant_id()',
+        [ticket.id],
+      );
+      return { id: ticket.id, number: made[0]?.number ?? 0, school: made[0]?.school ?? 'A school' };
     });
+    await noticeDesk(
+      this.db,
+      {
+        kind: 'support_ticket_raised',
+        title: `${school} raised #${number}: ${body.subject.trim()}`,
+        body: excerpt(body.body),
+        ticketId: id,
+        assignedTo: null,
+      },
+      this.logger,
+    );
     return this.mineOne(id);
   }
 
   async replyAsSchool(ticketId: string, body: ReplyToSupportTicket): Promise<SupportTicket> {
     const me = caller();
-    await this.db.mutate(async (client, audit) => {
+    const { before, school } = await this.db.mutate(async (client, audit) => {
       const before = await lockTicket(client, ticketId);
       if (before.status === 'closed') throw closedConflict();
       await insertMessage(client, ticketId, 'school', me, body.body);
@@ -163,7 +182,26 @@ export class SupportService {
         before: { status: before.status },
         after: { status },
       });
+      // Anybody else at the school following the ticket hears of it too.
+      await noticeSchool(
+        client,
+        audit,
+        { kind: 'support_school_replied', title: `${me.label} replied on #${before.number}: ${before.subject}`, body: excerpt(body.body), ticketId },
+        me.userId,
+      );
+      return { before, school: await schoolName(client) };
     });
+    await noticeDesk(
+      this.db,
+      {
+        kind: 'support_school_replied',
+        title: `${school} replied on #${before.number}: ${before.subject}`,
+        body: excerpt(body.body),
+        ticketId,
+        assignedTo: before.assigned_to,
+      },
+      this.logger,
+    );
     return this.mineOne(ticketId);
   }
 
@@ -225,7 +263,7 @@ export class SupportService {
     const assignee = body.assigneeId && body.assigneeId !== me.userId
       ? await this.resolveAssignee(body.assigneeId)
       : { userId: me.userId, label: me.label };
-    await this.db.mutateAsTenant(
+    const handed = await this.db.mutateAsTenant(
       { tenantId: schoolId, actorLabel: me.label, requestId: currentRequestId() },
       async (client, audit) => {
         await requireSchool(client);
@@ -246,8 +284,24 @@ export class SupportService {
           before: { assignedTo: before.assigned_to_label, status: before.status },
           after: { assignedTo: assignee.label, status },
         });
+        return { before, school: await schoolName(client) };
       },
     );
+    // Taking a ticket yourself needs no bell; being handed one does.
+    if (assignee.userId !== me.userId) {
+      await noticeDesk(
+        this.db,
+        {
+          kind: 'support_ticket_assigned',
+          title: `${me.label} gave you #${handed.before.number} from ${handed.school}: ${handed.before.subject}`,
+          body: `Priority ${handed.before.priority}. Raised by ${handed.before.raised_by_label}.`,
+          ticketId,
+          assignedTo: assignee.userId,
+          exceptUserId: me.userId,
+        },
+        this.logger,
+      );
+    }
     return this.ticketOf(schoolId, ticketId);
   }
 
@@ -275,6 +329,12 @@ export class SupportService {
           summary: `Answered support ticket #${before.number}`,
           before: { status: before.status },
           after: { status: 'waiting_on_school' },
+        });
+        await noticeSchool(client, audit, {
+          kind: 'support_answered',
+          title: `Support answered #${before.number}: ${before.subject}`,
+          body: excerpt(body.body),
+          ticketId,
         });
       },
     );
@@ -334,6 +394,12 @@ export class SupportService {
         before: { status: before.status },
         after: { status: 'waiting_on_school' },
       });
+      await noticeSchool(client, audit, {
+        kind: 'support_waiting',
+        title: `Support is waiting on you for #${before.number}: ${before.subject}`,
+        body: 'Open the ticket to answer, or say whether the fix worked.',
+        ticketId,
+      });
     });
   }
 
@@ -360,6 +426,13 @@ export class SupportService {
         summary: `Reopened support ticket #${before.number}: ${body.reason.trim()}`,
         before: { status: 'closed', rating: before.rating ?? null },
         after: { status },
+      });
+      // Not the reason: it is an internal note, and the school never reads those.
+      await noticeSchool(client, audit, {
+        kind: 'support_reopened',
+        title: `Support reopened #${before.number}: ${before.subject}`,
+        body: 'The support team is working on it again.',
+        ticketId,
       });
     });
   }
@@ -429,6 +502,12 @@ export class SupportService {
           before: { status: before.status },
           after: { status: 'closed' },
         });
+        await noticeSchool(client, audit, {
+          kind: 'support_closed',
+          title: `Support closed #${before.number}: ${before.subject}`,
+          body: body.note?.trim() ? excerpt(body.note) : 'Open the ticket to say how the help was.',
+          ticketId,
+        });
       },
     );
     return this.ticketOf(schoolId, ticketId);
@@ -476,6 +555,12 @@ const closedConflict = (): ConflictException =>
     code: 'ticket_closed',
     message: 'This ticket is closed. Raise a new one.',
   });
+
+/** The current tenant's name, for a notice the platform reads. */
+async function schoolName(client: PoolClient): Promise<string> {
+  const { rows } = await client.query<{ name: string }>('SELECT name FROM tenant WHERE id = app_current_tenant_id()');
+  return rows[0]?.name ?? 'A school';
+}
 
 /** The school's name, or 404 when the tenant is not a school (or does not exist: the same answer). */
 async function requireSchool(client: PoolClient): Promise<string> {

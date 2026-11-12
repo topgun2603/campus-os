@@ -351,7 +351,8 @@ test('triage: assign, reply, the school answers, and each step is audited in the
 
   const { rows } = await owner.query(
     `SELECT action, actor_label FROM audit_event
-      WHERE tenant_id = $1 AND entity_type = 'support_ticket' AND entity_id = $2 ORDER BY occurred_at`,
+      WHERE tenant_id = $1 AND entity_type = 'support_ticket' AND entity_id = $2
+        AND action LIKE 'support.ticket_%' ORDER BY occurred_at`,
     [id.greenwood, id.ticket],
   );
   assert.deepEqual(
@@ -359,6 +360,82 @@ test('triage: assign, reply, the school answers, and each step is audited in the
     ['support.ticket_raised', 'support.ticket_assigned', 'support.ticket_answered', 'support.ticket_replied'],
   );
   assert.match(rows[1].actor_label, /\(platform\)$/);
+});
+
+// ------------------------------------------------- telling the other side (S4-API-76)
+
+const noticesOf = async (tenantId, userId) =>
+  (
+    await owner.query(
+      `SELECT kind, title, about_type, about_id FROM user_notice
+        WHERE tenant_id = $1 AND user_id = $2 AND about_id = $3 ORDER BY created_at, kind`,
+      [tenantId, userId, id.ticket],
+    )
+  ).rows;
+const userId = async (email) => (await owner.query('SELECT id FROM app_user WHERE email = $1', [email])).rows[0].id;
+
+test('a raised ticket tells everyone who works the desk, and nobody who only reads it', async () => {
+  const kinds = async (email) => (await noticesOf(id.platform, await userId(email))).map((n) => n.kind);
+  assert.ok((await kinds('second@campusos.example')).includes('support_ticket_raised'));
+  const [opsRaised] = await noticesOf(id.platform, id.operator);
+  assert.equal(opsRaised.kind, 'support_ticket_raised');
+  assert.equal(opsRaised.title, 'Greenwood Public raised #1: Fee receipts show the wrong campus');
+  assert.equal(opsRaised.about_type, 'support_ticket');
+  assert.deepEqual(await kinds('reader@campusos.example'), [], 'R on the desk is not working it');
+  assert.deepEqual(await kinds('sales@campusos.example'), []);
+  assert.equal(
+    await count("SELECT count(*) AS c FROM audit_event WHERE tenant_id = $1 AND action = 'support.desk_notified'", [id.platform]) > 0,
+    true,
+    'and the platform trail says so',
+  );
+});
+
+test('the desk’s answer tells the school; the school’s reply tells the assigned operator alone', async () => {
+  const head = await userId('head@greenwood.example');
+  const teacher = await userId('teacher@greenwood.example');
+  assert.deepEqual((await noticesOf(id.greenwood, head)).map((n) => n.kind), ['support_answered']);
+  assert.deepEqual(await noticesOf(id.greenwood, teacher), [], 'not somebody who never wrote on it');
+
+  // Assigned to the operator by triage, so the reply reaches them and not Meena.
+  const kinds = async (u) => (await noticesOf(id.platform, u)).map((n) => n.kind);
+  assert.ok((await kinds(id.operator)).includes('support_school_replied'));
+  assert.ok(!(await kinds(id.second)).includes('support_school_replied'));
+  // Nobody is told about what they did themselves.
+  assert.ok(!(await kinds(id.operator)).includes('support_ticket_assigned'));
+});
+
+test('another school is told nothing about this school’s ticket', async () => {
+  assert.equal(
+    await count("SELECT count(*) AS c FROM user_notice WHERE tenant_id = $1", [id.riverdale]),
+    0,
+  );
+});
+
+test('a person reads their own notices and marks them read; another person’s id changes nothing', async () => {
+  const mine = await get('me/notices', token.head);
+  assert.equal(mine.status, 200);
+  const answered = mine.body.find((n) => n.kind === 'support_answered');
+  assert.ok(answered && answered.readAt === null);
+  assert.equal(answered.aboutId, id.ticket);
+
+  const theirs = (await noticesOf(id.platform, id.operator))[0];
+  const theirId = (await owner.query('SELECT id FROM user_notice WHERE tenant_id = $1 AND user_id = $2 LIMIT 1', [id.platform, id.operator])).rows[0].id;
+  assert.ok(theirs);
+  const sneaky = await post('me/notices/read', token.head, { ids: [theirId] });
+  assert.equal(sneaky.status, 200);
+  assert.equal(
+    await count('SELECT count(*) AS c FROM user_notice WHERE id = $1 AND read_at IS NOT NULL', [theirId]),
+    0,
+  );
+
+  const read = await post('me/notices/read', token.head, { ids: [answered.id] });
+  assert.equal(read.body.find((n) => n.id === answered.id).readAt !== null, true);
+
+  const bad = await post('me/notices/read', token.head, { ids: ['not-a-uuid'] });
+  assert.equal(bad.status, 400);
+
+  const all = await post('me/notices/read', token.operator);
+  assert.ok(all.body.every((n) => n.readAt !== null), 'no ids: every unread one');
 });
 
 test('a ticket can be assigned to another desk member, and to nobody else', async () => {

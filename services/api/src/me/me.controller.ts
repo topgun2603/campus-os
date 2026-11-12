@@ -1,4 +1,4 @@
-import { Controller, Get, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req, UnauthorizedException } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiNotFoundResponse,
@@ -10,7 +10,7 @@ import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { MeService } from './me.service';
-import { MeContext, MyChild, MyNotice, MyStudentRecord } from './me.dto';
+import { MeContext, MyChild, MyNotice, MyStudentRecord, ReadMyNotices } from './me.dto';
 
 @ApiTags('me')
 @Controller({ path: 'me', version: '1' })
@@ -112,5 +112,23 @@ export class MeController {
     const tenant = currentContext();
     if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
     return this.me.notices(tenant.tenantId, claims.sub);
+  }
+
+  @Post('notices/read')
+  @HttpCode(200)
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'readMyNotices',
+    summary: 'Mark the caller’s own notices read',
+    description:
+      'The ids given, or every unread notice when none are given. Only the caller’s own ' +
+      'notices are touched. Answers with the notices as they now stand.',
+  })
+  @ApiOkResponse({ type: [MyNotice] })
+  readNotices(@Req() request: Request, @Body() body: ReadMyNotices): Promise<MyNotice[]> {
+    const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+    const tenant = currentContext();
+    if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
+    return this.me.readNotices(tenant.tenantId, claims.sub, body.ids);
   }
 }

@@ -7239,6 +7239,15 @@
         "S4-API-69"
       ],
       "notes": "Owner, 2026-11-12, while adding sections: the same room number could be given to several sections, and only the name could be changed after (an inline rename). POST /v1/academic/classes/{id}/sections and PATCH /v1/academic/sections/{id} refuse a room another active section of the same campus and year holds (trimmed, case-blind, advisory-locked; a retired section gives it back, restoring one into a taken room refuses). The pencil opens an Edit section dialog for name, room and seats; emptying room or seats clears them."
+    },
+    {
+      "id": "S4-API-76",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Each side of a support ticket is told when the other acts: a raised ticket or a school reply reaches the desk, an answer, wait, reopen or close reaches the school",
+      "deps": [],
+      "notes": "Owner, 2026-11-12: \"support tickets raised to and fro, the notification is not sent\". The desk wrote tickets and messages and told nobody. user_notice rows: the school side (the raiser and anyone at the school who wrote on it, less the actor) in the ticket transaction; the desk side (the assignee, or every active holder of platform_support W/A when unassigned; an assignee handed a ticket by someone else) in its own platform-tenant transaction after the school one commits, logged and swallowed on failure. Internal notes and reopen reasons are never sent to the school. POST /v1/me/notices/read marks the caller's own notices read (given ids, or all). Audited both sides."
     }
   ]
 }
