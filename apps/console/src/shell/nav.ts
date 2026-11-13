@@ -321,6 +321,12 @@ export const NAV: readonly NavGroup[] = [
        */
       { label: 'Library', to: '/library', module: 'library', icon: 'library', hue: 'blue' },
       /*
+       * Inventory (S4-WEB-36): the stock the school keeps, hands out and lends,
+       * beside the library it took the equipment list from. Its own `inventory`
+       * cell (ADR-0029); R reads, W receives and issues, A writes off and corrects.
+       */
+      { label: 'Inventory', to: '/inventory', module: 'inventory', icon: 'inventory', hue: 'teal' },
+      /*
        * Facilities & hostel (S4-WEB-04): the handoff's /facilities. Two cells
        * (README row 24) because who sleeps in which bed is child-safety data
        * and jobs and spaces are not: the rail shows the section to either, and

@@ -229,6 +229,17 @@ const PATHS = {
     </>
   ),
 
+  /* Two boxes, one stacked on the other: stock on a shelf, which is not a
+     book. The lid line is what makes it a carton and not a plain square. */
+  inventory: (
+    <>
+      <rect x="3.5" y="12.6" width="8" height="7.8" rx="1" />
+      <rect x="12.5" y="12.6" width="8" height="7.8" rx="1" />
+      <rect x="8" y="4.2" width="8" height="7.8" rx="1" />
+      <path d="M10.2 7.4h3.6" />
+    </>
+  ),
+
   /* A bus. Wheels below the body rather than inside it, so it is a bus at
      20px and not a window. */
   transport: (

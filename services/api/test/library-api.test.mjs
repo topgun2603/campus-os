@@ -239,11 +239,6 @@ async function buildRival() {
       [id.rival.tenant, id.rival.branch, title],
     )
   ).id;
-  await q(
-    `INSERT INTO inventory_asset (tenant_id, branch_id, name, total_qty, working_qty)
-     VALUES ($1, $2, 'Rival telescopes', 5, 5)`,
-    [id.rival.tenant, id.rival.branch],
-  );
 }
 
 // The school's own calendar day (Asia/Kolkata), which is what the API counts in.
@@ -580,34 +575,16 @@ test('the overview counts titles, copies, loans out, overdue and the fines', asy
 
 // ------------------------------------------------------------ inventory
 
-test('stock lines are added and corrected, audited, and saving the same counts writes nothing', async () => {
-  const added = await call('POST', 'library/assets', 'librarian', {
-    body: { branchId: id.main, name: 'Lab microscopes', category: 'Science', totalQty: 20, workingQty: 18 },
-  });
-  assert.equal(added.status, 201, added.text);
-  id.microscopes = added.body.id;
-  assert.equal((await events('inventory.asset_added')).length, 1);
-
-  const before = await allEvents();
-  const same = await call('PATCH', `library/assets/${id.microscopes}`, 'librarian', { body: { workingQty: 18 } });
-  assert.equal(same.status, 200);
-  assert.equal(await allEvents(), before);
-
-  const changed = await call('PATCH', `library/assets/${id.microscopes}`, 'librarian', { body: { workingQty: 17 } });
-  assert.equal(changed.body.workingQty, 17);
-  const [event] = await events('inventory.asset_changed');
-  assert.equal(event.before.workingQty, 18);
-  assert.equal(event.after.workingQty, 17);
-
-  const tooMany = await call('PATCH', `library/assets/${id.microscopes}`, 'librarian', { body: { workingQty: 21 } });
-  assert.equal(tooMany.status, 400);
-  const dup = await call('POST', 'library/assets', 'librarian', {
-    body: { branchId: id.main, name: 'Lab microscopes', totalQty: 1, workingQty: 1 },
-  });
-  assert.equal(dup.status, 409);
-
-  const list = await call('GET', 'library/assets', 'teacher');
-  assert.deepEqual(list.body.items.map((a) => a.name), ['Lab microscopes']);
+test('the equipment routes moved to /inventory with the stock, and are gone from the library (S4-WEB-36)', async () => {
+  for (const [method, path, body] of [
+    ['GET', 'library/assets'],
+    ['POST', 'library/assets', { branchId: id.main, name: 'Chairs', totalQty: 1, workingQty: 1 }],
+    ['PATCH', 'library/assets/00000000-0000-4000-8000-000000000000', { workingQty: 1 }],
+  ]) {
+    const { status } = await call(method, path, 'librarian', { body });
+    assert.equal(status, 404, `${method} ${path}`);
+  }
+  assert.equal((await q("SELECT to_regclass('inventory_asset') AS t")).t, null, 'the table went with 0282');
 });
 
 // ------------------------------------------------------ permission & reach
@@ -617,7 +594,6 @@ test('nobody without a library cell reads or writes anything', async () => {
     ['GET', 'library/overview'],
     ['GET', 'library/titles'],
     ['GET', 'library/loans'],
-    ['GET', 'library/assets'],
     ['POST', 'library/loans', { accessionNo: 'ACC-010', studentId: id.rohan }],
     ['POST', 'library/titles', { branchId: id.main, title: 'No', copies: [{ accessionNo: 'NO-1' }] }],
   ]) {
@@ -629,14 +605,12 @@ test('nobody without a library cell reads or writes anything', async () => {
   assert.equal((await q("SELECT count(*)::int AS n FROM library_title WHERE title = 'No'")).n, 0);
 });
 
-test('a reader holding only R cannot issue, return, add or change stock', async () => {
+test('a reader holding only R cannot issue, return or add a title', async () => {
   const writes = [
     ['POST', 'library/loans', { accessionNo: 'ACC-010', studentId: id.rohan }],
     ['POST', `library/loans/${id.loanA}/return`, {}],
     ['POST', `library/loans/${id.loanA}/fine/settle`, undefined],
     ['POST', 'library/titles', { branchId: id.main, title: 'No', copies: [{ accessionNo: 'NO-2' }] }],
-    ['POST', 'library/assets', { branchId: id.main, name: 'Chairs', totalQty: 1, workingQty: 1 }],
-    ['PATCH', `library/assets/${id.microscopes}`, { totalQty: 99 }],
     ['PUT', 'library/policy', { branchId: id.main, loanDays: 1, finePerDayPaise: 0, maxOpenLoans: 1 }],
   ];
   for (const [method, path, body] of writes) {
@@ -679,11 +653,11 @@ test('the Main librarian works Main and not East, and reads only Main', async ()
 // ---------------------------------------------------------- cross-tenant
 
 test('another school sees none of this school’s library, and this school none of theirs', async () => {
-  for (const path of ['library/titles', 'library/loans', 'library/assets']) {
+  for (const path of ['library/titles', 'library/loans']) {
     const { status, body } = await call('GET', path, 'rival', { query: path === 'library/loans' ? { status: 'all' } : {} });
     assert.equal(status, 200, path);
     const rows = body.items.map((r) => JSON.stringify(r)).join('');
-    assert.doesNotMatch(rows, /Wings of Fire|Ishita|ACC-0|Lab microscopes/, path);
+    assert.doesNotMatch(rows, /Wings of Fire|Ishita|ACC-0/, path);
   }
   const overview = await call('GET', 'library/overview', 'rival');
   assert.equal(overview.body.titles, 1, 'only their own title');
@@ -713,7 +687,7 @@ test('row level security, not the service, keeps the tables apart', async () => 
   try {
     await pool.query('BEGIN');
     await pool.query("SELECT set_config('app.tenant_id', $1, true)", [id.rival.tenant]);
-    for (const table of ['library_title', 'library_copy', 'library_loan', 'library_policy', 'inventory_asset']) {
+    for (const table of ['library_title', 'library_copy', 'library_loan', 'library_policy']) {
       const { rows } = await pool.query(`SELECT tenant_id FROM ${table}`);
       assert.ok(
         rows.every((r) => r.tenant_id === id.rival.tenant),
@@ -722,7 +696,7 @@ test('row level security, not the service, keeps the tables apart', async () => 
     }
     // And with no tenant set at all, nothing is visible.
     await pool.query("SELECT set_config('app.tenant_id', '', true)");
-    for (const table of ['library_title', 'library_copy', 'library_loan', 'library_policy', 'inventory_asset']) {
+    for (const table of ['library_title', 'library_copy', 'library_loan', 'library_policy']) {
       const { rows } = await pool.query(`SELECT 1 FROM ${table}`);
       assert.equal(rows.length, 0, `${table} shows rows with no tenant`);
     }
@@ -801,8 +775,6 @@ test('every mutation above wrote its audit event, and a rolled-back one wrote no
     'library.fine_settled',
     'library.fine_waived',
     'library.policy_set',
-    'inventory.asset_added',
-    'inventory.asset_changed',
   ]) {
     assert.ok(actions.includes(action), action);
   }

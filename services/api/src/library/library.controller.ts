@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Query, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, Req, UnauthorizedException } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -17,10 +17,6 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { LibraryService } from './library.service';
 import {
   AddCopies,
-  AssetList,
-  AssetParams,
-  AssetView,
-  CreateAsset,
   CreateTitle,
   IssueLoan,
   LibraryCampusQuery,
@@ -39,7 +35,6 @@ import {
   TitleParams,
   TitleSearchQuery,
   TitleView,
-  UpdateAsset,
   WaiveFine,
 } from './library.dto';
 
@@ -244,45 +239,6 @@ export class LibraryController {
   setPolicy(@Body() body: SetLibraryPolicy, @Req() request: Request): Promise<LibraryPolicy> {
     const { tenantId, userId } = caller(request);
     return this.library.setPolicy(tenantId, userId, body);
-  }
-
-  @Get('assets')
-  @RequirePermission({ module: 'library', level: 'R' })
-  @ApiOperation({ operationId: 'listInventoryAssets', summary: 'Non-book stock: how many are held and how many work' })
-  @ApiOkResponse({ type: AssetList })
-  @ApiForbiddenResponse({ description: 'No read access to the library.' })
-  assets(@Query() query: LibraryCampusQuery, @Req() request: Request): Promise<AssetList> {
-    const { tenantId, userId } = caller(request);
-    return this.library.listAssets(tenantId, userId, query);
-  }
-
-  @Post('assets')
-  @RequirePermission({ module: 'library', level: 'W', branchFrom: 'body', branchKey: 'branchId' })
-  @ApiOperation({ operationId: 'addInventoryAsset', summary: 'Add a line of non-book stock', description: 'Audited.' })
-  @ApiCreatedResponse({ type: AssetView })
-  @ApiBadRequestResponse({ description: 'More working than held.' })
-  @ApiConflictResponse({ description: 'The campus already has a line with that name.' })
-  @ApiForbiddenResponse({ description: 'No write access, or a campus the caller does not reach.' })
-  addAsset(@Body() body: CreateAsset, @Req() request: Request): Promise<AssetView> {
-    const { tenantId, userId } = caller(request);
-    return this.library.createAsset(tenantId, userId, body);
-  }
-
-  @Patch('assets/:assetId')
-  @RequirePermission({ module: 'library', level: 'W' })
-  @ApiOperation({
-    operationId: 'changeInventoryAsset',
-    summary: 'Change a stock line’s name or counts',
-    description: 'Saving what is already there writes nothing; any other change is audited with what it said before.',
-  })
-  @ApiOkResponse({ type: AssetView })
-  @ApiBadRequestResponse({ description: 'More working than held.' })
-  @ApiConflictResponse({ description: 'The campus already has a line with that name.' })
-  @ApiForbiddenResponse({ description: 'No write access, or the line is at a campus the caller does not reach.' })
-  @ApiNotFoundResponse({ description: 'No such stock line at this school.' })
-  changeAsset(@Param() params: AssetParams, @Body() body: UpdateAsset, @Req() request: Request): Promise<AssetView> {
-    const { tenantId, userId } = caller(request);
-    return this.library.updateAsset(tenantId, userId, params.assetId, body);
   }
 }
 

@@ -78,6 +78,8 @@ import { EventsScreen } from '../events/EventsScreen.js';
 import { apiEventsSource } from '../events/events.source.js';
 import { LibraryScreen } from '../library/LibraryScreen.js';
 import { apiLibrarySource } from '../library/library.source.js';
+import { InventoryScreen } from '../inventory/InventoryScreen.js';
+import { apiInventorySource } from '../inventory/inventory.source.js';
 import { TransportScreen } from '../transport/TransportScreen.js';
 import { apiTransportSource } from '../transport/transport.source.js';
 import { TransportLiveScreen } from '../transport/TransportLiveScreen.js';
@@ -299,6 +301,7 @@ const inlineSchoolSupportSource = apiSchoolSupportSource(api);
 const inlineAdoptionSource = apiAdoptionSource(api);
 const inlineGstSource = apiGstSource(api);
 const inlineLibrarySource = apiLibrarySource(api);
+const inlineInventorySource = apiInventorySource(api);
 
 /** The bell's source: the same endpoint the dashboard's approval queue reads. */
 const shellApprovals = apiApprovalSource(api);
@@ -636,6 +639,17 @@ const libraryRoute = createRoute({
   component: () => (
     <Gated path="/library">
       <LibraryScreen source={inlineLibrarySource} />
+    </Gated>
+  ),
+});
+
+/** Inventory (S4-WEB-36): `inventory` R reads stock and the ledger, W receives, issues and returns, A writes off and corrects. */
+const inventoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/inventory',
+  component: () => (
+    <Gated path="/inventory">
+      <InventoryScreen source={inlineInventorySource} />
     </Gated>
   ),
 });
@@ -1836,6 +1850,7 @@ export const routeTree = rootRoute.addChildren([
   calendarRoute,
   eventsRoute,
   libraryRoute,
+  inventoryRoute,
   facilitiesRoute,
   transportRoute,
   transportLiveRoute,

@@ -241,20 +241,6 @@ export class LoanPage {
   @ApiProperty({ example: 14 }) total!: number;
 }
 
-export class AssetView {
-  @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ format: 'uuid' }) branchId!: string;
-  @ApiProperty({ example: 'Lab microscopes' }) name!: string;
-  @ApiProperty({ type: String, nullable: true, example: 'Science' }) category!: string | null;
-  @ApiProperty({ type: String, nullable: true, example: 'Physics lab' }) location!: string | null;
-  @ApiProperty({ example: 20 }) totalQty!: number;
-  @ApiProperty({ example: 18 }) workingQty!: number;
-}
-
-export class AssetList {
-  @ApiProperty({ type: [AssetView] }) items!: AssetView[];
-}
-
 export class LibraryOverview {
   @ApiProperty({ example: 8240 }) titles!: number;
   @ApiProperty({ example: 9100, description: 'Copies not lost and not withdrawn.' }) copies!: number;
@@ -425,69 +411,4 @@ export class SetLibraryPolicy {
   @Min(1)
   @Max(50)
   maxOpenLoans!: number;
-}
-
-export class CreateAsset {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  branchId!: string;
-
-  @ApiProperty({ example: 'Lab microscopes' })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(120)
-  name!: string;
-
-  @ApiPropertyOptional({ example: 'Science' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(60)
-  category?: string;
-
-  @ApiPropertyOptional({ example: 'Physics lab' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(80)
-  location?: string;
-
-  @ApiProperty({ example: 20, minimum: 0, maximum: 100000 })
-  @IsInt()
-  @Min(0)
-  @Max(100000)
-  totalQty!: number;
-
-  @ApiProperty({ example: 18, minimum: 0, description: 'How many work. Not more than totalQty.' })
-  @IsInt()
-  @Min(0)
-  @Max(100000)
-  workingQty!: number;
-}
-
-export class UpdateAsset {
-  @ApiPropertyOptional({ example: 'Lab microscopes' })
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(120)
-  name?: string;
-
-  @ApiPropertyOptional({ example: 20 })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(100000)
-  totalQty?: number;
-
-  @ApiPropertyOptional({ example: 17 })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(100000)
-  workingQty?: number;
-}
-
-export class AssetParams {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  assetId!: string;
 }

@@ -1,7 +1,7 @@
 import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
- * Library and inventory, from `/v1/library` (S4-API-01; the screen is S4-WEB-03).
+ * The library, from `/v1/library` (S4-API-01; the screen is S4-WEB-03).
  *
  * Money is whole paise, an integer. A fine is a due recorded on the loan for the
  * school's own counter: nothing here collects it.
@@ -15,7 +15,6 @@ export type TitleView = components['schemas']['TitleView'];
 export type CopyView = components['schemas']['CopyView'];
 export type LoanPage = components['schemas']['LoanPage'];
 export type LoanView = components['schemas']['LoanView'];
-export type AssetView = components['schemas']['AssetView'];
 export type LoanFilter = 'open' | 'overdue' | 'returned' | 'owed' | 'all';
 
 /** A pupil to issue to, found by name or admission number. */
@@ -52,7 +51,6 @@ export interface LibrarySnapshot {
   overview: LibraryOverview;
   titles: TitlePage;
   loans: LoanPage;
-  assets: AssetView[];
 }
 
 export interface LibrarySource {
@@ -69,7 +67,6 @@ export interface LibrarySource {
   returnLoan(loanId: string, lost: boolean): Promise<LoanView>;
   settleFine(loanId: string): Promise<LoanView>;
   waiveFine(loanId: string, reason: string): Promise<LoanView>;
-  changeAsset(assetId: string, patch: { totalQty?: number; workingQty?: number }): Promise<AssetView>;
 }
 
 /** 0 is "never reached the server"; 403 no grant or no reach; 409 the book is not where it was thought. */
@@ -115,17 +112,14 @@ export function apiLibrarySource(client: ApiClient): LibrarySource {
     titles,
     loans,
     async read({ q, loans: filter }) {
-      const [overview, catalogue, onLoan, stock] = await Promise.all([
+      const [overview, catalogue, onLoan] = await Promise.all([
         reach(() => client.GET('/v1/library/overview')),
         titles(q ?? ''),
         loans(filter),
-        reach(() => client.GET('/v1/library/assets')),
       ]);
-      for (const part of [overview, stock]) {
-        if (!part.response.ok) throw new LibraryError(part.response.status);
-      }
-      if (!overview.data || !stock.data) throw new LibraryError(overview.response.status);
-      return { overview: overview.data, titles: catalogue, loans: onLoan, assets: stock.data.items };
+      if (!overview.response.ok) throw new LibraryError(overview.response.status);
+      if (!overview.data) throw new LibraryError(overview.response.status);
+      return { overview: overview.data, titles: catalogue, loans: onLoan };
     },
     async pupils(q) {
       const { data, response } = await reach(() =>
@@ -182,13 +176,6 @@ export function apiLibrarySource(client: ApiClient): LibrarySource {
     async waiveFine(loanId, reason) {
       const { data, error, response } = await reach(() =>
         client.POST('/v1/library/loans/{loanId}/fine/waive', { params: { path: { loanId } }, body: { reason } }),
-      );
-      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
-      return data;
-    },
-    async changeAsset(assetId, patch) {
-      const { data, error, response } = await reach(() =>
-        client.PATCH('/v1/library/assets/{assetId}', { params: { path: { assetId } }, body: patch }),
       );
       if (!response.ok || !data) throw new LibraryError(response.status, said(error));
       return data;

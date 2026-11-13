@@ -13,10 +13,7 @@ import { ScopeService } from '../authz/scope.service';
 import { schoolDay } from '../dash/dash.service';
 import type {
   AddCopies,
-  AssetList,
-  AssetView,
   CopyView,
-  CreateAsset,
   CreateTitle,
   FineState,
   IssueLoan,
@@ -34,7 +31,6 @@ import type {
   TitlePage,
   TitleSearchQuery,
   TitleView,
-  UpdateAsset,
 } from './library.dto';
 
 const NOT_AT_CAMPUS = 'Not permitted at this campus.';
@@ -321,18 +317,6 @@ export class LibraryService {
         [...args, pageSize, (page - 1) * pageSize],
       );
       return { items: rows.map((r) => loanOf(r, today)), page, pageSize, total: Number(total[0]?.n ?? 0) };
-    });
-  }
-
-  async listAssets(tenantId: string, userId: string, query: LibraryCampusQuery): Promise<AssetList> {
-    const reach = await this.reachOf(tenantId, userId);
-    return this.db.withTenant(tenantId, async (client) => {
-      const { rows } = await client.query<AssetRow>(
-        `SELECT a.id, a.branch_id, a.name, a.category, a.location, a.total_qty, a.working_qty
-           FROM inventory_asset a WHERE ${CAMPUS('a')} ORDER BY lower(a.name), a.id`,
-        [reach.everyone, reach.branchIds, query.branchId ?? null],
-      );
-      return { items: rows.map(assetOf) };
     });
   }
 
@@ -676,93 +660,15 @@ export class LibraryService {
     });
   }
 
-  async createAsset(tenantId: string, userId: string, body: CreateAsset): Promise<AssetView> {
-    const name = body.name.trim();
-    if (!name) throw new BadRequestException('Stock needs a name.');
-    if (body.workingQty > body.totalQty) {
-      throw new BadRequestException('More are working than are held.');
-    }
-    await this.mayWriteAt(tenantId, userId, body.branchId);
-
-    return this.mutateUnique(async (client, audit) => {
-      const { rows } = await client.query<AssetRow>(
-        `INSERT INTO inventory_asset (tenant_id, branch_id, name, category, location, total_qty, working_qty)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         RETURNING id, branch_id, name, category, location, total_qty, working_qty`,
-        [tenantId, body.branchId, name, clean(body.category), clean(body.location), body.totalQty, body.workingQty],
-      );
-      const asset = assetOf(rows[0] as AssetRow);
-      audit({
-        action: 'inventory.asset_added',
-        entityType: 'inventory_asset',
-        entityId: asset.id,
-        branchId: asset.branchId,
-        summary: `${asset.name} was added to the inventory: ${asset.workingQty} of ${asset.totalQty} working`,
-        after: { name: asset.name, totalQty: asset.totalQty, workingQty: asset.workingQty },
-      });
-      return asset;
-    });
-  }
-
-  async updateAsset(tenantId: string, userId: string, assetId: string, body: UpdateAsset): Promise<AssetView> {
-    const current = await this.db.withTenant(tenantId, async (client) => {
-      const { rows } = await client.query<AssetRow>(
-        `SELECT id, branch_id, name, category, location, total_qty, working_qty
-           FROM inventory_asset WHERE id = $1`,
-        [assetId],
-      );
-      return rows[0] ? assetOf(rows[0]) : undefined;
-    });
-    if (!current) throw new NotFoundException('No such inventory line.');
-    await this.mayWriteAt(tenantId, userId, current.branchId);
-
-    const next = {
-      name: body.name === undefined ? current.name : body.name.trim(),
-      totalQty: body.totalQty ?? current.totalQty,
-      workingQty: body.workingQty ?? current.workingQty,
-    };
-    if (!next.name) throw new BadRequestException('Stock needs a name.');
-    if (next.workingQty > next.totalQty) throw new BadRequestException('More are working than are held.');
-    if (
-      next.name === current.name &&
-      next.totalQty === current.totalQty &&
-      next.workingQty === current.workingQty
-    ) {
-      return current; // Saving what is there writes nothing and records nothing.
-    }
-
-    return this.mutateUnique(async (client, audit) => {
-      const { rows } = await client.query<AssetRow>(
-        `UPDATE inventory_asset SET name = $2, total_qty = $3, working_qty = $4 WHERE id = $1
-         RETURNING id, branch_id, name, category, location, total_qty, working_qty`,
-        [assetId, next.name, next.totalQty, next.workingQty],
-      );
-      const asset = assetOf(rows[0] as AssetRow);
-      audit({
-        action: 'inventory.asset_changed',
-        entityType: 'inventory_asset',
-        entityId: asset.id,
-        branchId: asset.branchId,
-        summary: `${asset.name}: ${asset.workingQty} of ${asset.totalQty} working`,
-        before: { name: current.name, totalQty: current.totalQty, workingQty: current.workingQty },
-        after: next,
-      });
-      return asset;
-    });
-  }
-
   // ----------------------------------------------------------- helpers
 
-  /** A mutation whose only conflicts are duplicate accession numbers or stock names. */
+  /** A mutation whose only conflicts are duplicate accession numbers. */
   private async mutateUnique<T>(fn: (client: PoolClient, audit: AuditRecorder) => Promise<T>): Promise<T> {
     try {
       return await this.db.mutate(fn);
     } catch (error) {
       if (isUniqueViolation(error, 'library_copy_accession_unique')) {
         throw new ConflictException('An accession number is already in use at this school.');
-      }
-      if (isUniqueViolation(error, 'inventory_asset_name_unique')) {
-        throw new ConflictException('This campus already has a stock line with that name.');
       }
       throw error;
     }
@@ -861,31 +767,9 @@ export class LibraryService {
 
 // ---------------------------------------------------------------- pure
 
-interface AssetRow {
-  id: string;
-  branch_id: string;
-  name: string;
-  category: string | null;
-  location: string | null;
-  total_qty: number;
-  working_qty: number;
-}
-
 /** The campus filter every read shares: $1 everyone, $2 campuses reached, $3 one campus asked for. */
 const CAMPUS = (alias: string) =>
   `($1::boolean OR ${alias}.branch_id = ANY($2::uuid[])) AND ($3::uuid IS NULL OR ${alias}.branch_id = $3::uuid)`;
-
-function assetOf(row: AssetRow): AssetView {
-  return {
-    id: row.id,
-    branchId: row.branch_id,
-    name: row.name,
-    category: row.category,
-    location: row.location,
-    totalQty: row.total_qty,
-    workingQty: row.working_qty,
-  };
-}
 
 function loanOf(row: LoanRow, today: string): LoanView {
   const closed = row.returned_on !== null;

@@ -53,7 +53,7 @@ Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () 
 const { act, createElement: h, StrictMode } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { LibraryScreen, libraryStatus, writeFailure } = await import('../dist-test/library/LibraryScreen.js');
-const { paise, shelfCopy, isOverdue, titleStanding, stockStanding } = await import('../dist-test/library/library.js');
+const { paise, shelfCopy, isOverdue, titleStanding } = await import('../dist-test/library/library.js');
 const { apiLibrarySource, LibraryError } = await import('../dist-test/library/library.source.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
@@ -110,32 +110,20 @@ const owedLoan = loan({
   finePaise: 500,
   fineState: 'due',
 });
-const asset = (over = {}) => ({
-  id: 'a1',
-  branchId: 'branch-main',
-  name: 'Lab microscopes',
-  category: null,
-  location: null,
-  totalQty: 20,
-  workingQty: 18,
-  ...over,
-});
 const SNAP = {
   overview: { titles: 8240, copies: 9100, onLoan: 412, overdue: 14, accruingFinesPaise: 112000, owedFinesPaise: 500 },
   titles: { items: [title(), title({ id: 't2', title: 'Atlas of India', author: null, subject: null, copyCount: 1, availableCount: 0, copies: [copy({ id: 'c9', accessionNo: 'ACC-090', status: 'on_loan' })] })], page: 1, pageSize: 25, total: 2 },
   loans: { items: [loan(), owedLoan], page: 1, pageSize: 25, total: 2 },
-  assets: [asset(), asset({ id: 'a2', name: 'Projectors', totalQty: 14, workingQty: 14 })],
 };
 const EMPTY = {
   overview: { titles: 0, copies: 0, onLoan: 0, overdue: 0, accruingFinesPaise: 0, owedFinesPaise: 0 },
   titles: { items: [], page: 1, pageSize: 25, total: 0 },
   loans: { items: [], page: 1, pageSize: 25, total: 0 },
-  assets: [],
 };
 
 /** A source that remembers what it was asked, and answers from a script. */
 function fakeSource(over = {}) {
-  const calls = { read: [], titles: [], loans: [], pupils: [], staff: [], issue: [], returnLoan: [], settle: [], waive: [], asset: [] };
+  const calls = { read: [], titles: [], loans: [], pupils: [], staff: [], issue: [], returnLoan: [], settle: [], waive: [] };
   const fail = (key) => {
     if (over[key] instanceof Error) throw over[key];
   };
@@ -185,11 +173,6 @@ function fakeSource(over = {}) {
       calls.waive.push([id, reason]);
       fail('waive');
       return { ...owedLoan, fineState: 'waived', fineNote: reason };
-    },
-    async changeAsset(id, patch) {
-      calls.asset.push([id, patch]);
-      fail('asset');
-      return asset({ id, ...patch });
     },
   };
 }
@@ -266,13 +249,10 @@ test('paise are shown as rupees, with the paise only when there are some', () =>
   assert.equal(paise(35005), '₹350.05');
 });
 
-test('a title’s standing and a stock line’s standing', () => {
+test('a title’s standing', () => {
   assert.equal(titleStanding({ copyCount: 2, availableCount: 1 }), 'available');
   assert.equal(titleStanding({ copyCount: 2, availableCount: 0 }), 'allOut');
   assert.equal(titleStanding({ copyCount: 0, availableCount: 0 }), 'none');
-  assert.equal(stockStanding({ totalQty: 20, workingQty: 18 }), 'someDown');
-  assert.equal(stockStanding({ totalQty: 14, workingQty: 14 }), 'allWorking');
-  assert.equal(stockStanding({ totalQty: 0, workingQty: 0 }), 'noneHeld');
   assert.equal(shelfCopy(title()).accessionNo, 'ACC-001');
   assert.equal(shelfCopy(title({ copies: [copy({ status: 'lost' })] })), null);
   assert.equal(isOverdue(loan()), true);
@@ -316,7 +296,7 @@ test('loading under StrictMode: a first read slower than the search pause still 
   }
 });
 
-test('ready: the catalogue, the loans with their fines, the stock and the numbers', async () => {
+test('ready: the catalogue, the loans with their fines and the numbers', async () => {
   const { $, $$, unmount } = await mount(fakeSource(), { modules: WRITER });
   assert.equal($('[data-stat="titles"] [data-part="value"]').textContent, '8,240');
   assert.equal($('[data-stat="overdue"] [data-part="value"]').textContent, '14');
@@ -336,9 +316,7 @@ test('ready: the catalogue, the loans with their fines, the stock and the number
   assert.equal(late.querySelector('[data-part="fine"]').textContent, t.library.fineSoFar('₹11'));
   assert.equal($('[data-loan="l2"] [data-part="fine"]').textContent, t.library.fineDue('₹5'));
 
-  assert.equal($$('[data-asset]').length, 2);
-  assert.equal($('[data-asset="a1"] [data-part="working"]').textContent, t.library.working(18, 20));
-  assert.equal($('[data-asset="a1"] [data-part="asset"]').dataset.standing, 'someDown');
+  assert.equal($('[data-panel="inventory"]'), null, 'the equipment list moved to Inventory');
   await unmount();
 });
 
@@ -390,7 +368,7 @@ test('offline: with nothing loaded it is the error state; loaded, a banner over 
   });
   assert.ok($('[data-state="offline"]'), 'the banner');
   assert.equal($('[data-title="t1"] [data-part="name"]').textContent, 'Wings of Fire', 'what we had is still on screen');
-  for (const action of ['issue-open', 'return', 'lost', 'settle', 'one-down', 'one-back']) {
+  for (const action of ['issue-open', 'return', 'lost', 'settle']) {
     assert.equal($(`[data-action="${action}"]`), null, `${action} is not offered offline`);
   }
   assert.equal($('[data-part="offline-write"]').textContent, t.library.offlineWrite);
@@ -425,14 +403,14 @@ test('a reader (R) searches and reads and is offered nothing that writes, whatev
   });
   assert.ok($('[data-title="t1"]'));
   assert.ok($('[data-loan="l1"]'));
-  for (const action of ['issue-open', 'return', 'lost', 'settle', 'waive', 'one-down', 'one-back']) {
+  for (const action of ['issue-open', 'return', 'lost', 'settle', 'waive']) {
     assert.equal($(`[data-action="${action}"]`), null, action);
   }
   assert.match(text(), new RegExp(t.library.readOnly));
   await unmount();
 });
 
-test('W is offered issue, return and stock but not waiving; A is offered waiving too', async () => {
+test('W is offered issue and return but not waiving; A is offered waiving too', async () => {
   const w = await mount(fakeSource(), {
     modules: WRITER,
     ctx: { user: { id: 'u', name: 'Ravi', roles: ['librarian'] } },
@@ -440,7 +418,6 @@ test('W is offered issue, return and stock but not waiving; A is offered waiving
   assert.ok(w.$('[data-action="issue-open"]'));
   assert.ok(w.$('[data-action="return"]'));
   assert.ok(w.$('[data-action="settle"]'));
-  assert.ok(w.$('[data-action="one-down"]'));
   assert.equal(w.$('[data-action="waive"]'), null);
   assert.equal(w.$('[data-part="read-only"]'), null);
   await w.unmount();
@@ -465,6 +442,18 @@ test('the route and the rail agree on the library module, and its icon exists', 
   assert.match(routes, /<Gated path="\/library">/);
   assert.equal(stringsFor('en').nav.items.Library, 'Library');
   assert.match(stringsFor('hi').nav.items.Library, /[ऀ-ॿ]/);
+});
+
+test('equipment moved to Inventory: a one-line link to it for someone who reads inventory, none for anyone else', async () => {
+  const withLink = await mount(fakeSource(), { modules: [...WRITER, { key: 'inventory', level: 'R' }] });
+  const link = withLink.$('[data-part="inventory-moved"] a');
+  assert.equal(link.textContent, t.library.movedToInventory);
+  assert.equal(link.getAttribute('href'), '/inventory');
+  await withLink.unmount();
+
+  const without = await mount(fakeSource(), { modules: WRITER });
+  assert.equal(without.$('[data-part="inventory-moved"]'), null);
+  await without.unmount();
 });
 
 // ------------------------------------------------------------------ search
@@ -632,32 +621,6 @@ test('waiving needs a reason of three characters, sends it trimmed, and shows a 
   await again.unmount();
 });
 
-// --------------------------------------------------------------- inventory
-
-test('one down and one back send the new working count for that line only', async () => {
-  const source = fakeSource();
-  const { $, unmount } = await mount(source, { modules: WRITER });
-  await click($('[data-asset="a1"] [data-action="one-down"]'));
-  await settle();
-  await click($('[data-asset="a1"] [data-action="one-back"]'));
-  await settle();
-  assert.deepEqual(source.calls.asset, [
-    ['a1', { workingQty: 17 }],
-    ['a1', { workingQty: 19 }],
-  ]);
-  assert.equal($('[data-asset="a2"] [data-action="one-back"]').disabled, true, 'all fourteen already work');
-  await unmount();
-});
-
-test('a refused stock change says so in the API’s words', async () => {
-  const source = fakeSource({ asset: new LibraryError(403, 'Not permitted at this campus.') });
-  const { $, unmount } = await mount(source, { modules: WRITER });
-  await click($('[data-asset="a1"] [data-action="one-down"]'));
-  await settle();
-  assert.equal($('[data-asset="a1"] [data-part="asset-error"]').textContent, 'Not permitted at this campus.');
-  await unmount();
-});
-
 // ------------------------------------------------------------------ source
 
 test('the API source asks for the right routes, and maps failures to the status the screen reads', async () => {
@@ -681,8 +644,6 @@ test('the API source asks for the right routes, and maps failures to the status 
   await source.returnLoan('l1', true);
   await source.settleFine('l2');
   await source.waiveFine('l2', 'Kind');
-  next = reply(200, asset());
-  await source.changeAsset('a1', { workingQty: 3 });
   assert.deepEqual(
     seen.map((s) => [s[0], s[1]]),
     [
@@ -692,7 +653,6 @@ test('the API source asks for the right routes, and maps failures to the status 
       ['POST', '/v1/library/loans/{loanId}/return'],
       ['POST', '/v1/library/loans/{loanId}/fine/settle'],
       ['POST', '/v1/library/loans/{loanId}/fine/waive'],
-      ['PATCH', '/v1/library/assets/{assetId}'],
     ],
   );
   assert.equal(seen[0][2].params.query.query, 'wings', 'trimmed');
@@ -714,7 +674,7 @@ test('the API source asks for the right routes, and maps failures to the status 
   await assert.rejects(down.titles(''), (e) => e instanceof LibraryError && e.status === 0);
 });
 
-test('reading everything at once asks the four routes and returns one snapshot', async () => {
+test('reading everything at once asks the three routes and returns one snapshot', async () => {
   const paths = [];
   const client = {
     GET: async (path) => {
@@ -723,14 +683,13 @@ test('reading everything at once asks the four routes and returns one snapshot',
         '/v1/library/overview': SNAP.overview,
         '/v1/library/titles': SNAP.titles,
         '/v1/library/loans': SNAP.loans,
-        '/v1/library/assets': { items: SNAP.assets },
       }[path];
       return { data: body, error: undefined, response: { ok: true, status: 200 } };
     },
   };
   const snap = await apiLibrarySource(client).read({ q: '', loans: 'open' });
-  assert.deepEqual([...paths].sort(), ['/v1/library/assets', '/v1/library/loans', '/v1/library/overview', '/v1/library/titles']);
-  assert.equal(snap.assets.length, 2);
+  assert.deepEqual([...paths].sort(), ['/v1/library/loans', '/v1/library/overview', '/v1/library/titles']);
+  assert.equal('assets' in snap, false, 'no equipment list: that is Inventory now');
   assert.equal(snap.overview.onLoan, 412);
 
   const refused = {

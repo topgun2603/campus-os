@@ -4324,14 +4324,230 @@ export interface Strings {
     waiveReason: string;
     waiveConfirm: string;
     waiving: string;
-    inventory: string;
-    inventoryLead: string;
-    noStock: string;
-    working: (working: number, total: number) => string;
-    oneDown: string;
-    oneBack: string;
-    stockStanding: { allWorking: string; someDown: string; noneHeld: string };
+    movedToInventory: string;
     actionFailed: string;
+  };
+  /** Inventory: stock, receive, issue and return, reorder alerts, suppliers (S4-WEB-36). */
+  inventory: {
+    title: string;
+    lead: string;
+    module: string;
+    refresh: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    readOnly: string;
+    empty: string;
+    emptyLead: string;
+    actionFailed: string;
+    cancel: string;
+    saving: string;
+    campus: string;
+    pickCampus: string;
+    stats: { items: string; lowStock: string; out: string; writtenOff: string; overdue: string };
+    statNotes: {
+      items: string;
+      lowStock: string;
+      out: string;
+      writtenOff: (lostOrDamaged: number) => string;
+      overdue: string;
+    };
+    tabs: { label: string; stock: string; issued: string; reorder: string; suppliers: string; movements: string };
+    actions: {
+      addItem: string;
+      receive: string;
+      issue: string;
+      edit: string;
+      writeOff: string;
+      correct: string;
+      returnIt: string;
+      addSupplier: string;
+      rowActions: (name: string) => string;
+    };
+    kinds: { consumable: string; returnable: string };
+    stock: {
+      searchPlaceholder: string;
+      categoryLabel: string;
+      anyCategory: string;
+      kindLabel: string;
+      anyKind: string;
+      lowOnly: string;
+      tableLabel: string;
+      cols: { name: string; category: string; kind: string; unit: string; onHand: string; out: string; reorder: string; status: string };
+      low: string;
+      ok: string;
+      outOfUse: string;
+      noMatches: string;
+      noItems: string;
+    };
+    issued: {
+      filters: { held: string; overdue: string; all: string };
+      tableLabel: string;
+      cols: { holder: string; item: string; qty: string; issuedOn: string; due: string; state: string };
+      holderKinds: { student: string; staff: string; room: string };
+      stillOut: (outstanding: number, qty: number) => string;
+      dueOn: (day: string) => string;
+      lateBy: (days: number) => string;
+      forGood: string;
+      held: string;
+      closed: string;
+      none: string;
+    };
+    reorder: {
+      lead: string;
+      tableLabel: string;
+      cols: { item: string; campus: string; onHand: string; level: string; shortBy: string };
+      none: string;
+    };
+    suppliers: {
+      tableLabel: string;
+      cols: { name: string; phone: string; email: string; gstin: string; status: string };
+      active: string;
+      outOfUse: string;
+      none: string;
+    };
+    movements: {
+      tableLabel: string;
+      cols: { date: string; item: string; kind: string; qty: string; by: string; detail: string };
+      kinds: {
+        received: string;
+        issued: string;
+        returned: string;
+        lost: string;
+        damaged: string;
+        written_off: string;
+        corrected: string;
+      };
+      none: string;
+      previous: string;
+      next: string;
+      page: (n: number) => string;
+      rowsPerPage: string;
+      bill: (ref: string) => string;
+      from: (supplier: string) => string;
+      cost: (each: string) => string;
+    };
+    itemDialog: {
+      addTitle: string;
+      editTitle: string;
+      addLead: string;
+      editLead: string;
+      name: string;
+      category: string;
+      categoryHint: string;
+      unit: string;
+      unitHint: string;
+      kind: string;
+      kindHint: string;
+      kindFixed: string;
+      reorderLevel: string;
+      reorderHint: string;
+      inUse: string;
+      save: string;
+      added: (name: string) => string;
+      saved: (name: string) => string;
+    };
+    receiveDialog: {
+      title: string;
+      lead: string;
+      item: string;
+      qty: string;
+      supplier: string;
+      noSupplier: string;
+      billRef: string;
+      unitCost: string;
+      unitCostHint: string;
+      date: string;
+      pickDate: string;
+      save: string;
+      done: (qty: number, name: string) => string;
+    };
+    issueDialog: {
+      title: string;
+      lead: string;
+      item: string;
+      onShelf: (n: number, unit: string) => string;
+      qty: string;
+      issueTo: string;
+      pupil: string;
+      staff: string;
+      room: string;
+      pupilPlaceholder: string;
+      staffPlaceholder: string;
+      roomPlaceholder: string;
+      noPupils: string;
+      noStaff: string;
+      searching: string;
+      staffDenied: string;
+      dueOn: string;
+      dueHintReturnable: string;
+      dueHintConsumable: string;
+      pickDate: string;
+      note: string;
+      save: string;
+      done: (qty: number, name: string, holder: string) => string;
+    };
+    returnDialog: {
+      title: string;
+      lead: (holder: string, item: string) => string;
+      stillOut: (n: number) => string;
+      returned: string;
+      lost: string;
+      damaged: string;
+      reason: string;
+      reasonHint: string;
+      noCharge: string;
+      save: string;
+      done: (item: string) => string;
+      problems: { none: string; tooMany: (n: number) => string; needsReason: string; invalid: string };
+    };
+    writeOffDialog: {
+      title: string;
+      lead: (name: string, onHand: number) => string;
+      qty: string;
+      reason: string;
+      reasonHint: string;
+      save: string;
+      done: (qty: number, name: string) => string;
+    };
+    correctDialog: {
+      title: string;
+      lead: (name: string, onHand: number) => string;
+      counted: string;
+      countedHint: string;
+      reason: string;
+      reasonHint: string;
+      save: string;
+      done: (name: string) => string;
+    };
+    supplierDialog: {
+      addTitle: string;
+      editTitle: string;
+      lead: string;
+      name: string;
+      phone: string;
+      email: string;
+      gstin: string;
+      gstinHint: string;
+      address: string;
+      notes: string;
+      inUse: string;
+      save: string;
+      added: (name: string) => string;
+      saved: (name: string) => string;
+    };
+    needs: {
+      campus: string;
+      name: string;
+      item: string;
+      qty: string;
+      cost: string;
+      holder: string;
+      due: string;
+      reason: string;
+      count: string;
+      level: string;
+    };
   };
   /** Events and the calendar: publish to the parent and student apps (S4-WEB-05). */
   /** Calendars and schedules: the date picker, day panel and timetable cells (S4-WEB-27). */
@@ -6310,6 +6526,7 @@ const en: Strings = {
       Events: 'Events',
       Timetable: 'Timetable',
       Library: 'Library',
+      Inventory: 'Inventory',
       'Facilities & hostel': 'Facilities & hostel',
       'Alumni & donations': 'Alumni & donations',
       Consent: 'Consent',
@@ -10655,12 +10872,12 @@ const en: Strings = {
     },
   },
   library: {
-    title: 'Library & inventory',
+    title: 'Library',
     lead: 'Search the catalogue, issue and take books back, and keep an eye on what is overdue. Fines are recorded for the school to collect at its own counter; the platform never handles the money.',
     module: 'library',
     refresh: 'Refresh',
     offline: 'You are offline, so the library cannot be loaded. Nothing has been changed.',
-    offlineWrite: 'You are offline. Issuing, returning and stock changes need a connection.',
+    offlineWrite: 'You are offline. Issuing and returning need a connection.',
     failed: 'The library could not be loaded. Nothing has been changed.',
     readOnly: 'You can search the catalogue and read loans. Issuing and returning need write access to the library.',
     empty: 'The library has no titles yet.',
@@ -10721,14 +10938,234 @@ const en: Strings = {
     waiveReason: 'Reason for waiving',
     waiveConfirm: 'Waive fine',
     waiving: 'Waiving…',
-    inventory: 'Inventory (non-book)',
-    inventoryLead: 'Held and working. Adjust a count when something breaks or comes back.',
-    noStock: 'No equipment is recorded yet.',
-    working: (working, total) => `${working} / ${total} working`,
-    oneDown: 'One down',
-    oneBack: 'One back',
-    stockStanding: { allWorking: 'All working', someDown: 'Some down', noneHeld: 'None held' },
+    movedToInventory: 'Equipment and stock moved to Inventory',
     actionFailed: 'That did not go through. Nothing was changed.',
+  },
+  inventory: {
+    title: 'Inventory',
+    lead: 'What the school stocks, what came in, and who holds what. Lent items carry a due day and come back; anything lost or damaged is written off from stock and is never charged to anyone.',
+    module: 'inventory',
+    refresh: 'Refresh',
+    offline: 'You are offline, so the inventory cannot be loaded. Nothing has been changed.',
+    offlineWrite: 'You are offline. Receiving, issuing and returning stock need a connection.',
+    failed: 'The inventory could not be loaded. Nothing has been changed.',
+    readOnly: 'You can read stock, issues and the ledger. Receiving, issuing and returning need write access to inventory.',
+    empty: 'No stock is recorded yet.',
+    emptyLead: 'Add an item, then receive stock against it. Equipment moved from the library’s old asset list appears here too.',
+    actionFailed: 'That did not go through. Nothing was changed.',
+    cancel: 'Cancel',
+    saving: 'Saving…',
+    campus: 'Campus',
+    pickCampus: 'Choose a campus',
+    stats: { items: 'Items', lowStock: 'Low stock', out: 'Lent out', writtenOff: 'Written off', overdue: 'Overdue' },
+    statNotes: {
+      items: 'In use',
+      lowStock: 'At or under reorder level',
+      out: 'Returnable units with a holder',
+      writtenOff: (n) => (n === 0 ? 'This year' : `This year, plus ${n} lost or damaged`),
+      overdue: 'Past their due day',
+    },
+    tabs: { label: 'Inventory sections', stock: 'Stock', issued: 'Issued', reorder: 'Reorder', suppliers: 'Suppliers', movements: 'Movements' },
+    actions: {
+      addItem: 'Add item',
+      receive: 'Receive stock',
+      issue: 'Issue',
+      edit: 'Edit',
+      writeOff: 'Write off',
+      correct: 'Correct count',
+      returnIt: 'Return',
+      addSupplier: 'Add supplier',
+      rowActions: (name) => `Actions for ${name}`,
+    },
+    kinds: { consumable: 'Consumable', returnable: 'Returnable' },
+    stock: {
+      searchPlaceholder: 'Search by name or category',
+      categoryLabel: 'Category',
+      anyCategory: 'Any category',
+      kindLabel: 'Kind',
+      anyKind: 'Any kind',
+      lowOnly: 'Low stock only',
+      tableLabel: 'Stock',
+      cols: { name: 'Item', category: 'Category', kind: 'Kind', unit: 'Unit', onHand: 'On hand', out: 'Issued out', reorder: 'Reorder at', status: 'Status' },
+      low: 'Low',
+      ok: 'In stock',
+      outOfUse: 'Out of use',
+      noMatches: 'No item matches these filters.',
+      noItems: 'There are no items yet.',
+    },
+    issued: {
+      filters: { held: 'Held', overdue: 'Overdue', all: 'All' },
+      tableLabel: 'Issues',
+      cols: { holder: 'Held by', item: 'Item', qty: 'Quantity', issuedOn: 'Issued', due: 'Due', state: 'Status' },
+      holderKinds: { student: 'Pupil', staff: 'Staff', room: 'Room' },
+      stillOut: (outstanding, qty) => `${outstanding} of ${qty} still out`,
+      dueOn: (day) => `Due ${day}`,
+      lateBy: (days) => (days === 1 ? '1 day late' : `${days} days late`),
+      forGood: 'Handed over for good',
+      held: 'Held',
+      closed: 'Closed',
+      none: 'Nothing is held out right now.',
+    },
+    reorder: {
+      lead: 'Items at or under the level the school set to reorder them, shortest first.',
+      tableLabel: 'Reorder list',
+      cols: { item: 'Item', campus: 'Campus', onHand: 'On hand', level: 'Reorder at', shortBy: 'Short by' },
+      none: 'Nothing needs reordering.',
+    },
+    suppliers: {
+      tableLabel: 'Suppliers',
+      cols: { name: 'Supplier', phone: 'Phone', email: 'Email', gstin: 'GSTIN', status: 'Status' },
+      active: 'In use',
+      outOfUse: 'Out of use',
+      none: 'No supplier is recorded yet.',
+    },
+    movements: {
+      tableLabel: 'Stock ledger',
+      cols: { date: 'Date', item: 'Item', kind: 'Movement', qty: 'Quantity', by: 'By', detail: 'Detail' },
+      kinds: {
+        received: 'Received',
+        issued: 'Issued',
+        returned: 'Returned',
+        lost: 'Lost',
+        damaged: 'Damaged',
+        written_off: 'Written off',
+        corrected: 'Count corrected',
+      },
+      none: 'Nothing has moved yet.',
+      previous: 'Previous',
+      next: 'Next',
+      page: (n) => `Page ${n}`,
+      rowsPerPage: 'Rows per page',
+      bill: (ref) => `Bill ${ref}`,
+      from: (supplier) => `from ${supplier}`,
+      cost: (each) => `${each} each`,
+    },
+    itemDialog: {
+      addTitle: 'Add item',
+      editTitle: 'Edit item',
+      addLead: 'Something the school stocks. Receive stock against it afterwards.',
+      editLead: 'Change how the item is named and when it is reordered. Counts change only through receipts, issues and corrections.',
+      name: 'Name',
+      category: 'Category',
+      categoryHint: 'Books, Stationery, Sports, Equipment…',
+      unit: 'Unit',
+      unitHint: 'What one is counted in: piece, set, pack, ream.',
+      kind: 'Kind',
+      kindHint: 'Consumable is handed over for good. Returnable is lent and comes back.',
+      kindFixed: 'The kind cannot be changed once the item is made.',
+      reorderLevel: 'Reorder level',
+      reorderHint: 'Raise a reorder alert at or under this many. 0 means no alert.',
+      inUse: 'In use',
+      save: 'Save item',
+      added: (name) => `${name} was added.`,
+      saved: (name) => `${name} was saved.`,
+    },
+    receiveDialog: {
+      title: 'Receive stock',
+      lead: 'A purchase or a donation arriving. The count goes up by what you enter.',
+      item: 'Item',
+      qty: 'Quantity received',
+      supplier: 'Supplier',
+      noSupplier: 'No supplier',
+      billRef: 'Bill or challan no.',
+      unitCost: 'Cost of one (₹)',
+      unitCostHint: 'Optional. What the school paid, in rupees, like 125 or 125.50.',
+      date: 'Received on',
+      pickDate: 'Pick a day',
+      save: 'Receive stock',
+      done: (qty, name) => `${qty} ${name} received.`,
+    },
+    issueDialog: {
+      title: 'Issue stock',
+      lead: 'Hand an item to a pupil, a member of staff or a room.',
+      item: 'Item',
+      onShelf: (n, unit) => `${n} ${unit} on the shelf`,
+      qty: 'Quantity',
+      issueTo: 'Issue to',
+      pupil: 'Pupil',
+      staff: 'Staff',
+      room: 'Room',
+      pupilPlaceholder: 'Name or admission number',
+      staffPlaceholder: 'Name or employee number',
+      roomPlaceholder: 'Physics lab, Staff room…',
+      noPupils: 'No pupil found.',
+      noStaff: 'No member of staff found.',
+      searching: 'Searching…',
+      staffDenied: 'You may not search the staff register.',
+      dueOn: 'Due back on',
+      dueHintReturnable: 'This item is lent, so it needs a due day.',
+      dueHintConsumable: 'This item is handed over for good, so it has no due day.',
+      pickDate: 'Pick a day',
+      note: 'Note',
+      save: 'Issue',
+      done: (qty, name, holder) => `${qty} ${name} issued to ${holder}.`,
+    },
+    returnDialog: {
+      title: 'Return stock',
+      lead: (holder, item) => `${item}, held by ${holder}.`,
+      stillOut: (n) => `${n} still out`,
+      returned: 'Returned',
+      lost: 'Lost',
+      damaged: 'Damaged',
+      reason: 'Reason',
+      reasonHint: 'Needed when anything is lost or damaged.',
+      noCharge: 'Lost and damaged units are written off from stock. They are recorded, never charged to the pupil, member of staff or room.',
+      save: 'Record return',
+      done: (item) => `${item} was recorded.`,
+      problems: {
+        none: 'Say how many came back, were lost or were damaged.',
+        tooMany: (n) => `Only ${n} ${n === 1 ? 'is' : 'are'} still out.`,
+        needsReason: 'Give a reason for the lost or damaged units.',
+        invalid: 'Enter whole numbers, 0 or more.',
+      },
+    },
+    writeOffDialog: {
+      title: 'Write off stock',
+      lead: (name, onHand) => `Take units of ${name} off the shelf for good. ${onHand} on hand now.`,
+      qty: 'Units to write off',
+      reason: 'Reason',
+      reasonHint: 'Why the stock is going: expired, spoilt, worn out.',
+      save: 'Write off',
+      done: (qty, name) => `${qty} ${name} written off.`,
+    },
+    correctDialog: {
+      title: 'Correct count',
+      lead: (name, onHand) => `A stock-take found a different number of ${name}. The books say ${onHand}.`,
+      counted: 'Counted on the shelf',
+      countedHint: 'The ledger records the difference, with your reason.',
+      reason: 'Reason',
+      reasonHint: 'What the stock-take found.',
+      save: 'Correct count',
+      done: (name) => `The count of ${name} was corrected.`,
+    },
+    supplierDialog: {
+      addTitle: 'Add supplier',
+      editTitle: 'Edit supplier',
+      lead: 'Who the school buys from. Optional on a receipt.',
+      name: 'Name',
+      phone: 'Phone',
+      email: 'Email',
+      gstin: 'GSTIN',
+      gstinHint: '15 letters and digits, like 29ABCDE1234F1Z5. Optional.',
+      address: 'Address',
+      notes: 'Notes',
+      inUse: 'In use',
+      save: 'Save supplier',
+      added: (name) => `${name} was added.`,
+      saved: (name) => `${name} was saved.`,
+    },
+    needs: {
+      campus: 'Choose a campus.',
+      name: 'Enter a name.',
+      item: 'Choose an item.',
+      qty: 'Enter a whole number of units, 1 or more.',
+      cost: 'Enter the cost in rupees, like 125 or 125.50.',
+      holder: 'Choose who it goes to.',
+      due: 'Choose the day it is due back.',
+      reason: 'Give a reason.',
+      count: 'Enter the counted number, 0 or more.',
+      level: 'Enter a whole number, 0 or more.',
+    },
   },
   appraisal: {
     title: 'Teacher appraisal',
@@ -12890,6 +13327,7 @@ const hi: Strings = {
       Events: 'कार्यक्रम',
       Timetable: 'समय-सारणी',
       Library: 'पुस्तकालय',
+      Inventory: 'इन्वेंटरी',
       'Facilities & hostel': 'सुविधाएँ और छात्रावास',
       'Alumni & donations': 'पूर्व छात्र और दान',
       Consent: 'सहमति',
@@ -17268,12 +17706,12 @@ const hi: Strings = {
     },
   },
   library: {
-    title: 'पुस्तकालय और सामग्री',
+    title: 'पुस्तकालय',
     lead: 'सूची में खोजें, किताबें जारी करें और वापस लें, और देखें कि क्या देय तिथि पार कर चुका है। जुर्माना केवल दर्ज होता है, स्कूल अपने काउंटर पर वसूलता है; पैसा प्लेटफ़ॉर्म से नहीं गुज़रता।',
     module: 'पुस्तकालय',
     refresh: 'ताज़ा करें',
     offline: 'आप ऑफ़लाइन हैं, इसलिए पुस्तकालय लोड नहीं हो सका। कुछ नहीं बदला।',
-    offlineWrite: 'आप ऑफ़लाइन हैं। किताब जारी करने, वापस लेने और सामग्री बदलने के लिए कनेक्शन चाहिए।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। किताब जारी करने और वापस लेने के लिए कनेक्शन चाहिए।',
     failed: 'पुस्तकालय लोड नहीं हो सका। कुछ नहीं बदला।',
     readOnly: 'आप सूची खोज सकते हैं और उधार देख सकते हैं। किताब जारी करने और वापस लेने के लिए पुस्तकालय में लिखने की अनुमति चाहिए।',
     empty: 'पुस्तकालय में अभी कोई शीर्षक नहीं है।',
@@ -17334,14 +17772,234 @@ const hi: Strings = {
     waiveReason: 'माफ़ करने का कारण',
     waiveConfirm: 'जुर्माना माफ़ करें',
     waiving: 'माफ़ हो रहा है…',
-    inventory: 'सामग्री (किताबों के अलावा)',
-    inventoryLead: 'कुल और चालू। कुछ बिगड़े या ठीक हो तो गिनती बदलें।',
-    noStock: 'अभी कोई उपकरण दर्ज नहीं है।',
-    working: (working, total) => `${total} में से ${working} चालू`,
-    oneDown: 'एक बिगड़ा',
-    oneBack: 'एक ठीक हुआ',
-    stockStanding: { allWorking: 'सब चालू', someDown: 'कुछ बिगड़े', noneHeld: 'कोई नहीं' },
+    movedToInventory: 'उपकरण और स्टॉक इन्वेंटरी में चले गए हैं',
     actionFailed: 'यह नहीं हो सका। कुछ नहीं बदला।',
+  },
+  inventory: {
+    title: 'इन्वेंटरी',
+    lead: 'स्कूल क्या रखता है, क्या आया और किसके पास क्या है। उधार दी गई चीज़ों की वापसी की तारीख़ होती है; खोई या टूटी चीज़ स्टॉक से घटा दी जाती है और किसी से वसूली नहीं होती।',
+    module: 'इन्वेंटरी',
+    refresh: 'ताज़ा करें',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए इन्वेंटरी लोड नहीं हो सकी। कुछ नहीं बदला।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। स्टॉक लेने, देने और वापस लेने के लिए कनेक्शन चाहिए।',
+    failed: 'इन्वेंटरी लोड नहीं हो सकी। कुछ नहीं बदला।',
+    readOnly: 'आप स्टॉक, जारी सामान और खाता पढ़ सकते हैं। स्टॉक लेने, देने और वापस लेने के लिए इन्वेंटरी में लिखने की अनुमति चाहिए।',
+    empty: 'अभी कोई स्टॉक दर्ज नहीं है।',
+    emptyLead: 'पहले कोई सामान जोड़ें, फिर उसका स्टॉक प्राप्त करें। पुस्तकालय की पुरानी उपकरण-सूची से लाया गया सामान भी यहीं दिखता है।',
+    actionFailed: 'यह नहीं हो सका। कुछ नहीं बदला।',
+    cancel: 'रद्द करें',
+    saving: 'सहेज रहे हैं…',
+    campus: 'परिसर',
+    pickCampus: 'परिसर चुनें',
+    stats: { items: 'सामान', lowStock: 'कम स्टॉक', out: 'उधार दिया', writtenOff: 'बट्टे खाते', overdue: 'देय तिथि पार' },
+    statNotes: {
+      items: 'उपयोग में',
+      lowStock: 'पुनः-मँगाने के स्तर पर या उससे कम',
+      out: 'किसी के पास लौटाने योग्य इकाइयाँ',
+      writtenOff: (n) => (n === 0 ? 'इस वर्ष' : `इस वर्ष, और ${n} खोई या टूटी`),
+      overdue: 'देय तिथि निकल चुकी',
+    },
+    tabs: { label: 'इन्वेंटरी के भाग', stock: 'स्टॉक', issued: 'जारी', reorder: 'पुनः मँगाएँ', suppliers: 'आपूर्तिकर्ता', movements: 'आवाजाही' },
+    actions: {
+      addItem: 'सामान जोड़ें',
+      receive: 'स्टॉक प्राप्त करें',
+      issue: 'जारी करें',
+      edit: 'बदलें',
+      writeOff: 'बट्टे खाते डालें',
+      correct: 'गिनती सुधारें',
+      returnIt: 'वापस लें',
+      addSupplier: 'आपूर्तिकर्ता जोड़ें',
+      rowActions: (name) => `${name} के लिए कार्रवाइयाँ`,
+    },
+    kinds: { consumable: 'खपत वाला', returnable: 'लौटाने योग्य' },
+    stock: {
+      searchPlaceholder: 'नाम या श्रेणी से खोजें',
+      categoryLabel: 'श्रेणी',
+      anyCategory: 'कोई भी श्रेणी',
+      kindLabel: 'प्रकार',
+      anyKind: 'कोई भी प्रकार',
+      lowOnly: 'केवल कम स्टॉक',
+      tableLabel: 'स्टॉक',
+      cols: { name: 'सामान', category: 'श्रेणी', kind: 'प्रकार', unit: 'इकाई', onHand: 'उपलब्ध', out: 'जारी', reorder: 'पुनः मँगाने का स्तर', status: 'स्थिति' },
+      low: 'कम',
+      ok: 'स्टॉक में',
+      outOfUse: 'उपयोग में नहीं',
+      noMatches: 'इन फ़िल्टरों से कोई सामान नहीं मिला।',
+      noItems: 'अभी कोई सामान नहीं है।',
+    },
+    issued: {
+      filters: { held: 'किसी के पास', overdue: 'देय तिथि पार', all: 'सब' },
+      tableLabel: 'जारी सामान',
+      cols: { holder: 'किसके पास', item: 'सामान', qty: 'मात्रा', issuedOn: 'जारी', due: 'देय', state: 'स्थिति' },
+      holderKinds: { student: 'विद्यार्थी', staff: 'कर्मचारी', room: 'कक्ष' },
+      stillOut: (outstanding, qty) => `${qty} में से ${outstanding} अभी बाहर`,
+      dueOn: (day) => `देय ${day}`,
+      lateBy: (days) => (days === 1 ? '1 दिन देर' : `${days} दिन देर`),
+      forGood: 'हमेशा के लिए सौंपा',
+      held: 'बाहर',
+      closed: 'पूरा',
+      none: 'अभी कुछ भी बाहर नहीं है।',
+    },
+    reorder: {
+      lead: 'वे सामान जो स्कूल के तय किए पुनः-मँगाने के स्तर पर या उससे कम हैं, सबसे कम वाले पहले।',
+      tableLabel: 'पुनः मँगाने की सूची',
+      cols: { item: 'सामान', campus: 'परिसर', onHand: 'उपलब्ध', level: 'पुनः मँगाने का स्तर', shortBy: 'कमी' },
+      none: 'कुछ भी दोबारा मँगाना नहीं है।',
+    },
+    suppliers: {
+      tableLabel: 'आपूर्तिकर्ता',
+      cols: { name: 'आपूर्तिकर्ता', phone: 'फ़ोन', email: 'ईमेल', gstin: 'जीएसटीआईएन', status: 'स्थिति' },
+      active: 'उपयोग में',
+      outOfUse: 'उपयोग में नहीं',
+      none: 'अभी कोई आपूर्तिकर्ता दर्ज नहीं है।',
+    },
+    movements: {
+      tableLabel: 'स्टॉक खाता',
+      cols: { date: 'तारीख़', item: 'सामान', kind: 'आवाजाही', qty: 'मात्रा', by: 'किसने', detail: 'ब्योरा' },
+      kinds: {
+        received: 'प्राप्त',
+        issued: 'जारी',
+        returned: 'वापस',
+        lost: 'खोया',
+        damaged: 'टूटा',
+        written_off: 'बट्टे खाते',
+        corrected: 'गिनती सुधारी',
+      },
+      none: 'अभी कुछ नहीं हिला।',
+      previous: 'पिछला',
+      next: 'अगला',
+      page: (n) => `पृष्ठ ${n}`,
+      rowsPerPage: 'प्रति पृष्ठ पंक्तियाँ',
+      bill: (ref) => `बिल ${ref}`,
+      from: (supplier) => `${supplier} से`,
+      cost: (each) => `${each} प्रति नग`,
+    },
+    itemDialog: {
+      addTitle: 'सामान जोड़ें',
+      editTitle: 'सामान बदलें',
+      addLead: 'जो चीज़ स्कूल रखता है। बाद में उसका स्टॉक प्राप्त करें।',
+      editLead: 'सामान का नाम और दोबारा मँगाने का स्तर बदलें। गिनती केवल प्राप्ति, जारी करने और सुधार से बदलती है।',
+      name: 'नाम',
+      category: 'श्रेणी',
+      categoryHint: 'किताबें, लेखन-सामग्री, खेल, उपकरण…',
+      unit: 'इकाई',
+      unitHint: 'किसमें गिना जाता है: नग, सेट, पैक, रीम।',
+      kind: 'प्रकार',
+      kindHint: 'खपत वाला हमेशा के लिए सौंपा जाता है। लौटाने योग्य उधार दिया जाता है और वापस आता है।',
+      kindFixed: 'सामान बन जाने के बाद उसका प्रकार नहीं बदला जा सकता।',
+      reorderLevel: 'पुनः मँगाने का स्तर',
+      reorderHint: 'इतने या इससे कम रह जाने पर चेतावनी आती है। 0 का मतलब कोई चेतावनी नहीं।',
+      inUse: 'उपयोग में',
+      save: 'सामान सहेजें',
+      added: (name) => `${name} जोड़ा गया।`,
+      saved: (name) => `${name} सहेजा गया।`,
+    },
+    receiveDialog: {
+      title: 'स्टॉक प्राप्त करें',
+      lead: 'ख़रीद या दान में आया सामान। गिनती उतनी बढ़ जाएगी जितनी आप लिखेंगे।',
+      item: 'सामान',
+      qty: 'प्राप्त मात्रा',
+      supplier: 'आपूर्तिकर्ता',
+      noSupplier: 'कोई आपूर्तिकर्ता नहीं',
+      billRef: 'बिल या चालान संख्या',
+      unitCost: 'एक की क़ीमत (₹)',
+      unitCostHint: 'वैकल्पिक। स्कूल ने रुपयों में कितना दिया, जैसे 125 या 125.50।',
+      date: 'प्राप्ति की तारीख़',
+      pickDate: 'दिन चुनें',
+      save: 'स्टॉक प्राप्त करें',
+      done: (qty, name) => `${qty} ${name} प्राप्त हुए।`,
+    },
+    issueDialog: {
+      title: 'सामान जारी करें',
+      lead: 'सामान किसी विद्यार्थी, कर्मचारी या कक्ष को दें।',
+      item: 'सामान',
+      onShelf: (n, unit) => `${n} ${unit} उपलब्ध`,
+      qty: 'मात्रा',
+      issueTo: 'किसे जारी करें',
+      pupil: 'विद्यार्थी',
+      staff: 'कर्मचारी',
+      room: 'कक्ष',
+      pupilPlaceholder: 'नाम या प्रवेश संख्या',
+      staffPlaceholder: 'नाम या कर्मचारी संख्या',
+      roomPlaceholder: 'भौतिकी प्रयोगशाला, स्टाफ़ रूम…',
+      noPupils: 'कोई विद्यार्थी नहीं मिला।',
+      noStaff: 'कोई कर्मचारी नहीं मिला।',
+      searching: 'खोज रहे हैं…',
+      staffDenied: 'आप कर्मचारी रजिस्टर में खोज नहीं सकते।',
+      dueOn: 'वापसी की तारीख़',
+      dueHintReturnable: 'यह सामान उधार जाता है, इसलिए वापसी की तारीख़ चाहिए।',
+      dueHintConsumable: 'यह सामान हमेशा के लिए सौंपा जाता है, इसलिए इसकी कोई वापसी तारीख़ नहीं।',
+      pickDate: 'दिन चुनें',
+      note: 'टिप्पणी',
+      save: 'जारी करें',
+      done: (qty, name, holder) => `${qty} ${name} ${holder} को जारी किए गए।`,
+    },
+    returnDialog: {
+      title: 'सामान वापस लें',
+      lead: (holder, item) => `${item}, ${holder} के पास।`,
+      stillOut: (n) => `${n} अभी बाहर`,
+      returned: 'लौटाया',
+      lost: 'खोया',
+      damaged: 'टूटा',
+      reason: 'कारण',
+      reasonHint: 'कुछ भी खोया या टूटा हो तो ज़रूरी है।',
+      noCharge: 'खोई और टूटी इकाइयाँ स्टॉक से घटा दी जाती हैं। उन्हें दर्ज किया जाता है, विद्यार्थी, कर्मचारी या कक्ष से कोई वसूली नहीं होती।',
+      save: 'वापसी दर्ज करें',
+      done: (item) => `${item} दर्ज हुआ।`,
+      problems: {
+        none: 'बताएँ कितना लौटा, खोया या टूटा।',
+        tooMany: (n) => `केवल ${n} ही अभी बाहर ${n === 1 ? 'है' : 'हैं'}।`,
+        needsReason: 'खोई या टूटी इकाइयों का कारण लिखें।',
+        invalid: 'पूर्ण संख्याएँ लिखें, 0 या अधिक।',
+      },
+    },
+    writeOffDialog: {
+      title: 'स्टॉक बट्टे खाते डालें',
+      lead: (name, onHand) => `${name} की इकाइयाँ हमेशा के लिए शेल्फ़ से हटाएँ। अभी ${onHand} उपलब्ध।`,
+      qty: 'बट्टे खाते की इकाइयाँ',
+      reason: 'कारण',
+      reasonHint: 'स्टॉक क्यों जा रहा है: अवधि पार, ख़राब, घिस गया।',
+      save: 'बट्टे खाते डालें',
+      done: (qty, name) => `${qty} ${name} बट्टे खाते डाले गए।`,
+    },
+    correctDialog: {
+      title: 'गिनती सुधारें',
+      lead: (name, onHand) => `स्टॉक-जाँच में ${name} की संख्या अलग मिली। खाते में ${onHand} है।`,
+      counted: 'शेल्फ़ पर गिना',
+      countedHint: 'खाते में आपके कारण के साथ अंतर दर्ज होता है।',
+      reason: 'कारण',
+      reasonHint: 'स्टॉक-जाँच में क्या मिला।',
+      save: 'गिनती सुधारें',
+      done: (name) => `${name} की गिनती सुधारी गई।`,
+    },
+    supplierDialog: {
+      addTitle: 'आपूर्तिकर्ता जोड़ें',
+      editTitle: 'आपूर्तिकर्ता बदलें',
+      lead: 'जिससे स्कूल ख़रीदता है। प्राप्ति में वैकल्पिक।',
+      name: 'नाम',
+      phone: 'फ़ोन',
+      email: 'ईमेल',
+      gstin: 'जीएसटीआईएन',
+      gstinHint: '15 अक्षर और अंक, जैसे 29ABCDE1234F1Z5। वैकल्पिक।',
+      address: 'पता',
+      notes: 'टिप्पणियाँ',
+      inUse: 'उपयोग में',
+      save: 'आपूर्तिकर्ता सहेजें',
+      added: (name) => `${name} जोड़ा गया।`,
+      saved: (name) => `${name} सहेजा गया।`,
+    },
+    needs: {
+      campus: 'परिसर चुनें।',
+      name: 'नाम लिखें।',
+      item: 'सामान चुनें।',
+      qty: 'इकाइयों की पूर्ण संख्या लिखें, 1 या अधिक।',
+      cost: 'क़ीमत रुपयों में लिखें, जैसे 125 या 125.50।',
+      holder: 'चुनें कि किसे जाएगा।',
+      due: 'वापसी का दिन चुनें।',
+      reason: 'कारण लिखें।',
+      count: 'गिनी हुई संख्या लिखें, 0 या अधिक।',
+      level: 'पूर्ण संख्या लिखें, 0 या अधिक।',
+    },
   },
   appraisal: {
     title: 'शिक्षक मूल्यांकन',

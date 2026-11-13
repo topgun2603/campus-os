@@ -29,9 +29,3 @@ export function titleStanding(title: Pick<TitleView, 'copyCount' | 'availableCou
   if (title.copyCount === 0) return 'none';
   return title.availableCount > 0 ? 'available' : 'allOut';
 }
-
-/** What a stock line says: working over held, and whether anything is down. */
-export function stockStanding(a: { totalQty: number; workingQty: number }): 'allWorking' | 'someDown' | 'noneHeld' {
-  if (a.totalQty === 0) return 'noneHeld';
-  return a.workingQty === a.totalQty ? 'allWorking' : 'someDown';
-}

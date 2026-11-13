@@ -5,12 +5,12 @@ import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Select }
 import { FormDialog } from '../ui/form-dialog.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
+import { GoLink } from '../lib/go.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
-import { isOverdue, paise, shelfCopy, stockStanding, titleStanding } from './library.js';
+import { isOverdue, paise, shelfCopy, titleStanding } from './library.js';
 import { LibraryError } from './library.source.js';
 import type {
-  AssetView,
   LibrarySnapshot,
   LibrarySource,
   LoanFilter,
@@ -21,8 +21,8 @@ import type {
 } from './library.source.js';
 
 /**
- * /library: the catalogue, issue and return, overdue fines and non-book stock
- * (S4-WEB-03). The console's half of S4-API-01.
+ * /library: the catalogue, issue and return and overdue fines (S4-WEB-03). The
+ * console's half of S4-API-01. Non-book stock moved to /inventory (S4-WEB-36).
  *
  * Reading is `library` R and writing is W (A to waive a fine) - a grant, never a
  * role name. The screen offers the controls to W and A and shows whatever the API
@@ -83,7 +83,7 @@ export function libraryStatus({
   }
   if (!snapshot) return { kind: 'loading' };
   const nothingAtAll =
-    !searching && snapshot.titles.total === 0 && snapshot.loans.total === 0 && snapshot.assets.length === 0;
+    !searching && snapshot.titles.total === 0 && snapshot.loans.total === 0;
   if (nothingAtAll) {
     return { kind: 'empty', what: t.library.empty, action: t.library.refresh, onAction: onRetry, note: t.library.emptyLead };
   }
@@ -97,11 +97,18 @@ export function useLibraryLevel(): string | null | undefined {
   return modules.modules.find((m) => m.key === MODULE)?.level ?? null;
 }
 
+/** Whether to point at Inventory: the person reads it, or nobody has said which modules they reach. */
+function useInventoryLink(): boolean {
+  const modules = useModules();
+  return !modules || modules.modules.some((m) => m.key === 'inventory');
+}
+
 export function LibraryScreen({ source }: { source: LibrarySource }) {
   const t = useStrings();
   const locale = useLanguage()?.locale ?? 'en';
   const { user } = useTenant();
   const level = useLibraryLevel();
+  const inventoryLink = useInventoryLink();
   /** Whether to offer the controls at all. No modules context shows them and lets the API decide. */
   const mayWrite = level === undefined || level === 'W' || level === 'A';
   const mayWaive = level === undefined || level === 'A';
@@ -336,25 +343,13 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
                   )}
                 </Card>
 
-                <Card pad="default" className="flex flex-col gap-3" data-panel="inventory">
-                  <div>
-                    <CardTitle>{t.library.inventory}</CardTitle>
-                    <CardDescription>{t.library.inventoryLead}</CardDescription>
-                  </div>
-                  {snapshot.assets.length === 0 ? (
-                    <p className="m-0 text-body text-muted-foreground" data-part="no-stock">
-                      {t.library.noStock}
-                    </p>
-                  ) : (
-                    <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t.library.inventory}>
-                      {snapshot.assets.map((asset) => (
-                        <li key={asset.id} data-asset={asset.id}>
-                          <AssetRow asset={asset} t={t} write={write} source={source} onChanged={() => changed('')} />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Card>
+                {inventoryLink ? (
+                  <p className="m-0 text-body" data-part="inventory-moved">
+                    <GoLink to="/inventory" className="underline" data-action="open-inventory">
+                      {t.library.movedToInventory}
+                    </GoLink>
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>
@@ -885,78 +880,6 @@ function LoanRow({
           </div>
         </form>
       </FormDialog>
-    </div>
-  );
-}
-
-/** One line of non-book stock, with a one-tap count of what has broken or come back. */
-function AssetRow({
-  asset,
-  t,
-  write,
-  source,
-  onChanged,
-}: {
-  asset: AssetView;
-  t: Strings;
-  write: boolean;
-  source: LibrarySource;
-  onChanged: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  const standing = stockStanding(asset);
-  const set = (workingQty: number) => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    source
-      .changeAsset(asset.id, { workingQty })
-      .then(onChanged)
-      .catch((e: unknown) => {
-        if (mounted.current) setError(writeFailure(t, e));
-      })
-      .finally(() => {
-        if (mounted.current) setBusy(false);
-      });
-  };
-
-  return (
-    <div className="rounded-inner border border-border bg-card p-3" data-part="asset" data-standing={standing}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="min-w-0 flex-1 text-body font-semibold" data-part="asset-name">
-          {asset.name}
-        </span>
-        <Badge tone={standing === 'someDown' ? 'pending' : standing === 'allWorking' ? 'paid' : 'skipped'}>
-          {t.library.stockStanding[standing]}
-        </Badge>
-        <span className="text-meta text-muted-foreground" data-part="working">
-          {t.library.working(asset.workingQty, asset.totalQty)}
-        </span>
-      </div>
-      {write ? (
-        <div className="mt-2 flex gap-2">
-          <Button size="sm" variant="secondary" disabled={busy || asset.workingQty <= 0} onClick={() => set(asset.workingQty - 1)} data-action="one-down">
-            {t.library.oneDown}
-          </Button>
-          <Button size="sm" variant="secondary" disabled={busy || asset.workingQty >= asset.totalQty} onClick={() => set(asset.workingQty + 1)} data-action="one-back">
-            {t.library.oneBack}
-          </Button>
-        </div>
-      ) : null}
-      {error ? (
-        <p role="alert" className="m-0 mt-2 text-body text-destructive" data-part="asset-error">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }
