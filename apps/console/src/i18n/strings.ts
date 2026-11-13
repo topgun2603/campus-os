@@ -3941,6 +3941,20 @@ export interface Strings {
     hidden: (fields: string, plural: boolean) => string;
     impersonated: string;
     system: string;
+    dateFrom: string;
+    dateTo: string;
+    today: string;
+    last7: string;
+    last30: string;
+    rangeLabel: string;
+    previous: string;
+    next: string;
+    page: (n: number) => string;
+    rowsPerPage: string;
+    download: string;
+    downloading: string;
+    downloadFailed: string;
+    downloadOffline: string;
   };
   roles: {
     title: string;
@@ -10217,6 +10231,20 @@ const en: Strings = {
     colWhat: 'What happened',
     colWhen: 'When',
     colWho: 'Who',
+    dateFrom: 'From',
+    dateTo: 'To',
+    today: 'Today',
+    last7: 'Last 7 days',
+    last30: 'Last 30 days',
+    rangeLabel: 'Dates',
+    previous: 'Previous',
+    next: 'Next',
+    page: (n) => `Page ${n}`,
+    rowsPerPage: 'Rows per page',
+    download: 'Download CSV',
+    downloading: 'Preparing the file…',
+    downloadFailed: 'The file could not be downloaded. Try again.',
+    downloadOffline: 'You are offline. Connect and try the download again.',
     showOlder: 'Show older',
     nothingYet: 'Nothing has happened yet',
     noMatch: 'Nothing matches those filters',
@@ -16730,6 +16758,20 @@ const hi: Strings = {
     colWhat: 'क्या हुआ',
     colWhen: 'कब',
     colWho: 'किसने',
+    dateFrom: 'से',
+    dateTo: 'तक',
+    today: 'आज',
+    last7: 'पिछले 7 दिन',
+    last30: 'पिछले 30 दिन',
+    rangeLabel: 'तारीख़ें',
+    previous: 'पिछला',
+    next: 'अगला',
+    page: (n) => `पृष्ठ ${n}`,
+    rowsPerPage: 'प्रति पृष्ठ पंक्तियाँ',
+    download: 'CSV डाउनलोड करें',
+    downloading: 'फ़ाइल तैयार हो रही है…',
+    downloadFailed: 'फ़ाइल डाउनलोड नहीं हो सकी। फिर कोशिश करें।',
+    downloadOffline: 'आप ऑफ़लाइन हैं। जुड़कर डाउनलोड फिर आज़माएँ।',
     showOlder: 'पुराने दिखाएँ',
     nothingYet: 'अभी कुछ नहीं हुआ',
     noMatch: 'इन फ़िल्टरों से कुछ नहीं मिला',

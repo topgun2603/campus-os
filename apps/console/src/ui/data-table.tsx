@@ -70,6 +70,23 @@ export type Pager =
       sizes?: readonly number[] | undefined;
     }
   | {
+      /**
+       * Previous and Next with a page number and a rows-per-page choice, and
+       * no total: the server pages by cursor, and a count over a trail that
+       * grows while it is read would be wrong by the time it was drawn.
+       */
+      kind: 'cursor';
+      pageSize: number;
+      hasPrevious: boolean;
+      hasNext: boolean;
+      onPrevious: () => void;
+      onNext: () => void;
+      onPageSize: (size: number) => void;
+      sizes: readonly number[];
+      /** All the words, so the screen's language is the pager's. `page` is "Page 3". */
+      labels: { previous: string; next: string; page: string; show: string };
+    }
+  | {
       kind: 'more';
       hasMore: boolean;
       onMore: () => void;
@@ -529,6 +546,23 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
     );
   }
 
+  if (pager.kind === 'cursor') {
+    return (
+      <nav className="flex flex-wrap items-center gap-[var(--cos-space-base)]" aria-label="Pages" data-part="cursor-pager">
+        <Button variant="secondary" size="sm" onClick={pager.onPrevious} disabled={!pager.hasPrevious} data-part="previous">
+          {pager.labels.previous}
+        </Button>
+        <span className="text-meta text-muted-foreground tabular-nums" data-part="page-number">
+          {pager.labels.page}
+        </span>
+        <Button variant="secondary" size="sm" onClick={pager.onNext} disabled={!pager.hasNext} data-part="next">
+          {pager.labels.next}
+        </Button>
+        <PageSize value={pager.pageSize} sizes={pager.sizes} onChange={pager.onPageSize} label={pager.labels.show} />
+      </nav>
+    );
+  }
+
   // A page size of 0 is "everything", so there is exactly one page of it.
   const everything = pager.pageSize <= 0;
   const last = everything ? 1 : Math.max(1, Math.ceil(pager.total / pager.pageSize));
@@ -645,16 +679,18 @@ function PageSize({
   value,
   sizes,
   onChange,
+  label = 'Show',
 }: {
   value: number;
   sizes: readonly number[];
   onChange: (size: number) => void;
+  label?: string;
 }) {
   return (
     <label className="ml-auto inline-flex items-center gap-1.5 text-muted-foreground">
-      <span className="text-meta">Show</span>
+      <span className="text-meta">{label}</span>
       <Select
-        label="Show"
+        label={label}
         className="h-8 w-auto px-2 text-xs"
         value={String(value)}
         onChange={(size) => onChange(Number(size))}

@@ -7348,6 +7348,17 @@
       "notes": "Owner, 2026-11-13: date range filters, pagination and a download for the Governance audit trail. GET /v1/audit/export takes the list's filters (entity, entityId, actor, from, to), same roles_audit R gate and branch narrowing, and streams a UTF-8 CSV with the list's summary columns only - never before or after. At most 50,000 rows: more is refused with 422 before any byte is written. Without from and to it covers the last 90 days. The download is itself audited (audit.exported, with the filters and row count) in the transaction that reads."
     },
     {
+      "id": "S4-WEB-75",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "The audit trail filters by dates, pages Previous and Next, and downloads what is filtered",
+      "deps": [
+        "S4-API-81"
+      ],
+      "notes": "Owner, 2026-11-13: \"In the Governance section in the roles and audit, we should have date ranges filters and paginations and download option to download items based on filters\". Audit trail only; roles and people are a later item. Chosen by the owner: Previous / Next pages with a rows-per-page choice (25/50/100) and no total count. The date range (From, To, with Today / Last 7 / Last 30 quick picks, default last 30 days) uses the support desk's DatePicker; To is the last day wanted and is sent as the next day's start to the exclusive API. Paging keeps the pages already read, so Previous never refetches; any filter or page-size change returns to page 1. DataTable gains a 'cursor' pager kind for it. Download CSV fetches /v1/audit/export with the current filters through the authed fetch, shows a busy state, and puts the server's sentence in an alert on a 422. A date counts as a filter for the empty state, whose Clear opens the dates. English and Hindi strings under audit. Tests in apps/console/test/audit-trail.test.mjs."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",

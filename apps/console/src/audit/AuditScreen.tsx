@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Badge,
   Button,
   DataTable,
+  DatePicker,
+  FilterPills,
+  istDay,
   Screen,
   Select,
   SkeletonRow,
@@ -18,10 +21,22 @@ import {
   type ScreenStatus,
 } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
-import { useStrings } from '../i18n/context.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
-import { api, baseUrl } from '../auth/session.js';
+import { api, authedFetch, baseUrl } from '../auth/session.js';
 import { GoLink } from '../lib/go.js';
+import { saveFile } from '../careers/careers.format.js';
+import {
+  addDays,
+  currentPage,
+  hasNext,
+  hasPrevious,
+  nextTrail,
+  previousTrail,
+  rangeQuery,
+  startTrail,
+  type Trail,
+} from './trail.js';
 import type { components } from '@campus-os/api-client';
 
 type Entry = components['schemas']['AuditEntry'];
@@ -39,54 +54,140 @@ type Page = components['schemas']['AuditPage'];
  * matrix drawn from a fixture that nobody could save would look finished and
  * teach a school to expect something we cannot store.
  */
-const PAGE = 25;
+/** How many rows at a time the person may choose; the first is the default. */
+export const PAGE_SIZES = [25, 50, 100] as const;
 
 export interface AuditScreenProps {
-  load?: (cursor: string | null, filters: Filters) => Promise<Page>;
+  load?: (cursor: string | null, filters: Filters, size: number) => Promise<Page>;
   open?: (id: string) => Promise<Detail>;
+  /** The CSV of what is filtered. Rejects with an AuditError carrying the server's sentence. */
+  exportFile?: (filters: Filters) => Promise<{ blob: Blob; name: string }>;
+  /** Hands the file to the browser. Replaced in tests, which have none. */
+  save?: (blob: Blob, name: string) => void;
 }
 
+/** Days are the person's own YYYY-MM-DD; '' is open-ended. `to` is the last day wanted. */
 export interface Filters {
   entity: string;
   actor: string;
+  from: string;
+  to: string;
 }
 
-export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScreenProps = {}) {
+/** The last `days` days, today included, as the person's own days. */
+export function lastDays(days: number, now: Date = new Date()): Pick<Filters, 'from' | 'to'> {
+  const today = istDay(now.toISOString());
+  return { from: addDays(today, 1 - days), to: today };
+}
+
+/** The filters the screen opens with: the last 30 days, everything else open. */
+export const initialFilters = (now: Date = new Date()): Filters => ({ entity: '', actor: '', ...lastDays(30, now) });
+
+/** Which quick pick the dates amount to, if any. */
+export function quickPick(filters: Filters, now: Date = new Date()): 'today' | '7' | '30' | 'custom' {
+  for (const [key, days] of [['today', 1], ['7', 7], ['30', 30]] as const) {
+    const range = lastDays(days, now);
+    if (filters.from === range.from && filters.to === range.to) return key;
+  }
+  return 'custom';
+}
+
+/** The filters as the API takes them, the dates as instants. */
+function apiFilters(filters: Filters) {
+  return {
+    ...(filters.entity ? { entity: filters.entity } : {}),
+    ...(filters.actor ? { actor: filters.actor } : {}),
+    ...rangeQuery(filters.from, filters.to),
+  };
+}
+
+/**
+ * Download what is on screen, as a file.
+ *
+ * Returns the sentence to show when it could not. A 422 is the server saying
+ * the filter matches too much, and its own words say what to do about it, so
+ * they are shown; anything else is a short line of ours.
+ */
+export async function downloadTrail(
+  exportFile: (filters: Filters) => Promise<{ blob: Blob; name: string }>,
+  save: (blob: Blob, name: string) => void,
+  filters: Filters,
+  t: Strings,
+): Promise<string | null> {
+  try {
+    const { blob, name } = await exportFile(filters);
+    save(blob, name);
+    return null;
+  } catch (error) {
+    if (error instanceof AuditError) {
+      if (error.status === 422 && error.said) return error.said;
+      if (error.status === 0) return t.audit.downloadOffline;
+    }
+    return t.audit.downloadFailed;
+  }
+}
+
+export function AuditScreen({
+  load = fetchPage,
+  open = fetchDetail,
+  exportFile = fetchExport,
+  save = saveFile,
+}: AuditScreenProps = {}) {
   const { user } = useTenant();
   const t = useStrings();
-  const [filters, setFilters] = useState<Filters>({ entity: '', actor: '' });
-  const [page, setPage] = useState<Page | null>(null);
+  const locale = useLanguage()?.locale ?? 'en';
+  const [filters, setFilters] = useState<Filters>(() => initialFilters());
+  const [size, setSize] = useState<number>(PAGE_SIZES[0]);
+  const [trail, setTrail] = useState<Trail<Page> | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const [stepFailed, setStepFailed] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const offline = useOffline();
+  // A slow answer to an old filter must not land on top of the new one.
+  const turn = useRef(0);
 
+  // Any change of filter or page size starts again at page 1.
   const run = useCallback(() => {
+    const mine = ++turn.current;
     setFailure(null);
-    setPage(null);
-    load(null, filters)
-      .then((loaded) => {
-        setPage(loaded);
+    setStepFailed(false);
+    setTrail(null);
+    startTrail(load, filters, size)
+      .then((started) => {
+        if (turn.current !== mine) return;
+        setTrail(started);
         setLoadedAt(new Date());
       })
-      .catch((error: unknown) => setFailure(error instanceof AuditError ? error.status : 0));
-  }, [load, filters]);
+      .catch((error: unknown) => {
+        if (turn.current === mine) setFailure(error instanceof AuditError ? error.status : 0);
+      });
+  }, [load, filters, size]);
 
   useEffect(run, [run]);
 
-  const more = () => {
-    if (!page?.nextCursor) return;
-    load(page.nextCursor, filters)
-      .then((next) =>
-        setPage({
-          items: [...page.items, ...next.items],
-          // Spread rather than assigned: exactOptionalPropertyTypes draws a
-          // distinction between "no more pages" and "the field is absent", and
-          // an older page whose cursor is missing must not be written as null.
-          ...(next.nextCursor === undefined ? {} : { nextCursor: next.nextCursor }),
-        }),
-      )
-      .catch(() => undefined);
+  const page = trail ? (currentPage(trail) ?? null) : null;
+
+  const next = () => {
+    if (!trail) return;
+    const mine = turn.current;
+    setStepFailed(false);
+    nextTrail(load, trail, filters, size)
+      .then((stepped) => {
+        if (turn.current === mine) setTrail(stepped);
+      })
+      .catch(() => setStepFailed(true));
+  };
+
+  const download = () => {
+    setDownloading(true);
+    setDownloadError(null);
+    void downloadTrail(exportFile, save, filters, t).then((message) => {
+      setDownloadError(message);
+      setDownloading(false);
+    });
   };
 
   /*
@@ -142,7 +243,7 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
     filters,
     roles: user.roles,
     onRetry: run,
-    onClear: () => setFilters({ entity: '', actor: '' }),
+    onClear: () => setFilters({ entity: '', actor: '', from: '', to: '' }),
   });
 
   return (
@@ -156,7 +257,7 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
 
       <NotYet />
 
-      <div className="flex flex-wrap gap-[var(--cos-space-tight)]">
+      <div className="flex flex-wrap items-center gap-[var(--cos-space-tight)]" data-part="audit-filters">
         <Select
           label={t.audit.kind}
           value={filters.entity}
@@ -170,7 +271,55 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
             { value: 'role_grant', label: t.audit.kindRoles },
           ]}
         />
+        <span className="flex items-center gap-2" data-part="day-range">
+          <DatePicker
+            className="w-40"
+            label={t.audit.dateFrom}
+            placeholder={t.audit.dateFrom}
+            locale={locale}
+            value={filters.from}
+            clearLabel={t.audit.clearFilters}
+            onChange={(from) => setFilters({ ...filters, from, ...(from && filters.to && from > filters.to ? { to: '' } : {}) })}
+          />
+          <DatePicker
+            className="w-40"
+            label={t.audit.dateTo}
+            placeholder={t.audit.dateTo}
+            locale={locale}
+            value={filters.to}
+            clearLabel={t.audit.clearFilters}
+            {...(filters.from ? { min: filters.from } : {})}
+            onChange={(to) => setFilters({ ...filters, to })}
+          />
+        </span>
+        <FilterPills
+          label={t.audit.rangeLabel}
+          attr="data-quick"
+          value={quickPick(filters)}
+          onChange={(pick) => {
+            if (pick !== 'custom') setFilters({ ...filters, ...lastDays(pick === 'today' ? 1 : Number(pick)) });
+          }}
+          options={[
+            { key: 'today', label: t.audit.today },
+            { key: '7', label: t.audit.last7 },
+            { key: '30', label: t.audit.last30 },
+          ]}
+        />
+        <Button variant="secondary" onClick={download} disabled={downloading || offline} data-part="download-csv">
+          {downloading ? t.audit.downloading : t.audit.download}
+        </Button>
       </div>
+
+      {downloadError ? (
+        <p role="alert" data-part="download-error" className="m-0 rounded-inner border border-[#FDA29B] bg-[#FEF3F2] px-[var(--cos-space-base)] py-[var(--cos-space-tight)] text-body text-[#B42318]">
+          {downloadError}
+        </p>
+      ) : null}
+      {stepFailed ? (
+        <p role="alert" className="m-0 text-body text-[#B42318]">
+          {t.audit.failed}
+        </p>
+      ) : null}
 
       <Screen
         status={status}
@@ -203,10 +352,20 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
              * partitioned table that changes while you read it.
              */
             pager={{
-              kind: 'more',
-              hasMore: Boolean(page.nextCursor),
-              onMore: more,
-              label: t.audit.showOlder,
+              kind: 'cursor',
+              pageSize: size,
+              hasPrevious: trail ? hasPrevious(trail) : false,
+              hasNext: trail ? hasNext(trail) : false,
+              onPrevious: () => setTrail((current) => (current ? previousTrail(current) : current)),
+              onNext: next,
+              onPageSize: setSize,
+              sizes: PAGE_SIZES,
+              labels: {
+                previous: t.audit.previous,
+                next: t.audit.next,
+                page: t.audit.page((trail?.index ?? 0) + 1),
+                show: t.audit.rowsPerPage,
+              },
             }}
           />
         ) : null}
@@ -264,7 +423,7 @@ export function auditStatus({
   }
   if (!page) return { kind: 'loading' };
   if (page.items.length === 0) {
-    const filtered = Boolean(filters.entity || filters.actor);
+    const filtered = Boolean(filters.entity || filters.actor || filters.from || filters.to);
     return {
       kind: 'empty',
       what: filtered ? t.audit.noMatch : t.audit.nothingYet,
@@ -482,20 +641,50 @@ export function when(iso: string): string {
 }
 
 export class AuditError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    /** The server's own sentence, where it gave one. */
+    readonly said?: string,
+  ) {
     super(`audit returned ${status}`);
     this.name = 'AuditError';
   }
 }
 
-async function fetchPage(cursor: string | null, filters: Filters): Promise<Page> {
+/** The same filters as the list, as a query string for the download. */
+export function exportQuery(filters: Filters): string {
+  return new URLSearchParams(apiFilters(filters)).toString();
+}
+
+async function fetchExport(filters: Filters): Promise<{ blob: Blob; name: string }> {
+  let response: Response;
+  try {
+    // Not a link: a link cannot carry the bearer token.
+    response = await authedFetch(`/v1/audit/export?${exportQuery(filters)}`);
+  } catch {
+    throw new AuditError(0);
+  }
+  if (!response.ok) {
+    let said: string | undefined;
+    try {
+      const body = (await response.json()) as { message?: unknown };
+      if (typeof body.message === 'string') said = body.message;
+    } catch {
+      said = undefined;
+    }
+    throw new AuditError(response.status, said);
+  }
+  const named = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '');
+  return { blob: await response.blob(), name: named?.[1] ?? 'audit.csv' };
+}
+
+async function fetchPage(cursor: string | null, filters: Filters, size: number): Promise<Page> {
   const { data, error, response } = await api.GET('/v1/audit', {
     params: {
       query: {
-        limit: PAGE,
+        limit: size,
         ...(cursor ? { cursor } : {}),
-        ...(filters.entity ? { entity: filters.entity } : {}),
-        ...(filters.actor ? { actor: filters.actor } : {}),
+        ...apiFilters(filters),
       },
     },
   });
