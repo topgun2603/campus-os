@@ -81,6 +81,7 @@ import { apiLibrarySource } from '../library/library.source.js';
 import { InventoryScreen } from '../inventory/InventoryScreen.js';
 import { apiInventorySource } from '../inventory/inventory.source.js';
 import { apiKitSource } from '../inventory/kits.source.js';
+import { ItemsHeld } from '../inventory/ItemsHeld.js';
 import { TransportScreen } from '../transport/TransportScreen.js';
 import { apiTransportSource } from '../transport/transport.source.js';
 import { TransportLiveScreen } from '../transport/TransportLiveScreen.js';
@@ -413,6 +414,9 @@ function StudentProfile() {
         usable for somebody who may read the record and not its guardians.
       */}
       <ParentAccess source={guardians} studentId={studentId} />
+
+      {/* What this child has received from kits (S4-WEB-81); its own states, a 403 included. */}
+      <ItemsHeld source={inlineKitSource} studentId={studentId} />
 
       <p className="cos-type-body">
         The 360° profile — risk with its reasons, the mastery heatmap, next actions — is{' '}

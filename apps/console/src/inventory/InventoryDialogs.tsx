@@ -138,7 +138,7 @@ export function Frame({
   description: ReactNode;
   /** null for a dialog that only shows: no save, and Cancel reads as `closeLabel`. */
   saveLabel: string | null;
-  closeLabel?: string;
+  closeLabel?: string | undefined;
   t: Strings;
   busy: boolean;
   error: string | null;

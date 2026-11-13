@@ -18,6 +18,52 @@ export type KitView = components['schemas']['KitView'];
 export type KitLineView = components['schemas']['KitLineView'];
 export type KitLineInput = components['schemas']['KitLineInput'];
 export type KitKind = KitView['forKind'];
+export type KitSheet = components['schemas']['KitSheet'];
+export type SheetLine = components['schemas']['SheetLine'];
+export type SheetRow = components['schemas']['SheetRow'];
+export type SheetCell = components['schemas']['SheetCell'];
+export type HolderView = components['schemas']['HolderView'];
+export type HandoutView = components['schemas']['HandoutView'];
+export type HandoutResult = components['schemas']['HandoutResult'];
+export type BulkHandoutResult = components['schemas']['BulkHandoutResult'];
+export type PendingList = components['schemas']['PendingList'];
+export type Collector = HandoutView['collectedBy'];
+
+/** One hand-over to one pupil or member of staff (S4-API-86). */
+export interface HandOutDraft {
+  holder: { kind: 'student' | 'staff'; id: string };
+  lines?: { kitLineId: string; qty?: number }[];
+  collectedBy: Collector;
+  /** The guardian's user id, for "guardian". */
+  guardianId?: string;
+  collectedByName?: string;
+  handedOn?: string;
+  note?: string;
+  partial?: boolean;
+  /** One per opening of the dialog: a retry is the same hand-over, and moves no stock twice. */
+  idempotencyKey: string;
+}
+
+/** The same lines to every pupil of a section. */
+export interface BulkDraft {
+  sectionId: string;
+  studentIds?: string[];
+  lines?: { kitLineId: string; qty?: number }[];
+  collectedBy?: 'self' | 'other';
+  collectedByName?: string;
+  handedOn?: string;
+  note?: string;
+  partial?: boolean;
+  idempotencyKey: string;
+}
+
+/** A pupil's linked guardian, as the hand-over's "collected by a parent" offers them. */
+export interface KitGuardian {
+  /** The guardian's login, which the API takes as guardianId. */
+  userId: string;
+  name: string;
+  relationship: string;
+}
 
 export interface KitSection {
   id: string;
@@ -76,6 +122,16 @@ export interface KitSource {
   structure(academicYear: string, branchId?: string): Promise<KitStructure>;
   /** The school's staff designations. 403 without the staff register. */
   designations(): Promise<string[]>;
+  /** The checklist: each person against each line. A class kit's section, or every section it covers. */
+  sheet(kitId: string, sectionId?: string): Promise<KitSheet>;
+  pending(kitId: string, sectionId?: string): Promise<PendingList>;
+  handOut(kitId: string, draft: HandOutDraft): Promise<HandoutResult>;
+  handOutBulk(kitId: string, draft: BulkDraft): Promise<BulkHandoutResult>;
+  /** What a pupil or member of staff has received from kits, newest first, undone ones marked. */
+  handouts(holder: { kind: 'student' | 'staff'; id: string }): Promise<HandoutView[]>;
+  undo(handoutId: string, reason: string): Promise<HandoutView>;
+  /** A pupil's guardians. 403 without `student_records`: the dialog then offers a typed name. */
+  guardians(studentId: string): Promise<KitGuardian[]>;
 }
 
 export function said(error: unknown): string {
@@ -156,6 +212,62 @@ export function apiKitSource(client: ApiClient): KitSource {
       const { data, error, response } = await reach(() => client.GET('/v1/staff/form-options', {}));
       if (!response.ok || !data) throw new InventoryError(response.status, said(error));
       return data.designations.map((d) => d.label);
+    },
+    async sheet(kitId, sectionId) {
+      const { data, error, response } = await reach(() =>
+        client.GET('/v1/inventory/kits/{kitId}/sheet', {
+          params: { path: { kitId }, query: sectionId ? { sectionId } : {} },
+        }),
+      );
+      if (!response.ok || !data) throw new InventoryError(response.status, said(error));
+      return data;
+    },
+    async pending(kitId, sectionId) {
+      const { data, error, response } = await reach(() =>
+        client.GET('/v1/inventory/kits/{kitId}/pending', {
+          params: { path: { kitId }, query: sectionId ? { sectionId } : {} },
+        }),
+      );
+      if (!response.ok || !data) throw new InventoryError(response.status, said(error));
+      return data;
+    },
+    async handOut(kitId, { holder, ...draft }) {
+      const who = holder.kind === 'staff' ? { staffId: holder.id } : { studentId: holder.id };
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/inventory/kits/{kitId}/handouts', {
+          params: { path: { kitId } },
+          body: defined({ ...who, ...draft }),
+        }),
+      );
+      if (!response.ok || !data) throw new InventoryError(response.status, said(error));
+      return data;
+    },
+    async handOutBulk(kitId, draft) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/inventory/kits/{kitId}/handouts/bulk', { params: { path: { kitId } }, body: defined(draft) }),
+      );
+      if (!response.ok || !data) throw new InventoryError(response.status, said(error));
+      return data;
+    },
+    async handouts(holder) {
+      const query = holder.kind === 'staff' ? { staffId: holder.id } : { studentId: holder.id };
+      const { data, error, response } = await reach(() => client.GET('/v1/inventory/kits/handouts', { params: { query } }));
+      if (!response.ok || !data) throw new InventoryError(response.status, said(error));
+      return data.items;
+    },
+    async undo(handoutId, reason) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/inventory/kits/handouts/{handoutId}/undo', { params: { path: { handoutId } }, body: { reason } }),
+      );
+      if (!response.ok || !data) throw new InventoryError(response.status, said(error));
+      return data;
+    },
+    async guardians(studentId) {
+      const { data, error, response } = await reach(() =>
+        client.GET('/v1/students/{id}/guardians', { params: { path: { id: studentId } } }),
+      );
+      if (!response.ok || !data) throw new InventoryError(response.status, said(error));
+      return data.guardians.map((g) => ({ userId: g.userId, name: g.fullName, relationship: g.relationship }));
     },
   };
 }

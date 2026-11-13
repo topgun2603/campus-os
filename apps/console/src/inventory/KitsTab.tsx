@@ -7,6 +7,7 @@ import { paise } from '../library/library.js';
 import { groupKits, yearChoices, yearsAround } from './kits.js';
 import type { KitGroup } from './kits.js';
 import { KitDialog } from './KitDialogs.js';
+import { KitHandout } from './KitHandout.js';
 import type { KitDialogState } from './KitDialogs.js';
 import { InventoryError } from './inventory.source.js';
 import type { ItemView } from './inventory.source.js';
@@ -88,6 +89,8 @@ export function KitsTab({ source, t, items, currentYear, knownYears, branchId, w
   const [structureDenied, setStructureDenied] = useState(false);
   const [dialog, setDialog] = useState<KitDialogState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The kit whose hand-out sheet is open (S4-WEB-81), in place of the cards. */
+  const [handout, setHandout] = useState<KitView | null>(null);
   const token = useRef(0);
 
   const read = useCallback(
@@ -148,6 +151,25 @@ export function KitsTab({ source, t, items, currentYear, knownYears, branchId, w
     onRetry: () => read(false),
   });
 
+  if (handout) {
+    return (
+      <KitHandout
+        source={source}
+        t={t}
+        kit={handout}
+        kits={kits ?? [handout]}
+        structure={structure}
+        write={write}
+        offline={offline}
+        roles={roles}
+        onBack={() => {
+          setHandout(null);
+          read(true);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-col gap-[var(--cos-space-base)]" data-panel="kits">
       <p className="m-0 max-w-[80ch] text-body text-muted-foreground">{t.kits.lead}</p>
@@ -181,7 +203,7 @@ export function KitsTab({ source, t, items, currentYear, knownYears, branchId, w
       <Screen status={status} skeleton={<KitsSkeleton />}>
         <div className="flex flex-col gap-6" data-part="kit-groups">
           {groups.map((g) => (
-            <Group key={g.key} group={g} t={t} write={mayWrite} onDialog={setDialog} />
+            <Group key={g.key} group={g} t={t} write={mayWrite} onDialog={setDialog} onHandout={setHandout} />
           ))}
         </div>
       </Screen>
@@ -227,11 +249,13 @@ function Group({
   t,
   write,
   onDialog,
+  onHandout,
 }: {
   group: KitGroup;
   t: Strings;
   write: boolean;
   onDialog: (d: KitDialogState) => void;
+  onHandout: (kit: KitView) => void;
 }) {
   return (
     <section className="flex flex-col gap-3" data-kit-group={group.key}>
@@ -240,14 +264,26 @@ function Group({
       </h2>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {group.kits.map((kit) => (
-          <KitCard key={kit.id} kit={kit} t={t} write={write} onDialog={onDialog} />
+          <KitCard key={kit.id} kit={kit} t={t} write={write} onDialog={onDialog} onHandout={onHandout} />
         ))}
       </div>
     </section>
   );
 }
 
-function KitCard({ kit, t, write, onDialog }: { kit: KitView; t: Strings; write: boolean; onDialog: (d: KitDialogState) => void }) {
+function KitCard({
+  kit,
+  t,
+  write,
+  onDialog,
+  onHandout,
+}: {
+  kit: KitView;
+  t: Strings;
+  write: boolean;
+  onDialog: (d: KitDialogState) => void;
+  onHandout: (kit: KitView) => void;
+}) {
   const lines = [...kit.lines].sort((a, b) => a.ordinal - b.ordinal);
   return (
     <motion.div layout initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
@@ -291,19 +327,26 @@ function KitCard({ kit, t, write, onDialog }: { kit: KitView; t: Strings; write:
             ))}
           </ul>
         )}
-        {write ? (
-          <div className="mt-auto flex flex-wrap gap-2" data-part="kit-actions">
-            <Button size="sm" variant="secondary" onClick={() => onDialog({ kind: 'lines', kit })} data-action="kit-lines">
-              {t.kits.actions.lines}
+        <div className="mt-auto flex flex-wrap gap-2" data-part="kit-actions">
+          {kit.active && kit.lineCount > 0 ? (
+            <Button size="sm" onClick={() => onHandout(kit)} data-action="kit-handout">
+              {t.handout.open}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => onDialog({ kind: 'edit', kit })} data-action="kit-edit">
-              {t.kits.actions.edit}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => onDialog({ kind: 'copy', kit })} data-action="kit-copy">
-              {t.kits.actions.copy}
-            </Button>
-          </div>
-        ) : null}
+          ) : null}
+          {write ? (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => onDialog({ kind: 'lines', kit })} data-action="kit-lines">
+                {t.kits.actions.lines}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => onDialog({ kind: 'edit', kit })} data-action="kit-edit">
+                {t.kits.actions.edit}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => onDialog({ kind: 'copy', kit })} data-action="kit-copy">
+                {t.kits.actions.copy}
+              </Button>
+            </>
+          ) : null}
+        </div>
       </Card>
     </motion.div>
   );
