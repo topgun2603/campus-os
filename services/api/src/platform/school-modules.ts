@@ -25,6 +25,7 @@ export const SCHOOL_MODULES = [
   'fee_payments',
   'homework_submissions',
   'library',
+  'inventory',
   'hostel',
   'facilities',
   'appraisal',

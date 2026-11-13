@@ -117,15 +117,17 @@ test('the matrix has the ten modules the handoff names, and the eleven it does n
   // guardian telling the bus about their own child. All nineteen are recorded as
   // deviations from the handoff in docs/design/README.md. The twentieth, careers
   // (S4-API-49), is a school's side of the careers network, which the handoff predates.
+  // The twenty-first, inventory (S4-API-46), is the Inventory plug-in module (ADR-0029).
   // Another module is a decision of the same weight, and should have to change
   // this number to land.
-  assert.equal(known.size, 30);
+  assert.equal(known.size, 31);
   assert.ok(known.has('roles_audit'));
   assert.ok(known.has('learning_progress'));
   assert.ok(known.has('course_purchases'));
   assert.ok(known.has('fee_payments'));
   assert.ok(known.has('homework_submissions'));
   assert.ok(known.has('library'));
+  assert.ok(known.has('inventory'));
   assert.ok(known.has('events'));
   assert.ok(known.has('hostel'));
   assert.ok(known.has('facilities'));

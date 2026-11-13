@@ -442,7 +442,7 @@ test('two edits at once, and an edit beside an assignment, leave every school ho
   for (const r of edits) assert.ok([200, 201].includes(r.status), JSON.stringify(r.body));
   const final = await planOf(plan.starter.id);
   for (const s of [id.greenwood, id.riverdale, id.delhi, id.sairam]) {
-    // Events opens a permission key; Inventory and Sports have none yet, so their switch is the answer.
+    // Events opens a permission key; Sports has none yet, and Inventory's switch is read as a row here.
     assert.equal(await opens(s, 'events'), final.optionalModules.includes('events'), `events for ${s}`);
     const switches = await rowsOf('tenant_module_switch', s);
     for (const key of ['inventory', 'sports']) {

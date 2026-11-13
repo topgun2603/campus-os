@@ -12,6 +12,7 @@ import { ApprovalsModule } from './approvals/approvals.module';
 import { AuthModule } from './auth/auth.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { CalendarModule } from './calendar/calendar.module';
+import { InventoryModule } from './inventory/inventory.module';
 import { LibraryModule } from './library/library.module';
 import { FacilitiesModule } from './facilities/facilities.module';
 import { AppraisalModule } from './appraisal/appraisal.module';
@@ -88,6 +89,7 @@ const SCHOOL_IMPORTS = (lmsMoved: boolean) => [
   ApprovalsModule,
   AttendanceModule,
   CalendarModule,
+  InventoryModule,
   LibraryModule,
   FacilitiesModule,
   // Routes, stops with geofences, vehicles, crew and boardings (S4-TRA-01).

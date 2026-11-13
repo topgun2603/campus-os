@@ -123,8 +123,7 @@ export const PLUG_IN_MODULES: readonly PlugInModule[] = [
     name: 'Inventory',
     product: 'school_erp',
     core: false,
-    permissionKeys: [],
-    plannedKeys: ['inventory'],
+    permissionKeys: ['inventory'],
   }),
   define({
     key: 'hostel',

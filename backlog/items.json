@@ -5604,7 +5604,7 @@
       "deps": [
         "S4-API-46"
       ],
-      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Stat cards (items, low stock, issued out, written off this term), a TanStack stock table, receive and issue dialogs, a reorder list. Five screen states, shadcn, screenshots."
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Stat cards (items, low stock, issued out, written off this term), a TanStack stock table, receive and issue dialogs, a reorder list. Five screen states, shadcn, screenshots. S4-API-46 left inventory_asset (0106) and the library screen's assets tab on /v1/library/assets; this item moves those rows into inventory_item with an opening receipt, switches the tab to the inventory screen, and drops the library asset routes."
     },
     {
       "id": "S4-API-85",

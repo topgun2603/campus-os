@@ -63,6 +63,14 @@ const ALLOWED = new Map([
   // (LibraryService.mayWriteAt), and the borrower is looked up only at that
   // same campus, so a pupil elsewhere is simply not found (S4-API-01).
   ['POST /v1/library/loans', 'campus reach checked on the copy; the borrower must be at that campus'],
+  // Not gaps. Inventory is a campus's, not a section's: the item being issued is
+  // found first and the caller's grant must reach its whole campus
+  // (InventoryService.mayWriteAt), and the holder is looked up only at that same
+  // campus, so a pupil elsewhere is simply not found. A pupil's holdings are read
+  // through the same campus reach, and a pupil outside it is not found
+  // (S4-API-46).
+  ['POST /v1/inventory/issues', 'campus reach checked on the item; the holder must be at that campus'],
+  ['GET /v1/inventory/holdings', 'campus reach applied to the pupil and to every issue read'],
   // Not gaps. A hostel is a campus's: the bed being allotted is found first and
   // the caller's hostel grant must reach its whole campus (CampusReach.mayWriteAt,
   // pupil mode, which a section-scoped grant never satisfies), and the pupil is

@@ -5721,6 +5721,52 @@
         ],
         "type": "object"
       },
+      "CampusSummary": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "branchName": {
+            "type": "string"
+          },
+          "items": {
+            "description": "Items in use.",
+            "type": "number"
+          },
+          "lostOrDamagedThisYear": {
+            "description": "Units closed as lost or damaged in this academic year.",
+            "type": "number"
+          },
+          "lowStock": {
+            "description": "Items in use at or under their reorder level.",
+            "type": "number"
+          },
+          "overdueIssues": {
+            "description": "Returnable hand-overs held past their due day.",
+            "type": "number"
+          },
+          "returnablesOut": {
+            "description": "Returnable units out with holders now.",
+            "type": "number"
+          },
+          "writtenOffThisYear": {
+            "description": "Units written off in this academic year (April to March).",
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "lowStock",
+          "returnablesOut",
+          "overdueIssues",
+          "writtenOffThisYear",
+          "lostOrDamagedThisYear",
+          "branchId",
+          "branchName"
+        ],
+        "type": "object"
+      },
       "CampusWeek": {
         "properties": {
           "branchId": {
@@ -10722,6 +10768,33 @@
         ],
         "type": "object"
       },
+      "CorrectStock": {
+        "properties": {
+          "countedQty": {
+            "description": "What a stock-take counted on the shelf. Units out with holders are not counted here.",
+            "example": 42,
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "example": "Annual stock-take",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "countedQty",
+          "reason"
+        ],
+        "type": "object"
+      },
       "CourseAssignmentForAuthor": {
         "properties": {
           "acceptsFiles": {
@@ -13242,6 +13315,55 @@
         ],
         "type": "object"
       },
+      "CreateItem": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "category": {
+            "example": "Stationery",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "kind": {
+            "description": "consumable: handed over for good. returnable: lent with a due day, and comes back, or is closed as lost or damaged. Fixed once the item is made.",
+            "enum": [
+              "consumable",
+              "returnable"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "Notebook (A4)",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reorderLevel": {
+            "default": 0,
+            "description": "On hand at or under this raises a reorder alert. 0 is no alert.",
+            "example": 20,
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "unit": {
+            "default": "piece",
+            "description": "What one is counted in: piece, set, pack, ream.",
+            "example": "piece",
+            "maxLength": 30,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
       "CreateLookupList": {
         "properties": {
           "description": {
@@ -14150,6 +14272,49 @@
           "code",
           "name",
           "academicYear"
+        ],
+        "type": "object"
+      },
+      "CreateSupplier": {
+        "properties": {
+          "address": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "email": {
+            "example": "orders@sharma.example",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "gstin": {
+            "description": "Checked for shape only.",
+            "example": "29ABCDE1234F1Z5",
+            "maxLength": 15,
+            "type": "string"
+          },
+          "name": {
+            "example": "Sharma Stationers",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "phone": {
+            "example": "+91 98765 43210",
+            "maxLength": 30,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "name"
         ],
         "type": "object"
       },
@@ -20701,6 +20866,58 @@
         ],
         "type": "object"
       },
+      "HolderView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "student",
+              "staff",
+              "room"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "description": "A pupil’s class and section, or a member of staff’s employee number.",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "A name, or the room’s own name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "label"
+        ],
+        "type": "object"
+      },
+      "HoldingsView": {
+        "properties": {
+          "holder": {
+            "$ref": "#/components/schemas/HolderView"
+          },
+          "items": {
+            "description": "Returnables still held, and consumables handed over, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/IssueView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "holder",
+          "items"
+        ],
+        "type": "object"
+      },
       "HolidayLine": {
         "properties": {
           "date": {
@@ -21864,6 +22081,35 @@
         ],
         "type": "object"
       },
+      "InventorySummary": {
+        "properties": {
+          "academicYear": {
+            "description": "The year the write-off figures count. Terms carry no dates, so the year is used.",
+            "example": "2026-27",
+            "type": "string"
+          },
+          "campuses": {
+            "items": {
+              "$ref": "#/components/schemas/CampusSummary"
+            },
+            "type": "array"
+          },
+          "total": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SummaryFigures"
+              }
+            ],
+            "description": "The campuses together."
+          }
+        },
+        "required": [
+          "academicYear",
+          "total",
+          "campuses"
+        ],
+        "type": "object"
+      },
       "InviteMember": {
         "properties": {
           "email": {
@@ -22198,6 +22444,20 @@
         },
         "type": "object"
       },
+      "IssueList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IssueView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "IssueLoan": {
         "properties": {
           "accessionNo": {
@@ -22227,6 +22487,242 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "IssueStock": {
+        "properties": {
+          "dueOn": {
+            "description": "Required for a returnable item, refused for a consumable. Not before today.",
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A retry of the same request carries the same key and gets the same answer, never a second movement. The same key with a different body is refused with 409.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "example": "Term 2 textbooks",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "qty": {
+            "example": 2,
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "room": {
+            "description": "The school’s own name for a room.",
+            "example": "Physics lab",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "Name exactly one of studentId, staffId and room. At the item’s campus.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "qty"
+        ],
+        "type": "object"
+      },
+      "IssueView": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "closedOn": {
+            "nullable": true,
+            "type": "string"
+          },
+          "damagedQty": {
+            "type": "number"
+          },
+          "dueOn": {
+            "description": "Null for a consumable.",
+            "example": "2027-03-31",
+            "nullable": true,
+            "type": "string"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/HolderView"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuedBy": {
+            "type": "string"
+          },
+          "issuedOn": {
+            "example": "2026-11-13",
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "consumable",
+              "returnable"
+            ],
+            "type": "string"
+          },
+          "lostQty": {
+            "type": "number"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "outstandingQty": {
+            "description": "Units still with the holder. 0 once closed.",
+            "example": 1,
+            "type": "number"
+          },
+          "overdue": {
+            "description": "Held past the due day.",
+            "type": "boolean"
+          },
+          "qty": {
+            "example": 2,
+            "type": "number"
+          },
+          "returnedQty": {
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "held",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "unit": {
+            "example": "piece",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "itemId",
+          "itemName",
+          "kind",
+          "unit",
+          "qty",
+          "holder",
+          "issuedOn",
+          "dueOn",
+          "returnedQty",
+          "lostQty",
+          "damagedQty",
+          "outstandingQty",
+          "state",
+          "closedOn",
+          "overdue",
+          "note",
+          "issuedBy"
+        ],
+        "type": "object"
+      },
+      "ItemList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ItemView": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "category": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuedOut": {
+            "description": "Returnable units out with a holder. Always 0 for a consumable.",
+            "example": 0,
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "consumable",
+              "returnable"
+            ],
+            "type": "string"
+          },
+          "low": {
+            "description": "On hand is at or under a reorder level that is set.",
+            "type": "boolean"
+          },
+          "name": {
+            "example": "Notebook (A4)",
+            "type": "string"
+          },
+          "onHand": {
+            "description": "Units on the shelf now.",
+            "example": 140,
+            "type": "number"
+          },
+          "reorderLevel": {
+            "example": 20,
+            "type": "number"
+          },
+          "unit": {
+            "example": "piece",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "name",
+          "category",
+          "unit",
+          "kind",
+          "reorderLevel",
+          "onHand",
+          "issuedOut",
+          "low",
+          "active"
+        ],
         "type": "object"
       },
       "JobDto": {
@@ -26576,6 +27072,114 @@
         },
         "required": [
           "stage"
+        ],
+        "type": "object"
+      },
+      "MovementPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MovementView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Pass as `cursor` for the next page. Null at the end.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
+      "MovementView": {
+        "properties": {
+          "actor": {
+            "description": "Who recorded it.",
+            "type": "string"
+          },
+          "billRef": {
+            "nullable": true,
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issueId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "received",
+              "issued",
+              "returned",
+              "lost",
+              "damaged",
+              "written_off",
+              "corrected"
+            ],
+            "type": "string"
+          },
+          "occurredOn": {
+            "example": "2026-11-13",
+            "type": "string"
+          },
+          "qty": {
+            "description": "Units moved. Signed only for a correction: +4 found, -2 missing.",
+            "example": 100,
+            "type": "number"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "supplierId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "supplierName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unitCostPaise": {
+            "description": "Money is whole paise, an integer: 100 is one rupee. It is only what the school paid its supplier; nothing in inventory is ever charged to a pupil, a parent or a member of staff.",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "itemId",
+          "itemName",
+          "kind",
+          "qty",
+          "supplierId",
+          "supplierName",
+          "billRef",
+          "unitCostPaise",
+          "issueId",
+          "reason",
+          "occurredOn",
+          "actor"
         ],
         "type": "object"
       },
@@ -36057,6 +36661,54 @@
         ],
         "type": "object"
       },
+      "ReceiveStock": {
+        "properties": {
+          "billRef": {
+            "description": "The supplier’s bill number.",
+            "example": "INV-2291",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A retry of the same request carries the same key and gets the same answer, never a second movement. The same key with a different body is refused with 409.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "qty": {
+            "example": 100,
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "receivedOn": {
+            "description": "The day it arrived. Default today; never in the future.",
+            "example": "2026-11-13",
+            "type": "string"
+          },
+          "supplierId": {
+            "description": "A supplier at the item’s campus.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "unitCostPaise": {
+            "description": "What one unit cost. Money is whole paise, an integer: 100 is one rupee. It is only what the school paid its supplier; nothing in inventory is ever charged to a pupil, a parent or a member of staff.",
+            "example": 2500,
+            "maximum": 1000000000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "itemId",
+          "qty"
+        ],
+        "type": "object"
+      },
       "ReconcileResult": {
         "properties": {
           "checked": {
@@ -37329,6 +37981,98 @@
         ],
         "type": "object"
       },
+      "ReorderList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReorderRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ReorderRow": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "branchName": {
+            "description": "The campus the item is stocked at.",
+            "example": "Main",
+            "type": "string"
+          },
+          "category": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuedOut": {
+            "description": "Returnable units out with a holder. Always 0 for a consumable.",
+            "example": 0,
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "consumable",
+              "returnable"
+            ],
+            "type": "string"
+          },
+          "low": {
+            "description": "On hand is at or under a reorder level that is set.",
+            "type": "boolean"
+          },
+          "name": {
+            "example": "Notebook (A4)",
+            "type": "string"
+          },
+          "onHand": {
+            "description": "Units on the shelf now.",
+            "example": 140,
+            "type": "number"
+          },
+          "reorderLevel": {
+            "example": 20,
+            "type": "number"
+          },
+          "shortBy": {
+            "description": "Units to buy to get back above the level.",
+            "example": 0,
+            "type": "number"
+          },
+          "unit": {
+            "example": "piece",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "name",
+          "category",
+          "unit",
+          "kind",
+          "reorderLevel",
+          "onHand",
+          "issuedOut",
+          "low",
+          "active",
+          "branchName",
+          "shortBy"
+        ],
+        "type": "object"
+      },
       "ReplaceOptions": {
         "properties": {
           "options": {
@@ -37671,6 +38415,46 @@
           "sizeBytes",
           "uploadedAt"
         ],
+        "type": "object"
+      },
+      "ReturnIssue": {
+        "properties": {
+          "damaged": {
+            "default": 0,
+            "description": "Units damaged beyond use. Recorded and written off, never charged.",
+            "example": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "idempotencyKey": {
+            "description": "A retry of the same request carries the same key and gets the same answer, never a second movement. The same key with a different body is refused with 409.",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "lost": {
+            "default": 0,
+            "description": "Units lost. Recorded and written off, never charged.",
+            "example": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "reason": {
+            "description": "Required when any are lost or damaged.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "returned": {
+            "default": 0,
+            "description": "Units handed back. They go back on the shelf.",
+            "example": 1,
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
         "type": "object"
       },
       "ReturnLoan": {
@@ -44921,6 +45705,43 @@
         ],
         "type": "object"
       },
+      "StudentImportRow": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-0001",
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "description": "As read: day first, or ISO.",
+            "example": "2014-06-12",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "type": "string"
+          },
+          "line": {
+            "description": "The line in the file.",
+            "example": 2,
+            "type": "number"
+          },
+          "placedIn": {
+            "description": "The section the row was placed in.",
+            "example": "Grade 9 A",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "admissionNo",
+          "fullName",
+          "dateOfBirth",
+          "placedIn"
+        ],
+        "type": "object"
+      },
       "StudentInvoice": {
         "properties": {
           "academicYear": {
@@ -45793,6 +46614,107 @@
           "cancelled"
         ],
         "type": "string"
+      },
+      "SummaryFigures": {
+        "properties": {
+          "items": {
+            "description": "Items in use.",
+            "type": "number"
+          },
+          "lostOrDamagedThisYear": {
+            "description": "Units closed as lost or damaged in this academic year.",
+            "type": "number"
+          },
+          "lowStock": {
+            "description": "Items in use at or under their reorder level.",
+            "type": "number"
+          },
+          "overdueIssues": {
+            "description": "Returnable hand-overs held past their due day.",
+            "type": "number"
+          },
+          "returnablesOut": {
+            "description": "Returnable units out with holders now.",
+            "type": "number"
+          },
+          "writtenOffThisYear": {
+            "description": "Units written off in this academic year (April to March).",
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "lowStock",
+          "returnablesOut",
+          "overdueIssues",
+          "writtenOffThisYear",
+          "lostOrDamagedThisYear"
+        ],
+        "type": "object"
+      },
+      "SupplierList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "SupplierView": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "address": {
+            "nullable": true,
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "gstin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "name",
+          "phone",
+          "email",
+          "gstin",
+          "address",
+          "notes",
+          "active"
+        ],
+        "type": "object"
       },
       "SupportQueue": {
         "properties": {
@@ -48537,6 +49459,38 @@
         },
         "type": "object"
       },
+      "UpdateItem": {
+        "properties": {
+          "active": {
+            "description": "False takes the item out of use: it cannot be issued or received. Its history stays.",
+            "type": "boolean"
+          },
+          "category": {
+            "description": "An empty string clears it.",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "name": {
+            "example": "Notebook (A4)",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reorderLevel": {
+            "example": 20,
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "unit": {
+            "example": "piece",
+            "maxLength": 30,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdatePerson": {
         "properties": {
           "email": {
@@ -48900,6 +49854,41 @@
               "withdrawn",
               "alumni"
             ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSupplier": {
+        "properties": {
+          "active": {
+            "description": "False takes the supplier out of use. Receipts already made keep their name.",
+            "type": "boolean"
+          },
+          "address": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "gstin": {
+            "maxLength": 15,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "phone": {
+            "description": "An empty string clears it, here and on the fields below.",
+            "maxLength": 30,
             "type": "string"
           }
         },
@@ -51035,6 +52024,32 @@
         ],
         "type": "object"
       },
+      "WriteOff": {
+        "properties": {
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "qty": {
+            "example": 5,
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "reason": {
+            "example": "Water damage in the store room",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "qty",
+          "reason"
+        ],
+        "type": "object"
+      },
       "WriteReviewDto": {
         "properties": {
           "body": {
@@ -51051,43 +52066,6 @@
         },
         "required": [
           "stars"
-        ],
-        "type": "object"
-      },
-      "StudentImportRow": {
-        "properties": {
-          "admissionNo": {
-            "example": "ADM-0001",
-            "type": "string"
-          },
-          "dateOfBirth": {
-            "description": "As read: day first, or ISO.",
-            "example": "2014-06-12",
-            "nullable": true,
-            "type": "string"
-          },
-          "fullName": {
-            "example": "Asha Menon",
-            "type": "string"
-          },
-          "line": {
-            "description": "The line in the file.",
-            "example": 2,
-            "type": "number"
-          },
-          "placedIn": {
-            "description": "The section the row was placed in.",
-            "example": "Grade 9 A",
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "required": [
-          "line",
-          "admissionNo",
-          "fullName",
-          "dateOfBirth",
-          "placedIn"
         ],
         "type": "object"
       }
@@ -66000,6 +66978,1006 @@
         "summary": "Add beds to a room",
         "tags": [
           "hostel"
+        ]
+      }
+    },
+    "/v1/inventory/corrections": {
+      "post": {
+        "description": "Needs inventory A. Writes a corrected movement carrying the signed difference between the count and the books. Audited with the reason.",
+        "operationId": "correctInventoryStock",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectStock"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No reason given."
+          },
+          "403": {
+            "description": "Not inventory A, or an item at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such item at this school."
+          },
+          "409": {
+            "description": "The count already matches the books."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set the counted stock after a stock-take, with a reason",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/holdings": {
+      "get": {
+        "description": "Name exactly one of studentId, staffId and room. Returnables still out, and consumables handed over.",
+        "operationId": "getInventoryHoldings",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Name exactly one of studentId, staffId and room.",
+            "in": "query",
+            "name": "studentId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "staffId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "room",
+            "required": false,
+            "schema": {
+              "example": "Physics lab",
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldingsView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Not exactly one holder named."
+          },
+          "403": {
+            "description": "No read access to inventory."
+          },
+          "404": {
+            "description": "No such pupil or member of staff in the caller’s reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What one pupil, member of staff or room holds",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/issues": {
+      "get": {
+        "description": "Held returnables come first, soonest due first. `overdue=true` keeps only those past their due day.",
+        "operationId": "listInventoryIssues",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "held: something is still with the holder.",
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "held",
+                "closed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only returnables held past their due day.",
+            "in": "query",
+            "name": "overdue",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "itemId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "example": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to inventory."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hand-overs: what is held, what is overdue",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "post": {
+        "description": "A consumable is handed over for good and refuses a due day; a returnable needs one. Refused with 409 when stock is short or the item is out of use, and 404 when the holder is not at the item’s campus. With an idempotencyKey, a retry of the same request answers 200 with the original issue; the same key with a different body is 409.",
+        "operationId": "issueInventoryStock",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueStock"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueView"
+                }
+              }
+            },
+            "description": "A retry: the original issue."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Not exactly one holder, or a due day that does not fit the item."
+          },
+          "403": {
+            "description": "No write access, or the item is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such item, or no such pupil or member of staff at its campus."
+          },
+          "409": {
+            "description": "Short stock, an item out of use, or a key used for another request."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give stock to a pupil, a member of staff or a room",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/issues/{issueId}/return": {
+      "post": {
+        "description": "Returned units go back on the shelf. Lost and damaged units are recorded with the reason and written off from stock; they are never charged to anyone. A consumable issue cannot be returned. The issue closes when every unit is returned, lost or damaged.",
+        "operationId": "returnInventoryIssue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnIssue"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueView"
+                }
+              }
+            },
+            "description": "A retry: the issue as it stands."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Nothing to return, or lost or damaged without a reason."
+          },
+          "403": {
+            "description": "No write access, or the issue is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such issue at this school."
+          },
+          "409": {
+            "description": "A consumable issue, more than is still out, or a key used for another request."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take back, or close as lost or damaged",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/items": {
+      "get": {
+        "description": "Across the campuses the caller reaches, or the one asked for. An item is low when it has a reorder level and on hand is at or under it.",
+        "operationId": "listInventoryItems",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Matches a name or a category, in any case.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "example": "notebook",
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "example": "Stationery",
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "consumable",
+                "returnable"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only items at or under their reorder level.",
+            "in": "query",
+            "name": "lowStock",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Include items taken out of use. Default false.",
+            "in": "query",
+            "name": "includeInactive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to inventory."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Stock items with what is on hand, what is out, and whether each is low",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "post": {
+        "description": "Audited. The kind (consumable or returnable) is fixed once made. Stock arrives through a receipt.",
+        "operationId": "addInventoryItem",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller’s grants do not reach."
+          },
+          "409": {
+            "description": "The campus already has an item with that name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a stock item",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/items/{itemId}": {
+      "patch": {
+        "description": "Saving what is already there writes nothing; any other change is audited with what it said before. Counts change only through receipts, issues, returns, write-offs and corrections.",
+        "operationId": "changeInventoryItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or the item is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such item at this school."
+          },
+          "409": {
+            "description": "The campus already has an item with that name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change an item’s name, category, unit or reorder level, or take it out of use",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/movements": {
+      "get": {
+        "description": "Filter by item, kind and date range. Paging is by cursor.",
+        "operationId": "listInventoryMovements",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "itemId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "received",
+                "issued",
+                "returned",
+                "lost",
+                "damaged",
+                "written_off",
+                "corrected"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The first day, inclusive.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-04-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day, inclusive.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-11-13",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "From a previous response. Paging is by cursor, newest first.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A date that is not on the calendar, or a cursor that is not ours."
+          },
+          "403": {
+            "description": "No read access to inventory."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The stock ledger, newest first",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/receipts": {
+      "post": {
+        "description": "Adds to on hand and writes a received movement. With an idempotencyKey, a retry of the same request answers 200 with the original movement and adds nothing; the same key with a different body is 409.",
+        "operationId": "receiveInventoryStock",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiveStock"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementView"
+                }
+              }
+            },
+            "description": "A retry: the original movement."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or the item is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such item at this school, or no such supplier at its campus."
+          },
+          "409": {
+            "description": "The item or supplier is out of use, or the key was used for another request."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record stock received, from a supplier or not",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/reorder": {
+      "get": {
+        "description": "Active items with a reorder level set, most short first. `shortBy` is how many to buy to get above it.",
+        "operationId": "listInventoryReorder",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReorderList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to inventory."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Items at or under their reorder level, per campus",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/summary": {
+      "get": {
+        "operationId": "getInventorySummary",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventorySummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to inventory."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Items, low stock, returnables out, overdue and written off this year, per campus",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/suppliers": {
+      "get": {
+        "operationId": "listInventorySuppliers",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Matches a name, a phone number or a GSTIN, in any case.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Include suppliers taken out of use. Default false.",
+            "in": "query",
+            "name": "includeInactive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to inventory."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Suppliers the school buys from",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "post": {
+        "description": "Audited.",
+        "operationId": "addInventorySupplier",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSupplier"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A GSTIN or email that is not the right shape."
+          },
+          "403": {
+            "description": "No write access, or a campus the caller’s grants do not reach."
+          },
+          "409": {
+            "description": "The campus already has a supplier with that name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a supplier",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/suppliers/{supplierId}": {
+      "patch": {
+        "description": "Saving what is already there writes nothing; any other change is audited with what it said before.",
+        "operationId": "changeInventorySupplier",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "supplierId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSupplier"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A GSTIN or email that is not the right shape."
+          },
+          "403": {
+            "description": "No write access, or the supplier is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such supplier at this school."
+          },
+          "409": {
+            "description": "The campus already has a supplier with that name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change a supplier, or take it out of use",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/write-offs": {
+      "post": {
+        "description": "Needs inventory A: removing stock is a decision above receiving it. Not below zero. Audited with the reason.",
+        "operationId": "writeOffInventoryStock",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteOff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No reason given."
+          },
+          "403": {
+            "description": "Not inventory A, or an item at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such item at this school."
+          },
+          "409": {
+            "description": "More than is on the shelf."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Write stock off the shelf, with a reason",
+        "tags": [
+          "inventory"
         ]
       }
     },
