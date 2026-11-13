@@ -10377,6 +10377,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That did not go through. Try again.'**
   String get parentNpsFailed;
+
+  /// No description provided for @kitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Books and kit'**
+  String get kitTitle;
+
+  /// No description provided for @kitRowSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Received, still to come, and what goes back'**
+  String get kitRowSub;
+
+  /// No description provided for @kitMineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My items'**
+  String get kitMineTitle;
+
+  /// No description provided for @kitMineRowSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Your kit, and what you hold from the school'**
+  String get kitMineRowSub;
+
+  /// No description provided for @kitNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing from the school yet'**
+  String get kitNoneTitle;
+
+  /// No description provided for @kitNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When the school sets a kit or hands something over, it appears here.'**
+  String get kitNoneBody;
+
+  /// No description provided for @kitNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'The school has not shared books and kit with this login.'**
+  String get kitNotShared;
+
+  /// No description provided for @kitReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received {count}'**
+  String kitReceived(String count);
+
+  /// No description provided for @kitPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to come'**
+  String kitPending(String count);
+
+  /// No description provided for @kitAllReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'All received'**
+  String get kitAllReceived;
+
+  /// No description provided for @kitPendingTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} still to come'**
+  String kitPendingTotal(String count);
+
+  /// No description provided for @kitCollectedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected by {who} on {day}'**
+  String kitCollectedBy(String who, String day);
+
+  /// No description provided for @kitCollectorParent.
+  ///
+  /// In en, this message translates to:
+  /// **'a parent'**
+  String get kitCollectorParent;
+
+  /// No description provided for @kitReturnables.
+  ///
+  /// In en, this message translates to:
+  /// **'To bring back'**
+  String get kitReturnables;
+
+  /// No description provided for @kitDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due back {day}'**
+  String kitDueOn(String day);
+
+  /// No description provided for @kitOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue since {day}'**
+  String kitOverdue(String day);
+
+  /// No description provided for @kitHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Given to you'**
+  String get kitHeld;
+
+  /// No description provided for @kitCharges.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged'**
+  String get kitCharges;
+
+  /// No description provided for @kitChargeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} on invoice {invoice}'**
+  String kitChargeLine(String qty, String invoice);
+
+  /// No description provided for @kitChargedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total charged {amount}'**
+  String kitChargedTotal(String amount);
+
+  /// No description provided for @kitFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get kitFree;
+
+  /// No description provided for @kitPriceEach.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} each'**
+  String kitPriceEach(String price);
+
+  /// No description provided for @kitOpenFees.
+  ///
+  /// In en, this message translates to:
+  /// **'See fees'**
+  String get kitOpenFees;
+
+  /// No description provided for @kitOverdueShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get kitOverdueShort;
 }
 
 class _AppLocalizationsDelegate

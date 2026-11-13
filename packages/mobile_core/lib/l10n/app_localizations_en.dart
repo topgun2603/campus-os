@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -386,8 +387,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$count changes made on this phone have not been sent yet. Signing out deletes them.',
-      one:
-          '1 change made on this phone has not been sent yet. Signing out deletes it.',
+      one: '1 change made on this phone has not been sent yet. Signing out deletes it.',
     );
     return '$_temp0';
   }
@@ -6646,4 +6646,96 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get parentNpsFailed => 'That did not go through. Try again.';
+
+  @override
+  String get kitTitle => 'Books and kit';
+
+  @override
+  String get kitRowSub => 'Received, still to come, and what goes back';
+
+  @override
+  String get kitMineTitle => 'My items';
+
+  @override
+  String get kitMineRowSub => 'Your kit, and what you hold from the school';
+
+  @override
+  String get kitNoneTitle => 'Nothing from the school yet';
+
+  @override
+  String get kitNoneBody =>
+      'When the school sets a kit or hands something over, it appears here.';
+
+  @override
+  String get kitNotShared =>
+      'The school has not shared books and kit with this login.';
+
+  @override
+  String kitReceived(String count) {
+    return 'Received $count';
+  }
+
+  @override
+  String kitPending(String count) {
+    return '$count to come';
+  }
+
+  @override
+  String get kitAllReceived => 'All received';
+
+  @override
+  String kitPendingTotal(String count) {
+    return '$count still to come';
+  }
+
+  @override
+  String kitCollectedBy(String who, String day) {
+    return 'Collected by $who on $day';
+  }
+
+  @override
+  String get kitCollectorParent => 'a parent';
+
+  @override
+  String get kitReturnables => 'To bring back';
+
+  @override
+  String kitDueOn(String day) {
+    return 'Due back $day';
+  }
+
+  @override
+  String kitOverdue(String day) {
+    return 'Overdue since $day';
+  }
+
+  @override
+  String get kitHeld => 'Given to you';
+
+  @override
+  String get kitCharges => 'Charged';
+
+  @override
+  String kitChargeLine(String qty, String invoice) {
+    return '$qty on invoice $invoice';
+  }
+
+  @override
+  String kitChargedTotal(String amount) {
+    return 'Total charged $amount';
+  }
+
+  @override
+  String get kitFree => 'Free';
+
+  @override
+  String kitPriceEach(String price) {
+    return '$price each';
+  }
+
+  @override
+  String get kitOpenFees => 'See fees';
+
+  @override
+  String get kitOverdueShort => 'Overdue';
 }

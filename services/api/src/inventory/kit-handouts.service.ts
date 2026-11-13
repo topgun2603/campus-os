@@ -37,7 +37,7 @@ import type {
 const NOT_AT_CAMPUS = 'Not permitted at this campus.';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-interface Reach {
+export interface Reach {
   readonly everyone: boolean;
   readonly branchIds: readonly string[];
 }
@@ -344,10 +344,14 @@ export class KitHandoutsService {
 
   /** What one pupil or member of staff has received from kits, newest first, undone ones marked. */
   async list(tenantId: string, userId: string, query: HandoutListQuery): Promise<HandoutList> {
+    return this.listWithin(tenantId, await this.reachOf(tenantId, userId), query);
+  }
+
+  /** [list] within a reach already settled (see InventoryService.holdingsWithin). */
+  async listWithin(tenantId: string, reach: Reach, query: HandoutListQuery): Promise<HandoutList> {
     if (Number(Boolean(query.studentId)) + Number(Boolean(query.staffId)) !== 1) {
       throw new BadRequestException('Name one holder: studentId or staffId.');
     }
-    const reach = await this.reachOf(tenantId, userId);
     return this.db.withTenant(tenantId, async (client) => {
       const args = [reach.everyone, reach.branchIds, null];
       const student = Boolean(query.studentId);

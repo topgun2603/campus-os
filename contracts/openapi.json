@@ -28206,6 +28206,283 @@
         ],
         "type": "string"
       },
+      "MyHeldItem": {
+        "properties": {
+          "dueOn": {
+            "example": "2027-03-31",
+            "nullable": true,
+            "type": "string"
+          },
+          "issueId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuedOn": {
+            "example": "2026-11-13",
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "consumable",
+              "returnable"
+            ],
+            "type": "string"
+          },
+          "kitName": {
+            "description": "The kit it came from, or null for a plain issue.",
+            "nullable": true,
+            "type": "string"
+          },
+          "outstandingQty": {
+            "description": "Units of a returnable still to bring back. 0 for a consumable.",
+            "type": "number"
+          },
+          "overdue": {
+            "description": "Still held past the due day.",
+            "type": "boolean"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "unit": {
+            "example": "piece",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueId",
+          "itemName",
+          "kind",
+          "unit",
+          "qty",
+          "outstandingQty",
+          "issuedOn",
+          "dueOn",
+          "overdue",
+          "kitName"
+        ],
+        "type": "object"
+      },
+      "MyKit": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "kitId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MyKitLine"
+            },
+            "type": "array"
+          },
+          "name": {
+            "example": "Class 5 books",
+            "type": "string"
+          },
+          "pendingQty": {
+            "description": "Units still to come across the kit.",
+            "type": "number"
+          },
+          "termName": {
+            "example": "Term 1",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kitId",
+          "name",
+          "academicYear",
+          "termName",
+          "lines",
+          "pendingQty"
+        ],
+        "type": "object"
+      },
+      "MyKitCharge": {
+        "properties": {
+          "amountPaise": {
+            "description": "Integer paise.",
+            "type": "number"
+          },
+          "handedOn": {
+            "example": "2026-11-13",
+            "type": "string"
+          },
+          "handoutId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "example": "INV/2627/00123",
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "kitName": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "handoutId",
+          "kitName",
+          "itemName",
+          "qty",
+          "amountPaise",
+          "invoiceId",
+          "invoiceNumber",
+          "handedOn"
+        ],
+        "type": "object"
+      },
+      "MyKitItems": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "nullable": true,
+            "type": "string"
+          },
+          "chargedTotalPaise": {
+            "description": "The sum of charges, integer paise.",
+            "type": "number"
+          },
+          "charges": {
+            "description": "Charged kit items billed to the pupil, newest first. Empty for staff.",
+            "items": {
+              "$ref": "#/components/schemas/MyKitCharge"
+            },
+            "type": "array"
+          },
+          "held": {
+            "description": "Returnables still held, and consumables given, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/MyHeldItem"
+            },
+            "type": "array"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/HolderView"
+          },
+          "kits": {
+            "description": "Every active kit the person is entitled to, line by line.",
+            "items": {
+              "$ref": "#/components/schemas/MyKit"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "holder",
+          "academicYear",
+          "kits",
+          "held",
+          "charges",
+          "chargedTotalPaise"
+        ],
+        "type": "object"
+      },
+      "MyKitLine": {
+        "properties": {
+          "charged": {
+            "type": "boolean"
+          },
+          "entitledQty": {
+            "description": "How many the kit gives.",
+            "type": "number"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemKind": {
+            "enum": [
+              "consumable",
+              "returnable"
+            ],
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "kitLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastCollectedBy": {
+            "description": "Who collected it the last time.",
+            "enum": [
+              "self",
+              "guardian",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "lastCollectorName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lastCollectorRelationship": {
+            "example": "Mother",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastHandedOn": {
+            "example": "2026-11-13",
+            "nullable": true,
+            "type": "string"
+          },
+          "pendingQty": {
+            "description": "entitledQty - receivedQty, never below 0.",
+            "type": "number"
+          },
+          "pricePaise": {
+            "description": "Integer paise per unit when charged.",
+            "nullable": true,
+            "type": "number"
+          },
+          "receivedQty": {
+            "description": "How many have been handed over (undone hand-outs not counted).",
+            "type": "number"
+          },
+          "unit": {
+            "example": "piece",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kitLineId",
+          "itemId",
+          "itemName",
+          "unit",
+          "itemKind",
+          "entitledQty",
+          "receivedQty",
+          "pendingQty",
+          "charged",
+          "pricePaise",
+          "lastCollectedBy",
+          "lastCollectorName",
+          "lastCollectorRelationship",
+          "lastHandedOn"
+        ],
+        "type": "object"
+      },
       "MyLesson": {
         "properties": {
           "branchId": {
@@ -75678,6 +75955,46 @@
         ]
       }
     },
+    "/v1/me/children/{studentId}/kit-items": {
+      "get": {
+        "description": "For a guardian: the kits the child is entitled to, line by line, with who collected each and when; the returnables the child still holds with their due day; and the charged items with their amount and the invoice they were added to. Current pupils only, as /v1/me/children.",
+        "operationId": "getMyChildKitItems",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyKitItems"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "A child the caller is not a guardian of - the same answer for another family’s child, another school’s, an id that names nobody and a pupil who has left."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "My child’s books and kit: received, still to come, due back, and charged",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/v1/me/children/{studentId}/timetable": {
       "get": {
         "description": "For a guardian: what GET /v1/me/timetable gives the child on their own phone, plus the campus calendar entries that touch the range. Current pupils only, as /v1/me/children. student_records R, which the preset parent holds narrowed to own_children.",
@@ -75937,6 +76254,37 @@
           }
         ],
         "summary": "Every feature flag as it stands for your school: key and on or off",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/kit-items": {
+      "get": {
+        "description": "Each kit line says how many the kit gives, how many were received and how many are still to come, with who collected it last and when. Returnables still held carry their due day and whether they are overdue. Whose items they are comes from the login alone; a login that is no member of staff’s gets 404.",
+        "operationId": "getMyKitItems",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyKitItems"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "This login is not a member of staff’s own."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "My items: the kits a member of staff is entitled to, line by line, and what they hold",
         "tags": [
           "me"
         ]

@@ -269,6 +269,21 @@ class TodayTab extends ConsumerWidget {
     final shown = [
       if (crews) const CrewDutyCard(),
       if (!crews || teaches) ...cards,
+      // The teacher's own kit and what they hold (S4-MOB-29).
+      CosCard(
+        padding: EdgeInsets.zero,
+        child: CosListRow(
+          key: const Key('open-my-items'),
+          leading: ModuleMark(
+            icon: Icons.inventory_2_rounded,
+            hue: CosHue.operations,
+            size: 40,
+          ),
+          title: l.kitMineTitle,
+          subtitle: l.kitMineRowSub,
+          onTap: () => context.push(myItemsPath),
+        ),
+      ),
     ];
 
     return CosTabPage(

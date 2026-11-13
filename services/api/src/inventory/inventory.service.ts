@@ -53,7 +53,7 @@ const DEFAULT_ISSUES = 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GSTIN = /^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]{3}$/;
 
-interface Reach {
+export interface Reach {
   readonly everyone: boolean;
   readonly branchIds: readonly string[];
 }
@@ -1018,11 +1018,19 @@ export class InventoryService {
 
   /** What one pupil, one member of staff or one room holds: returnables still out, and consumables given. */
   async holdings(tenantId: string, userId: string, query: HoldingsQuery): Promise<HoldingsView> {
+    return this.holdingsWithin(tenantId, await this.reachOf(tenantId, userId), query);
+  }
+
+  /**
+   * [holdings] within a reach already settled: a grant's campuses, or - for a
+   * person's own items (S4-MOB-29, KitSelfService) - everyone, once the caller
+   * has been proved to be the holder or their guardian.
+   */
+  async holdingsWithin(tenantId: string, reach: Reach, query: HoldingsQuery): Promise<HoldingsView> {
     const room = clean(query.room);
     if (Number(Boolean(query.studentId)) + Number(Boolean(query.staffId)) + Number(Boolean(room)) !== 1) {
       throw new BadRequestException('Name one holder: studentId, staffId or room.');
     }
-    const reach = await this.reachOf(tenantId, userId);
     const today = this.today();
     return this.db.withTenant(tenantId, async (client) => {
       const args = [reach.everyone, reach.branchIds, query.branchId ?? null];

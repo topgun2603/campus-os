@@ -115,6 +115,11 @@ const ALLOWED = new Map([
   // service finds the child only through the caller's own student_guardian row
   // and refuses anyone else (DataRequestsService.make, S1-API-30).
   ['POST /v1/me/data-requests', 'only a guardian of the child, checked in the service'],
+  // Not a gap. A parent reads their own child's kit items with no inventory
+  // cell: the service finds the child only through the caller's own
+  // student_guardian row, and any other id is not found (KitSelfService.child,
+  // S4-MOB-29).
+  ['GET /v1/me/children/{studentId}/kit-items', 'only a guardian of the child, checked in the service'],
 ]);
 
 /**

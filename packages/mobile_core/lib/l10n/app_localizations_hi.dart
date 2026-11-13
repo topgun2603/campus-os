@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -260,8 +261,7 @@ class AppLocalizationsHi extends AppLocalizations {
       locale: localeName,
       other:
           'इस फ़ोन पर $count बदलाव अभी नहीं भेजे गए हैं। साइन आउट करने से ये हट जाएँगे।',
-      one:
-          'इस फ़ोन पर 1 बदलाव अभी नहीं भेजा गया है। साइन आउट करने से यह हट जाएगा।',
+      one: 'इस फ़ोन पर 1 बदलाव अभी नहीं भेजा गया है। साइन आउट करने से यह हट जाएगा।',
     );
     return '$_temp0';
   }
@@ -386,8 +386,7 @@ class AppLocalizationsHi extends AppLocalizations {
       locale: localeName,
       other:
           'इस फ़ोन पर किए गए $count बदलाव अभी भेजे नहीं गए हैं। साइन आउट करने पर वे मिट जाएँगे।',
-      one:
-          'इस फ़ोन पर किया गया 1 बदलाव अभी भेजा नहीं गया है। साइन आउट करने पर वह मिट जाएगा।',
+      one: 'इस फ़ोन पर किया गया 1 बदलाव अभी भेजा नहीं गया है। साइन आउट करने पर वह मिट जाएगा।',
     );
     return '$_temp0';
   }
@@ -6601,4 +6600,96 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get parentNpsFailed => 'यह नहीं हो पाया। फिर से कोशिश करें।';
+
+  @override
+  String get kitTitle => 'किताबें और किट';
+
+  @override
+  String get kitRowSub => 'क्या मिला, क्या बाकी है, और क्या लौटाना है';
+
+  @override
+  String get kitMineTitle => 'मेरा सामान';
+
+  @override
+  String get kitMineRowSub => 'आपकी किट, और स्कूल का जो सामान आपके पास है';
+
+  @override
+  String get kitNoneTitle => 'स्कूल से अभी कुछ नहीं मिला';
+
+  @override
+  String get kitNoneBody =>
+      'जब स्कूल किट तय करेगा या कुछ देगा, वह यहाँ दिखेगा।';
+
+  @override
+  String get kitNotShared =>
+      'स्कूल ने इस लॉगिन के साथ किताबें और किट साझा नहीं की हैं।';
+
+  @override
+  String kitReceived(String count) {
+    return '$count मिले';
+  }
+
+  @override
+  String kitPending(String count) {
+    return '$count बाकी';
+  }
+
+  @override
+  String get kitAllReceived => 'सब मिल गया';
+
+  @override
+  String kitPendingTotal(String count) {
+    return '$count अभी बाकी';
+  }
+
+  @override
+  String kitCollectedBy(String who, String day) {
+    return '$day को $who ने लिया';
+  }
+
+  @override
+  String get kitCollectorParent => 'अभिभावक';
+
+  @override
+  String get kitReturnables => 'वापस करना है';
+
+  @override
+  String kitDueOn(String day) {
+    return '$day तक लौटाना है';
+  }
+
+  @override
+  String kitOverdue(String day) {
+    return '$day से देरी';
+  }
+
+  @override
+  String get kitHeld => 'आपको दिया गया';
+
+  @override
+  String get kitCharges => 'शुल्क';
+
+  @override
+  String kitChargeLine(String qty, String invoice) {
+    return '$qty, बिल $invoice पर';
+  }
+
+  @override
+  String kitChargedTotal(String amount) {
+    return 'कुल शुल्क $amount';
+  }
+
+  @override
+  String get kitFree => 'मुफ़्त';
+
+  @override
+  String kitPriceEach(String price) {
+    return '$price प्रति';
+  }
+
+  @override
+  String get kitOpenFees => 'फ़ीस देखें';
+
+  @override
+  String get kitOverdueShort => 'देरी';
 }
