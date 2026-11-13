@@ -7612,6 +7612,18 @@
         "S4-API-50"
       ],
       "notes": "Owner, 2026-11-13: \"The teachers are now like assigning anyone.. it should be like that, many teachers teach particular standards and particular subjects, we should consider the classes for the teachers, some teacher will take 11 and 12 some might take class 1 to 5 some KG's so make changes accordingly\". Migration 0284: teacher_class (a teacher takes a campus's class in a year), tenant and branch scoped under forced RLS. EMPTY MEANS ANY CLASS, so existing schools keep their timetable until they choose. GET /v1/timetable/teachers returns classIds per teacher and the campus's classes in school order; PUT /v1/timetable/teachers/{staffId} takes classIds as the whole list (omitted: unchanged, so older clients keep working; empty: any class), refuses a class of another campus, year or school with a 400 sentence, and audits classes with subjects and caps in the same transaction. The planner using them is S4-WEB-85."
+    },
+    {
+      "id": "S4-WEB-85",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "The timetable creator gives each teacher only the classes they take",
+      "deps": [
+        "S4-API-89",
+        "S4-WEB-51"
+      ],
+      "notes": "Owner, 2026-11-13: \"The teachers are now like assigning anyone.. it should be like that, many teachers teach particular standards and particular subjects, we should consider the classes for the teachers, some teacher will take 11 and 12 some might take class 1 to 5 some KG's so make changes accordingly\". The planner offers a teacher for a lesson only if they teach the subject and their classes are empty (any class) or include the section's class; preference order unchanged. The staffing check counts only teachers who may take a class that needs the subject, and a subject goes Short, naming the classes, when a class needs it and no teacher of it may take that class. Teachers step: each row shows its classes as \"Grade 1-5\", \"Grade 11, 12\", \"LKG-UKG\" or \"All classes\"; a Classes button opens a dialog with a box per class in school order, Select all, Clear and shift-click for a range, saved with the teacher's Save in the same PUT. Every class ticked is stored as none so a class added later is covered. View-only people see the summary only. English and Hindi."
     }
   ]
 }

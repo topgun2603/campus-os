@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { click, h, mount, settle, type } from './platform-harness.mjs';
+import { act, click, h, mount, settle, type, window } from './platform-harness.mjs';
 
 /**
  * The timetable creator (S4-WEB-51): the day drawn from a few numbers, the
@@ -11,6 +11,7 @@ import { click, h, mount, settle, type } from './platform-harness.mjs';
 const { buildDay, specOf, plan, subjectBalance, classTotals } = await import('../dist-test/timetable/creator.js');
 const { CreatorScreen } = await import('../dist-test/timetable/CreatorScreen.js');
 const { TimetableError } = await import('../dist-test/timetable/timetable.source.js');
+const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
 
 const name = (n) => `Period ${n}`;
 
@@ -47,8 +48,8 @@ test('teachers are chosen hardest first, inside their caps, and a lesson nobody 
     { classId: 'c8', subjectId: 'art', periodsPerWeek: null },
   ];
   const teachers = [
-    { staffId: 'rao', name: 'Rao', subjectIds: ['phy', 'eng'], maxPerWeek: 7 },
-    { staffId: 'iyer', name: 'Iyer', subjectIds: ['eng'], maxPerWeek: null },
+    { staffId: 'rao', name: 'Rao', subjectIds: ['phy', 'eng'], classIds: [], maxPerWeek: 7 },
+    { staffId: 'iyer', name: 'Iyer', subjectIds: ['eng'], classIds: [], maxPerWeek: null },
   ];
   const p = plan(sections, cells, teachers, 30);
   const who = Object.fromEntries(p.lessons.map((l) => [`${l.sectionId}:${l.subjectId}`, l.teacherStaffId]));
@@ -62,7 +63,7 @@ test('teachers are chosen hardest first, inside their caps, and a lesson nobody 
   assert.equal(p.load.get('iyer'), 10);
   assert.ok(!p.lessons.some((l) => l.subjectId === 'art'), 'a subject with no count is not planned');
 
-  assert.deepEqual(subjectBalance(sections, cells, teachers, 'phy', 30), { need: 8, supply: 7 });
+  assert.deepEqual(subjectBalance(sections, cells, teachers, 'phy', 30), { need: 8, supply: 7, uncovered: [] });
   assert.equal(classTotals(cells).get('c8'), 9);
 });
 
@@ -95,10 +96,17 @@ function fakeSource(over = {}) {
   };
   const teachers = {
     subjects: curriculum.subjects,
+    classes: [
+      { id: 'c-lkg', name: 'LKG', ordinal: 1 },
+      { id: 'c8', name: 'Grade 8', ordinal: 8 },
+      { id: 'c9', name: 'Grade 9', ordinal: 9 },
+      { id: 'c10', name: 'Grade 10', ordinal: 10 },
+      { id: 'c11', name: 'Grade 11', ordinal: 11 },
+    ],
     items: [
-      { staffId: 't-rao', name: 'Meena Rao', designation: 'PGT', category: 'teaching', subjectIds: ['math'], maxPerWeek: 18, maxPerDay: null, maxConsecutive: null, scheduledPerWeek: 0 },
-      { staffId: 't-iyer', name: 'Ramesh Iyer', designation: null, category: 'teaching', subjectIds: ['eng'], maxPerWeek: null, maxPerDay: null, maxConsecutive: null, scheduledPerWeek: 0 },
-      { staffId: 't-ops', name: 'Office Clerk', designation: 'Accounts', category: 'administration', subjectIds: [], maxPerWeek: null, maxPerDay: null, maxConsecutive: null, scheduledPerWeek: 0 },
+      { staffId: 't-rao', name: 'Meena Rao', designation: 'PGT', category: 'teaching', subjectIds: ['math'], classIds: [], maxPerWeek: 18, maxPerDay: null, maxConsecutive: null, scheduledPerWeek: 0 },
+      { staffId: 't-iyer', name: 'Ramesh Iyer', designation: null, category: 'teaching', subjectIds: ['eng'], classIds: [], maxPerWeek: null, maxPerDay: null, maxConsecutive: null, scheduledPerWeek: 0 },
+      { staffId: 't-ops', name: 'Office Clerk', designation: 'Accounts', category: 'administration', subjectIds: [], classIds: [], maxPerWeek: null, maxPerDay: null, maxConsecutive: null, scheduledPerWeek: 0 },
     ],
   };
   const source = {
@@ -112,7 +120,8 @@ function fakeSource(over = {}) {
       { id: 's9a', classId: 'c9', label: 'Grade 9-A' },
     ],
     teachers: async () => teachers,
-    setTeacher: async (_scope, staffId, caps) => (calls.setTeacher.push({ staffId, caps }), { ...teachers.items[0], ...caps }),
+    roster: teachers,
+    setTeacher: async (_scope, staffId, caps) => (calls.setTeacher.push({ staffId, caps }), { ...teachers.items.find((x) => x.staffId === staffId), ...caps }),
     offDays: async () => [6, 7],
     solve: async (_scope, days, lessons) => {
       calls.solve.push({ days, lessons });
@@ -307,7 +316,7 @@ test('teachers: the staffing check, subjects and caps saved per teacher', async 
   await click(m.q(`${rao} [data-action="save-teacher"]`));
   await settle();
   assert.deepEqual(source.calls.setTeacher, [
-    { staffId: 't-rao', caps: { subjectIds: ['math', 'eng'], maxPerWeek: 20, maxPerDay: 5, maxConsecutive: null } },
+    { staffId: 't-rao', caps: { subjectIds: ['math', 'eng'], classIds: [], maxPerWeek: 20, maxPerDay: 5, maxConsecutive: null } },
   ]);
   await m.unmount();
 });
@@ -413,4 +422,164 @@ test('a refusal for another reason offers no removing of lessons', async () => {
   assert.match(m.q('[data-part="day-error"]').textContent, /overlap/);
   assert.equal(m.q('[data-part="drop-lessons"]'), null);
   await m.unmount();
+});
+
+// ---------------------------------------- the classes a teacher takes (S4-WEB-85)
+
+const { classSummary } = await import('../dist-test/timetable/creator.js');
+
+const bands = {
+  sections: [
+    { id: 's3', classId: 'c3', label: 'Grade 3-A' },
+    { id: 's11', classId: 'c11', label: 'Grade 11-A' },
+    { id: 's12', classId: 'c12', label: 'Grade 12-A' },
+  ],
+  cells: [
+    { classId: 'c3', subjectId: 'math', periodsPerWeek: 5 },
+    { classId: 'c11', subjectId: 'math', periodsPerWeek: 6 },
+    { classId: 'c12', subjectId: 'math', periodsPerWeek: 6 },
+  ],
+};
+const senior = { staffId: 'senior', name: 'Senior Maths', subjectIds: ['math'], classIds: ['c11', 'c12'], maxPerWeek: 30 };
+const junior = { staffId: 'junior', name: 'Junior Maths', subjectIds: ['math'], classIds: ['c3'], maxPerWeek: 30 };
+const anyone = { staffId: 'anyone', name: 'Anyone', subjectIds: ['math'], classIds: [], maxPerWeek: 30 };
+const whoTeaches = (p) => Object.fromEntries(p.lessons.map((l) => [l.sectionId, l.teacherStaffId]));
+
+test('a teacher limited to Grades 11 and 12 is never given Grade 3, and Grade 3 is said to be unstaffed', () => {
+  const p = plan(bands.sections, bands.cells, [senior], 30);
+  assert.deepEqual(whoTeaches(p), { s3: null, s11: 'senior', s12: 'senior' });
+  assert.deepEqual(p.unstaffed.map((l) => l.sectionId), ['s3'], 'the lesson nobody may take is said, not hidden');
+
+  const both = plan(bands.sections, bands.cells, [senior, junior], 30);
+  assert.deepEqual(whoTeaches(both), { s3: 'junior', s11: 'senior', s12: 'senior' }, 'each band to the teacher who takes it');
+  assert.equal(both.unstaffed.length, 0);
+});
+
+test('a teacher with no classes still means any class, and a limit narrows the choice only', () => {
+  const p = plan(bands.sections, bands.cells, [anyone], 30);
+  assert.deepEqual(whoTeaches(p), { s3: 'anyone', s11: 'anyone', s12: 'anyone' });
+
+  // Both able to take Grade 11: the one who may be given more room is chosen, as before; Grade 3 goes only to the one allowed.
+  const mixed = plan(bands.sections, bands.cells, [senior, anyone], 30);
+  assert.equal(mixed.lessons.find((l) => l.sectionId === 's3').teacherStaffId, 'anyone');
+  assert.equal(mixed.unstaffed.length, 0);
+});
+
+test('the staffing check counts only teachers who may take the class, and names the classes left bare', () => {
+  assert.deepEqual(subjectBalance(bands.sections, bands.cells, [senior], 'math', 30), { need: 17, supply: 30, uncovered: ['c3'] });
+  assert.deepEqual(subjectBalance(bands.sections, bands.cells, [senior, junior], 'math', 30), { need: 17, supply: 60, uncovered: [] });
+  // A teacher limited to a class that does not take the subject gives nothing to it.
+  const elsewhere = { ...junior, classIds: ['c9'] };
+  assert.deepEqual(subjectBalance(bands.sections, bands.cells, [elsewhere], 'math', 30), { need: 17, supply: 0, uncovered: ['c3', 'c11', 'c12'] });
+});
+
+test('the classes a teacher takes are said short, in school order', () => {
+  const school = ['LKG', 'UKG', 'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 8', 'Grade 11', 'Grade 12'].map((n) => ({ id: n, name: n }));
+  const say = (...names) => classSummary(names, school);
+  assert.equal(say('LKG', 'UKG'), 'LKG, UKG');
+  assert.equal(say('Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5'), 'Grade 1-5');
+  assert.equal(say('Grade 11', 'Grade 12'), 'Grade 11, 12');
+  assert.equal(say('Grade 12', 'Grade 11', 'Grade 1', 'Grade 2', 'Grade 3'), 'Grade 1-3, Grade 11, 12', 'order follows the school, not the ticking');
+  assert.equal(say('LKG', 'UKG', 'Grade 1'), 'LKG-Grade 1');
+  assert.equal(say(), '');
+});
+
+const open = async (m, staff) => {
+  await click(m.q(`[data-teacher="${staff}"] [data-action="edit-classes"]`));
+  await settle();
+};
+const shiftClick = (el) =>
+  act(async () => {
+    el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, shiftKey: true }));
+  });
+
+test('teachers: each row says its classes; a teacher with none is on All classes', async () => {
+  const source = fakeSource();
+  source.roster.items[0].classIds = ['c8', 'c9'];
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'teachers');
+  assert.equal(m.q('[data-teacher="t-rao"] [data-part="classes-summary"]').textContent, 'Grade 8, 9');
+  assert.equal(m.q('[data-teacher="t-iyer"] [data-part="classes-summary"]').textContent, 'All classes');
+  await m.unmount();
+});
+
+test('teachers: the Classes dialog ticks a range with shift, saves with the teacher, and everything ticked means any class', async () => {
+  const source = fakeSource();
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'teachers');
+
+  await open(m, 't-iyer');
+  assert.ok(window.document.querySelector('[data-dialog="teacher-classes"]'), 'a form opens in a dialog');
+  assert.deepEqual(m.all('input[type="checkbox"]').map((x) => x.dataset.class), ['c-lkg', 'c8', 'c9', 'c10', 'c11'], 'one box per class, in school order');
+  assert.match(m.q('[data-part="classes-hint"]').textContent, /any class can be given/);
+
+  await click(m.q('[data-class="c8"]'));
+  await shiftClick(m.q('[data-class="c11"]'));
+  assert.deepEqual(m.all('input:checked').map((x) => x.dataset.class), ['c8', 'c9', 'c10', 'c11'], 'shift-click ticks everything between');
+  await click(m.q('[data-action="classes-apply"]'));
+  await settle();
+  assert.equal(m.q('[data-teacher="t-iyer"] [data-part="classes-summary"]').textContent, 'Grade 8-11');
+  assert.equal(source.calls.setTeacher.length, 0, 'choosing is not saving');
+
+  await click(m.q('[data-teacher="t-iyer"] [data-action="save-teacher"]'));
+  await settle();
+  assert.deepEqual(source.calls.setTeacher, [
+    { staffId: 't-iyer', caps: { subjectIds: ['eng'], classIds: ['c8', 'c9', 'c10', 'c11'], maxPerWeek: null, maxPerDay: null, maxConsecutive: null } },
+  ]);
+
+  // Select all, then apply: every class is any class, kept as nothing so a new class is covered too.
+  await open(m, 't-iyer');
+  await click(m.q('[data-action="classes-clear"]'));
+  assert.equal(m.all('input:checked').length, 0);
+  await click(m.q('[data-action="classes-all"]'));
+  assert.equal(m.all('input:checked').length, 5);
+  await click(m.q('[data-action="classes-apply"]'));
+  await settle();
+  assert.equal(m.q('[data-teacher="t-iyer"] [data-part="classes-summary"]').textContent, 'All classes');
+  await click(m.q('[data-teacher="t-iyer"] [data-action="save-teacher"]'));
+  await settle();
+  assert.deepEqual(source.calls.setTeacher.at(-1).caps.classIds, []);
+
+  // Cancelling leaves the draft alone.
+  await open(m, 't-iyer');
+  await click(m.q('[data-class="c9"]'));
+  await click(m.q('[data-action="classes-cancel"]'));
+  await settle();
+  assert.equal(m.q('[data-teacher="t-iyer"] [data-part="classes-summary"]').textContent, 'All classes');
+  await m.unmount();
+});
+
+test('teachers: the staffing check names a class no teacher of the subject may take', async () => {
+  const source = fakeSource();
+  source.roster.items[0].classIds = ['c9']; // the only maths teacher takes Grade 9 alone
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'teachers');
+  const maths = m.q('[data-balance="math"]').textContent;
+  assert.match(maths, /Short/);
+  assert.match(maths, /No teacher of this takes: Grade 8/);
+  assert.match(m.q('[data-balance="eng"]').textContent, /Enough/, 'a subject whose teacher takes any class is unaffected');
+  await m.unmount();
+});
+
+test('generate sends only teachers who may take the class; a view-only person sees the classes and cannot change them', async () => {
+  const source = fakeSource();
+  source.roster.items[0].classIds = ['c9']; // Grade 8 maths has nobody
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'generate');
+  await click(m.q('[data-action="generate"]'));
+  await settle();
+  await new Promise((r) => setTimeout(r, 700));
+  await settle();
+  const sent = Object.fromEntries(source.calls.solve[0].lessons.filter((l) => l.subjectId === 'math').map((l) => [l.sectionId, l.teacherStaffId ?? null]));
+  assert.deepEqual(sent, { s9a: 't-rao', s8a: null }, 'Grade 8 maths goes without a teacher rather than to one who does not take Grade 8');
+  await m.unmount();
+
+  const readOnly = [{ key: 'student_records', level: 'R' }, { key: 'roles_audit', level: 'R' }];
+  const ro = fakeSource();
+  ro.roster.items[0].classIds = ['c8', 'c9'];
+  const view = await mount(h(ModulesProvider, { value: { modules: readOnly, signOut() {} } }, h(CreatorScreen, { source: ro, onBack() {}, onPublished() {} })));
+  await go(view, 'teachers');
+  assert.equal(view.q('[data-teacher="t-rao"] [data-part="classes-summary"]').textContent, 'Grade 8, 9');
+  assert.ok(!view.q('[data-action="edit-classes"]'), 'no Classes button without write access');
+  await view.unmount();
 });

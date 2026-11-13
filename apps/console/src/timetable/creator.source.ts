@@ -13,6 +13,8 @@ export type TeacherLoadList = components['schemas']['TeacherLoadList'];
 
 export interface TeacherCaps {
   subjectIds: string[];
+  /** The classes the teacher takes; empty is any class (S4-API-89). */
+  classIds: string[];
   maxPerWeek: number | null;
   maxPerDay: number | null;
   maxConsecutive: number | null;

@@ -19,6 +19,7 @@ import {
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle, Field, Input, StatCard, StatRow, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -28,6 +29,7 @@ import { atLeast, isOffline, useLevel } from './TimetableScreen.js';
 import { ease, failureText } from './shared.js';
 import {
   buildDay,
+  classSummary,
   colourOf,
   dayEnds,
   endsPastMidnight,
@@ -722,7 +724,7 @@ function CurriculumStep({
 
 function planInputs(data: Loaded) {
   const cells: PlanCell[] = data.curriculum.cells;
-  const teachers = data.teachers.items.map((x) => ({ staffId: x.staffId, name: x.name, subjectIds: x.subjectIds, maxPerWeek: x.maxPerWeek }));
+  const teachers = data.teachers.items.map((x) => ({ staffId: x.staffId, name: x.name, subjectIds: x.subjectIds, classIds: x.classIds, maxPerWeek: x.maxPerWeek }));
   return { cells, teachers };
 }
 
@@ -744,6 +746,7 @@ function TeachersStep({
   const planned = plan(data.sections, cells, teachers, weekSlots);
   const subjects = data.teachers.subjects;
   const subjectIds = subjects.map((s) => s.id);
+  const classNames = new Map(data.teachers.classes.map((k) => [k.id, k.name]));
   const [everyone, setEveryone] = useState(false);
   // Teaching staff, and anyone already given a subject (a principal who takes a class).
   const teaching = data.teachers.items.filter((x) => x.category === 'teaching' || x.subjectIds.length > 0);
@@ -767,10 +770,11 @@ function TeachersStep({
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {subjects.map((s) => {
-            const { need, supply } = subjectBalance(data.sections, cells, teachers, s.id, weekSlots);
+            const { need, supply, uncovered } = subjectBalance(data.sections, cells, teachers, s.id, weekSlots);
             if (need === 0) return null;
             const col = colourOf(subjectIds, s.id);
-            const short = supply < need;
+            // Short when the hours do not add up, or when a class needs it and no teacher of it may take that class.
+            const short = supply < need || uncovered.length > 0;
             return (
               <div key={s.id} className="flex flex-col gap-1.5 rounded-inner border p-3" style={{ borderColor: `${col.bar}55`, background: col.bg }} data-balance={s.id}>
                 <div className="flex items-center justify-between gap-2">
@@ -778,6 +782,11 @@ function TeachersStep({
                   <Badge tone={short ? 'highRisk' : 'paid'}>{short ? c.short : c.enough}</Badge>
                 </div>
                 <span className="text-meta" style={{ color: col.ink }}>{c.balance(need, supply)}</span>
+                {uncovered.length > 0 ? (
+                  <span className="text-meta font-semibold text-destructive" data-part="uncovered">
+                    {c.uncovered(uncovered.map((id) => classNames.get(id) ?? id).join(', '))}
+                  </span>
+                ) : null}
                 <span className="block h-1.5 overflow-hidden rounded-full bg-white/70">
                   <span className="block h-full rounded-full" style={{ width: `${Math.min(100, supply ? (need / supply) * 100 : 100)}%`, background: short ? '#E11D48' : col.bar }} />
                 </span>
@@ -806,6 +815,7 @@ function TeachersStep({
               t={t}
               teacher={teacher}
               subjects={subjects}
+              classes={data.teachers.classes}
               subjectIds={subjectIds}
               planned={planned.load.get(teacher.staffId) ?? 0}
               write={write}
@@ -822,6 +832,7 @@ function TeacherCard({
   t,
   teacher,
   subjects,
+  classes,
   subjectIds,
   planned,
   write,
@@ -830,6 +841,7 @@ function TeacherCard({
   t: Strings;
   teacher: TeacherLoadList['items'][number];
   subjects: TeacherLoadList['subjects'];
+  classes: TeacherLoadList['classes'];
   subjectIds: string[];
   planned: number;
   write: boolean;
@@ -837,6 +849,9 @@ function TeacherCard({
 }) {
   const c = t.timetableCreator;
   const [chosen, setChosen] = useState<string[]>(teacher.subjectIds);
+  // Empty is any class. The dialog edits this draft; Save sends it with the subjects and caps.
+  const [taken, setTaken] = useState<string[]>(teacher.classIds);
+  const [picking, setPicking] = useState(false);
   const [week, setWeek] = useState(teacher.maxPerWeek?.toString() ?? '');
   const [day, setDay] = useState(teacher.maxPerDay?.toString() ?? '');
   const [run, setRun] = useState(teacher.maxConsecutive?.toString() ?? '');
@@ -888,6 +903,32 @@ function TeacherCard({
           })}
         </div>
       </div>
+      <div>
+        <span className="mb-1.5 block text-meta font-medium text-[var(--cos-color-text-secondary)]">{c.takesClasses}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-meta font-semibold" data-part="classes-summary">
+            {taken.length === 0 ? c.allClasses : classSummary(taken, classes)}
+          </span>
+          {write ? (
+            <Button size="sm" variant="secondary" disabled={classes.length === 0} onClick={() => setPicking(true)} data-action="edit-classes">
+              {c.classesButton}
+            </Button>
+          ) : null}
+        </div>
+        <ClassesDialog
+          t={t}
+          open={picking}
+          teacherName={teacher.name}
+          classes={classes}
+          value={taken}
+          onClose={() => setPicking(false)}
+          onApply={(next) => {
+            setTaken(next);
+            setPicking(false);
+            save.reset();
+          }}
+        />
+      </div>
       <div className="grid grid-cols-3 gap-2">
         <Field label={c.perWeek}>
           <Input type="number" min={0} max={84} placeholder={c.noCap} value={week} disabled={!write} onChange={(e) => { setWeek(e.target.value); save.reset(); }} data-field="per-week" />
@@ -903,7 +944,7 @@ function TeacherCard({
         <Button
           size="sm"
           disabled={!write || save.state === 'saving'}
-          onClick={() => void save.run(() => onSave({ subjectIds: chosen, maxPerWeek: num(week), maxPerDay: num(day), maxConsecutive: num(run) }))}
+          onClick={() => void save.run(() => onSave({ subjectIds: chosen, classIds: taken, maxPerWeek: num(week), maxPerDay: num(day), maxConsecutive: num(run) }))}
           data-action="save-teacher"
         >
           {save.state === 'saving' ? c.saving : c.saveTeacher}
@@ -912,6 +953,109 @@ function TeacherCard({
         {save.error ? <span className="text-meta text-destructive">{save.error}</span> : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * The classes one teacher takes (S4-WEB-85): a box per class in school order,
+ * "Select all" and "Clear", and a shift-click that ticks or unticks everything
+ * between two boxes. Nothing ticked means any class, and so does every class
+ * ticked - that is stored as nothing, so a class added later is covered too.
+ */
+function ClassesDialog({
+  t,
+  open,
+  teacherName,
+  classes,
+  value,
+  onClose,
+  onApply,
+}: {
+  t: Strings;
+  open: boolean;
+  teacherName: string;
+  classes: TeacherLoadList['classes'];
+  value: string[];
+  onClose: () => void;
+  onApply: (classIds: string[]) => void;
+}) {
+  const c = t.timetableCreator;
+  return (
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      name="teacher-classes"
+      width={480}
+      title={c.classesTitle(teacherName)}
+      description={c.classesLead}
+    >
+      <ClassesPicker t={t} classes={classes} value={value} onClose={onClose} onApply={onApply} />
+    </FormDialog>
+  );
+}
+
+function ClassesPicker({
+  t,
+  classes,
+  value,
+  onClose,
+  onApply,
+}: {
+  t: Strings;
+  classes: TeacherLoadList['classes'];
+  value: string[];
+  onClose: () => void;
+  onApply: (classIds: string[]) => void;
+}) {
+  const c = t.timetableCreator;
+  const [draft, setDraft] = useState<string[]>(value);
+  const last = useRef<number | null>(null);
+  const tick = (index: number, on: boolean, range: boolean) => {
+    const from = range && last.current !== null ? Math.min(last.current, index) : index;
+    const to = range && last.current !== null ? Math.max(last.current, index) : index;
+    const ids = classes.slice(from, to + 1).map((k) => k.id);
+    setDraft((d) => (on ? [...new Set([...d, ...ids])] : d.filter((x) => !ids.includes(x))));
+    last.current = index;
+  };
+  const everyClass = draft.length === classes.length;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-meta text-muted-foreground" data-part="classes-hint">
+          {draft.length === 0 || everyClass ? c.anyClass : c.classCount(draft.length)}
+        </span>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setDraft(classes.map((k) => k.id))} data-action="classes-all">
+            {c.selectAll}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setDraft([])} data-action="classes-clear">
+            {c.clear}
+          </Button>
+        </div>
+      </div>
+      <div className="flex flex-col gap-1">
+        {classes.map((k, i) => (
+          <label key={k.id} className="flex cursor-pointer items-center gap-2.5 rounded-inner border border-border px-3 py-2 text-body">
+            <input
+              type="checkbox"
+              checked={draft.includes(k.id)}
+              onChange={() => undefined}
+              onClick={(e) => tick(i, e.currentTarget.checked, e.shiftKey)}
+              data-class={k.id}
+            />
+            {k.name}
+          </label>
+        ))}
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose} data-action="classes-cancel">
+          {c.cancel}
+        </Button>
+        <Button onClick={() => onApply(everyClass ? [] : draft)} data-action="classes-apply">
+          {c.applyClasses}
+        </Button>
+      </div>
+    </>
   );
 }
 

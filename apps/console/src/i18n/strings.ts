@@ -5763,6 +5763,18 @@ export interface Strings {
     balanceTitle: string;
     balanceLead: string;
     balance: (need: number, supply: number) => string;
+    uncovered: (classes: string) => string;
+    takesClasses: string;
+    allClasses: string;
+    classesButton: string;
+    classesTitle: (teacher: string) => string;
+    classesLead: string;
+    anyClass: string;
+    classCount: (n: number) => string;
+    selectAll: string;
+    clear: string;
+    cancel: string;
+    applyClasses: string;
     short: string;
     enough: string;
     generateTitle: string;
@@ -12508,6 +12520,18 @@ const en: Strings = {
     balanceTitle: 'Can the week be staffed?',
     balanceLead: 'Periods each subject needs across every section, against the most its teachers can give under their caps.',
     balance: (need, supply) => `needs ${need} · teachers can give ${supply}`,
+    uncovered: (classes) => `No teacher of this takes: ${classes}`,
+    takesClasses: 'Takes classes',
+    allClasses: 'All classes',
+    classesButton: 'Classes',
+    classesTitle: (teacher) => `Classes ${teacher} takes`,
+    classesLead: 'Tick the classes this teacher is given in the timetable. Shift-click a second class to tick or untick everything between. Saved with the teacher’s Save.',
+    anyClass: 'Nothing narrowed: any class can be given.',
+    classCount: (n) => `${n} class${n === 1 ? '' : 'es'} ticked`,
+    selectAll: 'Select all',
+    clear: 'Clear',
+    cancel: 'Cancel',
+    applyClasses: 'Use these classes',
     short: 'Short',
     enough: 'Enough',
     generateTitle: 'Generate the week',
@@ -19342,6 +19366,18 @@ const hi: Strings = {
     balanceTitle: 'क्या सप्ताह के लिए शिक्षक पूरे हैं?',
     balanceLead: 'हर विषय को सभी सेक्शन में कितने पीरियड चाहिए, और उसके शिक्षक अपनी सीमा में अधिकतम कितने दे सकते हैं।',
     balance: (need, supply) => `चाहिए ${need} · शिक्षक दे सकते हैं ${supply}`,
+    uncovered: (classes) => `इसे पढ़ाने वाला कोई शिक्षक इन कक्षाओं में नहीं: ${classes}`,
+    takesClasses: 'ये कक्षाएँ पढ़ाते हैं',
+    allClasses: 'सभी कक्षाएँ',
+    classesButton: 'कक्षाएँ',
+    classesTitle: (teacher) => `${teacher} की कक्षाएँ`,
+    classesLead: 'वे कक्षाएँ चुनें जो इस शिक्षक को टाइमटेबल में दी जाएँ। दूसरी कक्षा पर Shift दबाकर क्लिक करें तो बीच की सब कक्षाएँ चुनी या हटाई जाती हैं। शिक्षक के सहेजें के साथ सहेजा जाता है।',
+    anyClass: 'कोई सीमा नहीं: कोई भी कक्षा दी जा सकती है।',
+    classCount: (n) => `${n} कक्षाएँ चुनी गईं`,
+    selectAll: 'सभी चुनें',
+    clear: 'हटाएँ',
+    cancel: 'रद्द करें',
+    applyClasses: 'ये कक्षाएँ रखें',
     short: 'कम',
     enough: 'पर्याप्त',
     generateTitle: 'सप्ताह बनाएँ',

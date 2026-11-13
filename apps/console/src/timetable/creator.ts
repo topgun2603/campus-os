@@ -13,6 +13,9 @@
  *   the qualified teacher with the most room under their cap, preferring one
  *   already teaching that section. A lesson nobody can take is sent without a
  *   teacher and comes back as a gap, said rather than hidden.
+ * - A teacher may be limited to the classes they take (S4-WEB-85): a Grade 11
+ *   and 12 maths teacher is never given Grade 3 maths. No classes at all means
+ *   any class, so a school that never narrows anyone plans as it always did.
  */
 
 export type PeriodKind = 'teaching' | 'break' | 'assembly' | 'activity';
@@ -120,8 +123,13 @@ export interface PlanTeacher {
   staffId: string;
   name: string;
   subjectIds: readonly string[];
+  /** The classes this teacher takes; empty is any class. */
+  classIds: readonly string[];
   maxPerWeek: number | null;
 }
+
+/** Whether a teacher may be given a lesson in this class. */
+export const mayTake = (t: Pick<PlanTeacher, 'classIds'>, classId: string) => t.classIds.length === 0 || t.classIds.includes(classId);
 
 export interface PlanCell {
   classId: string;
@@ -169,7 +177,9 @@ export function plan(
       }
     }
   }
-  const able = (subjectId: string) => teachers.filter((t) => t.subjectIds.includes(subjectId));
+  const classOf = new Map(sections.map((s) => [s.id, s.classId]));
+  const able = (lesson: PlannedLesson) =>
+    teachers.filter((t) => t.subjectIds.includes(lesson.subjectId) && mayTake(t, classOf.get(lesson.sectionId) ?? ''));
   const cap = (t: PlanTeacher) => Math.min(t.maxPerWeek ?? weekSlots, weekSlots);
   const load = new Map<string, number>(teachers.map((t) => [t.staffId, 0]));
   const teaches = new Map<string, Set<string>>();
@@ -177,7 +187,7 @@ export function plan(
   // The hardest to staff first: fewest teachers able, then the biggest lesson.
   const order = [...want].sort(
     (a, b) =>
-      able(a.subjectId).length - able(b.subjectId).length ||
+      able(a).length - able(b).length ||
       b.periodsPerWeek - a.periodsPerWeek ||
       a.sectionId.localeCompare(b.sectionId) ||
       a.subjectId.localeCompare(b.subjectId),
@@ -185,7 +195,7 @@ export function plan(
   const unstaffed: PlannedLesson[] = [];
   for (const lesson of order) {
     const room = (t: PlanTeacher) => cap(t) - (load.get(t.staffId) ?? 0);
-    const choice = able(lesson.subjectId)
+    const choice = able(lesson)
       .filter((t) => room(t) >= lesson.periodsPerWeek)
       .sort(
         (a, b) =>
@@ -206,20 +216,63 @@ export function plan(
   return { lessons: want, load, unstaffed };
 }
 
-/** Periods a week a subject needs across every section, against what its teachers can give. */
+/**
+ * Periods a week a subject needs across every section, against what its
+ * teachers can give. A teacher counts only if they may take at least one class
+ * that needs the subject, and `uncovered` names the classes that need it
+ * though no teacher of it may take them - the Grade 3 maths nobody is given.
+ */
 export function subjectBalance(
   sections: readonly PlanSection[],
   cells: readonly PlanCell[],
   teachers: readonly PlanTeacher[],
   subjectId: string,
   weekSlots: number,
-): { need: number; supply: number } {
-  const need = sections.reduce(
-    (n, s) => n + (cells.find((c) => c.classId === s.classId && c.subjectId === subjectId)?.periodsPerWeek ?? 0),
-    0,
-  );
-  const supply = teachers
-    .filter((t) => t.subjectIds.includes(subjectId))
+): { need: number; supply: number; uncovered: string[] } {
+  const periods = (s: PlanSection) =>
+    cells.find((c) => c.classId === s.classId && c.subjectId === subjectId)?.periodsPerWeek ?? 0;
+  const need = sections.reduce((n, s) => n + periods(s), 0);
+  const needing = [...new Set(sections.filter((s) => periods(s) > 0).map((s) => s.classId))];
+  const takers = teachers.filter((t) => t.subjectIds.includes(subjectId));
+  const supply = takers
+    .filter((t) => needing.some((classId) => mayTake(t, classId)))
     .reduce((n, t) => n + Math.min(t.maxPerWeek ?? weekSlots, weekSlots), 0);
-  return { need, supply };
+  const uncovered = needing.filter((classId) => !takers.some((t) => mayTake(t, classId)));
+  return { need, supply, uncovered };
+}
+
+/**
+ * The classes a teacher takes, said short and in school order: "LKG-UKG",
+ * "Grade 1-5", "Grade 11, 12". Three or more neighbours become a range, fewer
+ * are listed, and a name repeats its "Grade" only when it changes. Nothing
+ * chosen is the empty string; the screen says "All classes" for that.
+ */
+export function classSummary(chosen: readonly string[], classes: readonly { id: string; name: string }[]): string {
+  const picked = classes.map((k, i) => ({ k, i })).filter(({ k }) => chosen.includes(k.id));
+  const runs: { k: { name: string }; i: number }[][] = [];
+  for (const p of picked) {
+    const last = runs.at(-1);
+    if (last && last.at(-1)?.i === p.i - 1) last.push(p);
+    else runs.push([p]);
+  }
+  const split = (name: string) => /^(.*?)(\d+)$/.exec(name);
+  const items = runs.flatMap((run) =>
+    run.length >= 3 ? [{ first: run[0]!.k.name, last: run.at(-1)!.k.name }] : run.map((p) => ({ first: p.k.name, last: null as string | null })),
+  );
+  let before = '';
+  return items
+    .map(({ first, last }) => {
+      const a = split(first);
+      const prefix = a?.[1] ?? '';
+      // The prefix is written once for neighbours: "Grade 11, 12".
+      let text = a && prefix && prefix === before ? (a[2] ?? first) : first;
+      if (last) {
+        const b = split(last);
+        text += `-${a && b && a[1] === b[1] ? (b[2] ?? last) : last}`;
+      }
+      // After a range the prefix is said again: "Grade 1-3, Grade 11, 12", not "Grade 1-3, 11, 12".
+      before = last ? '' : (a?.[1] ?? '');
+      return text;
+    })
+    .join(', ');
 }
