@@ -5580,11 +5580,11 @@
       "slice": 4,
       "area": "API",
       "days": 3,
-      "title": "Inventory: stock items, purchases received, issue and return to staff or rooms, stock levels, reorder alerts, suppliers, write-offs",
+      "title": "Inventory: stock items, purchases received, issue and return to pupils, staff or rooms, stock levels, reorder alerts, suppliers, write-offs",
       "deps": [
         "S4-API-41"
       ],
-      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). A new plug-in module under ERP, cell `inventory`; inventory_asset (0106) moves here from Library. Items and categories; suppliers; a purchase received adds stock; issue to a staff member or a room and return; damaged and written-off with a reason; stock level per campus and a reorder level that raises an alert. Every movement audited; RLS; cross-tenant test."
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). A new plug-in module under ERP, cell `inventory`; inventory_asset (0106) moves here from Library. Items and categories; suppliers; a purchase received adds stock; issue to a staff member or a room and return; damaged and written-off with a reason; stock level per campus and a reorder level that raises an alert. Every movement audited; RLS; cross-tenant test. Re-scoped by META-112 (owner 2026-11-13): issue to a pupil as well as staff or a room; each item is consumable (handed over for good) or returnable (carries a due date, comes back, or is closed as lost or damaged with a reason - recorded and written off from stock, never charged). Library loans stay in the library module; a returnable stock item is for things like book-bank textbooks, tablets, sports kit."
     },
     {
       "id": "S4-API-47",
@@ -5605,6 +5605,74 @@
         "S4-API-46"
       ],
       "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Stat cards (items, low stock, issued out, written off this term), a TanStack stock table, receive and issue dialogs, a reorder list. Five screen states, shadcn, screenshots."
+    },
+    {
+      "id": "S4-API-85",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "Kits: what each standard, section and staff role is given each year",
+      "deps": [
+        "S4-API-46"
+      ],
+      "notes": "Owner, 2026-11-13: \"We need a inventory where the schools can maintain the books, notes and accessories given to his pupils. they can set, what should they give to the students as per the standard and sections they are. and maintain inventory on staffs as well ... some books can be given like library they have to give it back\". Decided the same day: the school marks each kit item free or charged; a lost or damaged returnable is recorded and written off, never charged. A kit is a list of stock items and quantities for one academic year, set for a standard (every section) with an optional per-section override, or for a staff role or designation. Each line is free or charged, and a charged line carries the school's price in paise; the price is the school's, typed by them, never computed. Copy last year's kit into a new year. Who is entitled to what is derived from the pupil's current section or the staff member's role, not stored per person. Permission is the inventory module's grant (role_grant rows), with class or branch scope. Audit on every change; RLS; cross-tenant test."
+    },
+    {
+      "id": "S4-API-86",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "Handing out kits: a section's sheet of who has received what, stock moves with every tick",
+      "deps": [
+        "S4-API-85"
+      ],
+      "notes": "Owner, 2026-11-13: \"We need a inventory where the schools can maintain the books, notes and accessories given to his pupils. they can set, what should they give to the students as per the standard and sections they are. and maintain inventory on staffs as well ... some books can be given like library they have to give it back\". Decided the same day: the school marks each kit item free or charged; a lost or damaged returnable is recorded and written off, never charged. A hand-out sheet per section (and per staff role): every pupil against every kit line, received, pending or returned. Mark one pupil, one line across the section, or the whole kit for a pupil; each hand-out is an S4-API-46 issue in the same transaction, so stock falls and an empty shelf refuses with a sentence rather than going negative. An idempotency key per hand-out so a double tap or a replay cannot issue twice. Returnables carry the kit's due date (term or year end) and come back through S4-API-46's return. A pupil or staff member's holdings, and a pending list per class. A pupil who changes section keeps what they hold. Charging is S4-API-87, not here. Audit; RLS; cross-tenant test; failure paths (no stock, wrong section, already received)."
+    },
+    {
+      "id": "S4-API-87",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "A charged kit item becomes a fee due on the pupil's invoice",
+      "deps": [
+        "S4-API-86"
+      ],
+      "notes": "Owner, 2026-11-13: \"We need a inventory where the schools can maintain the books, notes and accessories given to his pupils. they can set, what should they give to the students as per the standard and sections they are. and maintain inventory on staffs as well ... some books can be given like library they have to give it back\". Decided the same day: the school marks each kit item free or charged; a lost or damaged returnable is recorded and written off, never charged. Money - plan and review on Opus. Handing out a charged kit line adds a line to the pupil's fees through the existing fee flow (invoice 0011 allows an invoice without a structure; a 'Books and kit' fee head the school can rename), never a payment and never through the platform's escrow: the parent pays the school as they pay any fee. One due per hand-out, idempotent with it; un-doing a mistaken hand-out before payment removes the line, after payment it does not refund on its own. GST follows the fee head's existing tax rules - check docs/adr before inventing any. Library fines (0106) stay on the loan; this item does not move them. Audit in the same transaction; cross-tenant test."
+    },
+    {
+      "id": "S4-WEB-80",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2.5,
+      "title": "Kits in the console: set what each standard, section and staff role is given",
+      "deps": [
+        "S4-API-85",
+        "S4-WEB-36"
+      ],
+      "notes": "Owner, 2026-11-13: \"We need a inventory where the schools can maintain the books, notes and accessories given to his pupils. they can set, what should they give to the students as per the standard and sections they are. and maintain inventory on staffs as well ... some books can be given like library they have to give it back\". Decided the same day: the school marks each kit item free or charged; a lost or damaged returnable is recorded and written off, never charged. A tab beside Stock on the inventory screen: standards down the side, the kit's lines (item, quantity, free or price, returnable and due) in a table; add or edit a line in a dialog (CLAUDE.md dialog rule), a section override and copy-from-last-year in dialogs too. Staff kits by role the same way. Five screen states, shadcn, English and Hindi, screenshots."
+    },
+    {
+      "id": "S4-WEB-81",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2.5,
+      "title": "Hand out kits in the console: tick off a section, see what is pending, take returnables back",
+      "deps": [
+        "S4-API-86",
+        "S4-WEB-80"
+      ],
+      "notes": "Owner, 2026-11-13: \"We need a inventory where the schools can maintain the books, notes and accessories given to his pupils. they can set, what should they give to the students as per the standard and sections they are. and maintain inventory on staffs as well ... some books can be given like library they have to give it back\". Decided the same day: the school marks each kit item free or charged; a lost or damaged returnable is recorded and written off, never charged. Pick a class and section: a grid of pupils against kit lines, tick a cell, a row (whole kit to a pupil) or a column (one item to the section), with stock left shown and an out-of-stock line disabled with the reason. Pending list with a CSV download; returnables due back with a return or lost/damaged dialog. The same for staff by role. The student and staff profiles get an Items held card. Once S4-API-87 lands, a charged line shows its price and that it was billed. Five screen states, shadcn, English and Hindi, screenshots."
+    },
+    {
+      "id": "S4-MOB-29",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Parents and staff see the kit they hold and what is due back",
+      "deps": [
+        "S4-API-86"
+      ],
+      "notes": "Owner, 2026-11-13: \"We need a inventory where the schools can maintain the books, notes and accessories given to his pupils. they can set, what should they give to the students as per the standard and sections they are. and maintain inventory on staffs as well ... some books can be given like library they have to give it back\". Decided the same day: the school marks each kit item free or charged; a lost or damaged returnable is recorded and written off, never charged. Parent app: a child's items received, pending, and returnables with their due date; a charged item shows its price once S4-API-87 lands. Teacher app: the staff member's own holdings. Read-only, offline from the phone's copy like the other screens; five states."
     },
     {
       "id": "S4-WEB-37",
