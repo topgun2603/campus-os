@@ -7281,6 +7281,17 @@
       "notes": "Owner, 2026-11-12: \"Adding a staff does not contain enough information and it's coming as a drawer. It should come as a popup and have all the information. The designation should come from the settings, the department also should come from the settings, option to upload the photos, their academic certifications and a preview to view them as well.\" StaffSheet (a drawer with seven fields) is replaced by StaffDialog (data-dialog=\"staff\"): a wide dialog with a section rail - Personal (photograph with live preview, gender, date of birth, blood group, father or spouse, address), Job (employee no, campus, designation, department, category, employment type, joined on, experience), Contact (phones, email, emergency contact), Qualifications and IDs (qualification, specialization, PAN, UAN, Aadhaar last four) and Documents (type from Settings, title, PDF or image, list with Preview and Remove). Lists come from GET /v1/staff/form-options and the label or value is sent as the API expects; a held value no longer in a list stays selected; an empty list links to Settings. Add saves the record and then uploads the photograph and queued documents; a failed upload after create keeps the record and switches the dialog to edit with the file and reason named. Preview is a second dialog (image fitted, PDF in a frame, from an authed blob URL, revoked on close). The register shows photographs as avatars (no fetch when hasPhoto is false). English and Hindi strings under hr.sd. The dialog is read-only for a role without write (a 403 on save also turns it read-only). Tests in apps/console/test/staff-dialog.test.mjs."
     },
     {
+      "id": "S4-WEB-72",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "Closing a dialog opened from a row menu leaves the console clickable",
+      "deps": [
+        "S4-WEB-71"
+      ],
+      "notes": "Owner, 2026-11-13: \"once i updated the staff record after closing the popup nothing is clickable in the screen, I need to refresh to access the page\". Cause: two copies of @radix-ui/react-dismissable-layer were installed - 1.2.1 under react-dialog and react-popover, 1.1.19 under react-menu (dropdown-menu 2.1.x) and react-select 2.3.x. Each copy keeps its own layer stack and its own saved body pointer-events. A DropdownMenuItem that opens a Dialog mounts the dialog while the menu is still up, so the dialog copy saves \"none\" as the original; the menu copy restores \"\" when it closes, then the dialog copy restores \"none\" when it closes and the body stays unclickable. Fix: @radix-ui/react-dropdown-menu ^2.2.1 and @radix-ui/react-select ^2.4.1 in the console so every Radix layer shares dismissable-layer 1.2.1. Same trap for Mark status and Delete from the staff row menu, and any other row menu that opens a dialog."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",
