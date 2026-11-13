@@ -7371,6 +7371,19 @@
       "notes": "Owner, 2026-11-13: \"In the Goverence section in the roles and audit, we should have date ranges filters and paginations and download option to download items based on filters\". The audit trail is S4-API-81 / S4-WEB-75; this is People & access and Roles. GET /v1/people gains from (inclusive) and to (exclusive), on the person's most recent grant (valid_from, ended or not) or, for a login never given a role, on when the login was made, and status=active|disabled; cursor paging and q are unchanged (limit stays max 200). GET /v1/roles gains q (name or key), from/to on role.created_at, limit (max 100) and offset, and returns total; with no limit every matching role comes back as before. RoleDto carries isSystem, createdAt, updatedAt. GET /v1/people/export and GET /v1/roles/export (and the platform's /v1/platform/schools/{id}/people|roles/export) download the same filters as text/csv with a byte order mark, under the list's own roles_audit R; cells starting = + - @ are quoted as text; more than 50,000 rows is a 422 (too_many_rows) with a sentence, before any bytes; each download writes people.exported / roles.exported with its filters and row count in the same transaction as the read. The export never holds a field the list hides. EXPORT_ROW_CEILING lowers the ceiling for a test only."
     },
     {
+      "id": "S4-WEB-76",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "People and Roles screens filter by dates, page, and download what is filtered",
+      "deps": [
+        "S4-API-82",
+        "S4-WEB-61",
+        "S1-WEB-12"
+      ],
+      "notes": "Owner, 2026-11-13: \"In the Goverence section in the roles and audit, we should have date ranges filters and paginations and download option to download items based on filters\". The audit trail is S4-API-81 / S4-WEB-75; this is People & access and Roles. People: From/To date pickers (To cannot precede From), the existing search, a page size of 25/50/100, and Previous/Next over a cursor stack so Previous does not start again from page 1; any filter change returns to page 1. Roles: search, From/To on the created date, and numbered pages with Page N of M above the card grid. Both: a Download CSV button that fetches with the signed-in token and saves the file, busy while it runs, showing the API's 422 sentence inline; empty states tell 'nothing yet' from 'nothing in these dates or this search' with Clear filters. The platform's School page People and Roles tabs get the same (platform export routes). English and Hindi."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",

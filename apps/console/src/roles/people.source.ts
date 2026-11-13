@@ -94,8 +94,23 @@ export interface ClassChoice {
   branchId: string;
 }
 
+/** What the list, and its download, are asked for. `from` is inclusive and `to` exclusive, both instants. */
+export interface PeopleFilters {
+  q?: string;
+  from?: string;
+  to?: string;
+}
+
+/** A file the API built, ready to save. */
+export interface Download {
+  blob: Blob;
+  filename: string;
+}
+
 export interface PeopleSource {
-  list(query: { q?: string; cursor?: string; limit?: number }): Promise<PeoplePage>;
+  list(query: PeopleFilters & { cursor?: string; limit?: number }): Promise<PeoplePage>;
+  /** The same filters as a CSV (S4-API-82). `too_many_rows` (422) carries a sentence in `detail`. */
+  exportCsv(query: PeopleFilters): Promise<Download>;
   grantableRoles(): Promise<GrantableRole[]>;
   /** Classes of the current year, for "particular classes". Empty when unavailable. */
   classes(): Promise<ClassChoice[]>;
@@ -121,6 +136,8 @@ export class PeopleError extends Error {
     readonly status: number,
     readonly code: string = '',
     readonly userId: string | null = null,
+    /** The API's own sentence, where it wrote one for a person to read. */
+    readonly detail: string | null = null,
   ) {
     super(code || `The people API returned ${status}`);
     this.name = 'PeopleError';
@@ -149,20 +166,50 @@ export function apiPeopleSource(fetcher: Fetcher, client?: ApiClient, base = '/v
     if (!response.ok) {
       const body = (await response.json().catch(() => ({}))) as { code?: unknown; userId?: unknown; message?: unknown };
       const code = typeof body.code === 'string' ? body.code : typeof body.message === 'string' ? body.message : '';
-      throw new PeopleError(response.status, code, typeof body.userId === 'string' ? body.userId : null);
+      throw new PeopleError(
+        response.status,
+        code,
+        typeof body.userId === 'string' ? body.userId : null,
+        typeof body.message === 'string' ? body.message : null,
+      );
     }
     return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
   }
   const json = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
 
   return {
-    list({ q, cursor, limit }) {
+    list({ q, from, to, cursor, limit }) {
       const params = new URLSearchParams();
       if (q) params.set('q', q);
+      if (from) params.set('from', from);
+      if (to) params.set('to', to);
       if (cursor) params.set('cursor', cursor);
       if (limit) params.set('limit', String(limit));
       const qs = params.toString();
       return call<PeoplePage>(`${base}${qs ? `?${qs}` : ''}`);
+    },
+    async exportCsv({ q, from, to }) {
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (from) params.set('from', from);
+      if (to) params.set('to', to);
+      const qs = params.toString();
+      let response: Response;
+      try {
+        response = await fetcher(`${base}/export${qs ? `?${qs}` : ''}`);
+      } catch {
+        throw new PeopleError(0);
+      }
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as { code?: unknown; message?: unknown };
+        throw new PeopleError(
+          response.status,
+          typeof body.code === 'string' ? body.code : '',
+          null,
+          typeof body.message === 'string' ? body.message : null,
+        );
+      }
+      return { blob: await response.blob(), filename: filenameOf(response, 'people.csv') };
     },
     async grantableRoles() {
       return (await call<{ items: GrantableRole[] }>(`${base}/grantable-roles`)).items;
@@ -197,4 +244,22 @@ export function apiPeopleSource(fetcher: Fetcher, client?: ApiClient, base = '/v
  */
 export function platformSchoolPeopleSource(fetcher: Fetcher, schoolId: string): PeopleSource {
   return apiPeopleSource(fetcher, undefined, `/v1/platform/schools/${encodeURIComponent(schoolId)}/people`);
+}
+
+/** The name the API gave the file, or ours. */
+export function filenameOf(response: Response, fallback: string): string {
+  const match = /filename="?([^";]+)"?/i.exec(response.headers.get('content-disposition') ?? '');
+  return match?.[1] ?? fallback;
+}
+
+/**
+ * The instants a date range means: From is the start of that day in India and
+ * To is the start of the day after it, because the API's `to` is exclusive and
+ * a person picking 30 June means to include it.
+ */
+export function rangeOf(from: string, to: string): { from?: string; to?: string } {
+  const out: { from?: string; to?: string } = {};
+  if (from) out.from = new Date(`${from}T00:00:00+05:30`).toISOString();
+  if (to) out.to = new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 86_400_000).toISOString();
+  return out;
 }

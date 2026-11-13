@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
   Field,
+  FilterPills,
   Input,
   SearchBox,
   Skeleton,
@@ -30,7 +31,8 @@ import { cn } from '../lib/cn.js';
 import { day } from '../platform/PlatformTenantsScreen.js';
 import { HandoverPanel } from './HandoverPanel.js';
 import type { Handover } from './HandoverPanel.js';
-import { PeopleError } from './people.source.js';
+import { ClearFilters, DateRange, DownloadButton, PageSteps } from './ListFilters.js';
+import { PeopleError, rangeOf } from './people.source.js';
 import type { ClassChoice, Grant, GrantableRole, PeopleSource, Person, PersonChanges, Reach } from './people.source.js';
 
 /**
@@ -55,7 +57,8 @@ export interface PeopleScreenProps {
 type T = Strings['people'];
 type Mode = 'whole' | 'campus' | 'classes';
 
-const PAGE = 25;
+/** How many people a page holds; the first is the default. */
+const SIZES = [25, 50, 100] as const;
 
 /** A role keeps its colour wherever it is drawn: the same key, the same tint. */
 const tintFor = (key: string): Tint => {
@@ -92,7 +95,14 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp, signIn }: PeopleS
   // read sees the list without the buttons the API would refuse.
   const level = useModules()?.modules.find((m) => m.key === 'roles_audit')?.level;
   const mayWrite = mayWriteProp ?? (level === undefined || level === 'W' || level === 'A');
+  const g = useStrings().govList;
   const [q, setQ] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [size, setSize] = useState<number>(SIZES[0]);
+  // The cursor each page was fetched with: the first page has none, and
+  // Previous pops, so going back never starts again from page one.
+  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [people, setPeople] = useState<Person[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
@@ -105,57 +115,63 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp, signIn }: PeopleS
   const [switching, setSwitching] = useState<{ person: Person; to: 'disable' | 'enable' } | null>(null);
   const token = useRef(0);
 
-  const load = useCallback(
-    (query: string) => {
-      const mine = ++token.current;
-      setFailure(null);
-      source
-        .list({ ...(query ? { q: query } : {}), limit: PAGE })
-        .then((page) => {
-          if (mine !== token.current) return;
-          setPeople(page.items);
-          setNext(page.nextCursor);
-        })
-        .catch((error: unknown) => {
-          if (mine === token.current) setFailure(error instanceof PeopleError ? error.status : 0);
-        });
-    },
-    [source],
-  );
+  const cursor = cursors[cursors.length - 1];
+  const filtering = q.trim() !== '' || from !== '' || to !== '';
 
-  // Typing is not a request per key.
-  useEffect(() => {
-    const timer = setTimeout(() => load(q.trim()), q === '' ? 0 : 200);
-    return () => clearTimeout(timer);
-  }, [q, load]);
-
-  const more = () => {
-    const mine = token.current;
-    if (!next) return;
+  const load = useCallback(() => {
+    const mine = ++token.current;
+    setFailure(null);
     source
-      .list({ ...(q.trim() ? { q: q.trim() } : {}), cursor: next, limit: PAGE })
+      .list({
+        ...(q.trim() ? { q: q.trim() } : {}),
+        ...rangeOf(from, to),
+        ...(cursor ? { cursor } : {}),
+        limit: size,
+      })
       .then((page) => {
         if (mine !== token.current) return;
-        setPeople((cur) => [...(cur ?? []), ...page.items]);
+        setPeople(page.items);
         setNext(page.nextCursor);
       })
-      .catch(() => setMessage(t.failed));
+      .catch((error: unknown) => {
+        if (mine === token.current) setFailure(error instanceof PeopleError ? error.status : 0);
+      });
+  }, [source, q, from, to, cursor, size]);
+
+  // Typing is not a request per key; a page, a date or a size is immediate.
+  const lastQ = useRef(q);
+  useEffect(() => {
+    const typed = lastQ.current !== q;
+    lastQ.current = q;
+    const timer = setTimeout(load, typed && q !== '' ? 200 : 0);
+    return () => clearTimeout(timer);
+  }, [load, q]);
+
+  // Any filter starts again at the first page.
+  const refilter = (change: () => void) => {
+    change();
+    setCursors([undefined]);
   };
+  const clearFilters = () => refilter(() => {
+    setQ('');
+    setFrom('');
+    setTo('');
+  });
+  const page = cursors.length;
 
   const changed = (said: string) => {
     setMessage(said);
-    load(q.trim());
+    load();
   };
 
-  const searching = q.trim() !== '';
   const status: ScreenStatus =
     failure === 403
       ? { kind: 'noPermission', module: t.module, roles: [...user.roles], onRefused: () => undefined }
       : failure !== null
-        ? { kind: 'error', what: failure === 0 || isOffline() ? t.offline : t.failed, wrote: 'nothing', traceId: `people-${failure}`, onRetry: () => load(q.trim()) }
+        ? { kind: 'error', what: failure === 0 || isOffline() ? t.offline : t.failed, wrote: 'nothing', traceId: `people-${failure}`, onRetry: load }
         : people === null
           ? { kind: 'loading' }
-          : people.length === 0 && !searching
+          : people.length === 0 && !filtering && page === 1
             ? { kind: 'empty', what: t.emptyTitle, action: t.add, onAction: () => setAdding(true), note: t.emptyLine }
             : { kind: 'ready' };
 
@@ -174,7 +190,28 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp, signIn }: PeopleS
         ) : null}
       </header>
 
-      <SearchBox value={q} onChange={setQ} label={t.search} />
+      <div className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-3" data-part="people-toolbar">
+        <div className="flex flex-wrap items-start gap-2">
+          <SearchBox value={q} onChange={(v) => refilter(() => setQ(v))} label={t.search} />
+          <DateRange
+            idPrefix="people"
+            from={from}
+            to={to}
+            locale={locale}
+            onChange={(r) => refilter(() => { setFrom(r.from); setTo(r.to); })}
+          />
+          <DownloadButton run={() => source.exportCsv({ ...(q.trim() ? { q: q.trim() } : {}), ...rangeOf(from, to) })} />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <FilterPills
+            label={g.perPage}
+            attr="data-page-size"
+            value={String(size)}
+            onChange={(v) => refilter(() => setSize(Number(v)))}
+            options={SIZES.map((n) => ({ key: String(n), label: String(n) }))}
+          />
+        </div>
+      </div>
 
       {message ? (
         <motion.p
@@ -208,9 +245,12 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp, signIn }: PeopleS
       >
         {people ? (
           people.length === 0 ? (
-            <p className="m-0 py-10 text-center text-body text-muted-foreground" data-part="no-match">
-              {t.noMatch(q.trim())}
-            </p>
+            <div className="flex flex-col items-center gap-3 py-10 text-center" data-part="no-match">
+              <p className="m-0 text-body text-muted-foreground">
+                {q.trim() && !from && !to ? t.noMatch(q.trim()) : g.nothingInRange}
+              </p>
+              {filtering ? <ClearFilters onClear={clearFilters} /> : null}
+            </div>
           ) : (
             <div className="flex flex-col gap-3">
               <ul className="m-0 flex list-none flex-col gap-3 p-0" data-part="people-list">
@@ -241,10 +281,16 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp, signIn }: PeopleS
                   ))}
                 </AnimatePresence>
               </ul>
-              {next ? (
-                <Button variant="secondary" className="self-center" data-part="load-more" onClick={more}>
-                  {t.loadMore}
-                </Button>
+              {page > 1 || next ? (
+                <div className="self-center">
+                  <PageSteps
+                    page={page}
+                    hasPrevious={page > 1}
+                    hasNext={next !== null}
+                    onPrevious={() => setCursors((c) => c.slice(0, -1))}
+                    onNext={() => next && setCursors((c) => [...c, next])}
+                  />
+                </div>
               ) : null}
             </div>
           )
@@ -286,7 +332,7 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp, signIn }: PeopleS
               onCancel={() => setEditing(null)}
               onGone={() => {
                 setEditing(null);
-                load(q.trim());
+                load();
               }}
               onDone={(said) => {
                 setEditing(null);
@@ -317,7 +363,7 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp, signIn }: PeopleS
                 setAdding(false);
                 const found = people?.find((p) => p.userId === userId);
                 if (found) setGiving(found);
-                else load(q.trim());
+                else load();
               }}
             />
           ) : null}

@@ -65,7 +65,7 @@ function fakeFetch() {
       return json({ id: 'g1', roleId: 'r-teacher', roleKey: 'teacher', roleName: 'Teacher', campusId: null, campusName: null, classIds: [], subjectIds: [], ownSections: false, validUntil: null, grantedAt: '2026-11-12T00:00:00.000Z' }, 201);
     }
     if (path.includes('/people')) return json({ items: [person], nextCursor: null });
-    if (path.endsWith('/roles')) return json({ items: [{ id: 'r1', key: 'class_teacher', name: 'Class teacher', grantCount: 2, permissions: [] }], modules: ['attendance'] });
+    if (path.split('?')[0].endsWith('/roles')) return json({ items: [{ id: 'r1', key: 'class_teacher', name: 'Class teacher', grantCount: 2, permissions: [] }], modules: ['attendance'] });
     return json({}, 404);
   };
   return { calls, fetcher };
@@ -129,7 +129,7 @@ test('Roles loads through the platform path', async () => {
   const view = await mount({ fetcher: f.fetcher });
   await click(view.q('[data-tab="roles"]'));
   await settle();
-  assert.ok(f.calls.some((c) => c.path === '/v1/platform/schools/s-1/roles' && c.method === 'GET'));
+  assert.ok(f.calls.some((c) => c.path.split('?')[0] === '/v1/platform/schools/s-1/roles' && c.method === 'GET'));
   await view.unmount();
 });
 

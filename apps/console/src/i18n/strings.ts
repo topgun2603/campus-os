@@ -2776,6 +2776,28 @@ export interface Strings {
   };
   /** The platform team (S4-PLT-15). */
   /** People and access (S4-WEB-61). */
+  /** Date range, paging and download on the Governance lists (S4-WEB-76). */
+  govList: {
+    from: string;
+    to: string;
+    clearDate: string;
+    clear: string;
+    download: string;
+    downloading: string;
+    downloadFailed: string;
+    tooMany: string;
+    offline: string;
+    forbidden: string;
+    pages: string;
+    previous: string;
+    next: string;
+    pageN: (page: number) => string;
+    pageOf: (page: number, pages: number) => string;
+    perPage: string;
+    total: (n: number) => string;
+    nothingInRange: string;
+    searchRoles: string;
+  };
   people: {
     title: string;
     lead: string;
@@ -8982,6 +9004,27 @@ const en: Strings = {
     failed: 'The audit trail could not be loaded.',
     offline: 'You are offline. The trail will load when you are back.',
     module: 'platform tenants',
+  },
+  govList: {
+    from: 'From',
+    to: 'To',
+    clearDate: 'Clear date',
+    clear: 'Clear filters',
+    download: 'Download CSV',
+    downloading: 'Preparing the file...',
+    downloadFailed: 'The file could not be downloaded. Try again.',
+    tooMany: 'That is too many rows for one file. Narrow the dates or the search and download again.',
+    offline: 'You are offline. Download the file when you are back.',
+    forbidden: 'You may not download this list.',
+    pages: 'Pages',
+    previous: 'Previous',
+    next: 'Next',
+    pageN: (page) => `Page ${page}`,
+    pageOf: (page, pages) => `Page ${page} of ${pages}`,
+    perPage: 'Per page',
+    total: (n) => (n === 1 ? '1 match' : `${n} matches`),
+    nothingInRange: 'Nothing matches these dates or this search.',
+    searchRoles: 'Search roles by name',
   },
   people: {
     title: 'People & access',
@@ -15509,6 +15552,27 @@ const hi: Strings = {
     failed: 'ऑडिट ट्रेल लोड नहीं हो सका।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर ट्रेल लोड होगा।',
     module: 'platform tenants',
+  },
+  govList: {
+    from: 'से',
+    to: 'तक',
+    clearDate: 'तारीख़ हटाएँ',
+    clear: 'फ़िल्टर हटाएँ',
+    download: 'CSV डाउनलोड करें',
+    downloading: 'फ़ाइल तैयार हो रही है...',
+    downloadFailed: 'फ़ाइल डाउनलोड नहीं हो सकी। फिर कोशिश करें।',
+    tooMany: 'एक फ़ाइल के लिए पंक्तियाँ बहुत ज़्यादा हैं। तारीख़ें या खोज सीमित करके फिर डाउनलोड करें।',
+    offline: 'आप ऑफ़लाइन हैं। वापस आने पर फ़ाइल डाउनलोड करें।',
+    forbidden: 'आप यह सूची डाउनलोड नहीं कर सकते।',
+    pages: 'पृष्ठ',
+    previous: 'पिछला',
+    next: 'अगला',
+    pageN: (page) => `पृष्ठ ${page}`,
+    pageOf: (page, pages) => `पृष्ठ ${page} / ${pages}`,
+    perPage: 'प्रति पृष्ठ',
+    total: (n) => `${n} मेल`,
+    nothingInRange: 'इन तारीख़ों या इस खोज से कुछ नहीं मिला।',
+    searchRoles: 'नाम से भूमिकाएँ खोजें',
   },
   people: {
     title: 'लोग और पहुँच',

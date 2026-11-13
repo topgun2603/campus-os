@@ -164,7 +164,7 @@ export function SchoolDetailScreen({
           // They sign in at the school's own door, not this one, with this school's code.
           signIn={{ address: typeof window === 'undefined' ? '' : schoolsAddress(window.location), code: loaded?.profile.slug ?? '' }}
         /> : null}
-      {tab === 'roles' && roles ? <PermissionDesigner load={roles.load} save={roles.save} /> : null}
+      {tab === 'roles' && roles ? <PermissionDesigner load={roles.load} save={roles.save} exportCsv={roles.exportCsv} /> : null}
       {tab === 'overview' ? (
       <Screen
         status={status}

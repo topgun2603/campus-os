@@ -1,14 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Card, Dialog, DialogContent, DialogDescription, DialogTitle, Input, Screen, SectionLabel, SkeletonRow } from '../ui/index.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Badge, Button, Card, Dialog, DialogContent, DialogDescription, DialogTitle, Input, Screen, SearchBox, SectionLabel, SkeletonRow } from '../ui/index.js';
 import type { ScreenStatus } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
-import { useStrings } from '../i18n/context.js';
-import { api } from '../auth/session.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
+import { api, authedFetch } from '../auth/session.js';
+import { ClearFilters, DateRange, DownloadButton, PageSteps } from './ListFilters.js';
+import { filenameOf, rangeOf } from './people.source.js';
 import type { components } from '@campus-os/api-client';
 
 export type RoleList =components['schemas']['RoleList'];
 export type Role =components['schemas']['RoleDto'];
+
+/** What the roles list, and its download, are asked for. `from` is inclusive and `to` exclusive, both instants. */
+export interface RoleFilters {
+  q?: string;
+  from?: string;
+  to?: string;
+}
+
+/** How many role cards a page holds. */
+export const ROLES_PAGE = 12;
 type Cell = components['schemas']['RolePermissionDto'];
 type Level = Cell['level'];
 
@@ -62,12 +74,19 @@ const LEVEL_TONE = { R: 'read', W: 'paid', A: 'selected' } as const;
 export function PermissionDesigner({
   load = fetchRoles,
   save = saveRole,
+  exportCsv = downloadRoles,
 }: {
-  load?: () => Promise<RoleList>;
+  load?: (query: RoleFilters & { limit: number; offset: number }) => Promise<RoleList>;
   save?: (id: string, body: SaveBody) => Promise<Role>;
+  exportCsv?: (query: RoleFilters) => Promise<{ blob: Blob; filename: string }>;
 } = {}) {
   const { user } = useTenant();
   const t = useStrings();
+  const locale = useLanguage()?.locale ?? 'en';
+  const [q, setQ] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [page, setPage] = useState(1);
   const [data, setData] = useState<RoleList | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -76,14 +95,46 @@ export function PermissionDesigner({
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const run = useCallback(() => {
-    setFailure(null);
-    load()
-      .then(setData)
-      .catch((error: unknown) => setFailure(error instanceof RolesError ? error.status : 0));
-  }, [load]);
+  const filters = useCallback(
+    (): RoleFilters => ({ ...(q.trim() ? { q: q.trim() } : {}), ...rangeOf(from, to) }),
+    [q, from, to],
+  );
+  const filtering = q.trim() !== '' || from !== '' || to !== '';
+  const token = useRef(0);
 
-  useEffect(run, [run]);
+  const run = useCallback(() => {
+    const mine = ++token.current;
+    setFailure(null);
+    load({ ...filters(), limit: ROLES_PAGE, offset: (page - 1) * ROLES_PAGE })
+      .then((list) => {
+        if (mine === token.current) setData(list);
+      })
+      .catch((error: unknown) => {
+        if (mine === token.current) setFailure(error instanceof RolesError ? error.status : 0);
+      });
+  }, [load, filters, page]);
+
+  // Typing is not a request per key; a page or a date is immediate.
+  const lastQ = useRef(q);
+  useEffect(() => {
+    const typed = lastQ.current !== q;
+    lastQ.current = q;
+    const timer = setTimeout(run, typed && q !== '' ? 200 : 0);
+    return () => clearTimeout(timer);
+  }, [run, q]);
+
+  // Any filter starts again at the first page.
+  const refilter = (change: () => void) => {
+    change();
+    setPage(1);
+  };
+  const clearFilters = () => refilter(() => {
+    setQ('');
+    setFrom('');
+    setTo('');
+  });
+  const total = data?.total ?? data?.items.length ?? 0;
+  const pages = Math.max(1, Math.ceil(total / ROLES_PAGE));
 
   const role = useMemo(
     () => data?.items.find((r) => r.id === editing) ?? null,
@@ -160,7 +211,7 @@ export function PermissionDesigner({
         }
     : !data
       ? { kind: 'loading' }
-      : data.items.length === 0
+      : data.items.length === 0 && !filtering && page === 1
         ? { kind: 'empty', what: t.roles.noRoles, action: t.roles.askPresets }
         : { kind: 'ready' };
 
@@ -192,6 +243,12 @@ export function PermissionDesigner({
         </span>
       </section>
 
+      <div className="flex flex-wrap items-start gap-2 rounded-[20px] border border-border bg-card p-3" data-part="roles-toolbar">
+        <SearchBox value={q} onChange={(v) => refilter(() => setQ(v))} label={t.govList.searchRoles} />
+        <DateRange idPrefix="roles" from={from} to={to} locale={locale} onChange={(r) => refilter(() => { setFrom(r.from); setTo(r.to); })} />
+        <DownloadButton run={() => exportCsv(filters())} />
+      </div>
+
       <Screen
         status={status}
         skeleton={
@@ -203,11 +260,35 @@ export function PermissionDesigner({
         }
       >
         {data ? (
-          <div className={LIST}>
-            {data.items.map((r) => (
-              <RoleCard key={r.id} role={r} onEdit={() => begin(r)} />
-            ))}
-          </div>
+          data.items.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-10 text-center" data-part="no-match">
+              <p className="m-0 text-body text-muted-foreground">{t.govList.nothingInRange}</p>
+              {filtering ? <ClearFilters onClear={clearFilters} /> : null}
+            </div>
+          ) : (
+            <>
+              <p className="m-0 text-meta text-muted-foreground tabular-nums" data-part="roles-total">
+                {t.govList.total(total)}
+              </p>
+              <div className={LIST}>
+                {data.items.map((r) => (
+                  <RoleCard key={r.id} role={r} onEdit={() => begin(r)} />
+                ))}
+              </div>
+              {pages > 1 ? (
+                <div className="self-center">
+                  <PageSteps
+                    page={page}
+                    of={pages}
+                    hasPrevious={page > 1}
+                    hasNext={page < pages}
+                    onPrevious={() => setPage((n) => Math.max(1, n - 1))}
+                    onNext={() => setPage((n) => Math.min(pages, n + 1))}
+                  />
+                </div>
+              ) : null}
+            </>
+          )
         ) : null}
       </Screen>
 
@@ -470,14 +551,18 @@ export function Editor({
 }
 
 export class RolesError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    /** The API's own sentence, where it wrote one for a person to read. */
+    readonly detail: string | null = null,
+  ) {
     super(`roles returned ${status}`);
     this.name = 'RolesError';
   }
 }
 
-async function fetchRoles(): Promise<RoleList> {
-  const { data, error, response } = await api.GET('/v1/roles', {});
+async function fetchRoles(query: RoleFilters & { limit?: number; offset?: number } = {}): Promise<RoleList> {
+  const { data, error, response } = await api.GET('/v1/roles', { params: { query } });
   const status = response.status;
   if (error || !data) throw new RolesError(status);
   return data;
@@ -491,4 +576,24 @@ async function saveRole(id: string, body: SaveBody): Promise<Role> {
   const status = response.status;
   if (error || !data) throw new RolesError(status);
   return data;
+}
+
+/** The download of the signed-in school's roles, with the list's filters. */
+async function downloadRoles(query: RoleFilters): Promise<{ blob: Blob; filename: string }> {
+  const params = new URLSearchParams();
+  if (query.q) params.set('q', query.q);
+  if (query.from) params.set('from', query.from);
+  if (query.to) params.set('to', query.to);
+  const qs = params.toString();
+  let response: Response;
+  try {
+    response = await authedFetch(`/v1/roles/export${qs ? `?${qs}` : ''}`);
+  } catch {
+    throw new RolesError(0);
+  }
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { message?: unknown };
+    throw new RolesError(response.status, typeof body.message === 'string' ? body.message : null);
+  }
+  return { blob: await response.blob(), filename: filenameOf(response, 'roles.csv') };
 }
