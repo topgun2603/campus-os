@@ -515,6 +515,19 @@ test('closing a closed ticket is a 409 and changes nothing; so is replying on it
   assert.equal(queue.body.items.at(-1).status, 'closed', 'closed work is last');
 });
 
+test('rating a closed ticket tells the operator who had it, and nobody else on the desk (S4-API-79)', async () => {
+  const rated = await post(`support/tickets/${id.ticket}/rating`, token.head, { rating: 4, comment: 'Quick and clear.' });
+  assert.ok(rated.status === 200 || rated.status === 201, JSON.stringify(rated.body));
+  const told = (await noticesOf(id.platform, id.operator)).filter((n) => n.kind === 'support_rated');
+  assert.equal(told.length, 1);
+  assert.equal(told[0].title, 'Greenwood Public rated #1: 4 of 5');
+  assert.ok(!(await noticesOf(id.platform, id.second)).some((n) => n.kind === 'support_rated'));
+
+  const twice = await post(`support/tickets/${id.ticket}/rating`, token.head, { rating: 1 });
+  assert.equal(twice.status, 409);
+  assert.equal((await noticesOf(id.platform, id.operator)).filter((n) => n.kind === 'support_rated').length, 1, 'a refused rating tells nobody');
+});
+
 test('the queue function answers the platform and returns nothing to a school', async () => {
   await appDb.query('BEGIN');
   try {

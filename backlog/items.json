@@ -7292,6 +7292,17 @@
       "notes": "Owner, 2026-11-13: \"once i updated the staff record after closing the popup nothing is clickable in the screen, I need to refresh to access the page\". Cause: two copies of @radix-ui/react-dismissable-layer were installed - 1.2.1 under react-dialog and react-popover, 1.1.19 under react-menu (dropdown-menu 2.1.x) and react-select 2.3.x. Each copy keeps its own layer stack and its own saved body pointer-events. A DropdownMenuItem that opens a Dialog mounts the dialog while the menu is still up, so the dialog copy saves \"none\" as the original; the menu copy restores \"\" when it closes, then the dialog copy restores \"none\" when it closes and the body stays unclickable. Fix: @radix-ui/react-dropdown-menu ^2.2.1 and @radix-ui/react-select ^2.4.1 in the console so every Radix layer shares dismissable-layer 1.2.1. Same trap for Mark status and Delete from the staff row menu, and any other row menu that opens a dialog."
     },
     {
+      "id": "S4-API-79",
+      "slice": 4,
+      "area": "API",
+      "days": 0.25,
+      "title": "Rating a closed support ticket tells the operator who handled it",
+      "deps": [
+        "S4-API-76"
+      ],
+      "notes": "Owner, 2026-11-13: \"for rating the no notifications is coming\". SupportService.rate wrote the rating and its audit_event and told nobody. It now calls noticeDesk after the school transaction commits, kind support_rated, title \"<school> rated #<n>: <r> of 5\", body the comment (or the subject when there is none), to the assigned operator or - with nobody assigned - everybody who works the desk. A refused rating (not closed, already rated) tells nobody. Test in services/api/test/support-desk-api.test.mjs."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",

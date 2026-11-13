@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 337 items, 671.1 engineer-days
+Weeks 15-22 - 338 items, 671.35 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -703,4 +703,5 @@ Weeks 15-22 - 337 items, 671.1 engineer-days
 | `S4-WEB-70` | WEB | 1 | The console's bell shows a person's notices - support tickets raised, answered and closed - and opens the ticket | S4-API-76 |
 | `S4-WEB-71` | WEB | 1.5 | Adding or editing staff is a dialog with the whole record, lists from Settings, a photograph, and certificates with a preview | S4-API-77 |
 | `S4-WEB-72` | WEB | 0.25 | Closing a dialog opened from a row menu leaves the console clickable | S4-WEB-71 |
+| `S4-API-79` | API | 0.25 | Rating a closed support ticket tells the operator who handled it | S4-API-76 |
 | `S4-API-78` | API | 0.25 | Support notices reach a school person who signed in with a temporary password | S4-API-76 |

@@ -211,7 +211,7 @@ export class SupportService {
    * once, so a number in the support report is the school's first judgement.
    */
   async rate(ticketId: string, body: RateSupportTicket): Promise<SupportTicket> {
-    await this.db.mutate(async (client, audit) => {
+    const { before, school, comment } = await this.db.mutate(async (client, audit) => {
       const before = await lockTicket(client, ticketId);
       if (before.status !== 'closed') throw new ConflictException('A ticket is rated once it is closed.');
       if (before.rating !== null && before.rating !== undefined) throw new ConflictException('This ticket is already rated.');
@@ -224,7 +224,20 @@ export class SupportService {
         summary: `Rated support ticket #${before.number}: ${body.rating} of 5`,
         after: { rating: body.rating, comment },
       });
+      return { before, school: await schoolName(client), comment };
     });
+    // The operator who did the work hears how it landed (S4-API-79).
+    await noticeDesk(
+      this.db,
+      {
+        kind: 'support_rated',
+        title: `${school} rated #${before.number}: ${body.rating} of 5`,
+        body: comment ? excerpt(comment) : before.subject,
+        ticketId,
+        assignedTo: before.assigned_to,
+      },
+      this.logger,
+    );
     return this.mineOne(ticketId);
   }
 
