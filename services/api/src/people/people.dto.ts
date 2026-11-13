@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -6,6 +6,7 @@ import {
   IsBoolean,
   IsEmail,
   IsISO8601,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -32,6 +33,30 @@ export class PeopleQuery {
   @MaxLength(120)
   q?: string;
 
+  @ApiPropertyOptional({
+    example: '2026-04-01',
+    description:
+      'A person is dated by their most recent grant - when the latest role was given to them, ended or not - ' +
+      'or, if they were never given one, by when their login was made. Only people dated on or after this ' +
+      '(an ISO date or date-time).',
+  })
+  @IsOptional()
+  @IsISO8601()
+  from?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-05-01',
+    description: 'Only people dated before this (exclusive; an ISO date or date-time). See `from` for what dates a person.',
+  })
+  @IsOptional()
+  @IsISO8601()
+  to?: string;
+
+  @ApiPropertyOptional({ enum: ['active', 'disabled'], description: 'Only logins that can, or cannot, sign in.' })
+  @IsOptional()
+  @IsIn(['active', 'disabled'])
+  status?: 'active' | 'disabled';
+
   @ApiPropertyOptional({ description: 'From a previous response. Paging is by cursor, not page number.' })
   @IsOptional()
   @IsString()
@@ -46,6 +71,9 @@ export class PeopleQuery {
   @Max(200)
   limit?: number;
 }
+
+/** The filters of the download: the list's, without the paging. */
+export class PeopleExportQuery extends PickType(PeopleQuery, ['q', 'from', 'to', 'status'] as const) {}
 
 /** One role a person holds, and how far it reaches. */
 export class Grant {

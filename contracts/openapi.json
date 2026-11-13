@@ -37829,6 +37829,10 @@
       },
       "RoleDto": {
         "properties": {
+          "createdAt": {
+            "description": "When the role was made.",
+            "type": "string"
+          },
           "grantCount": {
             "description": "How many people hold this role. A role held by nobody is safe to change.",
             "example": 4,
@@ -37837,6 +37841,10 @@
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "isSystem": {
+            "description": "A preset the platform made for the school (it can be renamed, not deleted), not one the school authored.",
+            "type": "boolean"
           },
           "key": {
             "example": "class_teacher",
@@ -37851,6 +37859,10 @@
               "$ref": "#/components/schemas/RolePermissionDto"
             },
             "type": "array"
+          },
+          "updatedAt": {
+            "description": "When its name or permissions last changed.",
+            "type": "string"
           }
         },
         "required": [
@@ -37858,6 +37870,9 @@
           "key",
           "name",
           "grantCount",
+          "isSystem",
+          "createdAt",
+          "updatedAt",
           "permissions"
         ],
         "type": "object"
@@ -37880,11 +37895,17 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "total": {
+            "description": "How many roles match `q`, `from` and `to`, before paging.",
+            "example": 14,
+            "type": "number"
           }
         },
         "required": [
           "items",
-          "modules"
+          "modules",
+          "total"
         ],
         "type": "object"
       },
@@ -74486,7 +74507,7 @@
     },
     "/v1/people": {
       "get": {
-        "description": "Ordered by name, by cursor. Leaves out logins that are only app access - parents and pupils, who are managed from the student record. `q` matches name, phone or email. Each person carries the grants in force: not ended, or ending in the future.",
+        "description": "Ordered by name, by cursor. Leaves out logins that are only app access - parents and pupils, who are managed from the student record. `q` matches name, phone or email. Each person carries the grants in force: not ended, or ending in the future. `from` (inclusive) and `to` (exclusive) keep people whose most recent grant - given when, ended or not - falls in the range, or, for a login never given a role, whose login was made in it. `status` is active or disabled.",
         "operationId": "listPeople",
         "parameters": [
           {
@@ -74497,6 +74518,39 @@
             "schema": {
               "example": "meera",
               "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A person is dated by their most recent grant - when the latest role was given to them, ended or not - or, if they were never given one, by when their login was made. Only people dated on or after this (an ISO date or date-time).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-04-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only people dated before this (exclusive; an ISO date or date-time). See `from` for what dates a person.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only logins that can, or cannot, sign in.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "disabled"
+              ],
               "type": "string"
             }
           },
@@ -74595,6 +74649,81 @@
           }
         ],
         "summary": "Add a login, by phone or email",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/v1/people/export": {
+      "get": {
+        "description": "Everybody the same filters list - `q`, `from`, `to`, `status`, no paging - as a CSV: name, email, phone, login (active or disabled), the roles in force with their reach (joined by semicolons), the date of their latest grant (or of the login, when they were never given one) and their last sign-in. A cell starting = + - @ is quoted as text. At most 50,000 people: more is a 422 before any bytes. Every download is audited as `people.exported` with its filters and row count.",
+        "operationId": "exportPeople",
+        "parameters": [
+          {
+            "description": "Matches name, phone or email, ignoring case.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "meera",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A person is dated by their most recent grant - when the latest role was given to them, ended or not - or, if they were never given one, by when their login was made. Only people dated on or after this (an ISO date or date-time).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-04-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only people dated before this (exclusive; an ISO date or date-time). See `from` for what dates a person.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only logins that can, or cannot, sign in.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "disabled"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv; charset=utf-8, with a byte order mark."
+          },
+          "400": {
+            "description": "A malformed date or status."
+          },
+          "403": {
+            "description": "No access to roles and audit at this level."
+          },
+          "422": {
+            "description": "`too_many_rows`: more than 50,000 match; narrow the dates or the search."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The people list, with its filters, as a CSV",
         "tags": [
           "People"
         ]
@@ -80511,7 +80640,7 @@
     },
     "/v1/platform/schools/{schoolId}/people": {
       "get": {
-        "description": "As GET /v1/people, for the school named: parents and pupils left out, by cursor, `q` on name, phone or email.",
+        "description": "As GET /v1/people, for the school named: parents and pupils left out, by cursor, `q` on name, phone or email, `from` / `to` on the latest grant and `status`.",
         "operationId": "platformSchoolPeople",
         "parameters": [
           {
@@ -80530,6 +80659,39 @@
             "schema": {
               "example": "meera",
               "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A person is dated by their most recent grant - when the latest role was given to them, ended or not - or, if they were never given one, by when their login was made. Only people dated on or after this (an ISO date or date-time).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-04-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only people dated before this (exclusive; an ISO date or date-time). See `from` for what dates a person.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only logins that can, or cannot, sign in.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "disabled"
+              ],
               "type": "string"
             }
           },
@@ -80643,6 +80805,89 @@
           }
         ],
         "summary": "Add a login at a school, by phone or email",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/people/export": {
+      "get": {
+        "description": "As GET /v1/people/export, for the school named. Everybody the same filters list - `q`, `from`, `to`, `status`, no paging - as a CSV: name, email, phone, login (active or disabled), the roles in force with their reach (joined by semicolons), the date of their latest grant (or of the login, when they were never given one) and their last sign-in. A cell starting = + - @ is quoted as text. At most 50,000 people: more is a 422 before any bytes. Every download is audited as `people.exported` with its filters and row count.",
+        "operationId": "platformSchoolExportPeople",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Matches name, phone or email, ignoring case.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "meera",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A person is dated by their most recent grant - when the latest role was given to them, ended or not - or, if they were never given one, by when their login was made. Only people dated on or after this (an ISO date or date-time).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-04-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only people dated before this (exclusive; an ISO date or date-time). See `from` for what dates a person.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only logins that can, or cannot, sign in.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "disabled"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv; charset=utf-8, with a byte order mark."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school."
+          },
+          "422": {
+            "description": "`too_many_rows`: more than 50,000 match; narrow the dates or the search."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A school’s people list, with its filters, as a CSV",
         "tags": [
           "platform"
         ]
@@ -81100,6 +81345,61 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Matches the role’s name or key, ignoring case.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "teacher",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only roles made on or after this (`created_at`; an ISO date or date-time).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-04-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only roles made before this (exclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Roles per page. Absent: every role matching, as before.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "example": 12,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Roles to skip, ordered by key.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "example": 0,
+              "minimum": 0,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -81126,6 +81426,76 @@
           }
         ],
         "summary": "A school’s permission matrix",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/roles/export": {
+      "get": {
+        "description": "As GET /v1/roles/export, for the school named.",
+        "operationId": "platformSchoolExportRoles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Matches the role’s name or key, ignoring case.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "teacher",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only roles made on or after this (`created_at`; an ISO date or date-time).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-04-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only roles made before this (exclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-05-01",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv; charset=utf-8, with a byte order mark."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants (R to read, W to change)."
+          },
+          "404": {
+            "description": "No such school: an unknown id, or a tenant that is not a school."
+          },
+          "422": {
+            "description": "`too_many_rows`: more than 50,000 match; narrow the dates or the search."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A school’s roles, with the list’s filters, as a CSV",
         "tags": [
           "platform"
         ]
@@ -84358,9 +84728,65 @@
     },
     "/v1/roles": {
       "get": {
-        "description": "Every role with its whole row, plus the modules the school has switched on - the columns of the matrix. A designer offering a module the school does not have would be offering a permission that does nothing.",
+        "description": "Every role with its whole row, plus the modules the school has switched on - the columns of the matrix. A designer offering a module the school does not have would be offering a permission that does nothing. `q` matches name or key; `from` (inclusive) and `to` (exclusive) are on when the role was made (`created_at`); `limit` and `offset` page the roles by key and `total` counts them all. With no `limit`, every matching role comes back.",
         "operationId": "listRoles",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "Matches the role’s name or key, ignoring case.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "teacher",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only roles made on or after this (`created_at`; an ISO date or date-time).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-04-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only roles made before this (exclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Roles per page. Absent: every role matching, as before.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "example": 12,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Roles to skip, ordered by key.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "example": 0,
+              "minimum": 0,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -84372,6 +84798,9 @@
             },
             "description": ""
           },
+          "400": {
+            "description": "A malformed date, limit or offset."
+          },
           "403": {
             "description": "No read access to roles and audit."
           }
@@ -84382,6 +84811,68 @@
           }
         ],
         "summary": "The permission matrix, as this school has it",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/v1/roles/export": {
+      "get": {
+        "description": "Every role `q`, `from` and `to` match, no paging: name, key, preset or custom, people holding it, created, updated, and one cell of module levels such as `fees:W; students:R`. A cell starting = + - @ is quoted as text. At most 50,000 rows: more is a 422 before any bytes. Audited as `roles.exported` with its filters and row count.",
+        "operationId": "exportRoles",
+        "parameters": [
+          {
+            "description": "Matches the role’s name or key, ignoring case.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "teacher",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only roles made on or after this (`created_at`; an ISO date or date-time).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-04-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only roles made before this (exclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-05-01",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv; charset=utf-8, with a byte order mark."
+          },
+          "400": {
+            "description": "A malformed date."
+          },
+          "403": {
+            "description": "No read access to roles and audit."
+          },
+          "422": {
+            "description": "`too_many_rows`: more than 50,000 match."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The roles list, with its filters, as a CSV",
         "tags": [
           "roles"
         ]

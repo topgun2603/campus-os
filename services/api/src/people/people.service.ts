@@ -13,6 +13,7 @@ import { readAt, writeAt } from '../authz/giver';
 import type { At, Giver } from '../authz/giver';
 import { toE164 } from '../app-access/phone';
 import { hashPassword, temporaryPassword } from '../auth/password';
+import { csvOf } from '../careers/careers-pipeline';
 import { shortfalls, strongest, why } from './escalation';
 import type { Cell } from './escalation';
 import type {
@@ -22,6 +23,7 @@ import type {
   GrantRole,
   GrantableRoleList,
   PasswordReset,
+  PeopleExportQuery,
   PeoplePage,
   PeopleQuery,
   Person,
@@ -77,6 +79,18 @@ const ADMIN_ROLES: readonly string[] = ['principal', 'school_admin'];
 
 const DEFAULT_LIMIT = 50;
 
+/** A download beyond this is refused before any bytes: a spreadsheet that size is not one anybody opens. */
+export const EXPORT_CEILING = 50_000;
+
+/** The ceiling, which a test may lower with EXPORT_ROW_CEILING; production never sets it. */
+export function exportCeiling(): number {
+  const lowered = Number(process.env.EXPORT_ROW_CEILING);
+  return Number.isInteger(lowered) && lowered > 0 && lowered < EXPORT_CEILING ? lowered : EXPORT_CEILING;
+}
+
+/** What dates a person: their latest grant, ended or not, else when their login was made. */
+const DATED = `COALESCE((SELECT max(g.valid_from) FROM role_grant g WHERE g.user_id = u.id), u.created_at)`;
+
 interface PersonRow {
   id: string;
   full_name: string;
@@ -86,6 +100,7 @@ interface PersonRow {
   last_sign_in: Date | null;
   staff_id: string | null;
   sort_name: string;
+  dated_at: Date;
 }
 
 interface GrantRow {
@@ -127,18 +142,9 @@ export class PeopleService {
   async list(at: At, query: PeopleQuery): Promise<PeoplePage> {
     const limit = query.limit ?? DEFAULT_LIMIT;
     const after = query.cursor ? decodeCursor(query.cursor) : null;
-    const q = query.q?.trim() ? `%${escapeLike(query.q.trim())}%` : null;
 
     return readAt(this.db, at, async (client) => {
-      const params: unknown[] = [APP_ROLES];
-      const where: string[] = [];
-      if (q) {
-        params.push(q);
-        const n = params.length;
-        where.push(
-          `(u.full_name ILIKE $${n} ESCAPE '\\' OR u.phone ILIKE $${n} ESCAPE '\\' OR u.email ILIKE $${n} ESCAPE '\\')`,
-        );
-      }
+      const { params, where } = filters(query);
       if (after) {
         params.push(after.name, after.id);
         where.push(`(lower(u.full_name), u.id) > ($${params.length - 1}, $${params.length}::uuid)`);
@@ -152,6 +158,53 @@ export class PeopleService {
         items: await this.present(client, page),
         nextCursor: rows.length > limit && last ? encodeCursor(last.sort_name, last.id) : null,
       };
+    });
+  }
+
+  /**
+   * The list's filters as a CSV (S4-API-82): everything they match, not a page,
+   * with exactly the fields the list shows. Counted first and refused over the
+   * ceiling; audited in the transaction that reads it.
+   */
+  async exportCsv(at: At, query: PeopleExportQuery): Promise<{ csv: string; filename: string }> {
+    return writeAt(this.db, at, async (client, audit) => {
+      const { params, where } = filters(query);
+      const total = await this.peopleCount(client, params, where);
+      const ceiling = exportCeiling();
+      if (total > ceiling) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          error: 'Unprocessable Entity',
+          code: 'too_many_rows',
+          message: `That is ${total} people; a download holds at most ${ceiling}. Narrow the dates or the search and download again.`,
+        });
+      }
+      const rows = await this.people(client, params, where, '');
+      const people = await this.present(client, rows);
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      const day = (d: Date | null | undefined): string => (d ? d.toISOString().slice(0, 10) : '');
+      const csv = csvOf(
+        ['Name', 'Email', 'Phone', 'Login', 'Roles', 'Last granted', 'Last sign-in'],
+        people.map((p) => [
+          p.name,
+          p.email,
+          p.phone,
+          p.status,
+          p.grants.map(describeGrant).join('; '),
+          day(byId.get(p.userId)?.dated_at),
+          day(p.lastSignInAt ? new Date(p.lastSignInAt) : null),
+        ]),
+      );
+      audit({
+        action: 'people.exported',
+        entityType: 'person',
+        summary: `Downloaded ${rows.length} ${rows.length === 1 ? 'person' : 'people'} as CSV`,
+        after: {
+          rows: rows.length,
+          filters: { q: query.q ?? null, from: query.from ?? null, to: query.to ?? null, status: query.status ?? null },
+        },
+      });
+      return { csv, filename: `people-${new Date().toISOString().slice(0, 10)}.csv` };
     });
   }
 
@@ -1074,26 +1127,13 @@ export class PeopleService {
     tail: string,
     anyone = false,
   ): Promise<PersonRow[]> {
-    const conditions = [...where];
-    if (!anyone) {
-      conditions.push(`(
-        EXISTS (SELECT 1 FROM role_grant g JOIN role r ON r.id = g.role_id
-                 WHERE g.user_id = u.id AND NOT r.key = ANY($1::text[])
-                   AND (g.valid_until IS NULL OR g.valid_until > now()))
-        OR (NOT EXISTS (SELECT 1 FROM role_grant g
-                         WHERE g.user_id = u.id AND (g.valid_until IS NULL OR g.valid_until > now()))
-            AND NOT EXISTS (SELECT 1 FROM role_grant g JOIN role r ON r.id = g.role_id
-                             WHERE g.user_id = u.id AND r.key = ANY($1::text[]))
-            AND NOT EXISTS (SELECT 1 FROM student_guardian sg WHERE sg.user_id = u.id)
-            AND NOT EXISTS (SELECT 1 FROM student s WHERE s.user_id = u.id)))`);
-    } else {
-      conditions.push('$1::text[] IS NOT NULL');
-    }
+    const conditions = [...where, scope(anyone)];
     const { rows } = await client.query<PersonRow>(
       `SELECT u.id, u.full_name, u.phone, u.email, u.status,
               (SELECT max(x.issued_at) FROM auth_session x WHERE x.user_id = u.id) AS last_sign_in,
               (SELECT s.id FROM staff s WHERE s.user_id = u.id LIMIT 1) AS staff_id,
-              lower(u.full_name) AS sort_name
+              lower(u.full_name) AS sort_name,
+              ${DATED} AS dated_at
          FROM app_user u
         WHERE ${conditions.join(' AND ')}
         ORDER BY lower(u.full_name), u.id
@@ -1101,6 +1141,14 @@ export class PeopleService {
       params,
     );
     return rows;
+  }
+
+  private async peopleCount(client: PoolClient, params: unknown[], where: string[]): Promise<number> {
+    const { rows } = await client.query<{ n: string }>(
+      `SELECT count(*) AS n FROM app_user u WHERE ${[...where, scope(false)].join(' AND ')}`,
+      params,
+    );
+    return Number(rows[0]?.n ?? 0);
   }
 
   private async present(client: PoolClient, rows: PersonRow[]): Promise<Person[]> {
@@ -1148,6 +1196,58 @@ export class PeopleService {
       grantedAt: g.valid_from.toISOString(),
     }));
   }
+}
+
+/** The logins this screen is about; see PeopleService.people. */
+function scope(anyone: boolean): string {
+  return anyone
+    ? '$1::text[] IS NOT NULL'
+    : `(
+        EXISTS (SELECT 1 FROM role_grant g JOIN role r ON r.id = g.role_id
+                 WHERE g.user_id = u.id AND NOT r.key = ANY($1::text[])
+                   AND (g.valid_until IS NULL OR g.valid_until > now()))
+        OR (NOT EXISTS (SELECT 1 FROM role_grant g
+                         WHERE g.user_id = u.id AND (g.valid_until IS NULL OR g.valid_until > now()))
+            AND NOT EXISTS (SELECT 1 FROM role_grant g JOIN role r ON r.id = g.role_id
+                             WHERE g.user_id = u.id AND r.key = ANY($1::text[]))
+            AND NOT EXISTS (SELECT 1 FROM student_guardian sg WHERE sg.user_id = u.id)
+            AND NOT EXISTS (SELECT 1 FROM student s WHERE s.user_id = u.id)))`;
+}
+
+/** The search, date and status filters shared by the list and its download. $1 is app access's roles. */
+function filters(query: Pick<PeopleQuery, 'q' | 'from' | 'to' | 'status'>): { params: unknown[]; where: string[] } {
+  const params: unknown[] = [APP_ROLES];
+  const where: string[] = [];
+  const q = query.q?.trim() ? `%${escapeLike(query.q.trim())}%` : null;
+  if (q) {
+    params.push(q);
+    const n = params.length;
+    where.push(
+      `(u.full_name ILIKE $${n} ESCAPE '\\' OR u.phone ILIKE $${n} ESCAPE '\\' OR u.email ILIKE $${n} ESCAPE '\\')`,
+    );
+  }
+  if (query.from) {
+    params.push(query.from);
+    where.push(`${DATED} >= $${params.length}::timestamptz`);
+  }
+  if (query.to) {
+    params.push(query.to);
+    where.push(`${DATED} < $${params.length}::timestamptz`);
+  }
+  if (query.status) where.push(query.status === 'disabled' ? "u.status = 'disabled'" : "u.status <> 'disabled'");
+  return { params, where };
+}
+
+/** One grant in a sentence: the role, and where and how far it reaches. */
+function describeGrant(g: Grant): string {
+  const reach = [
+    g.campusName ?? 'whole school',
+    ...(g.classIds.length ? [`${g.classIds.length} ${g.classIds.length === 1 ? 'class' : 'classes'}`] : []),
+    ...(g.subjectIds.length ? [`${g.subjectIds.length} ${g.subjectIds.length === 1 ? 'subject' : 'subjects'}`] : []),
+    ...(g.ownSections ? ['own sections'] : []),
+    ...(g.validUntil ? [`until ${g.validUntil.slice(0, 10)}`] : []),
+  ];
+  return `${g.roleName} (${reach.join(', ')})`;
 }
 
 /** An edit that changes nothing: rolled back unwritten, and answered with the person as they are. */

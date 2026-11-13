@@ -9,7 +9,9 @@ import {
   Patch,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -20,6 +22,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiProduces,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -33,11 +36,20 @@ import {
   GrantRole,
   GrantableRoleList,
   PasswordReset,
+  PeopleExportQuery,
   PeoplePage,
   PeopleQuery,
   Person,
   UpdatePerson,
 } from './people.dto';
+
+export const EXPORT_PEOPLE =
+  'Everybody the same filters list - `q`, `from`, `to`, `status`, no paging - as a CSV: name, email, phone, login ' +
+  '(active or disabled), the roles in force with their reach (joined by semicolons), the date of their latest ' +
+  'grant (or of the login, when they were never given one) and their last sign-in. A cell starting = + - @ is ' +
+  'quoted as text. At most 50,000 people: more is a 422 before any bytes. Every download is audited as ' +
+  '`people.exported` with its filters and row count.';
+export const EXPORT_422 = '`too_many_rows`: more than 50,000 match; narrow the dates or the search.';
 
 export const NO_ACCESS = 'No access to roles and audit at this level.';
 export const REACH_422 =
@@ -91,13 +103,33 @@ export class PeopleController {
     description:
       'Ordered by name, by cursor. Leaves out logins that are only app access - parents and ' +
       'pupils, who are managed from the student record. `q` matches name, phone or email. ' +
-      'Each person carries the grants in force: not ended, or ending in the future.',
+      'Each person carries the grants in force: not ended, or ending in the future. `from` (inclusive) and ' +
+      '`to` (exclusive) keep people whose most recent grant - given when, ended or not - falls in the range, ' +
+      'or, for a login never given a role, whose login was made in it. `status` is active or disabled.',
   })
   @ApiOkResponse({ type: PeoplePage })
   @ApiBadRequestResponse({ description: 'A malformed cursor or limit.' })
   @ApiForbiddenResponse({ description: NO_ACCESS })
   list(@Query() query: PeopleQuery): Promise<PeoplePage> {
     return this.people.list(schoolCaller(), query);
+  }
+
+  @Get('export')
+  @RequirePermission({ module: 'roles_audit', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiProduces('text/csv')
+  @ApiOperation({
+    operationId: 'exportPeople',
+    summary: 'The people list, with its filters, as a CSV',
+    description: EXPORT_PEOPLE,
+  })
+  @ApiOkResponse({ description: 'text/csv; charset=utf-8, with a byte order mark.' })
+  @ApiBadRequestResponse({ description: 'A malformed date or status.' })
+  @ApiForbiddenResponse({ description: NO_ACCESS })
+  @ApiUnprocessableEntityResponse({ description: EXPORT_422 })
+  async export(@Query() query: PeopleExportQuery, @Res() response: Response): Promise<void> {
+    const { csv, filename } = await this.people.exportCsv(schoolCaller(), query);
+    sendCsv(response, filename, csv);
   }
 
   @Get('grantable-roles')
@@ -274,4 +306,14 @@ export class PeopleController {
   ): Promise<void> {
     await this.people.end(schoolCaller(), userId, grantId);
   }
+}
+
+/** A CSV download: never cached, never sniffed, named for the file it saves as. */
+export function sendCsv(response: Response, filename: string, csv: string): void {
+  response
+    .status(200)
+    .type('text/csv; charset=utf-8')
+    .setHeader('content-disposition', `attachment; filename="${filename}"`)
+    .setHeader('cache-control', 'no-store')
+    .send(csv);
 }

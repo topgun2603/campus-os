@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { csvOf } from '../careers/careers-pipeline';
 import { DatabaseService } from '../database/database.service';
 import { readAt, writeAt } from '../authz/giver';
 import type { At } from '../authz/giver';
@@ -12,13 +14,17 @@ import { SCHOOL_MODULES } from '../platform/school-modules';
  * The package still narrows it, through app_tenant_has_module.
  */
 const ALL_SCHOOL_MODULES = JSON.stringify(SCHOOL_MODULES);
-import type { RoleDto, RoleList, RolePermissionDto, UpdateRoleDto } from './roles.dto';
+import type { RoleDto, RoleList, RolePermissionDto, RolesExportQuery, RolesQuery, UpdateRoleDto } from './roles.dto';
+import { exportCeiling } from '../people/people.service';
 
 interface RoleRow {
   id: string;
   key: string;
   name: string;
   grant_count: string;
+  is_system: boolean;
+  created_at: Date;
+  updated_at: Date;
   permissions: { module: string; level: string; field_mask: { deny?: string[] } | null }[] | null;
 }
 
@@ -46,19 +52,18 @@ interface RoleRow {
 export class RolesService {
   constructor(private readonly db: DatabaseService) {}
 
-  async list(at: At): Promise<RoleList> {
+  async list(at: At, query: RolesQuery = {}): Promise<RoleList> {
     const { tenantId } = at;
     return readAt(this.db, at, async (client) => {
-      const { rows } = await client.query<RoleRow>(
-        `SELECT r.id, r.key, r.name,
-                (SELECT count(*) FROM role_grant g WHERE g.role_id = r.id) AS grant_count,
-                (SELECT json_agg(json_build_object(
-                          'module', p.module, 'level', p.level, 'field_mask', p.field_mask)
-                        ORDER BY p.module)
-                   FROM role_permission p WHERE p.role_id = r.id) AS permissions
-           FROM role r
-          ORDER BY r.key`,
-      );
+      const { params, where } = filters(query);
+      const total = await this.count(client, params, where);
+      const page = [...params];
+      let tail = '';
+      if (query.limit !== undefined) {
+        page.push(query.limit, query.offset ?? 0);
+        tail = `LIMIT $${page.length - 1} OFFSET $${page.length}`;
+      }
+      const rows = await this.rows(client, page, where, tail);
 
       // The columns of the matrix. A designer offering a module the school has
       // not switched on would be offering a permission that does nothing, and
@@ -76,8 +81,75 @@ export class RolesService {
       return {
         items: rows.map(present),
         modules: modules.map((m) => m.module),
+        total,
       };
     });
+  }
+
+  /**
+   * The list's filters as a CSV (S4-API-82): every matching role, with the
+   * levels it gives in one cell. Audited in the transaction that reads it.
+   */
+  async exportCsv(at: At, query: RolesExportQuery): Promise<{ csv: string; filename: string }> {
+    return writeAt(this.db, at, async (client, audit) => {
+      const { params, where } = filters(query);
+      const total = await this.count(client, params, where);
+      const ceiling = exportCeiling();
+      if (total > ceiling) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          error: 'Unprocessable Entity',
+          code: 'too_many_rows',
+          message: `That is ${total} roles; a download holds at most ${ceiling}. Narrow the dates or the search and download again.`,
+        });
+      }
+      const roles = (await this.rows(client, params, where, '')).map(present);
+      const day = (iso: string): string => iso.slice(0, 10);
+      const csv = csvOf(
+        ['Name', 'Key', 'Kind', 'People', 'Created', 'Updated', 'Module levels'],
+        roles.map((r) => [
+          r.name,
+          r.key,
+          r.isSystem ? 'Preset' : 'Custom',
+          r.grantCount,
+          day(r.createdAt),
+          day(r.updatedAt),
+          r.permissions.map((p) => `${p.module}:${p.level}`).join('; '),
+        ]),
+      );
+      audit({
+        action: 'roles.exported',
+        entityType: 'role',
+        summary: `Downloaded ${roles.length} ${roles.length === 1 ? 'role' : 'roles'} as CSV`,
+        after: { rows: roles.length, filters: { q: query.q ?? null, from: query.from ?? null, to: query.to ?? null } },
+      });
+      return { csv, filename: `roles-${new Date().toISOString().slice(0, 10)}.csv` };
+    });
+  }
+
+  private async count(client: PoolClient, params: unknown[], where: string[]): Promise<number> {
+    const { rows } = await client.query<{ n: string }>(
+      `SELECT count(*) AS n FROM role r ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`,
+      params,
+    );
+    return Number(rows[0]?.n ?? 0);
+  }
+
+  private async rows(client: PoolClient, params: unknown[], where: string[], tail: string): Promise<RoleRow[]> {
+    const { rows } = await client.query<RoleRow>(
+      `SELECT r.id, r.key, r.name, r.is_system, r.created_at, r.updated_at,
+              (SELECT count(*) FROM role_grant g WHERE g.role_id = r.id) AS grant_count,
+              (SELECT json_agg(json_build_object(
+                        'module', p.module, 'level', p.level, 'field_mask', p.field_mask)
+                      ORDER BY p.module)
+                 FROM role_permission p WHERE p.role_id = r.id) AS permissions
+         FROM role r
+         ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+        ORDER BY r.key
+        ${tail}`,
+      params,
+    );
+    return rows;
   }
 
   /**
@@ -168,7 +240,7 @@ export class RolesService {
     roleId: string,
   ): Promise<RoleDto | null> {
     const { rows } = await client.query<RoleRow>(
-      `SELECT r.id, r.key, r.name,
+      `SELECT r.id, r.key, r.name, r.is_system, r.created_at, r.updated_at,
               (SELECT count(*) FROM role_grant g WHERE g.role_id = r.id) AS grant_count,
               (SELECT json_agg(json_build_object(
                         'module', p.module, 'level', p.level, 'field_mask', p.field_mask)
@@ -187,6 +259,9 @@ function present(row: RoleRow): RoleDto {
     key: row.key,
     name: row.name,
     grantCount: Number(row.grant_count),
+    isSystem: row.is_system,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
     permissions: (row.permissions ?? []).map((p): RolePermissionDto => {
       const deny = p.field_mask?.deny ?? [];
       return {
@@ -202,4 +277,24 @@ function present(row: RoleRow): RoleDto {
 function describe(permissions: readonly RolePermissionDto[]): string {
   if (permissions.length === 0) return 'nothing';
   return permissions.map((p) => `${p.module} ${p.level}`).join(', ');
+}
+
+/** The search and date filters shared by the list and its download. */
+function filters(query: Pick<RolesQuery, 'q' | 'from' | 'to'>): { params: unknown[]; where: string[] } {
+  const params: unknown[] = [];
+  const where: string[] = [];
+  const q = query.q?.trim();
+  if (q) {
+    params.push(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+    where.push(`(r.name ILIKE $${params.length} ESCAPE '\\' OR r.key ILIKE $${params.length} ESCAPE '\\')`);
+  }
+  if (query.from) {
+    params.push(query.from);
+    where.push(`r.created_at >= $${params.length}::timestamptz`);
+  }
+  if (query.to) {
+    params.push(query.to);
+    where.push(`r.created_at < $${params.length}::timestamptz`);
+  }
+  return { params, where };
 }

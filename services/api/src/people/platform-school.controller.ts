@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -9,6 +10,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiProduces,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -16,10 +18,13 @@ import { platformCaller } from '../authz/giver';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
 import { TENANTS_MODULE } from '../platform/plans.service';
 import { RolesService } from '../roles/roles.service';
-import { RoleDto, RoleList, UpdateRoleDto } from '../roles/roles.dto';
+import { RoleDto, RoleList, RolesExportQuery, RolesQuery, UpdateRoleDto } from '../roles/roles.dto';
 import {
   DISABLE_PERSON,
   ENABLE_PERSON,
+  EXPORT_422,
+  EXPORT_PEOPLE,
+  sendCsv,
   REACH_422,
   RESET_422,
   RESET_PASSWORD,
@@ -36,6 +41,7 @@ import {
   GrantRole,
   GrantableRoleList,
   PasswordReset,
+  PeopleExportQuery,
   PeoplePage,
   PeopleQuery,
   Person,
@@ -72,7 +78,9 @@ export class PlatformSchoolPeopleController {
   @ApiOperation({
     operationId: 'platformSchoolPeople',
     summary: 'Everybody with a login at a school, and the roles they hold',
-    description: 'As GET /v1/people, for the school named: parents and pupils left out, by cursor, `q` on name, phone or email.',
+    description:
+      'As GET /v1/people, for the school named: parents and pupils left out, by cursor, `q` on name, phone or email, ' +
+      '`from` / `to` on the latest grant and `status`.',
   })
   @ApiOkResponse({ type: PeoplePage })
   @ApiBadRequestResponse({ description: 'A malformed cursor or limit.' })
@@ -80,6 +88,27 @@ export class PlatformSchoolPeopleController {
   @ApiNotFoundResponse({ description: NO_SCHOOL })
   list(@Param('schoolId', ParseUUIDPipe) schoolId: string, @Query() query: PeopleQuery): Promise<PeoplePage> {
     return this.people.list(platformCaller(schoolId), query);
+  }
+
+  @Get('people/export')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
+  @ApiProduces('text/csv')
+  @ApiOperation({
+    operationId: 'platformSchoolExportPeople',
+    summary: 'A school’s people list, with its filters, as a CSV',
+    description: `As GET /v1/people/export, for the school named. ${EXPORT_PEOPLE}`,
+  })
+  @ApiOkResponse({ description: 'text/csv; charset=utf-8, with a byte order mark.' })
+  @ApiForbiddenResponse({ description: NOT_PERMITTED })
+  @ApiNotFoundResponse({ description: NO_SCHOOL })
+  @ApiUnprocessableEntityResponse({ description: EXPORT_422 })
+  async exportPeople(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Query() query: PeopleExportQuery,
+    @Res() response: Response,
+  ): Promise<void> {
+    const { csv, filename } = await this.people.exportCsv(platformCaller(schoolId), query);
+    sendCsv(response, filename, csv);
   }
 
   @Get('people/grantable-roles')
@@ -263,8 +292,29 @@ export class PlatformSchoolPeopleController {
   @ApiOkResponse({ type: RoleList })
   @ApiForbiddenResponse({ description: NOT_PERMITTED })
   @ApiNotFoundResponse({ description: NO_SCHOOL })
-  roleList(@Param('schoolId', ParseUUIDPipe) schoolId: string): Promise<RoleList> {
-    return this.roles.list(platformCaller(schoolId));
+  roleList(@Param('schoolId', ParseUUIDPipe) schoolId: string, @Query() query: RolesQuery): Promise<RoleList> {
+    return this.roles.list(platformCaller(schoolId), query);
+  }
+
+  @Get('roles/export')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
+  @ApiProduces('text/csv')
+  @ApiOperation({
+    operationId: 'platformSchoolExportRoles',
+    summary: 'A school’s roles, with the list’s filters, as a CSV',
+    description: 'As GET /v1/roles/export, for the school named.',
+  })
+  @ApiOkResponse({ description: 'text/csv; charset=utf-8, with a byte order mark.' })
+  @ApiForbiddenResponse({ description: NOT_PERMITTED })
+  @ApiNotFoundResponse({ description: NO_SCHOOL })
+  @ApiUnprocessableEntityResponse({ description: EXPORT_422 })
+  async exportRoles(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Query() query: RolesExportQuery,
+    @Res() response: Response,
+  ): Promise<void> {
+    const { csv, filename } = await this.roles.exportCsv(platformCaller(schoolId), query);
+    sendCsv(response, filename, csv);
   }
 
   @Put('roles/:roleId')

@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 343 items, 673.85 engineer-days
+Weeks 15-22 - 344 items, 674.85 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -709,4 +709,5 @@ Weeks 15-22 - 343 items, 673.85 engineer-days
 | `S4-WEB-74` | WEB | 0.25 | The bell hears new notices the moment they arrive, and checks slowly only as a fallback | S4-API-80, S4-WEB-73 |
 | `S4-API-81` | API | 0.5 | The audit trail downloads as CSV, filtered the way the screen is | S1-API-07 |
 | `S4-WEB-75` | WEB | 1 | The audit trail filters by dates, pages Previous and Next, and downloads what is filtered | S4-API-81 |
+| `S4-API-82` | API | 1 | People and roles filter by date, page, and download as CSV | S4-API-63, S1-API-13 |
 | `S4-API-78` | API | 0.25 | Support notices reach a school person who signed in with a temporary password | S4-API-76 |

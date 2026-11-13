@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Query, Req, Res, UnauthorizedException } from '@nestjs/common';
+import type { Response } from 'express';
 import { schoolCaller } from '../authz/giver';
 import {
   ApiBadRequestResponse,
@@ -7,14 +8,17 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiProduces,
   ApiTags,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { RolesService } from './roles.service';
-import { RoleDto, RoleList, UpdateRoleDto } from './roles.dto';
+import { RoleDto, RoleList, RolesExportQuery, RolesQuery, UpdateRoleDto } from './roles.dto';
+import { sendCsv } from '../people/people.controller';
 
 @ApiTags('roles')
 @Controller({ path: 'roles', version: '1' })
@@ -30,14 +34,39 @@ export class RolesController {
     description:
       'Every role with its whole row, plus the modules the school has switched on - the ' +
       'columns of the matrix. A designer offering a module the school does not have would ' +
-      'be offering a permission that does nothing.',
+      'be offering a permission that does nothing. `q` matches name or key; `from` (inclusive) and `to` ' +
+      '(exclusive) are on when the role was made (`created_at`); `limit` and `offset` page the roles by ' +
+      'key and `total` counts them all. With no `limit`, every matching role comes back.',
   })
   @ApiOkResponse({ type: RoleList })
+  @ApiBadRequestResponse({ description: 'A malformed date, limit or offset.' })
   @ApiForbiddenResponse({ description: 'No read access to roles and audit.' })
-  list(): Promise<RoleList> {
+  list(@Query() query: RolesQuery): Promise<RoleList> {
     const context = currentContext();
     if (!context) throw new UnauthorizedException('Sign-in required.');
-    return this.roles.list(schoolCaller());
+    return this.roles.list(schoolCaller(), query);
+  }
+
+  @Get('export')
+  @RequirePermission({ module: 'roles_audit', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiProduces('text/csv')
+  @ApiOperation({
+    operationId: 'exportRoles',
+    summary: 'The roles list, with its filters, as a CSV',
+    description:
+      'Every role `q`, `from` and `to` match, no paging: name, key, preset or custom, people holding it, ' +
+      'created, updated, and one cell of module levels such as `fees:W; students:R`. A cell starting ' +
+      '= + - @ is quoted as text. At most 50,000 rows: more is a 422 before any bytes. Audited as ' +
+      '`roles.exported` with its filters and row count.',
+  })
+  @ApiOkResponse({ description: 'text/csv; charset=utf-8, with a byte order mark.' })
+  @ApiBadRequestResponse({ description: 'A malformed date.' })
+  @ApiForbiddenResponse({ description: 'No read access to roles and audit.' })
+  @ApiUnprocessableEntityResponse({ description: '`too_many_rows`: more than 50,000 match.' })
+  async export(@Query() query: RolesExportQuery, @Res() response: Response): Promise<void> {
+    const { csv, filename } = await this.roles.exportCsv(schoolCaller(), query);
+    sendCsv(response, filename, csv);
   }
 
   @Put(':id')

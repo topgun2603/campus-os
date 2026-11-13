@@ -1,13 +1,17 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsIn,
+  IsInt,
+  IsISO8601,
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
+  Min,
   ValidateNested,
 } from 'class-validator';
 
@@ -58,9 +62,61 @@ export class RoleDto {
   })
   grantCount!: number;
 
+  @ApiProperty({ description: 'A preset the platform made for the school (it can be renamed, not deleted), not one the school authored.' })
+  isSystem!: boolean;
+
+  @ApiProperty({ description: 'When the role was made.' })
+  createdAt!: string;
+
+  @ApiProperty({ description: 'When its name or permissions last changed.' })
+  updatedAt!: string;
+
   @ApiProperty({ type: [RolePermissionDto] })
   permissions!: RolePermissionDto[];
 }
+
+export class RolesQuery {
+  @ApiPropertyOptional({ example: 'teacher', description: 'Matches the role’s name or key, ignoring case.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  q?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-04-01',
+    description: 'Only roles made on or after this (`created_at`; an ISO date or date-time).',
+  })
+  @IsOptional()
+  @IsISO8601()
+  from?: string;
+
+  @ApiPropertyOptional({ example: '2026-05-01', description: 'Only roles made before this (exclusive).' })
+  @IsOptional()
+  @IsISO8601()
+  to?: string;
+
+  @ApiPropertyOptional({
+    example: 12,
+    maximum: 100,
+    description: 'Roles per page. Absent: every role matching, as before.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined || value === '' ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional({ example: 0, default: 0, description: 'Roles to skip, ordered by key.' })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined || value === '' ? undefined : Number(value)))
+  @IsInt()
+  @Min(0)
+  offset?: number;
+}
+
+/** The download's filters: the list's, without the paging. */
+export class RolesExportQuery extends PickType(RolesQuery, ['q', 'from', 'to'] as const) {}
 
 export class RoleList {
   @ApiProperty({ type: [RoleDto] })
@@ -75,6 +131,9 @@ export class RoleList {
       'that does nothing.',
   })
   modules!: string[];
+
+  @ApiProperty({ example: 14, description: 'How many roles match `q`, `from` and `to`, before paging.' })
+  total!: number;
 }
 
 export class UpdateRoleDto {
