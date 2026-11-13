@@ -20916,6 +20916,46 @@
         ],
         "type": "object"
       },
+      "HandoutCharge": {
+        "properties": {
+          "amountPaise": {
+            "description": "qty x unitPricePaise, integer paise.",
+            "type": "number"
+          },
+          "invoiceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "example": "INV/2627/00123",
+            "type": "string"
+          },
+          "qty": {
+            "description": "Units charged, at the price on the kit line when handed out.",
+            "type": "number"
+          },
+          "state": {
+            "description": "Cancelled when the hand-out was undone before payment.",
+            "enum": [
+              "billed",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "unitPricePaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "qty",
+          "unitPricePaise",
+          "amountPaise",
+          "state",
+          "invoiceId",
+          "invoiceNumber"
+        ],
+        "type": "object"
+      },
       "HandoutLineInput": {
         "properties": {
           "kitLineId": {
@@ -21005,6 +21045,16 @@
           "branchId": {
             "format": "uuid",
             "type": "string"
+          },
+          "charge": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HandoutCharge"
+              }
+            ],
+            "description": "What this hand-out put on the pupil’s fees (S4-API-87); null for a free line or staff.",
+            "nullable": true,
+            "type": "object"
           },
           "collectedBy": {
             "enum": [
@@ -21133,7 +21183,8 @@
           "dueOn",
           "undoneOn",
           "undoneBy",
-          "undoReason"
+          "undoReason",
+          "charge"
         ],
         "type": "object"
       },
@@ -44274,12 +44325,22 @@
       },
       "SheetCell": {
         "properties": {
+          "billedPaise": {
+            "description": "Paise billed to the pupil’s fees for this line, across hand-outs not undone (S4-API-87).",
+            "type": "number"
+          },
           "entitledQty": {
             "description": "The line’s quantity per person.",
             "type": "number"
           },
           "handedQty": {
             "type": "number"
+          },
+          "invoiceNumber": {
+            "description": "The invoice of the latest billed hand-out.",
+            "example": "KIT/2627/00012",
+            "nullable": true,
+            "type": "string"
           },
           "kitLineId": {
             "format": "uuid",
@@ -44316,7 +44377,9 @@
           "pendingQty",
           "lastCollectedBy",
           "lastCollectorName",
-          "lastHandedOn"
+          "lastHandedOn",
+          "billedPaise",
+          "invoiceNumber"
         ],
         "type": "object"
       },

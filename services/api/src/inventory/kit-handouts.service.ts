@@ -11,6 +11,7 @@ import type { AuditRecorder } from '../database/audit';
 import { currentContext } from '../database/tenant-context';
 import { ScopeService } from '../authz/scope.service';
 import { InventoryService } from './inventory.service';
+import { billKitHandout, cancelKitCharge, type KitChargeInput } from './kit-charges';
 import type { HolderView, ItemKind } from './inventory.dto';
 import type {
   BulkHandoutResult,
@@ -49,6 +50,8 @@ interface KitLine {
   itemKind: ItemKind;
   qty: number;
   charged: boolean;
+  /** Integer paise when charged (0286), else null. */
+  pricePaise: number | null;
 }
 
 interface Kit {
@@ -110,6 +113,12 @@ interface HandoutRow {
   undone_on: string | null;
   undone_by_label: string | null;
   undo_reason: string | null;
+  charge_qty: number | null;
+  charge_unit_paise: string | null;
+  charge_paise: string | null;
+  charge_state: 'billed' | 'cancelled' | null;
+  charge_invoice_id: string | null;
+  charge_invoice_number: string | null;
 }
 
 const HANDOUT_SELECT = `
@@ -122,7 +131,9 @@ const HANDOUT_SELECT = `
          to_char(h.handed_on, 'YYYY-MM-DD') AS handed_on, h.handed_by_label, h.note, h.state,
          h.inventory_issue_id, to_char(n.due_on, 'YYYY-MM-DD') AS due_on,
          to_char(h.undone_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS undone_on,
-         h.undone_by_label, h.undo_reason
+         h.undone_by_label, h.undo_reason,
+         ch.qty AS charge_qty, ch.unit_price_paise AS charge_unit_paise, ch.amount_paise AS charge_paise,
+         ch.state AS charge_state, ch.invoice_id AS charge_invoice_id, inv.number AS charge_invoice_number
     FROM kit_handout h
     JOIN inventory_kit k ON k.tenant_id = h.tenant_id AND k.id = h.kit_id
     JOIN inventory_kit_line l ON l.tenant_id = h.tenant_id AND l.id = h.kit_line_id
@@ -131,7 +142,9 @@ const HANDOUT_SELECT = `
     LEFT JOIN student st ON st.tenant_id = h.tenant_id AND st.id = h.student_id
     LEFT JOIN section sec ON sec.tenant_id = st.tenant_id AND sec.id = st.section_id
     LEFT JOIN class c ON c.tenant_id = sec.tenant_id AND c.id = sec.class_id
-    LEFT JOIN staff sf ON sf.tenant_id = h.tenant_id AND sf.id = h.staff_id`;
+    LEFT JOIN staff sf ON sf.tenant_id = h.tenant_id AND sf.id = h.staff_id
+    LEFT JOIN kit_handout_charge ch ON ch.tenant_id = h.tenant_id AND ch.kit_handout_id = h.id
+    LEFT JOIN invoice inv ON inv.tenant_id = ch.tenant_id AND inv.id = ch.invoice_id`;
 
 const CAMPUS = (alias: string) =>
   `($1::boolean OR ${alias}.branch_id = ANY($2::uuid[])) AND ($3::uuid IS NULL OR ${alias}.branch_id = $3::uuid)`;
@@ -176,8 +189,11 @@ class ShortStock extends ConflictException {
  * the short lines come back in the answer.
  *
  * **Who may** is the `inventory` module (R reads, W hands out and undoes) and a
- * grant that reaches the kit's campus. Charging a charged line is S4-API-87; a
- * hand-out here makes no fee and reads no price.
+ * grant that reaches the kit's campus.
+ *
+ * **A charged line handed to a pupil is billed** (S4-API-87, kit-charges.ts): one
+ * fee invoice per pupil per request, inside the same transaction or savepoint, so
+ * a refused or replayed hand-out bills nothing; staff are never charged.
  */
 @Injectable()
 export class KitHandoutsService {
@@ -246,8 +262,9 @@ export class KitHandoutsService {
       item_kind: ItemKind;
       qty: number;
       charged: boolean;
+      price_paise: number | null;
     }>(
-      `SELECT l.id, l.item_id, i.name AS item_name, i.unit, i.kind AS item_kind, l.qty, l.charged
+      `SELECT l.id, l.item_id, i.name AS item_name, i.unit, i.kind AS item_kind, l.qty, l.charged, l.price_paise
          FROM inventory_kit_line l
          JOIN inventory_item i ON i.tenant_id = l.tenant_id AND i.id = l.item_id
         WHERE l.kit_id = $1
@@ -274,6 +291,7 @@ export class KitHandoutsService {
         itemKind: l.item_kind,
         qty: l.qty,
         charged: l.charged,
+        pricePaise: l.charged && l.price_paise !== null ? Number(l.price_paise) : null,
       })),
     };
   }
@@ -416,12 +434,17 @@ export class KitHandoutsService {
       collected_by: Collector;
       collected_by_name: string | null;
       handed_on: string;
+      billed_paise: string | null;
+      invoice_number: string | null;
     }>(
-      `SELECT kit_line_id, student_id, staff_id, qty, collected_by, collected_by_name,
-              to_char(handed_on, 'YYYY-MM-DD') AS handed_on
-         FROM kit_handout
-        WHERE kit_id = $1 AND state = 'handed'
-        ORDER BY handed_on, created_at, id`,
+      `SELECT h.kit_line_id, h.student_id, h.staff_id, h.qty, h.collected_by, h.collected_by_name,
+              to_char(h.handed_on, 'YYYY-MM-DD') AS handed_on,
+              ch.amount_paise AS billed_paise, inv.number AS invoice_number
+         FROM kit_handout h
+         LEFT JOIN kit_handout_charge ch ON ch.tenant_id = h.tenant_id AND ch.kit_handout_id = h.id AND ch.state = 'billed'
+         LEFT JOIN invoice inv ON inv.tenant_id = ch.tenant_id AND inv.id = ch.invoice_id
+        WHERE h.kit_id = $1 AND h.state = 'handed'
+        ORDER BY h.handed_on, h.created_at, h.id`,
       [kit.id],
     );
     const byPerson = new Map<string, typeof handed>();
@@ -441,6 +464,7 @@ export class KitHandoutsService {
         const lineRows = mine.filter((h) => h.kit_line_id === l.id);
         const last = lineRows[lineRows.length - 1];
         const handedQty = lineRows.reduce((n, h) => n + h.qty, 0);
+        const billed = lineRows.filter((h) => h.billed_paise !== null);
         return {
           kitLineId: l.id,
           entitledQty: l.qty,
@@ -449,6 +473,8 @@ export class KitHandoutsService {
           lastCollectedBy: last?.collected_by ?? null,
           lastCollectorName: last ? (last.collected_by_name ?? 'self') : null,
           lastHandedOn: last?.handed_on ?? null,
+          billedPaise: billed.reduce((n, h) => n + Number(h.billed_paise), 0),
+          invoiceNumber: billed[billed.length - 1]?.invoice_number ?? null,
         };
       });
       return {
@@ -715,6 +741,7 @@ export class KitHandoutsService {
     // (terms carry no dates yet), or today if that has passed.
     const dueOn = dueDayFor(kit.academicYear, opts.today);
     const ids: string[] = [];
+    const charges: KitChargeInput[] = [];
     for (const { line, qty } of give) {
       const issue = await this.inventory.issue(
         tenantId,
@@ -756,8 +783,29 @@ export class KitHandoutsService {
           opts.key,
         ],
       );
-      ids.push((rows[0] as { id: string }).id);
+      const handoutId = (rows[0] as { id: string }).id;
+      ids.push(handoutId);
+      // A pupil owes the school for a charged line; staff are never charged.
+      if (person.kind === 'student' && line.charged && line.pricePaise) {
+        charges.push({ handoutId, itemName: line.itemName, qty, unitPricePaise: line.pricePaise });
+      }
     }
+
+    // The fee due, in the same transaction (and, in a bulk run, the same savepoint).
+    await billKitHandout(
+      client,
+      audit,
+      {
+        tenantId,
+        branchId: kit.branchId,
+        studentId: person.id,
+        studentName: person.name,
+        kitLabel: kitLabel(kit),
+        academicYear: kit.academicYear,
+        today: opts.today,
+      },
+      charges,
+    );
 
     const handouts = await this.handoutsByIds(client, ids);
     const units = give.reduce((n, g) => n + g.qty, 0);
@@ -767,7 +815,7 @@ export class KitHandoutsService {
     audit({
       action: 'inventory.kit_handed_out',
       entityType: 'kit_handout',
-      entityId: ids[0] as string,
+      entityId: ids[0],
       branchId: kit.branchId,
       summary: short.length ? `${summary} (${short.length} short of stock)` : summary,
       after: {
@@ -929,6 +977,8 @@ export class KitHandoutsService {
       );
       const row = locked[0] as NonNullable<(typeof locked)[number]>;
       if (row.state === 'undone') throw new ConflictException('That hand-out has already been undone.');
+      // The fee side first: a paid charge refuses the undo before any stock moves.
+      await cancelKitCharge(client, audit, { handoutId, branchId: current.branch_id, userId, label, reason });
 
       const { rows: issues } = await client.query<{
         item_id: string;
@@ -1039,6 +1089,17 @@ function handoutOf(row: HandoutRow): HandoutView {
     undoneOn: row.undone_on,
     undoneBy: row.undone_by_label,
     undoReason: row.undo_reason,
+    charge:
+      row.charge_state && row.charge_invoice_id && row.charge_invoice_number
+        ? {
+            qty: Number(row.charge_qty),
+            unitPricePaise: Number(row.charge_unit_paise),
+            amountPaise: Number(row.charge_paise),
+            state: row.charge_state,
+            invoiceId: row.charge_invoice_id,
+            invoiceNumber: row.charge_invoice_number,
+          }
+        : null,
   };
 }
 

@@ -260,6 +260,20 @@ export class SheetCell {
   @ApiProperty({ type: String, nullable: true, description: 'Who collected the last hand-out: a name, or "self".' })
   lastCollectorName!: string | null;
   @ApiProperty({ type: String, nullable: true, example: '2026-11-13' }) lastHandedOn!: string | null;
+  @ApiProperty({ description: 'Paise billed to the pupil’s fees for this line, across hand-outs not undone (S4-API-87).' })
+  billedPaise!: number;
+  @ApiProperty({ type: String, nullable: true, example: 'KIT/2627/00012', description: 'The invoice of the latest billed hand-out.' })
+  invoiceNumber!: string | null;
+}
+
+export class HandoutCharge {
+  @ApiProperty({ description: 'Units charged, at the price on the kit line when handed out.' }) qty!: number;
+  @ApiProperty() unitPricePaise!: number;
+  @ApiProperty({ description: 'qty x unitPricePaise, integer paise.' }) amountPaise!: number;
+  @ApiProperty({ enum: ['billed', 'cancelled'], description: 'Cancelled when the hand-out was undone before payment.' })
+  state!: 'billed' | 'cancelled';
+  @ApiProperty({ format: 'uuid' }) invoiceId!: string;
+  @ApiProperty({ example: 'INV/2627/00123' }) invoiceNumber!: string;
 }
 
 export class SheetRow {
@@ -311,6 +325,12 @@ export class HandoutView {
   @ApiProperty({ type: String, nullable: true }) undoneOn!: string | null;
   @ApiProperty({ type: String, nullable: true }) undoneBy!: string | null;
   @ApiProperty({ type: String, nullable: true }) undoReason!: string | null;
+  @ApiProperty({
+    type: HandoutCharge,
+    nullable: true,
+    description: 'What this hand-out put on the pupil’s fees (S4-API-87); null for a free line or staff.',
+  })
+  charge!: HandoutCharge | null;
 }
 
 export class HandoutList {
