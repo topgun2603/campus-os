@@ -7646,6 +7646,18 @@
         "S4-API-06"
       ],
       "notes": "Owner, 2026-11-13: \"make the consent section more easily accessible, consider there will be minimum 1000 students whose consent is stored here\". The console read only the first 200 gaps, had no search, and could not find a pupil whose consent is already in force. GET /v1/consent/register: every enrolled pupil in reach for a purpose with their state, the date of the latest record and the guardian on file; q (name or admission number, wildcards escaped), sectionId, branchId, state (granted, withdrawn, none, missing), page and pageSize (max 200); counts per state under every filter but the state; the sections in reach with pupils and gaps, unaffected by search and section. POST /v1/consent/bulk-grants (owner chose \"tick pupils + one form\"): purpose, method, evidence reference, notice version and date once for up to 200 pupils; each record names the pupil's primary guardian on file, or their only one; pupils outside reach (not_found, no name), already granted, with no single guardian, or with a later record are skipped and named. One transaction, one audit_event per record, replay-safe on key:pupil, support sessions refused. Tests: register order, counts, sections, search, paging, reach, the skips, replay, 409 key reuse, 422 future, cross-tenant zero rows."
+    },
+    {
+      "id": "S4-WEB-86",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Consent register in the console: search, class and state filters, pages, a pupil in a dialog, and record a class at once",
+      "deps": [
+        "S4-API-91",
+        "S4-WEB-11"
+      ],
+      "notes": "Owner, 2026-11-13 (see S4-API-91). Replaces the gap list with the register: purpose tabs, counts per state as filter chips, a class list with each class's gaps, search by name or admission number, pages of 50. A pupil opens in a dialog (standing per purpose, history, record a grant or a withdrawal) rather than a side panel, so the forms are dialogs as the owner's rule asks. Tick pupils, or the whole page, and record one set of evidence for all of them; the result names who was skipped and why. All five screen states."
     }
   ]
 }

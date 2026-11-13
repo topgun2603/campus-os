@@ -1,4 +1,4 @@
-import type { ConsentGap } from './consent.source.js';
+import type { ConsentRegisterRow } from './consent.source.js';
 
 /** The local calendar day, YYYY-MM-DD. */
 export function todayOf(now: Date = new Date()): string {
@@ -23,13 +23,16 @@ export function decidedAtOf(date: string, now: Date = new Date()): string | null
 }
 
 /** "Grade 8 A" for a pupil, or a dash when they are in no section. */
-export function classOf(gap: Pick<ConsentGap, 'className' | 'sectionName'>): string {
-  return [gap.className, gap.sectionName].filter(Boolean).join(' ') || '-';
+export function classOf(row: Pick<ConsentRegisterRow, 'className' | 'sectionName'>): string {
+  return [row.className, row.sectionName].filter(Boolean).join(' ') || '-';
 }
 
-/** The distinct class-and-section labels in a list, sorted naturally. */
-export function classesIn(gaps: readonly ConsentGap[]): string[] {
-  return [...new Set(gaps.map(classOf))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+/** The most pupils one bulk grant takes (the API's limit). */
+export const BULK_LIMIT = 200;
+
+/** Whether a pupil can be ticked for a bulk grant: consent not already in force. */
+export function tickable(row: Pick<ConsentRegisterRow, 'state'>): boolean {
+  return row.state !== 'granted';
 }
 
 /** One key per form; a retry of the same form reuses it so the API records nothing twice. */

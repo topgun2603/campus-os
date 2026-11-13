@@ -1,8 +1,8 @@
 import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
- * Parental consent evidence, from `/v1/consent` (S4-API-06; the screen is
- * S4-WEB-11, ADR-0018).
+ * Parental consent evidence, from `/v1/consent` (S4-API-06 and S4-API-91; the
+ * screen is S4-WEB-11 and S4-WEB-86, ADR-0018).
  *
  * The school is the data fiduciary and collects consent; the platform records
  * the evidence the school supplies. So this file only says what to ask for. It
@@ -10,13 +10,16 @@ import type { ApiClient, components } from '@campus-os/api-client';
  * (422) or one before a record already on file (409), and says why in its own
  * words, which `ConsentError.said` carries to the screen.
  */
-export type ConsentGapPage = components['schemas']['ConsentGapPage'];
-export type ConsentGap = components['schemas']['ConsentGap'];
+export type ConsentRegisterPage = components['schemas']['ConsentRegisterPage'];
+export type ConsentRegisterRow = components['schemas']['ConsentRegisterRow'];
+export type ConsentSectionCount = components['schemas']['ConsentSectionCount'];
+export type ConsentBulkRecorded = components['schemas']['ConsentBulkRecorded'];
+export type ConsentBulkSkip = components['schemas']['ConsentBulkSkipped']['reason'];
 export type PupilConsent = components['schemas']['PupilConsent'];
 export type ConsentRecordView = components['schemas']['ConsentRecordView'];
 export type ConsentPurposeState = components['schemas']['ConsentPurposeState'];
 export type ConsentRecorded = components['schemas']['ConsentRecorded'];
-export type ConsentPurpose = ConsentGapPage['purpose'];
+export type ConsentPurpose = ConsentRegisterPage['purpose'];
 export type ConsentMethod = ConsentRecordView['method'];
 
 export const PURPOSES: readonly ConsentPurpose[] = [
@@ -58,11 +61,38 @@ export interface WithdrawalDraft {
   note?: string;
 }
 
+/** The register's filters: `missing` is none and withdrawn together, `all` sends no state. */
+export type RegisterState = 'missing' | 'granted' | 'withdrawn' | 'none' | 'all';
+export const REGISTER_STATES: readonly RegisterState[] = ['missing', 'granted', 'withdrawn', 'none', 'all'];
+
+export interface RegisterQuery {
+  purpose: ConsentPurpose;
+  state: RegisterState;
+  q: string;
+  sectionId: string;
+  page: number;
+  pageSize: number;
+}
+
+/** One set of evidence for many pupils; each record names the pupil's guardian on file (S4-API-91). */
+export interface BulkGrantDraft {
+  purpose: ConsentPurpose;
+  studentIds: string[];
+  method: ConsentMethod;
+  idempotencyKey: string;
+  evidenceRef: string;
+  noticeVersion: string;
+  /** ISO instant. */
+  decidedAt: string;
+  note?: string;
+}
+
 export interface ConsentSource {
-  gaps(purpose: ConsentPurpose): Promise<ConsentGapPage>;
+  register(query: RegisterQuery): Promise<ConsentRegisterPage>;
   pupil(studentId: string): Promise<PupilConsent>;
   grant(studentId: string, draft: GrantDraft): Promise<ConsentRecorded>;
   withdraw(studentId: string, draft: WithdrawalDraft): Promise<ConsentRecorded>;
+  bulkGrant(draft: BulkGrantDraft): Promise<ConsentBulkRecorded>;
 }
 
 /** 0 is "never reached the server"; 403 no grant or no reach; 409 a later record; 422 a date or guardian refused. */
@@ -91,10 +121,16 @@ async function reach<T>(call: () => Promise<T>): Promise<T> {
 
 export function apiConsentSource(client: ApiClient): ConsentSource {
   return {
-    async gaps(purpose) {
-      const { data, response } = await reach(() =>
-        client.GET('/v1/consent/gaps', { params: { query: { purpose, pageSize: 200 } } }),
-      );
+    async register({ purpose, state, q, sectionId, page, pageSize }) {
+      const query = {
+        purpose,
+        page,
+        pageSize,
+        ...(state !== 'all' ? { state } : {}),
+        ...(q.trim() ? { q: q.trim() } : {}),
+        ...(sectionId ? { sectionId } : {}),
+      };
+      const { data, response } = await reach(() => client.GET('/v1/consent/register', { params: { query } }));
       if (!response.ok || !data) throw new ConsentError(response.status);
       return data;
     },
@@ -116,6 +152,11 @@ export function apiConsentSource(client: ApiClient): ConsentSource {
       const { data, error, response } = await reach(() =>
         client.POST('/v1/consent/pupils/{studentId}/withdrawals', { params: { path: { studentId } }, body: draft }),
       );
+      if (!response.ok || !data) throw new ConsentError(response.status, said(error));
+      return data;
+    },
+    async bulkGrant(draft) {
+      const { data, error, response } = await reach(() => client.POST('/v1/consent/bulk-grants', { body: draft }));
       if (!response.ok || !data) throw new ConsentError(response.status, said(error));
       return data;
     },

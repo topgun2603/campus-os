@@ -5,12 +5,16 @@ import { JSDOM } from 'jsdom';
 import { tenant } from './fixture.mjs';
 
 /**
- * Consent evidence (S4-WEB-11): the console's half of S4-API-06.
+ * Consent evidence (S4-WEB-11, S4-WEB-86): the console's half of S4-API-06
+ * and S4-API-91.
  *
- * Held here: the gap list per purpose and class, a pupil's history newest first,
- * recording a grant (and that a refused date shows the API's own sentence),
- * withdrawing only after a confirm that says AI processing stops immediately,
- * and the five states, in two languages, with no controls for a reader.
+ * Held here: the register of every pupil per purpose, searched, filtered and
+ * paged by the server for a school of a thousand pupils; a pupil opened in a
+ * dialog with their history newest first; recording a grant (and that a
+ * refused date shows the API's own sentence); withdrawing only after a confirm
+ * that says AI processing stops immediately; ticking pupils and recording one
+ * set of evidence for all of them, with who was skipped and why; and the five
+ * states, in two languages, with no controls for a reader.
  */
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {
   url: 'http://localhost/consent',
@@ -39,14 +43,18 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   disconnect() {}
 };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+// Radix dialogs and selects reach for these, which jsdom does not have.
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
+window.HTMLElement.prototype.hasPointerCapture ??= () => false;
+window.HTMLElement.prototype.releasePointerCapture ??= () => {};
 
 let online = true;
 Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => online });
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { ConsentScreen, consentStatus, writeFailure } = await import('../dist-test/consent/ConsentScreen.js');
-const { decidedAtOf, todayOf, classOf, classesIn, newKey } = await import('../dist-test/consent/consent.js');
+const { ConsentScreen, consentStatus, writeFailure, SEARCH_REST_MS } = await import('../dist-test/consent/ConsentScreen.js');
+const { decidedAtOf, todayOf, classOf, newKey, tickable, BULK_LIMIT } = await import('../dist-test/consent/consent.js');
 const { apiConsentSource, ConsentError } = await import('../dist-test/consent/consent.source.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
@@ -60,28 +68,41 @@ const noop = () => undefined;
 
 // ------------------------------------------------------------------ data
 
-const gap = (over = {}) => ({
+const row = (over = {}) => ({
   studentId: 's-1',
   admissionNo: 'ADM-1',
   fullName: 'Rohan Verma',
+  sectionId: 'sec-8a',
   className: 'Grade 8',
   sectionName: 'A',
   state: 'none',
   since: null,
+  guardianName: 'Meera Verma',
+  guardianRelationship: 'Mother',
   ...over,
 });
-const GAPS = {
+const ROWS = [
+  row(),
+  row({ studentId: 's-2', admissionNo: 'ADM-2', fullName: 'Ishita Sharma', sectionId: 'sec-8b', sectionName: 'B', state: 'withdrawn', since: '2026-10-20T05:00:00.000Z', guardianName: null, guardianRelationship: null }),
+  row({ studentId: 's-3', admissionNo: 'ADM-3', fullName: 'Arjun Rao', sectionId: 'sec-9a', className: 'Grade 9', sectionName: 'A', guardianName: 'Ravi Rao', guardianRelationship: 'Father' }),
+  row({ studentId: 's-4', admissionNo: 'ADM-4', fullName: 'Kavya Iyer', sectionId: 'sec-9a', className: 'Grade 9', sectionName: 'A', state: 'granted', since: '2026-04-02T05:00:00.000Z' }),
+];
+const SECTIONS = [
+  { sectionId: 'sec-8a', label: 'Grade 8 A', pupils: 412, missing: 30 },
+  { sectionId: 'sec-8b', label: 'Grade 8 B', pupils: 398, missing: 12 },
+  { sectionId: 'sec-9a', label: 'Grade 9 A', pupils: 420, missing: 0 },
+];
+const page = (items, over = {}) => ({
   purpose: 'ai_answer_sheet_reading',
+  items,
   page: 1,
-  pageSize: 200,
-  total: 3,
-  items: [
-    gap(),
-    gap({ studentId: 's-2', admissionNo: 'ADM-2', fullName: 'Ishita Sharma', sectionName: 'B', state: 'withdrawn', since: '2026-10-20T05:00:00.000Z' }),
-    gap({ studentId: 's-3', admissionNo: 'ADM-3', fullName: 'Arjun Rao', className: 'Grade 9', sectionName: 'A' }),
-  ],
-};
-const EMPTY_GAPS = { purpose: 'ai_answer_sheet_reading', page: 1, pageSize: 200, total: 0, items: [] };
+  pageSize: 50,
+  total: 1230,
+  counts: { granted: 1188, withdrawn: 7, none: 35 },
+  sections: SECTIONS,
+  ...over,
+});
+const EMPTY = page([], { total: 0, counts: { granted: 1230, withdrawn: 0, none: 0 } });
 
 const record = (over = {}) => ({
   id: 'r-1',
@@ -120,16 +141,16 @@ const PUPIL = {
 const NEW_PUPIL = { ...PUPIL, studentId: 's-3', studentName: 'Arjun Rao', admissionNo: 'ADM-3', purposes: PUPIL.purposes.map((p) => ({ ...p, state: 'none', latest: null })), history: [] };
 
 function fakeSource(over = {}) {
-  const calls = { gaps: [], pupil: [], grant: [], withdraw: [] };
+  const calls = { register: [], pupil: [], grant: [], withdraw: [], bulk: [] };
   const fail = (key) => {
     if (over[key] instanceof Error) throw over[key];
   };
   return {
     calls,
-    async gaps(purpose) {
-      calls.gaps.push(purpose);
-      fail('gaps');
-      return over.gaps ?? { ...GAPS, purpose };
+    async register(query) {
+      calls.register.push({ ...query });
+      fail('register');
+      return over.register ?? { ...page(ROWS), purpose: query.purpose, page: query.page, pageSize: query.pageSize };
     },
     async pupil(id) {
       calls.pupil.push(id);
@@ -146,11 +167,17 @@ function fakeSource(over = {}) {
       fail('withdraw');
       return { replayed: false, record: record({ id: 'r-new', decision: 'withdrawn' }), current: { purpose: d.purpose, state: 'withdrawn', latest: null } };
     },
+    async bulkGrant(d) {
+      calls.bulk.push(d);
+      fail('bulk');
+      return over.bulk ?? { recorded: 1, replayed: 0, skipped: [{ studentId: 's-2', fullName: 'Ishita Sharma', reason: 'no_guardian' }] };
+    },
   };
 }
 
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 40))));
 const settleMotion = () => act(async () => void (await new Promise((r) => setTimeout(r, 260))));
+const settleSearch = () => act(async () => void (await new Promise((r) => setTimeout(r, SEARCH_REST_MS + 60))));
 
 async function mount(source, { modules, locale = 'en' } = {}) {
   const container = window.document.createElement('div');
@@ -167,11 +194,13 @@ async function mount(source, { modules, locale = 'en' } = {}) {
     );
   });
   await settle();
+  // Dialogs render into a portal on the body, outside the screen's container.
+  const doc = window.document;
   return {
     container,
-    $: (sel) => container.querySelector(sel),
-    $$: (sel) => [...container.querySelectorAll(sel)],
-    text: () => container.textContent,
+    $: (sel) => doc.querySelector(sel),
+    $$: (sel) => [...doc.querySelectorAll(sel)],
+    text: () => doc.body.textContent,
     unmount: async () => {
       await act(async () => root.unmount());
       container.remove();
@@ -201,10 +230,17 @@ const submit = (form) =>
 
 const WRITER = [{ key: 'consent', level: 'W' }];
 const READER = [{ key: 'consent', level: 'R' }];
+const last = (calls) => calls.at(-1);
 
 async function openPupil(m, id = 's-1') {
-  await click(m.$(`[data-gap="${id}"] [data-action="open-pupil"]`));
+  await click(m.$(`[data-row="${id}"] [data-action="open-pupil"]`));
   await settleMotion();
+  await settle();
+}
+
+async function openGrant(m, id = 's-1') {
+  await openPupil(m, id);
+  await click(m.$('[data-action="grant-open"]'));
   await settle();
 }
 
@@ -219,7 +255,7 @@ async function fillGrant(m, over = {}) {
 
 // ------------------------------------------------------------- helpers
 
-test('dates, classes and keys', () => {
+test('dates, classes, ticks and keys', () => {
   const morning = new Date(2026, 9, 28, 9, 0, 0);
   assert.equal(todayOf(morning), '2026-10-28');
   assert.equal(decidedAtOf('2026-10-28', morning), morning.toISOString(), 'today is now, never noon ahead of the clock');
@@ -229,16 +265,19 @@ test('dates, classes and keys', () => {
   assert.equal(decidedAtOf('28/10/2026', morning), null);
   assert.equal(classOf({ className: 'Grade 8', sectionName: 'A' }), 'Grade 8 A');
   assert.equal(classOf({ className: null, sectionName: null }), '-');
-  assert.deepEqual(classesIn(GAPS.items), ['Grade 8 A', 'Grade 8 B', 'Grade 9 A']);
+  assert.equal(tickable({ state: 'none' }), true);
+  assert.equal(tickable({ state: 'withdrawn' }), true);
+  assert.equal(tickable({ state: 'granted' }), false, 'consent in force needs no form');
+  assert.equal(BULK_LIMIT, 200);
   assert.notEqual(newKey(), newKey());
 });
 
-test('status: loading, error, no-permission and ready; an empty list is still ready', () => {
-  const base = { t, gaps: null, failure: null, offline: false, roles: ['principal'], onRetry: noop };
+test('status: loading, error, no-permission and ready; an empty register is still ready', () => {
+  const base = { t, register: null, failure: null, offline: false, roles: ['principal'], onRetry: noop };
   assert.equal(consentStatus(base).kind, 'loading');
   assert.equal(consentStatus({ ...base, failure: 500 }).kind, 'error');
   assert.equal(consentStatus({ ...base, failure: 403 }).kind, 'noPermission');
-  assert.equal(consentStatus({ ...base, gaps: EMPTY_GAPS }).kind, 'ready');
+  assert.equal(consentStatus({ ...base, register: EMPTY }).kind, 'ready');
 });
 
 test('writeFailure keeps the API sentence for a refused date and names the kind of refusal', () => {
@@ -259,127 +298,190 @@ test('the rail has a Consent entry gated on the consent cell, with an icon and b
   assert.ok(stringsFor('hi').nav.items[item.label]);
 });
 
-test('the source reads the gap list and the pupil, and posts bodies to the right routes', async () => {
+test('the source asks the register with only the filters set, and posts bodies to the right routes', async () => {
   const seen = [];
   const reply = (data, ok = true, status = 200) => ({ data: ok ? data : undefined, error: ok ? undefined : { message: ['bad date', 'and more'] }, response: { ok, status } });
   const client = {
-    GET: async (path, init) => (seen.push(['GET', path, init]), reply(path.includes('gaps') ? GAPS : PUPIL)),
-    POST: async (path, init) => (seen.push(['POST', path, init]), init.body.decidedAt === 'bad' ? reply(null, false, 422) : reply({ replayed: false })),
+    GET: async (path, init) => (seen.push(['GET', path, init]), reply(path.includes('register') ? page(ROWS) : PUPIL)),
+    POST: async (path, init) => (seen.push(['POST', path, init]), init.body.decidedAt === 'bad' ? reply(null, false, 422) : reply({ replayed: false, recorded: 2 })),
   };
   const source = apiConsentSource(client);
-  await source.gaps('photo_publication');
-  assert.deepEqual(seen[0][2].params.query, { purpose: 'photo_publication', pageSize: 200 });
+  await source.register({ purpose: 'photo_publication', state: 'all', q: '  ', sectionId: '', page: 1, pageSize: 50 });
+  assert.equal(seen[0][1], '/v1/consent/register');
+  assert.deepEqual(seen[0][2].params.query, { purpose: 'photo_publication', page: 1, pageSize: 50 });
+  await source.register({ purpose: 'photo_publication', state: 'missing', q: ' rohan ', sectionId: 'sec-8a', page: 3, pageSize: 25 });
+  assert.deepEqual(seen[1][2].params.query, { purpose: 'photo_publication', page: 3, pageSize: 25, state: 'missing', q: 'rohan', sectionId: 'sec-8a' });
   await source.pupil('s-1');
-  assert.equal(seen[1][1], '/v1/consent/pupils/{studentId}');
+  assert.equal(seen[2][1], '/v1/consent/pupils/{studentId}');
   await source.grant('s-1', { decidedAt: 'ok' });
-  assert.equal(seen[2][1], '/v1/consent/pupils/{studentId}/grants');
+  assert.equal(seen[3][1], '/v1/consent/pupils/{studentId}/grants');
   await source.withdraw('s-1', {});
-  assert.equal(seen[3][1], '/v1/consent/pupils/{studentId}/withdrawals');
+  assert.equal(seen[4][1], '/v1/consent/pupils/{studentId}/withdrawals');
+  await source.bulkGrant({ studentIds: ['s-1'], decidedAt: 'ok' });
+  assert.equal(seen[5][1], '/v1/consent/bulk-grants');
+  assert.deepEqual(seen[5][2].body.studentIds, ['s-1']);
   await assert.rejects(source.grant('s-1', { decidedAt: 'bad' }), (e) => e instanceof ConsentError && e.status === 422 && e.said === 'bad date. and more');
+  await assert.rejects(source.bulkGrant({ decidedAt: 'bad' }), (e) => e.status === 422);
   const down = apiConsentSource({ GET: async () => { throw new Error('net'); }, POST: noop });
-  await assert.rejects(down.gaps('photo_publication'), (e) => e.status === 0);
+  await assert.rejects(down.register({ purpose: 'photo_publication', state: 'all', q: '', sectionId: '', page: 1, pageSize: 50 }), (e) => e.status === 0);
 });
 
-// ------------------------------------------------------------- screen
+// ------------------------------------------------------------- the register
 
-test('gap list: pupils lacking consent for the purpose, withdrawn vs none, narrowed by class and section', async () => {
+test('register: opens on the pupils missing consent, with the whole school’s counts and each class’s gaps', async () => {
   const source = fakeSource();
   const m = await mount(source, { modules: WRITER });
-  assert.deepEqual(source.calls.gaps, ['ai_answer_sheet_reading']);
-  assert.equal(m.$$('[data-gap]').length, 3);
-  assert.equal(m.$('[data-gap="s-1"] [data-state="none"]').textContent, t.consent.stateNone);
-  assert.match(m.$('[data-gap="s-2"] [data-state="withdrawn"]').textContent, /Withdrawn/);
-  assert.equal(m.$('[data-part="gap-count"]').textContent, t.consent.gapsCount(3, 3));
+  assert.deepEqual(source.calls.register, [
+    { purpose: 'ai_answer_sheet_reading', state: 'missing', q: '', sectionId: '', page: 1, pageSize: 50 },
+  ]);
+  assert.equal(m.$$('[data-row]').length, 4);
+  assert.equal(m.$('[data-row="s-1"] [data-state="none"]').textContent, t.consent.stateNone);
+  assert.match(m.$('[data-row="s-2"] [data-state="withdrawn"]').textContent, /Withdrawn/);
+  assert.match(m.$('[data-row="s-4"] [data-state="granted"]').textContent, /Granted/);
+  assert.equal(m.$('[data-row="s-1"] [data-part="guardian"]').textContent, 'Meera Verma (Mother)');
+  assert.equal(m.$('[data-row="s-2"] [data-part="guardian"]').textContent, t.consent.noGuardian);
+  assert.equal(m.$('[data-part="register-count"]').textContent, t.consent.registerCount(1230));
+  assert.match(m.$('[data-state-filter="missing"]').textContent, /Missing consent\s*42/);
+  assert.match(m.$('[data-state-filter="granted"]').textContent, /1188/);
+  assert.match(m.$('[data-state-filter="all"]').textContent, /1230/);
+  assert.equal(m.$('[data-state-filter="missing"]').getAttribute('aria-pressed'), 'true');
+  assert.match(m.text(), /1–50 of 1230|1–4 of 1230/, 'the pager counts the whole match, not the page');
+  await m.unmount();
+});
 
-  await type(m.$('#consent-class'), 'Grade 8 A');
-  assert.deepEqual(m.$$('[data-gap]').map((r) => r.dataset.gap), ['s-1']);
-  assert.equal(m.$('[data-part="gap-count"]').textContent, t.consent.gapsCount(1, 3));
+test('register: state, class, search and page each ask the server, and a new filter goes back to page one', async () => {
+  const source = fakeSource();
+  const m = await mount(source, { modules: WRITER });
+
+  await click(m.$('[data-state-filter="granted"]'));
+  await settle();
+  assert.equal(last(source.calls.register).state, 'granted');
+
+  await click(m.$$('nav[aria-label="Pages"] button').find((b) => b.textContent === '2'));
+  await settle();
+  assert.equal(last(source.calls.register).page, 2);
+
+  await type(m.$('#consent-class'), 'sec-8b');
+  await settle();
+  assert.deepEqual([last(source.calls.register).sectionId, last(source.calls.register).page], ['sec-8b', 1]);
+
+  const before = source.calls.register.length;
+  await type(m.$('[data-part="search"]'), 'Ro');
+  await type(m.$('[data-part="search"]'), 'Rohan');
+  await settle();
+  assert.equal(source.calls.register.length, before, 'typing rests before asking');
+  await settleSearch();
+  await settle();
+  assert.equal(source.calls.register.length, before + 1, 'one question for the whole word');
+  assert.deepEqual([last(source.calls.register).q, last(source.calls.register).page], ['Rohan', 1]);
 
   await click(m.$('[data-purpose="photo_publication"]'));
   await settle();
-  assert.deepEqual(source.calls.gaps, ['ai_answer_sheet_reading', 'photo_publication']);
+  assert.equal(last(source.calls.register).purpose, 'photo_publication');
   await m.unmount();
 });
 
-test('empty gap list: says every pupil is covered, and the purposes stay usable', async () => {
-  const m = await mount(fakeSource({ gaps: EMPTY_GAPS }), { modules: WRITER });
-  assert.match(m.$('[data-part="no-gaps"]').textContent, /Every pupil in your reach has consent/);
-  assert.equal(m.$$('[data-gap]').length, 0);
+test('register: the class list names each class’s gaps', async () => {
+  const { optionsOf } = await import('./select-driver.mjs');
+  const m = await mount(fakeSource(), { modules: WRITER });
+  const options = await optionsOf(window, act, m.$('#consent-class'));
+  assert.ok(options.includes(t.consent.classOption('Grade 8 A', 30)));
+  assert.ok(options.includes(t.consent.classOption('Grade 9 A', 0)));
+  await m.unmount();
+});
+
+test('empty: with no gaps it says every pupil is covered; under a search it says nothing matches', async () => {
+  const m = await mount(fakeSource({ register: EMPTY }), { modules: WRITER });
+  assert.match(m.$('[data-part="no-rows"]').textContent, /Every pupil in your reach has consent/);
+  assert.equal(m.$$('[data-row]').length, 0);
   assert.ok(m.$('[data-purpose="photo_publication"]'));
+  await type(m.$('[data-part="search"]'), 'zzz');
+  await settleSearch();
+  await settle();
+  assert.equal(m.$('[data-part="no-rows"]').textContent, t.consent.noMatches);
   await m.unmount();
 });
 
-test('loading: a skeleton of the final layout shows until the list lands', async () => {
+test('loading: a skeleton of the final layout shows until the register lands', async () => {
   let release;
   const slow = fakeSource();
-  slow.gaps = () => new Promise((resolve) => { release = () => resolve(GAPS); });
+  slow.register = () => new Promise((resolve) => { release = () => resolve(page(ROWS)); });
   const m = await mount(slow, { modules: WRITER });
   assert.ok(m.$('[data-part="skeleton"]'));
   await act(async () => release());
   await settle();
   assert.ok(m.$('[data-part="skeleton"]') === null);
-  assert.equal(m.$$('[data-gap]').length, 3);
+  assert.equal(m.$$('[data-row]').length, 4);
   await m.unmount();
 });
 
 test('error: a failed read says nothing was changed and Try again reads again', async () => {
-  const source = fakeSource({ gaps: new ConsentError(500) });
+  const source = fakeSource({ register: new ConsentError(500) });
   const m = await mount(source, { modules: WRITER });
   assert.match(m.text(), new RegExp(t.consent.failed));
   assert.match(m.text(), new RegExp(t.states.wroteNothing));
-  assert.ok(m.$('[data-panel="gaps"]') === null);
+  assert.ok(m.$('[data-panel="register"]') === null);
   await click(m.$$('button').find((b) => b.textContent === t.states.retry));
   await settle();
-  assert.equal(source.calls.gaps.length, 2);
+  assert.equal(source.calls.register.length, 2);
   await m.unmount();
 });
 
 test('no permission: a 403 is the no-permission state and no pupil is named', async () => {
-  const m = await mount(fakeSource({ gaps: new ConsentError(403) }), { modules: READER });
+  const m = await mount(fakeSource({ register: new ConsentError(403) }), { modules: READER });
   assert.match(m.text(), new RegExp(t.states.cannotOpen(t.consent.module)));
-  assert.ok(m.$('[data-panel="gaps"]') === null);
+  assert.ok(m.$('[data-panel="register"]') === null);
   assert.ok(!m.text().includes('Rohan Verma'));
   await m.unmount();
 });
 
-test('offline: nothing loaded is the error state; loaded, a banner over what we had and no forms', async () => {
+test('offline: nothing loaded is the error state; loaded, a banner over what we had and no ticks or forms', async () => {
   online = false;
-  const failed = await mount(fakeSource({ gaps: new ConsentError(0) }), { modules: WRITER });
+  const failed = await mount(fakeSource({ register: new ConsentError(0) }), { modules: WRITER });
   assert.match(failed.text(), new RegExp(t.consent.offline));
   await failed.unmount();
 
   online = true;
   const m = await mount(fakeSource(), { modules: WRITER });
-  await openPupil(m);
-  assert.ok(m.$('[data-form="grant"]'));
+  assert.ok(m.$('[data-action="tick"]'));
   online = false;
   await act(async () => {
     window.dispatchEvent(new window.Event('offline'));
   });
   assert.ok(m.$('[data-state="offline"]'), 'the banner');
-  assert.ok(m.$('[data-gap="s-1"]'), 'what we had is still on screen');
-  assert.ok(m.$('[data-form="grant"]') === null);
+  assert.ok(m.$('[data-row="s-1"]'), 'what we had is still on screen');
+  assert.ok(m.$('[data-action="tick"]') === null);
   assert.equal(m.$('[data-part="offline-write"]').textContent, t.consent.offlineWrite);
+  await openPupil(m);
+  assert.ok(m.$('[data-action="grant-open"]') === null);
   online = true;
   await m.unmount();
 });
 
-test('a reader sees the list and the history but is offered no way to record', async () => {
+test('a reader sees the register and the history but is offered no way to record', async () => {
   const m = await mount(fakeSource(), { modules: READER });
   assert.equal(m.$('[data-part="read-only"]').textContent, t.consent.readOnly);
+  assert.ok(m.$('[data-action="tick"]') === null, 'no ticks');
+  assert.ok(m.$('[data-action="tick-page"]') === null);
   await openPupil(m);
   assert.ok(m.$('[data-part="history"]'));
-  assert.ok(m.$('[data-form="grant"]') === null);
+  assert.ok(m.$('[data-action="grant-open"]') === null);
   assert.ok(m.$('[data-action="withdraw-open"]') === null);
   await m.unmount();
 });
 
-test('a pupil: where each purpose stands, and the history newest first, append-only', async () => {
+// ------------------------------------------------------------- one pupil
+
+test('a pupil opens in a dialog: where each purpose stands, and the history newest first, append-only', async () => {
   const source = fakeSource();
   const m = await mount(source, { modules: WRITER });
-  assert.ok(m.$('[data-part="pick-pupil"]'));
-  await openPupil(m);
-  assert.deepEqual(source.calls.pupil, ['s-1']);
+  await click(m.$('[data-row="s-1"]'));
+  await settleMotion();
+  await settle();
+  assert.deepEqual(source.calls.pupil, ['s-1'], 'a click anywhere on the row opens the pupil');
+  const dialog = m.$('[data-dialog="pupil"]');
+  assert.ok(dialog);
+  assert.ok(!m.container.contains(dialog), 'over the list, not under it');
   assert.equal(m.$('[data-standing="school_administration"] [data-state]').dataset.state, 'granted');
   assert.equal(m.$('[data-standing="ai_answer_sheet_reading"] [data-state]').dataset.state, 'withdrawn');
   assert.deepEqual(m.$$('[data-record]').map((r) => r.dataset.record), ['r-2', 'r-1'], 'the API order is kept');
@@ -401,10 +503,12 @@ test('a pupil with no history says so; a pupil that fails to load says so and ca
   await bad.unmount();
 });
 
-test('record a grant: sends the guardian, method, evidence, notice version and date, then reloads', async () => {
+test('record a grant: the guardian on file is filled in, and the body carries every field; then both reload', async () => {
   const source = fakeSource();
   const m = await mount(source, { modules: WRITER });
-  await openPupil(m);
+  await openGrant(m);
+  assert.equal(m.$('#grant-guardian').value, 'Meera Verma', 'the guardian on file, to correct if someone else signed');
+  assert.equal(m.$('#grant-relationship').value, 'Mother');
   await type(m.$('#grant-method'), 'in_person');
   await fillGrant(m);
   await submit(m.$('[data-form="grant"]'));
@@ -423,25 +527,28 @@ test('record a grant: sends the guardian, method, evidence, notice version and d
   assert.match(body.idempotencyKey, /^consent-/);
   assert.match(m.$('[data-part="notice"]').textContent, /Consent recorded for Rohan Verma/);
   assert.equal(source.calls.pupil.length, 2, 'the pupil is re-read');
-  assert.equal(source.calls.gaps.length, 2, 'and so is the gap list');
+  assert.equal(source.calls.register.length, 2, 'and so is the register');
   await m.unmount();
 });
 
-test('a grant with a missing field is stopped before the API is asked', async () => {
+test('a grant with a missing field is stopped before the API is asked; Back returns to the history', async () => {
   const source = fakeSource();
   const m = await mount(source, { modules: WRITER });
-  await openPupil(m);
+  await openGrant(m);
   await fillGrant(m, { evidence: '' });
   await submit(m.$('[data-form="grant"]'));
   assert.equal(m.$('[data-part="invalid"]').textContent, t.consent.required);
   assert.equal(source.calls.grant.length, 0);
+  await click(m.$('[data-action="grant-back"]'));
+  assert.ok(m.$('[data-part="history"]'));
+  assert.ok(m.$('[data-form="grant"]') === null);
   await m.unmount();
 });
 
 test('a date the API refuses is shown in its own words and nothing is recorded; the retry reuses the key', async () => {
   const source = fakeSource({ grant: new ConsentError(422, 'decidedAt cannot be in the future') });
   const m = await mount(source, { modules: WRITER });
-  await openPupil(m);
+  await openGrant(m);
   await fillGrant(m, { date: '2026-12-31' });
   await submit(m.$('[data-form="grant"]'));
   await settle();
@@ -450,15 +557,14 @@ test('a date the API refuses is shown in its own words and nothing is recorded; 
   assert.equal(alert.dataset.status, '422');
   assert.match(alert.textContent, new RegExp(t.consent.refused));
   assert.match(alert.textContent, /decidedAt cannot be in the future/);
-  assert.equal(m.$('[data-part="notice"]').textContent, '', 'no success notice');
   await submit(m.$('[data-form="grant"]'));
   await settle();
   assert.equal(source.calls.grant.length, 2);
   assert.equal(source.calls.grant[0][1].idempotencyKey, source.calls.grant[1][1].idempotencyKey);
-
   await m.unmount();
+
   const back = await mount(fakeSource({ grant: new ConsentError(409, 'A later record is already on file') }), { modules: WRITER });
-  await openPupil(back);
+  await openGrant(back);
   await fillGrant(back, { date: '2026-01-01' });
   await submit(back.$('[data-form="grant"]'));
   await settle();
@@ -472,8 +578,7 @@ test('withdraw: records nothing until confirmed, and the confirm says AI process
   const m = await mount(source, { modules: WRITER });
   await openPupil(m);
   await click(m.$('[data-action="withdraw-open"]'));
-  await type(m.$('#withdraw-guardian'), 'Meera Verma');
-  await type(m.$('#withdraw-relationship'), 'Mother');
+  assert.equal(m.$('#withdraw-guardian').value, 'Meera Verma');
   await submit(m.$('[data-form="withdraw"]'));
   await settleMotion();
   assert.equal(source.calls.withdraw.length, 0, 'asking is not recording');
@@ -501,8 +606,6 @@ test('a refused withdrawal returns to the form with the API sentence', async () 
   const m = await mount(fakeSource({ withdraw: new ConsentError(409, 'A later record is already on file') }), { modules: WRITER });
   await openPupil(m);
   await click(m.$('[data-action="withdraw-open"]'));
-  await type(m.$('#withdraw-guardian'), 'Meera Verma');
-  await type(m.$('#withdraw-relationship'), 'Mother');
   await submit(m.$('[data-form="withdraw"]'));
   await settleMotion();
   await click(m.$('[data-action="confirm-withdraw"]'));
@@ -512,15 +615,122 @@ test('a refused withdrawal returns to the form with the API sentence', async () 
   await m.unmount();
 });
 
+// ------------------------------------------------------------- many pupils
+
+test('ticking: only pupils without consent in force can be ticked; the page box ticks just those', async () => {
+  const m = await mount(fakeSource(), { modules: WRITER });
+  assert.deepEqual(
+    m.$$('[data-row]').filter((r) => r.querySelector('[data-action="tick"]')).map((r) => r.dataset.row),
+    ['s-1', 's-2', 's-3'],
+    'Kavya’s consent is in force',
+  );
+  assert.ok(m.$('[data-part="bulk-bar"]') === null);
+  await click(m.$('[data-action="tick-page"]'));
+  await settleMotion();
+  assert.equal(m.$('[data-part="ticked"]').textContent, t.consent.ticked(3));
+  await click(m.$('[data-row="s-2"] [data-action="tick"]'));
+  assert.equal(m.$('[data-part="ticked"]').textContent, t.consent.ticked(2));
+  assert.equal(m.$$('[data-dialog]').length, 0, 'a tick does not open the pupil');
+  await click(m.$('[data-action="clear-ticks"]'));
+  await settleMotion();
+  assert.ok(m.$('[data-part="bulk-bar"]') === null);
+  await m.unmount();
+});
+
+test('ticks survive a page and a search, and a new purpose clears them', async () => {
+  const m = await mount(fakeSource(), { modules: WRITER });
+  await click(m.$('[data-row="s-1"] [data-action="tick"]'));
+  await click(m.$$('nav[aria-label="Pages"] button').find((b) => b.textContent === '2'));
+  await settle();
+  await type(m.$('[data-part="search"]'), 'Arjun');
+  await settleSearch();
+  await settle();
+  assert.equal(m.$('[data-part="ticked"]').textContent, t.consent.ticked(1));
+  await click(m.$('[data-purpose="photo_publication"]'));
+  await settle();
+  await settleMotion();
+  assert.ok(m.$('[data-part="bulk-bar"]') === null);
+  await m.unmount();
+});
+
+test('record for many: one dialog, the guardian gap said up front, then who was recorded and who was skipped', async () => {
+  const source = fakeSource();
+  const m = await mount(source, { modules: WRITER });
+  await click(m.$('[data-row="s-1"] [data-action="tick"]'));
+  await click(m.$('[data-row="s-2"] [data-action="tick"]'));
+  await click(m.$('[data-action="bulk-open"]'));
+  await settleMotion();
+  const dialog = m.$('[data-dialog="bulk"]');
+  assert.ok(dialog);
+  assert.match(dialog.textContent, new RegExp(t.consent.bulkTitle(2, t.consent.purposes.ai_answer_sheet_reading).replace(/[()]/g, '.')));
+  assert.equal(m.$('[data-part="bulk-who"]').textContent, 'Rohan Verma, Ishita Sharma.');
+  assert.equal(m.$('[data-part="bulk-unguarded"]').textContent, t.consent.bulkNoGuardian(1));
+
+  await submit(m.$('[data-form="bulk"]'));
+  assert.equal(m.$('[data-part="invalid"]').textContent, t.consent.required);
+  assert.equal(source.calls.bulk.length, 0);
+
+  await type(m.$('#bulk-evidence'), 'Consent forms 2026, Grade 8 file');
+  await type(m.$('#bulk-notice'), '2026-04');
+  await submit(m.$('[data-form="bulk"]'));
+  await settle();
+  assert.equal(source.calls.bulk.length, 1);
+  const body = source.calls.bulk[0];
+  assert.deepEqual(body.studentIds, ['s-1', 's-2']);
+  assert.equal(body.purpose, 'ai_answer_sheet_reading');
+  assert.equal(body.method, 'signed_form');
+  assert.equal(body.evidenceRef, 'Consent forms 2026, Grade 8 file');
+  assert.equal(body.noticeVersion, '2026-04');
+  assert.ok(Date.parse(body.decidedAt) <= Date.now());
+  assert.match(body.idempotencyKey, /^consent-/);
+  assert.ok(!('givenByName' in body), 'who consented comes from the guardian on file');
+
+  assert.equal(m.$('[data-part="bulk-recorded"]').textContent, t.consent.bulkDone(1));
+  const skipped = m.$('[data-skipped="s-2"]');
+  assert.equal(skipped.dataset.reason, 'no_guardian');
+  assert.match(skipped.textContent, /Ishita Sharma/);
+  assert.match(skipped.textContent, new RegExp(t.consent.skipReasons.no_guardian));
+  assert.equal(source.calls.register.length, 2, 'the register is re-read');
+  await click(m.$('[data-action="bulk-done"]'));
+  await settleMotion();
+  assert.ok(m.$('[data-dialog="bulk"]') === null);
+  assert.ok(m.$('[data-part="bulk-bar"]') === null, 'the ticks are cleared');
+  await m.unmount();
+});
+
+test('a refused bulk grant keeps the dialog with the API sentence; the retry reuses the key', async () => {
+  const source = fakeSource({ bulk: new ConsentError(422, 'Consent cannot be recorded as given in the future.') });
+  const m = await mount(source, { modules: WRITER });
+  await click(m.$('[data-row="s-3"] [data-action="tick"]'));
+  await click(m.$('[data-action="bulk-open"]'));
+  await settleMotion();
+  assert.ok(m.$('[data-part="bulk-unguarded"]') === null, 'Arjun has a guardian on file');
+  await type(m.$('#bulk-evidence'), 'File 9A');
+  await type(m.$('#bulk-notice'), '2026-04');
+  await submit(m.$('[data-form="bulk"]'));
+  await settle();
+  assert.match(m.$('[data-part="form-error"]').textContent, /cannot be recorded as given in the future/);
+  await submit(m.$('[data-form="bulk"]'));
+  await settle();
+  assert.equal(source.calls.bulk[0].idempotencyKey, source.calls.bulk[1].idempotencyKey);
+  await m.unmount();
+});
+
+// ------------------------------------------------------------- languages
+
 test('Hindi: the screen, the purposes and the confirm are translated, with the same keys', async () => {
   const en = stringsFor('en').consent;
   const hi = stringsFor('hi').consent;
   assert.deepEqual(Object.keys(hi).sort(), Object.keys(en).sort());
   assert.deepEqual(Object.keys(hi.purposes).sort(), Object.keys(en.purposes).sort());
   assert.deepEqual(Object.keys(hi.methods).sort(), Object.keys(en.methods).sort());
+  assert.deepEqual(Object.keys(hi.stateFilters).sort(), Object.keys(en.stateFilters).sort());
+  assert.deepEqual(Object.keys(hi.skipReasons).sort(), Object.keys(en.skipReasons).sort());
   const m = await mount(fakeSource(), { modules: WRITER, locale: 'hi' });
   assert.match(m.text(), new RegExp(hi.title));
   assert.match(m.text(), new RegExp(hi.purposes.ai_answer_sheet_reading));
+  assert.match(m.text(), new RegExp(hi.stateFilters.missing));
   assert.notEqual(hi.confirmBody, en.confirmBody);
+  assert.notEqual(hi.bulkLead, en.bulkLead);
   await m.unmount();
 });

@@ -4936,18 +4936,43 @@ export interface Strings {
     purposeTabs: string;
     classFilter: string;
     allClasses: string;
-    gapsHeading: string;
-    gapsCount: (shown: number, total: number) => string;
+    registerHeading: (purpose: string) => string;
+    registerCount: (total: number) => string;
+    stateFilter: string;
+    stateFilters: Record<string, string>;
+    search: string;
+    classOption: (label: string, missing: number) => string;
     noGaps: (purpose: string) => string;
-    noGapsInClass: string;
+    noMatches: string;
     colPupil: string;
     colAdmission: string;
     colClass: string;
+    colGuardian: string;
     colState: string;
+    noGuardian: string;
     stateNone: string;
+    stateGranted: (since: string) => string;
     stateWithdrawn: (since: string) => string;
     open: (name: string) => string;
-    pickPupil: string;
+    tickPage: string;
+    tickPupil: (name: string) => string;
+    ticked: (n: number) => string;
+    tickLimit: string;
+    clearTicks: string;
+    bulkStart: (n: number) => string;
+    bulkTitle: (n: number, purpose: string) => string;
+    bulkLead: string;
+    bulkWho: (first: string[], n: number) => string;
+    bulkNoGuardian: (n: number) => string;
+    bulkEvidenceHint: string;
+    bulkRecord: (n: number) => string;
+    bulkDone: (n: number) => string;
+    bulkReplayed: (n: number) => string;
+    bulkSkipped: (n: number) => string;
+    skipReasons: Record<string, string>;
+    unknownPupil: string;
+    done: string;
+    back: string;
     pupilFailed: string;
     pupilLoading: string;
     standing: string;
@@ -11534,18 +11559,54 @@ const en: Strings = {
     purposeTabs: 'Purpose',
     classFilter: 'Class and section',
     allClasses: 'All classes and sections',
-    gapsHeading: 'Pupils without consent',
-    gapsCount: (shown, total) => (shown === total ? `${total} to chase` : `${shown} of ${total} to chase`),
+    registerHeading: (purpose) => `Pupils: ${purpose}`,
+    registerCount: (total) => (total === 1 ? '1 pupil' : `${total} pupils`),
+    stateFilter: 'Standing',
+    stateFilters: {
+      missing: 'Missing consent',
+      granted: 'Granted',
+      withdrawn: 'Withdrawn',
+      none: 'Nothing on record',
+      all: 'Everyone',
+    },
+    search: 'Search by name or admission no.',
+    classOption: (label, missing) => (missing === 0 ? `${label} · all done` : `${label} · ${missing} missing`),
     noGaps: (purpose) => `Every pupil in your reach has consent in force for ${purpose}.`,
-    noGapsInClass: 'Nobody in this class and section is missing consent for this purpose.',
+    noMatches: 'No pupil matches these filters.',
     colPupil: 'Pupil',
     colAdmission: 'Admission no.',
     colClass: 'Class',
+    colGuardian: 'Guardian on file',
     colState: 'Standing',
+    noGuardian: 'None on file',
     stateNone: 'Nothing on record',
+    stateGranted: (since) => `Granted ${since}`,
     stateWithdrawn: (since) => `Withdrawn ${since}`,
     open: (name) => `Open ${name}`,
-    pickPupil: 'Choose a pupil from the list to see their consent history and record a change.',
+    tickPage: 'Tick every pupil on this page who still needs consent',
+    tickPupil: (name) => `Tick ${name}`,
+    ticked: (n) => (n === 1 ? '1 pupil ticked' : `${n} pupils ticked`),
+    tickLimit: 'At most 200 at once.',
+    clearTicks: 'Clear',
+    bulkStart: (n) => `Record consent for ${n}`,
+    bulkTitle: (n, purpose) => `Record consent for ${n} ${n === 1 ? 'pupil' : 'pupils'}: ${purpose}`,
+    bulkLead: 'For forms collected together. Each pupil’s record names their guardian on file; anyone without one is skipped and listed, to record one at a time.',
+    bulkWho: (first, n) => (n > first.length ? `${first.join(', ')} and ${n - first.length} more.` : `${first.join(', ')}.`),
+    bulkNoGuardian: (n) => `${n} of them ${n === 1 ? 'has' : 'have'} no single guardian on file and will be skipped.`,
+    bulkEvidenceHint: 'Where these forms are kept: a file or box reference.',
+    bulkRecord: (n) => `Record for ${n}`,
+    bulkDone: (n) => (n === 1 ? 'Consent recorded for 1 pupil.' : `Consent recorded for ${n} pupils.`),
+    bulkReplayed: (n) => `${n} had already been recorded by this submit, and were not recorded twice.`,
+    bulkSkipped: (n) => `Skipped: ${n}`,
+    skipReasons: {
+      not_found: 'Not found among your pupils',
+      already_granted: 'Consent already in force',
+      no_guardian: 'No single guardian on file: record one at a time',
+      later_record: 'A later record is on file',
+    },
+    unknownPupil: 'A pupil',
+    done: 'Done',
+    back: 'Back',
     pupilFailed: 'This pupil’s consent could not be loaded.',
     pupilLoading: 'Loading consent',
     standing: 'Where each purpose stands',
@@ -18382,18 +18443,54 @@ const hi: Strings = {
     purposeTabs: 'उद्देश्य',
     classFilter: 'कक्षा और अनुभाग',
     allClasses: 'सभी कक्षाएँ और अनुभाग',
-    gapsHeading: 'सहमति के बिना विद्यार्थी',
-    gapsCount: (shown, total) => (shown === total ? `${total} से संपर्क करना है` : `${total} में से ${shown} से संपर्क करना है`),
+    registerHeading: (purpose) => `विद्यार्थी: ${purpose}`,
+    registerCount: (total) => `${total} विद्यार्थी`,
+    stateFilter: 'स्थिति',
+    stateFilters: {
+      missing: 'सहमति बाकी',
+      granted: 'दी गई',
+      withdrawn: 'वापस ली गई',
+      none: 'कुछ दर्ज नहीं',
+      all: 'सभी',
+    },
+    search: 'नाम या प्रवेश क्रमांक से खोजें',
+    classOption: (label, missing) => (missing === 0 ? `${label} · सब पूरा` : `${label} · ${missing} बाकी`),
     noGaps: (purpose) => `आपके दायरे के हर विद्यार्थी की ${purpose} के लिए सहमति लागू है।`,
-    noGapsInClass: 'इस कक्षा और अनुभाग में इस उद्देश्य के लिए किसी की सहमति बाकी नहीं है।',
+    noMatches: 'इन फ़िल्टर से कोई विद्यार्थी नहीं मिला।',
     colPupil: 'विद्यार्थी',
     colAdmission: 'प्रवेश क्रमांक',
     colClass: 'कक्षा',
+    colGuardian: 'दर्ज अभिभावक',
     colState: 'स्थिति',
+    noGuardian: 'कोई दर्ज नहीं',
     stateNone: 'कुछ दर्ज नहीं',
+    stateGranted: (since) => `${since} को दी`,
     stateWithdrawn: (since) => `${since} को वापस ली`,
     open: (name) => `${name} खोलें`,
-    pickPupil: 'सहमति का इतिहास देखने और बदलाव दर्ज करने के लिए सूची से विद्यार्थी चुनें।',
+    tickPage: 'इस पेज के उन सभी विद्यार्थियों को चुनें जिनकी सहमति बाकी है',
+    tickPupil: (name) => `${name} को चुनें`,
+    ticked: (n) => `${n} विद्यार्थी चुने गए`,
+    tickLimit: 'एक बार में अधिकतम 200।',
+    clearTicks: 'हटाएँ',
+    bulkStart: (n) => `${n} के लिए सहमति दर्ज करें`,
+    bulkTitle: (n, purpose) => `${n} विद्यार्थियों के लिए सहमति दर्ज करें: ${purpose}`,
+    bulkLead: 'एक साथ जमा किए गए फ़ॉर्म के लिए। हर विद्यार्थी के रिकॉर्ड में उसका दर्ज अभिभावक लिखा जाता है; जिनका कोई अभिभावक दर्ज नहीं है, वे छोड़े जाते हैं और सूची में दिखते हैं, ताकि उन्हें एक-एक करके दर्ज किया जा सके।',
+    bulkWho: (first, n) => (n > first.length ? `${first.join(', ')} और ${n - first.length} अन्य।` : `${first.join(', ')}।`),
+    bulkNoGuardian: (n) => `इनमें से ${n} का कोई एक अभिभावक दर्ज नहीं है; वे छोड़े जाएँगे।`,
+    bulkEvidenceHint: 'ये फ़ॉर्म कहाँ रखे हैं: फ़ाइल या बॉक्स का संदर्भ।',
+    bulkRecord: (n) => `${n} के लिए दर्ज करें`,
+    bulkDone: (n) => `${n} विद्यार्थियों की सहमति दर्ज हुई।`,
+    bulkReplayed: (n) => `${n} इसी सबमिट से पहले ही दर्ज थे, दोबारा दर्ज नहीं हुए।`,
+    bulkSkipped: (n) => `छोड़े गए: ${n}`,
+    skipReasons: {
+      not_found: 'आपके विद्यार्थियों में नहीं मिला',
+      already_granted: 'सहमति पहले से लागू है',
+      no_guardian: 'कोई एक अभिभावक दर्ज नहीं: अलग से दर्ज करें',
+      later_record: 'बाद का रिकॉर्ड पहले से दर्ज है',
+    },
+    unknownPupil: 'एक विद्यार्थी',
+    done: 'हो गया',
+    back: 'वापस',
     pupilFailed: 'इस विद्यार्थी की सहमति लोड नहीं हो सकी।',
     pupilLoading: 'सहमति लोड हो रही है',
     standing: 'हर उद्देश्य की स्थिति',
