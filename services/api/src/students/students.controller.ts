@@ -2,7 +2,9 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -23,6 +25,7 @@ import {
   ApiConsumes,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -37,6 +40,7 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { StudentsService } from './students.service';
 import {
   CreateStudent,
+  DeleteStudent,
   StudentImportResult,
   ImportStudents,
   ListStudentsQuery,
@@ -234,6 +238,39 @@ export class StudentsController {
   ): Promise<StudentRecord> {
     const { tenantId, userId } = this.caller(request);
     return this.students.update(tenantId, userId, id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  /*
+   * W with `row`, as the amendment has: no role holds A on student records, and
+   * a class teacher who may write their own sections' records may remove an
+   * entry they made by mistake there, not anyone else's.
+   */
+  @RequirePermission({
+    module: 'student_records',
+    level: 'W',
+    row: { kind: 'student', from: 'params', key: 'id' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'deleteStudent',
+    summary: 'Delete a student entered by mistake',
+    description:
+      'Only while nothing but admission setup refers to the child (guardian links, a bus seat ' +
+      'nobody has ridden, a photograph). A student with attendance, marks, invoices, homework, ' +
+      'library loans or any other history is refused with 409 `student_has_history` and a ' +
+      '`history` list of kinds and counts: withdraw them instead (PATCH status). The reason is ' +
+      'audited with a snapshot of the record.',
+  })
+  @ApiNoContentResponse({ description: 'Deleted.' })
+  @ApiConflictResponse({
+    description: 'The student has history; the body lists it. Withdraw instead.',
+  })
+  @ApiNotFoundResponse({ description: 'No such student at this school.' })
+  @ApiForbiddenResponse({ description: 'No write access, or a student outside this person’s reach.' })
+  async remove(@Param('id', ParseUUIDPipe) id: string, @Body() body: DeleteStudent): Promise<void> {
+    await this.students.remove(id, body);
   }
 
   @Post('import')

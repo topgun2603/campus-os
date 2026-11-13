@@ -7452,6 +7452,17 @@
       "notes": "Owner, 2026-11-13: \"In the Goverence section in the roles and audit, we should have date ranges filters and paginations and download option to download items based on filters\". The audit trail is S4-API-81 / S4-WEB-75; this is People & access and Roles. People: From/To date pickers (To cannot precede From), the existing search, a page size of 25/50/100, and Previous/Next over a cursor stack so Previous does not start again from page 1; any filter change returns to page 1. Roles: search, From/To on the created date, and numbered pages with Page N of M above the card grid. Both: a Download CSV button that fetches with the signed-in token and saves the file, busy while it runs, showing the API's 422 sentence inline; empty states tell 'nothing yet' from 'nothing in these dates or this search' with Clear filters. The platform's School page People and Roles tabs get the same (platform export routes). English and Hindi."
     },
     {
+      "id": "S4-API-83",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A student entered by mistake can be deleted, with a reason; one with any history is refused and pointed to Withdraw",
+      "deps": [
+        "S1-API-14"
+      ],
+      "notes": "Owner, 2026-11-13: \"students should be delete able.. with the confimation. then each record click should go to the student details page. no need for 3 dots button\". Decision (do not re-argue): follow the staff precedent - delete is for an entry made by mistake, with a reason; the server refuses when anything refers to it. DELETE /v1/students/{id} with {reason} (3..500), student_records W with row reach (no role holds A on that module). One transaction, row-locked: history in any of 26 referencing tables (attendance, marks, invoices, mandates, certificates, admissions, homework, practice, scans, library, hostel, consent, alumni, data requests, transport boardings/notices/stop changes, course enrolments/access/progress/days/orders, store orders, chat seats) gives 409 student_has_history with counts per kind; otherwise guardian links, link codes, guardians, an unridden bus seat and the photograph go with the student and student.deleted is audited with a snapshot. Another school's student is 404. Withdraw is PATCH status."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",

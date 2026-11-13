@@ -16374,6 +16374,20 @@
         ],
         "type": "object"
       },
+      "DeleteStudent": {
+        "properties": {
+          "reason": {
+            "example": "Entered twice by mistake",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "DeskMarkNotRiding": {
         "properties": {
           "from": {
@@ -88244,6 +88258,53 @@
       }
     },
     "/v1/students/{id}": {
+      "delete": {
+        "description": "Only while nothing but admission setup refers to the child (guardian links, a bus seat nobody has ridden, a photograph). A student with attendance, marks, invoices, homework, library loans or any other history is refused with 409 `student_has_history` and a `history` list of kinds and counts: withdraw them instead (PATCH status). The reason is audited with a snapshot of the record.",
+        "operationId": "deleteStudent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteStudent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "403": {
+            "description": "No write access, or a student outside this person’s reach."
+          },
+          "404": {
+            "description": "No such student at this school."
+          },
+          "409": {
+            "description": "The student has history; the body lists it. Withdraw instead."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Delete a student entered by mistake",
+        "tags": [
+          "students"
+        ]
+      },
       "get": {
         "description": "Masked exactly as the list is, and reached exactly as the list is: a field the list withholds is withheld here too, and a student the list does not show is not here either.",
         "operationId": "getStudent",

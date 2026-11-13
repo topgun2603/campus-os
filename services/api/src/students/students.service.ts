@@ -1,4 +1,5 @@
 ﻿import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -12,6 +13,7 @@ import { FileStore, type ObjectStream, objectKey, tenantOf } from '../storage/st
 import { recordDiscussionSeats } from '../chat/course-discussion';
 import type {
   CreateStudent,
+  DeleteStudent,
   StudentImportProblem,
   StudentImportResult,
   ImportStudentRow,
@@ -22,6 +24,52 @@ import type {
   StudentSummary,
   UpdateStudent,
 } from './students.dto';
+
+/**
+ * Everything that refers to a student and counts as history: its presence
+ * keeps the student on the register. [what the person reads, table, column].
+ * Names are constants, never input.
+ */
+const STUDENT_HISTORY: ReadonlyArray<readonly [string, string, string]> = [
+  ['attendance marks', 'attendance_mark', 'student_id'],
+  ['exam marks', 'exam_mark', 'student_id'],
+  ['invoices', 'invoice', 'student_id'],
+  ['payment mandates', 'payment_mandate', 'student_id'],
+  ['certificates', 'certificate', 'student_id'],
+  ['admission applications', 'admission_application', 'student_id'],
+  ['homework submissions', 'homework_submission', 'student_id'],
+  ['practice sets', 'practice_set', 'student_id'],
+  ['practice attempts', 'practice_attempt', 'student_id'],
+  ['answer sheet scans', 'answer_sheet_scan', 'student_id'],
+  ['answer sheet scan purge records', 'answer_sheet_scan_purge', 'student_id'],
+  ['library loans', 'library_loan', 'student_id'],
+  ['hostel stays', 'hostel_allotment', 'student_id'],
+  ['consent records', 'pupil_consent', 'student_id'],
+  ['alumni records', 'alumnus', 'student_id'],
+  ['data requests', 'data_request', 'student_id'],
+  ['transport boardings', 'transport_boarding', 'student_id'],
+  ['transport not-riding notices', 'transport_not_riding', 'student_id'],
+  ['transport stop changes', 'transport_stop_change', 'student_id'],
+  ['course enrolments', 'course_enrolment', 'student_id'],
+  ['course access', 'course_entitlement', 'student_id'],
+  ['lesson progress', 'content_progress', 'student_id'],
+  ['learning days', 'learning_day', 'student_id'],
+  ['course orders', 'course_order', 'for_student_id'],
+  ['store orders', 'store_order', 'for_student_id'],
+  ['family app links', 'guardian_link', 'student_id'],
+  ['family link codes', 'guardian_link_code', 'student_id'],
+  ['chat seats', 'chat_channel_member', 'on_behalf_of_student_id'],
+];
+
+/**
+ * Setup made at admission, deleted with a mistaken entry. guardian_link and its
+ * codes are not here: the app role cannot delete them (a link is revoked, never
+ * removed), so one that exists is history.
+ */
+const STUDENT_SETUP = [
+  'student_guardian',
+  'transport_assignment',
+] as const;
 
 /**
  * Carries an import's verdict back out through a rolled-back transaction.
@@ -688,6 +736,107 @@ export class StudentsService {
     });
 
     return this.get(tenantId, userId, id);
+  }
+
+  /**
+   * Removes a student entered by mistake, with a reason.
+   *
+   * A student with any history is never removed: the answer says what exists
+   * and the person withdraws the student instead (status `withdrawn` keeps
+   * every mark, invoice and attendance row). Only setup that admission itself
+   * creates - guardian links, a bus seat nobody has ridden, a photograph - goes
+   * with the student. All of it in one transaction with the audit row.
+   */
+  async remove(id: string, body: DeleteStudent): Promise<void> {
+    if (!body?.reason || body.reason.trim().length < 3) {
+      throw new BadRequestException('Give a reason of at least three characters.');
+    }
+    let photoKey: string | null = null;
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{
+        admission_no: string;
+        full_name: string;
+        status: string;
+        photo_key: string | null;
+        class_name: string | null;
+        section_name: string | null;
+      }>(
+        `SELECT s.admission_no, s.full_name, s.status, s.photo_key,
+                c.name AS class_name, sec.name AS section_name
+           FROM student s
+           LEFT JOIN section sec ON sec.id = s.section_id
+           LEFT JOIN class c ON c.id = sec.class_id
+          WHERE s.id = $1
+          FOR UPDATE OF s`,
+        [id],
+      );
+      const gone = rows[0];
+      // Zero rows is the answer for another school's student as well as for
+      // one that does not exist, and those must look identical from outside.
+      if (!gone) throw new NotFoundException('No such student.');
+
+      const counts = await client.query<{ kind: string; count: string }>(
+        STUDENT_HISTORY.map(
+          ([kind, table, column]) =>
+            `SELECT '${kind}' AS kind, count(*) AS count FROM ${table} WHERE ${column} = $1`,
+        ).join(' UNION ALL '),
+        [id],
+      );
+      const history = counts.rows
+        .map((r) => ({ kind: r.kind, count: Number(r.count) }))
+        .filter((r) => r.count > 0);
+      if (history.length) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'student_has_history',
+          message: "Keep this student's records: withdraw them instead.",
+          history,
+        });
+      }
+
+      // Setup made at admission, child tables first. A seat on the bus is setup
+      // only because the checks above found no boarding, notice or stop change
+      // hanging off it.
+      const setup: Record<string, number> = {};
+      for (const table of STUDENT_SETUP) {
+        const done = await client.query(`DELETE FROM ${table} WHERE student_id = $1`, [id]);
+        if (done.rowCount) setup[table] = done.rowCount;
+      }
+
+      try {
+        await client.query('DELETE FROM student WHERE id = $1', [id]);
+      } catch (error) {
+        // A table this list does not know yet. Refuse rather than orphan it.
+        if ((error as { code?: string }).code === '23503') {
+          throw new ConflictException({
+            statusCode: 409,
+            code: 'student_has_history',
+            message: "Keep this student's records: withdraw them instead.",
+            history: [],
+          });
+        }
+        throw error;
+      }
+
+      photoKey = gone.photo_key;
+      audit({
+        action: 'student.deleted',
+        entityType: 'student',
+        entityId: id,
+        summary: `${gone.full_name} (${gone.admission_no}): ${body.reason}`,
+        before: {
+          admissionNo: gone.admission_no,
+          fullName: gone.full_name,
+          status: gone.status,
+          class: gone.class_name,
+          section: gone.section_name,
+          setupRemoved: setup,
+        },
+        after: { reason: body.reason },
+      });
+    });
+    // After the commit: a missing face is worse than an orphaned file.
+    if (photoKey) await this.files.remove(photoKey).catch(() => undefined);
   }
 
   /**

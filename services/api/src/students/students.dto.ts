@@ -13,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 
@@ -466,4 +467,13 @@ export class StudentPage {
       'something is hidden rather than that it is empty.',
   })
   withheldFields!: string[];
+}
+
+/** Why an entry is being removed. Audited with the snapshot of what was removed. */
+export class DeleteStudent {
+  @ApiProperty({ example: 'Entered twice by mistake', minLength: 3, maxLength: 500 })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
 }
