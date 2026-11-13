@@ -133,13 +133,28 @@ export class CurriculumService {
         'SELECT subject_id, periods_per_week FROM class_subject WHERE class_id = $1 AND subject_id = ANY($2::uuid[])',
         [classId, ids],
       );
-      for (const cell of body.cells) {
-        await client.query(
-          `INSERT INTO class_subject (tenant_id, class_id, subject_id, periods_per_week)
-           VALUES (app_current_tenant_id(), $1, $2, $3)
-           ON CONFLICT (class_id, subject_id) DO UPDATE SET periods_per_week = EXCLUDED.periods_per_week`,
-          [classId, cell.subjectId, cell.periodsPerWeek],
+      /*
+       * Which classes take which subjects is Academic settings' to say
+       * (S4-WEB-84). This sets how many periods a pair already there gets; it
+       * does not make the pair, or a number typed here would quietly add a
+       * subject to a class behind the screen that owns that decision.
+       */
+      const taken = new Set(before.rows.map((r) => r.subject_id));
+      const missing = ids.filter((id) => !taken.has(id));
+      if (missing.length) {
+        const names = await client.query<{ name: string }>('SELECT name FROM subject WHERE id = ANY($1::uuid[]) ORDER BY ordinal, name', [
+          missing,
+        ]);
+        throw new BadRequestException(
+          `${klass.rows[0].name} does not take ${names.rows.map((r) => r.name).join(', ')}. Tick it for the class in Academic settings first.`,
         );
+      }
+      for (const cell of body.cells) {
+        await client.query('UPDATE class_subject SET periods_per_week = $3 WHERE class_id = $1 AND subject_id = $2', [
+          classId,
+          cell.subjectId,
+          cell.periodsPerWeek,
+        ]);
       }
       const total = body.cells.reduce((n, c) => n + (c.periodsPerWeek ?? 0), 0);
       audit({

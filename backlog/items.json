@@ -7590,6 +7590,17 @@
         "S4-WEB-79"
       ],
       "notes": "Owner, 2026-11-13: \"the attach image button has no space..its touching the text area in both side\". The S4-WEB-79 drop zone wraps the message Field and the image composer in a plain block, so the button sat flush under the textarea in the school raise dialog, the school reply and the desk reply. dropClass now lays the zone out as a column with the same gap as the composer inside it."
+    },
+    {
+      "id": "S4-WEB-84",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The timetable creator sets periods only for the subjects a class takes in Academic settings; the rest are disabled",
+      "deps": [
+        "S4-WEB-51"
+      ],
+      "notes": "Owner, 2026-11-13: \"in creating time table the subjects which already matched in the settings others should be disabled only comes in the timetable\". Academic settings (Manage subjects) is the one place that says which classes take which subjects. The creator grid showed every subject against every class, and PUT /v1/timetable/curriculum/:classId upserted class_subject, so typing a number quietly added a subject to a class. Now a cell is editable only where the pair exists; others show a dash with a hint to tick it in Academic settings, and the API updates existing pairs only, refusing a subject the class does not take with a 400 that names it."
     }
   ]
 }

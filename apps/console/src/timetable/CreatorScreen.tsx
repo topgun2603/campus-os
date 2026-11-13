@@ -641,6 +641,18 @@ function CurriculumStep({
                   </th>
                   {curriculum.subjects.map((s) => (
                     <td key={s.id} className="p-1.5 text-center">
+                      {/* Only a pair Academic settings made can be given periods (S4-WEB-84). */}
+                      {!saved.has(key(k.id, s.id)) ? (
+                        <span
+                          className="inline-flex h-9 w-14 items-center justify-center rounded-inner border border-dashed border-border text-muted-foreground"
+                          title={c.notTaken(k.name, s.name)}
+                          aria-label={c.notTaken(k.name, s.name)}
+                          data-cell={key(k.id, s.id)}
+                          data-not-taken=""
+                        >
+                          –
+                        </span>
+                      ) : (
                       <input
                         type="number"
                         min={0}
@@ -655,6 +667,7 @@ function CurriculumStep({
                         }}
                         data-cell={key(k.id, s.id)}
                       />
+                      )}
                     </td>
                   ))}
                   <td className="min-w-[150px] p-2">

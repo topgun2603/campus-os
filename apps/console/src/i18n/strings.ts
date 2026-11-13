@@ -5524,6 +5524,7 @@ export interface Strings {
     workingDays: (days: string) => string;
     curriculumTitle: string;
     curriculumLead: string;
+    notTaken: (className: string, subject: string) => string;
     classCol: string;
     sectionsOf: (n: number) => string;
     total: string;
@@ -12046,7 +12047,8 @@ const en: Strings = {
     weekSlots: (perDay, days) => `${perDay} a day × ${days} days`,
     workingDays: (days) => `Working days from the school calendar: ${days}`,
     curriculumTitle: 'Subjects per class',
-    curriculumLead: 'How many periods a week each class takes of each subject. Every section of a class takes the same. A class turns red when it asks for more than its week holds.',
+    curriculumLead: 'How many periods a week each class takes of each subject. Every section of a class takes the same. A class turns red when it asks for more than its week holds. Only the subjects ticked for a class in Academic settings can be given periods.',
+    notTaken: (k, s) => `${k} does not take ${s}. Tick it for the class in Academic settings to give it periods.`,
     classCol: 'Class',
     sectionsOf: (n) => `${n} section${n === 1 ? '' : 's'}`,
     total: 'Total',
@@ -18658,7 +18660,8 @@ const hi: Strings = {
     weekSlots: (perDay, days) => `${perDay} प्रतिदिन × ${days} दिन`,
     workingDays: (days) => `स्कूल कैलेंडर से कार्यदिवस: ${days}`,
     curriculumTitle: 'कक्षा के विषय',
-    curriculumLead: 'हर कक्षा हर विषय के सप्ताह में कितने पीरियड लेती है। कक्षा के सभी सेक्शन एक जैसे। सप्ताह से ज़्यादा माँगने पर कक्षा लाल हो जाती है।',
+    notTaken: (k, s) => `${k} में ${s} नहीं पढ़ाया जाता। पीरियड देने के लिए अकादमिक सेटिंग्स में इस कक्षा के लिए इसे चुनें।`,
+    curriculumLead: 'हर कक्षा हर विषय के सप्ताह में कितने पीरियड लेती है। कक्षा के सभी सेक्शन एक जैसे। सप्ताह से ज़्यादा माँगने पर कक्षा लाल हो जाती है। केवल अकादमिक सेटिंग्स में कक्षा के लिए चुने गए विषयों को ही पीरियड दिए जा सकते हैं।',
     classCol: 'कक्षा',
     sectionsOf: (n) => `${n} सेक्शन`,
     total: 'कुल',

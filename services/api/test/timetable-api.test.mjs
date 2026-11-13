@@ -877,6 +877,23 @@ test('the curriculum refuses what is not here, and those who may not', async () 
   assert.equal((await put('northHead', `/curriculum/${eight}`, body([]))).status, 403);
   assert.equal((await get('rival', `/curriculum?branchId=${s.main}&academicYear=${YEAR}`)).status, 403);
 
+  // A subject Grade 8 does not take: Academic settings says who takes what (S4-WEB-84).
+  // Retired, so no other test sees it in the grid; the refusal does not depend on that.
+  const [notTaken] = (
+    await owner.query(
+      `INSERT INTO subject (tenant_id, branch_id, academic_year, code, name, ordinal, active)
+       SELECT tenant_id, branch_id, academic_year, 'GER', 'German', 99, false FROM class WHERE id = $1
+       RETURNING id, name`,
+      [eight],
+    )
+  ).rows;
+  assert.ok(notTaken, 'the fixture has a subject Grade 8 does not take');
+  const untaken = await put('principal', `/curriculum/${eight}`, body([{ subjectId: notTaken.id, periodsPerWeek: 3 }]));
+  assert.equal(untaken.status, 400);
+  assert.match(untaken.body.message, new RegExp(`does not take ${notTaken.name}.*Academic settings`));
+  const made = await owner.query('SELECT 1 FROM class_subject WHERE class_id = $1 AND subject_id = $2', [eight, notTaken.id]);
+  assert.equal(made.rowCount, 0, 'the timetable does not add a subject to a class');
+
   const sci = (await owner.query('SELECT periods_per_week FROM class_subject WHERE class_id = $1 AND subject_id = $2', [eight, s.sci]))
     .rows[0].periods_per_week;
   assert.equal(sci, 4, 'nothing above changed a number');

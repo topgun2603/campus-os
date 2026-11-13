@@ -271,6 +271,23 @@ test('the curriculum: a class over its week turns red, and a save sends only wha
   await m.unmount();
 });
 
+test('the curriculum: a subject a class does not take is not offered, and stays out of the save (S4-WEB-84)', async () => {
+  const source = fakeSource();
+  const curriculum = await source.curriculum();
+  curriculum.subjects.push({ id: 'sci', code: 'SCI', name: 'Science' });
+  curriculum.cells.push({ classId: 'c9', subjectId: 'sci', periodsPerWeek: null });
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'curriculum');
+  const notTaken = m.q('[data-cell="c8:sci"]');
+  assert.ok(notTaken.hasAttribute('data-not-taken'), 'Grade 8 does not take Science');
+  assert.equal(notTaken.tagName, 'SPAN', 'nothing to type into');
+  assert.match(notTaken.getAttribute('title'), /Grade 8 does not take Science.*Academic settings/);
+  const taken = m.q('[data-cell="c9:sci"]');
+  assert.equal(taken.tagName, 'INPUT', 'Grade 9 takes it, with no periods yet');
+  assert.equal(taken.value, '');
+  await m.unmount();
+});
+
 test('teachers: the staffing check, subjects and caps saved per teacher', async () => {
   const source = fakeSource();
   const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
