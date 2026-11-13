@@ -202,6 +202,23 @@ export class StudentImportProblem {
   message!: string;
 }
 
+export class StudentImportRow {
+  @ApiProperty({ example: 2, description: 'The line in the file.' })
+  line!: number;
+
+  @ApiProperty({ example: 'ADM-0001' })
+  admissionNo!: string;
+
+  @ApiProperty({ example: 'Asha Menon' })
+  fullName!: string;
+
+  @ApiProperty({ type: String, nullable: true, example: '2014-06-12', description: 'As read: day first, or ISO.' })
+  dateOfBirth!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'Grade 9 A', description: 'The section the row was placed in.' })
+  placedIn!: string | null;
+}
+
 export class StudentImportResult {
   @ApiProperty({
     description:
@@ -214,6 +231,12 @@ export class StudentImportResult {
 
   @ApiProperty({ example: 412, description: 'Rows that would be, or were, created.' })
   created!: number;
+
+  @ApiProperty({
+    type: () => [StudentImportRow],
+    description: 'Each row as it was read - the class it was placed in and the date of birth taken - so a wrong read shows before anything is saved (S4-API-88). Empty when the file has a problem.',
+  })
+  rows!: StudentImportRow[];
 
   @ApiProperty({ type: [StudentImportProblem] })
   problems!: StudentImportProblem[];

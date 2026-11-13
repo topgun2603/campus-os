@@ -7488,6 +7488,17 @@
       "notes": "Owner, 2026-11-13: \"support page should also have the pagination and filter setups\". GET /v1/support/tickets returns all of the school's tickets, so filtering and paging are client-side; no API change. One toolbar row like the platform desk: SearchBox (subject or ticket number), Raised from / Raised to DatePickers (To has min = From; moving From past To clears To), and status FilterPills (All, Open, In progress, Waiting on you, Closed) with counts. usePaged (10, 25, 50) with the desk's Pagination under the table; any filter change returns to page 1. Empty states: no tickets yet (Raise a ticket) versus no match (Clear filters). schoolTickets is the pure predicate. Detail and raise dialogs untouched. English and Hindi under schoolSupport."
     },
     {
+      "id": "S4-API-88",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A student import reads a class written as its number and a date written day first, and says what it read",
+      "deps": [
+        "S1-API-18"
+      ],
+      "notes": "Owner, 2026-11-13: \"while importing students, the class and section is not assigning\" - with a sheet of Class 9 / 10 and dates like 12-06-2014. Nothing was imported: the school names its classes \"Grade 9\", the import matched only the exact name, and dates had to be 2014-06-12. Now (students.service.ts importRows, services/api/src/students/import-reading.ts): a class written as its number - 9, IX, Class 9, Std 9, 9th - finds the one class at the school that stands for it, and two such classes are refused naming both; dates are read day first (12-06-2014, 12/06/2014, 12.06.2014) or ISO, and a day that does not exist is refused. Owner chose day first over the old ISO-only rule. The result now carries rows - each row as read, with its date and the section it was placed in - so the check step can show a wrong read before anything is saved. Tests: test/student-import-reading.test.mjs, test/students.test.mjs."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",

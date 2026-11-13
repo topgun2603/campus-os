@@ -1386,18 +1386,31 @@ test('an admission number the school already uses is refused by row', async () =
   assert.match(body.problems[0].message, /already in use/);
 });
 
-test('an ambiguous date is refused rather than guessed', async () => {
+test('dates are read day first, as India writes them, and shown as read (S4-API-88)', async () => {
   /*
-   * "06/07/2014" is the sixth of July in Chennai and the seventh of June to a
-   * spreadsheet exported with an American locale, and nothing in the file says
-   * which. Guessing wrong puts hundreds of birthdays out by months in a way
-   * nobody ever notices. Refusing costs the school one Find and Replace.
+   * Owner, 2026-11-13: day first. "06/07/2014" is the sixth of July, and the
+   * dry run hands every row back with the date it read, so a month-first file
+   * is seen to be wrong before anything is saved.
    */
-  const { body } = await importRows('principal', [
-    { line: 2, admissionNo: 'DOB-001', fullName: 'Ambiguous', dateOfBirth: '06/07/2014' },
-  ]);
-  assert.equal(body.problems.length, 1);
-  assert.match(body.problems[0].message, /year-month-day/);
+  const { body } = await importRows(
+    'principal',
+    [
+      { line: 2, admissionNo: 'DOB-001', fullName: 'Slashes', dateOfBirth: '06/07/2014' },
+      { line: 3, admissionNo: 'DOB-003', fullName: 'Dashes', dateOfBirth: '12-06-2014' },
+      { line: 4, admissionNo: 'DOB-004', fullName: 'Dots', dateOfBirth: '1.6.2014' },
+    ],
+    true,
+  );
+  assert.deepEqual(body.problems, []);
+  assert.deepEqual(body.rows.map((r) => r.dateOfBirth), ['2014-07-06', '2014-06-12', '2014-06-01']);
+
+  const bad = await importRows('principal', [
+    { line: 2, admissionNo: 'DOB-005', fullName: 'No Such Day', dateOfBirth: '31-02-2014' },
+    { line: 3, admissionNo: 'DOB-006', fullName: 'US Words', dateOfBirth: 'June 12 2014' },
+  ], true);
+  assert.equal(bad.body.problems.length, 2);
+  assert.match(bad.body.problems[0].message, /day first, as 12-06-2014/);
+  assert.deepEqual(bad.body.rows, [], 'a file with a problem lists no rows');
 
   const ok = await importRows('principal', [
     { line: 2, admissionNo: 'DOB-002', fullName: 'Unambiguous', dateOfBirth: '2014-07-06' },
@@ -1416,6 +1429,40 @@ test('an ambiguous date is refused rather than guessed', async () => {
     "SELECT to_char(date_of_birth, 'YYYY-MM-DD') AS dob FROM student WHERE admission_no = 'DOB-002'",
   );
   assert.equal(rows[0].dob, '2014-07-06');
+});
+
+test('a class written as its number - 8, VIII, Class 8 - finds Grade 8 (S4-API-88)', async () => {
+  const { body } = await importRows(
+    'principal',
+    [
+      { line: 2, admissionNo: 'NUM-001', fullName: 'Digit', className: '8', section: 'A' },
+      { line: 3, admissionNo: 'NUM-002', fullName: 'Roman', className: 'VIII', section: 'a' },
+      { line: 4, admissionNo: 'NUM-003', fullName: 'Worded', className: 'Class 8', section: 'A' },
+    ],
+    true,
+  );
+  assert.deepEqual(body.problems, []);
+  assert.deepEqual(body.rows.map((r) => r.placedIn), ['Grade 8 A', 'Grade 8 A', 'Grade 8 A']);
+
+  const none = await importRows('principal', [{ line: 2, admissionNo: 'NUM-004', fullName: 'Nowhere', className: '11', section: 'A' }], true);
+  assert.match(none.body.problems[0].message, /no class called "11"/);
+});
+
+test('a number two of the school\'s classes stand for is refused, naming both (S4-API-88)', async () => {
+  const c = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     SELECT tenant_id, branch_id, academic_year, 'Class VIII', 80 FROM class WHERE tenant_id = $1 AND name = 'Grade 8' LIMIT 1
+     RETURNING id`,
+    [school.tenantId],
+  );
+  try {
+    await owner.query("INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'A')", [school.tenantId, c.rows[0].id]);
+    const { body } = await importRows('principal', [{ line: 2, admissionNo: 'NUM-005', fullName: 'Torn', className: '8', section: 'A' }], true);
+    assert.match(body.problems[0].message, /"8" could be (Grade 8 or Class VIII|Class VIII or Grade 8)/);
+  } finally {
+    await owner.query('DELETE FROM section WHERE class_id = $1', [c.rows[0].id]);
+    await owner.query('DELETE FROM class WHERE id = $1', [c.rows[0].id]);
+  }
 });
 
 test('a class named without a section says which sections there are', async () => {

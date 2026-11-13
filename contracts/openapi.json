@@ -44904,11 +44904,19 @@
               "$ref": "#/components/schemas/StudentImportProblem"
             },
             "type": "array"
+          },
+          "rows": {
+            "description": "Each row as it was read - the class it was placed in and the date of birth taken - so a wrong read shows before anything is saved (S4-API-88). Empty when the file has a problem.",
+            "items": {
+              "$ref": "#/components/schemas/StudentImportRow"
+            },
+            "type": "array"
           }
         },
         "required": [
           "committed",
           "created",
+          "rows",
           "problems"
         ],
         "type": "object"
@@ -51043,6 +51051,43 @@
         },
         "required": [
           "stars"
+        ],
+        "type": "object"
+      },
+      "StudentImportRow": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-0001",
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "description": "As read: day first, or ISO.",
+            "example": "2014-06-12",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "type": "string"
+          },
+          "line": {
+            "description": "The line in the file.",
+            "example": 2,
+            "type": "number"
+          },
+          "placedIn": {
+            "description": "The section the row was placed in.",
+            "example": "Grade 9 A",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "admissionNo",
+          "fullName",
+          "dateOfBirth",
+          "placedIn"
         ],
         "type": "object"
       }

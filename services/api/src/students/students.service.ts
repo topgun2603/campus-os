@@ -11,10 +11,12 @@ import { PermissionService } from '../authz/permission.service';
 import { ScopeService, placementWithin } from '../authz/scope.service';
 import { FileStore, type ObjectStream, objectKey, tenantOf } from '../storage/storage.service';
 import { recordDiscussionSeats } from '../chat/course-discussion';
+import { classNumber, readDate } from './import-reading';
 import type {
   CreateStudent,
   DeleteStudent,
   StudentImportProblem,
+  StudentImportRow,
   StudentImportResult,
   ImportStudentRow,
   ListStudentsQuery,
@@ -43,6 +45,7 @@ const STUDENT_HISTORY: ReadonlyArray<readonly [string, string, string]> = [
   ['answer sheet scans', 'answer_sheet_scan', 'student_id'],
   ['answer sheet scan purge records', 'answer_sheet_scan_purge', 'student_id'],
   ['library loans', 'library_loan', 'student_id'],
+  ['stock issued', 'inventory_issue', 'student_id'],
   ['hostel stays', 'hostel_allotment', 'student_id'],
   ['consent records', 'pupil_consent', 'student_id'],
   ['alumni records', 'alumnus', 'student_id'],
@@ -321,7 +324,7 @@ export class StudentsService {
      * impossible. An empty file is not a mutation at all, so it must not reach
      * that check and be reported as a bug in the server.
      */
-    if (rows.length === 0) return { committed: false, created: 0, problems: [] };
+    if (rows.length === 0) return { committed: false, created: 0, rows: [], problems: [] };
 
     /*
      * How far this person reaches, read once for the file.
@@ -391,6 +394,7 @@ export class StudentsService {
         const seen = new Map<string, number>();
 
         let created = 0;
+        const read: StudentImportRow[] = [];
 
         for (const row of rows) {
           const admissionNo = row.admissionNo.trim();
@@ -436,7 +440,18 @@ export class StudentsService {
           let fromSection: string | undefined;
           let placedIn = '';
           if (row.className?.trim() || row.section?.trim()) {
-            const anywhere = sections.filter((s) => norm(s.class_name) === norm(row.className));
+            // The school's own name first; then "9" or "IX" for Grade 9, when
+            // only one class at the school stands for that number (S4-API-88).
+            let anywhere = sections.filter((s) => norm(s.class_name) === norm(row.className));
+            const number = anywhere.length === 0 ? classNumber(row.className) : null;
+            if (number !== null) {
+              anywhere = sections.filter((s) => classNumber(s.class_name) === number);
+              const names = [...new Set(anywhere.map((s) => s.class_name))];
+              if (names.length > 1) {
+                note(row, `"${row.className?.trim()}" could be ${names.join(' or ')}. Write the class as the school names it.`);
+                continue;
+              }
+            }
             // Narrowed by the campus only when the file named one. A class
             // that exists at both campuses is ambiguous without it, and one
             // that exists at a single campus is not ambiguous at all.
@@ -523,22 +538,22 @@ export class StudentsService {
           }
 
           /*
-           * ISO dates only, and a refusal rather than a guess.
+           * Day first, as India writes it, or ISO (S4-API-88).
            *
-           * "06/07/2014" is the sixth of July to a school in Chennai and the
-           * seventh of June to a spreadsheet exported with an American locale,
-           * and nothing in the file says which. Guessing wrong puts hundreds of
-           * children's birthdays out by months in a way nobody will ever
-           * notice. Refusing costs the school one Find and Replace.
+           * This used to refuse anything but 2014-06-12, because "06/07/2014"
+           * is a different day to a US-locale export. The owner chose day-first
+           * (2026-11-13): every Indian office writes 12-06-2014. A wrong read is
+           * caught where it can be seen - the check step lists every row with
+           * the date it read, before anything is saved.
            */
           let dateOfBirth: string | null = null;
           if (row.dateOfBirth?.trim()) {
             const value = row.dateOfBirth.trim();
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
-              note(row, `Write dates as 2014-06-12 (year-month-day). This row has "${value}".`);
+            dateOfBirth = readDate(value);
+            if (!dateOfBirth) {
+              note(row, `Write dates day first, as 12-06-2014, or as 2014-06-12. This row has "${value}".`);
               continue;
             }
-            dateOfBirth = value;
           }
 
           try {
@@ -560,6 +575,7 @@ export class StudentsService {
               continue;
             }
             created += 1;
+            read.push({ line: row.line, admissionNo, fullName, dateOfBirth, placedIn: placedIn || null });
 
             /*
              * One event per child, not one per upload.
@@ -589,6 +605,7 @@ export class StudentsService {
         const result: StudentImportResult = {
           committed: !dryRun && problems.length === 0,
           created: problems.length === 0 ? created : 0,
+          rows: read,
           problems,
         };
 
