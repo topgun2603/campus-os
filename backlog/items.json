@@ -7624,6 +7624,17 @@
         "S4-WEB-51"
       ],
       "notes": "Owner, 2026-11-13: \"The teachers are now like assigning anyone.. it should be like that, many teachers teach particular standards and particular subjects, we should consider the classes for the teachers, some teacher will take 11 and 12 some might take class 1 to 5 some KG's so make changes accordingly\". The planner offers a teacher for a lesson only if they teach the subject and their classes are empty (any class) or include the section's class; preference order unchanged. The staffing check counts only teachers who may take a class that needs the subject, and a subject goes Short, naming the classes, when a class needs it and no teacher of it may take that class. Teachers step: each row shows its classes as \"Grade 1-5\", \"Grade 11, 12\", \"LKG-UKG\" or \"All classes\"; a Classes button opens a dialog with a box per class in school order, Select all, Clear and shift-click for a range, saved with the teacher's Save in the same PUT. Every class ticked is stored as none so a class added later is covered. View-only people see the summary only. English and Hindi."
+    },
+    {
+      "id": "S4-API-90",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A school keeps its academic terms: list, add, rename and order them per campus and year, so kits and reports can name a term",
+      "deps": [
+        "S4-API-85"
+      ],
+      "notes": "Found building S4-WEB-80 (2026-11-13): academic_term (0277) is only written by the platform board templates; no API lists or manages terms and the dev database has none, so the kit dialog's term picker is empty and schools name kits \"Term 2 - notebooks\" instead. GET/POST/PATCH under Academic settings (student_records W to edit, any academic reader to list), audited, RLS; then the kit dialog (S4-WEB-80) reads the list. Start/end dates per term would also give returnables a term-end due date (S4-API-86 uses 31 March today)."
     }
   ]
 }
