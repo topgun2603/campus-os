@@ -10,7 +10,8 @@ import { useModules } from './modules-context.js';
 import type { MyNotice, NoticeSource } from './notices.source.js';
 
 const SPRING = { type: 'spring', stiffness: 520, damping: 38, mass: 0.7 } as const;
-const POLL_MS = 60_000;
+/** A minute felt broken: the other side answered and the bell sat quiet (S4-WEB-73). */
+export const POLL_MS = 15_000;
 
 /**
  * Where a notice goes when it is pressed, or null for one that is only read.
@@ -79,9 +80,17 @@ export function NoticesBell({
     const timer = setInterval(() => {
       if (globalThis.document?.visibilityState !== 'hidden') load();
     }, POLL_MS);
+    // Coming back to the tab checks at once rather than at the next tick.
+    const back = () => {
+      if (globalThis.document?.visibilityState !== 'hidden') load();
+    };
+    globalThis.window?.addEventListener('focus', back);
+    globalThis.document?.addEventListener('visibilitychange', back);
     return () => {
       live.current = false;
       clearInterval(timer);
+      globalThis.window?.removeEventListener('focus', back);
+      globalThis.document?.removeEventListener('visibilitychange', back);
     };
   }, [load]);
 

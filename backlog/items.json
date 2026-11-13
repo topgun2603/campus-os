@@ -7303,6 +7303,17 @@
       "notes": "Owner, 2026-11-13: \"for rating the no notifications is coming\". SupportService.rate wrote the rating and its audit_event and told nobody. It now calls noticeDesk after the school transaction commits, kind support_rated, title \"<school> rated #<n>: <r> of 5\", body the comment (or the subject when there is none), to the assigned operator or - with nobody assigned - everybody who works the desk. A refused rating (not closed, already rated) tells nobody. Test in services/api/test/support-desk-api.test.mjs."
     },
     {
+      "id": "S4-WEB-73",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "The bell checks for notices every fifteen seconds and at once when the tab is back in front",
+      "deps": [
+        "S4-WEB-70"
+      ],
+      "notes": "Owner, 2026-11-13: \"The notifications are not coming immediately only after refreshing the page its coming\". NoticesBell polled GET /v1/me/notices every 60 seconds and nothing else, so an answer from the other side waited up to a minute, or a refresh. Now every 15 seconds while the tab is visible, plus a check on window focus and on visibilitychange. Truly instant notices need a push channel (SSE like transport live) - not built; register it if 15 seconds is still too slow. Tests in apps/console/test/notices-bell.test.mjs."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",

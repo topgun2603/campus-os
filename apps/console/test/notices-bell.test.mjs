@@ -29,7 +29,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { NoticesBell, noticeTarget } = await import('../dist-test/shell/NoticesBell.js');
+const { NoticesBell, noticeTarget, POLL_MS } = await import('../dist-test/shell/NoticesBell.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { LanguageProvider } = await import('../dist-test/i18n/context.js');
@@ -115,6 +115,25 @@ test('the badge counts unread notices plus approvals, and the label says both', 
   const unread = await mount({ alerts: { count: null, to: '/' }, source: f.source });
   assert.equal(unread.q('.header-bell-badge').textContent, '1');
   await unread.unmount();
+});
+
+test('coming back to the tab checks at once, and a new notice lands on the badge (S4-WEB-73)', async () => {
+  const f = fake({ items: [] });
+  const v = await mount({ source: f.source });
+  assert.equal(v.q('.header-bell-badge'), null);
+  const before = f.calls.list;
+  f.source.list = async () => { f.calls.list += 1; return [notice({ id: 'n9', title: 'Greenwood rated #1: 4 of 5' })]; };
+  await act(async () => { window.dispatchEvent(new window.Event('focus')); });
+  await settle();
+  assert.equal(f.calls.list, before + 1);
+  assert.equal(v.q('.header-bell-badge').textContent, '1');
+  await v.unmount();
+  await act(async () => { window.dispatchEvent(new window.Event('focus')); });
+  assert.equal(f.calls.list, before + 1, 'an unmounted bell stops listening');
+});
+
+test('the bell checks every fifteen seconds while it is open in a tab', () => {
+  assert.equal(POLL_MS, 15_000);
 });
 
 test('opening lists the notices, unread ones marked, and the approvals row links where the bell used to', async () => {
