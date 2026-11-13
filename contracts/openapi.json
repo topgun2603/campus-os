@@ -4489,6 +4489,13 @@
             "description": "On a trial that covers the whole month.",
             "type": "number"
           },
+          "invoices": {
+            "description": "Each invoice made - or, on a dry run, that would be.",
+            "items": {
+              "$ref": "#/components/schemas/PlannedInvoice"
+            },
+            "type": "array"
+          },
           "made": {
             "type": "number"
           },
@@ -4496,8 +4503,16 @@
             "description": "On no plan: nothing to bill.",
             "type": "number"
           },
+          "notYet": {
+            "description": "The period starts later this month; the scheduled pass bills it on the day.",
+            "type": "number"
+          },
           "nothingDue": {
             "description": "On a plan but owing nothing: no enrolled students on a per-student plan.",
+            "type": "number"
+          },
+          "topUps": {
+            "description": "Top-ups for students added during the month before.",
             "type": "number"
           }
         },
@@ -4506,7 +4521,10 @@
           "alreadyBilled",
           "inTrial",
           "noPlan",
-          "nothingDue"
+          "nothingDue",
+          "notYet",
+          "topUps",
+          "invoices"
         ],
         "type": "object"
       },
@@ -31949,6 +31967,62 @@
         ],
         "type": "object"
       },
+      "PlannedInvoice": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "period",
+              "top_up"
+            ],
+            "type": "string"
+          },
+          "months": {
+            "type": "number"
+          },
+          "paidStudents": {
+            "description": "Students the period is paid for after this invoice.",
+            "type": "number"
+          },
+          "periodEnd": {
+            "format": "date",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date",
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "students": {
+            "description": "Students charged: enrolled at the period start, or added for a top-up.",
+            "type": "number"
+          },
+          "taxablePaise": {
+            "type": "number"
+          },
+          "totalPaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "kind",
+          "periodStart",
+          "periodEnd",
+          "months",
+          "students",
+          "paidStudents",
+          "taxablePaise",
+          "totalPaise"
+        ],
+        "type": "object"
+      },
       "PlatformAuditEntry": {
         "properties": {
           "action": {
@@ -39150,6 +39224,10 @@
       },
       "RunBilling": {
         "properties": {
+          "dryRun": {
+            "description": "Say what the run would make, and make nothing.",
+            "type": "boolean"
+          },
           "month": {
             "example": "2026-11",
             "type": "string"
@@ -77528,7 +77606,7 @@
     },
     "/v1/platform/billing/run": {
       "post": {
-        "description": "Each school is billed from the first day of the month not yet covered to its next period start: a whole year, term or month, or what is left of one. A school whose month is already covered, on no plan, or in a trial covering the month is skipped and counted.",
+        "description": "Each school is billed from the first day of the month not yet covered to its next period start: a whole year, term or month, or what is left of one. A school whose month is already covered, on no plan, or in a trial covering the month is skipped and counted. Top-ups for students added during the month before are billed too, once that month has ended. The hourly pass does all of this on its own; dryRun says what the run would make and makes nothing.",
         "operationId": "runBilling",
         "parameters": [],
         "requestBody": {

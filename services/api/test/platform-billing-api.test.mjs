@@ -81,6 +81,7 @@ test.before(async () => {
     products: ['school_erp'],
   });
   assert.equal(plan.status, 201, JSON.stringify(plan.body));
+  id.plan = plan.body.id;
   for (const school of [id.greenwood, id.riverdale, id.maple]) {
     const put = await call('POST', `platform/tenants/${school}/plan`, token.operator, {
       planId: plan.body.id,
@@ -205,6 +206,7 @@ const run = async (month) => {
   assert.equal(r.status, 201, JSON.stringify(r.body));
   return r.body;
 };
+const tally = ({ invoices, ...counts }) => counts;
 const setProfile = (school, body, bearer = token.operator) =>
   call('PUT', `platform/billing/profiles/${school}`, bearer, { reason: 'Agreed at onboarding.', ...body });
 
@@ -271,7 +273,7 @@ test('the app role cannot edit or delete a profile: a change is a new row', asyn
 
 test('June: Greenwood pays its whole year, Riverdale (no profile) its calendar month, Maple in trial is skipped', async () => {
   const result = await run('2027-06');
-  assert.deepEqual(result, { made: 2, alreadyBilled: 0, inTrial: 1, noPlan: 0, nothingDue: 0 });
+  assert.deepEqual(tally(result), { made: 2, alreadyBilled: 0, inTrial: 1, noPlan: 0, nothingDue: 0, notYet: 0, topUps: 0 });
 
   const [year] = await invoicesOf(id.greenwood);
   assert.equal(year.kind, 'period');
@@ -305,11 +307,11 @@ test('June: Greenwood pays its whole year, Riverdale (no profile) its calendar m
 });
 
 test('running a month again bills nothing twice', async () => {
-  assert.deepEqual(await run('2027-06'), { made: 0, alreadyBilled: 2, inTrial: 1, noPlan: 0, nothingDue: 0 });
+  assert.deepEqual(tally(await run('2027-06')), { made: 0, alreadyBilled: 2, inTrial: 1, noPlan: 0, nothingDue: 0, notYet: 0, topUps: 0 });
 });
 
 test('July: Greenwood is already paid for the year; Riverdale pays July', async () => {
-  assert.deepEqual(await run('2027-07'), { made: 1, alreadyBilled: 1, inTrial: 1, noPlan: 0, nothingDue: 0 });
+  assert.deepEqual(tally(await run('2027-07')), { made: 1, alreadyBilled: 1, inTrial: 1, noPlan: 0, nothingDue: 0, notYet: 0, topUps: 0 });
   assert.equal((await invoicesOf(id.greenwood)).length, 1);
   assert.deepEqual((await invoicesOf(id.riverdale)).map((i) => i.start), ['2027-06-01', '2027-07-01']);
 });
@@ -385,6 +387,147 @@ test('a school reads zero rows of billing profiles and invoices, even its own', 
         [id.greenwood, branch],
       ),
     );
+  } finally {
+    await appDb.query('ROLLBACK');
+  }
+});
+
+// ------------------------------------------- the scheduled pass (S4-PLT-70)
+
+/*
+ * Two schools joined later, so the runs above count without them: Oak, billed
+ * yearly from June with ten pupils, and Elm, billed monthly on the 15th.
+ */
+const { BillingService } = await import('../dist/platform/billing.js');
+const pupils = {};
+async function school(slug, name, count) {
+  id[slug] = (await owner.query("INSERT INTO tenant (slug, name, kind, state_code) VALUES ($1, $2, 'school', '33') RETURNING id", [slug, name])).rows[0].id;
+  id[`${slug}Branch`] = (await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id", [id[slug]])).rows[0].id;
+  pupils[slug] = [];
+  for (let i = 0; i < count; i += 1) await enrol(slug);
+  const put = await call('POST', `platform/tenants/${id[slug]}/plan`, token.operator, { planId: id.plan, reason: 'Signed up for Standard.' });
+  assert.equal(put.status, 201, JSON.stringify(put.body));
+}
+async function enrol(slug) {
+  const { rows } = await owner.query(
+    "INSERT INTO student (tenant_id, branch_id, admission_no, full_name, status) VALUES ($1, $2, $3, 'A Pupil', 'enrolled') RETURNING id",
+    [id[slug], id[`${slug}Branch`], `${slug}-${pupils[slug].length + 1}`],
+  );
+  pupils[slug].push(rows[0].id);
+}
+const setStatus = (pupil, status) => owner.query('UPDATE student SET status = $2 WHERE id = $1', [pupil, status]);
+const automatic = (day) => app.get(BillingService).automatic(day);
+
+test('the scheduled pass bills a yearly school its year on the day it starts, as the automatic biller, once', async () => {
+  await school('oak', 'Oak Academy', 10);
+  assert.equal((await setProfile(id.oak, { cycle: 'yearly', yearStart: '06-01' })).status, 200);
+  await school('elm', 'Elm School', 4);
+  assert.equal((await setProfile(id.elm, { cycle: 'monthly', yearStart: '06-15' })).status, 200);
+
+  const first = await automatic('2028-06-01');
+  assert.ok(first.inTrial >= 1, 'Maple, in trial, is still skipped');
+  const [year] = await invoicesOf(id.oak);
+  assert.deepEqual([year.kind, year.start, year.end, year.months, year.students], ['period', '2028-06-01', '2029-05-31', 12, 10]);
+  assert.equal(year.taxable, 10 * PRICE);
+  const made = (await owner.query('SELECT created_by_label FROM platform_invoice WHERE id = $1', [year.id])).rows[0];
+  assert.equal(made.created_by_label, 'Billing (automatic)');
+
+  await automatic('2028-06-01');
+  await automatic('2028-06-02');
+  assert.equal((await invoicesOf(id.oak)).length, 1);
+});
+
+test('a period starting later in the month waits for its day, and a missed day catches up once', async () => {
+  const early = await automatic('2028-07-03');
+  assert.ok(early.notYet >= 1);
+  assert.equal((await invoicesOf(id.elm)).filter((i) => i.start >= '2028-07-01').length, 0);
+
+  // The API was down on the 15th.
+  await automatic('2028-07-20');
+  await automatic('2028-07-21');
+  const july = (await invoicesOf(id.elm)).filter((i) => i.start >= '2028-07-01');
+  assert.deepEqual(july.map((i) => [i.start, i.end, i.months, i.students]), [['2028-07-15', '2028-08-14', 1, 4]]);
+});
+
+test('students added in August are topped up on 1 September for the ten months left; a leaver and a returner change nothing', async () => {
+  await enrol('oak');
+  await enrol('oak');
+  await automatic('2028-08-10'); // 12 counted
+  await setStatus(pupils.oak[0], 'withdrawn');
+  await automatic('2028-08-20'); // 11: the day is lower, August's peak is not
+  await setStatus(pupils.oak[0], 'enrolled');
+  await automatic('2028-08-25'); // 12 again: the same pupil, not a thirteenth
+  assert.equal((await invoicesOf(id.oak)).length, 1, 'nothing is billed mid-month');
+
+  const result = await automatic('2028-09-01');
+  assert.ok(result.topUps >= 1);
+  const [year, top] = await invoicesOf(id.oak);
+  assert.deepEqual([top.kind, top.start, top.end, top.months, top.students, top.paid_students], ['top_up', '2028-08-01', '2029-05-31', 10, 2, 12]);
+  assert.equal(top.taxable, Math.round((2 * PRICE * 10) / 12));
+  assert.equal(top.cgst + top.sgst, Math.round(top.taxable * 0.18));
+  const link = (await owner.query('SELECT period_invoice_id FROM platform_invoice WHERE id = $1', [top.id])).rows[0].period_invoice_id;
+  assert.equal(link, year.id);
+});
+
+test('passes run again or side by side bill the top-up once; a withdrawal never brings money back', async () => {
+  await Promise.all([automatic('2028-09-02'), automatic('2028-09-02'), automatic('2028-09-03')]);
+  assert.equal((await invoicesOf(id.oak)).filter((i) => i.kind === 'top_up').length, 1);
+  await assert.rejects(
+    owner.query(
+      `INSERT INTO platform_invoice
+         (tenant_id, branch_id, number, school_id, school_name, period_month, plan_name, price_basis, unit_paise,
+          taxable_paise, total_paise, due_at, created_by_label, kind, period_start, period_end, months, paid_students, period_invoice_id)
+       SELECT tenant_id, branch_id, 'CO-TEST-2', school_id, school_name, period_month, plan_name, price_basis, unit_paise,
+              1, 1, now(), 'Test', 'top_up', period_start, period_end, months, 13, period_invoice_id
+         FROM platform_invoice WHERE school_id = $1 AND kind = 'top_up'`,
+      [id.oak],
+    ),
+    /platform_invoice_one_top_up_a_month/,
+  );
+
+  // Three leave in September: no credit, no negative invoice.
+  for (const pupil of pupils.oak.slice(0, 3)) await setStatus(pupil, 'withdrawn');
+  await automatic('2028-09-15');
+  await automatic('2028-10-01');
+  const all = await invoicesOf(id.oak);
+  assert.equal(all.length, 2);
+  assert.ok(all.every((i) => i.taxable > 0));
+});
+
+test('a dry run says what the run would make, and makes and audits nothing', async () => {
+  const invoices = (await owner.query('SELECT count(*)::int AS n FROM platform_invoice')).rows[0].n;
+  const audits = (await auditRows('billing.run')).length;
+  const dry = await call('POST', 'platform/billing/run', token.operator, { month: '2029-06', dryRun: true });
+  assert.equal(dry.status, 201, JSON.stringify(dry.body));
+  const oak = dry.body.invoices.find((i) => i.schoolId === id.oak);
+  assert.deepEqual([oak.kind, oak.periodStart, oak.periodEnd, oak.months, oak.students], ['period', '2029-06-01', '2030-05-31', 12, 9]);
+  assert.equal(oak.taxablePaise, 9 * PRICE);
+  assert.equal(dry.body.made, dry.body.invoices.filter((i) => i.kind === 'period').length);
+  assert.equal((await owner.query('SELECT count(*)::int AS n FROM platform_invoice')).rows[0].n, invoices);
+  assert.equal((await auditRows('billing.run')).length, audits);
+  assert.equal((await call('POST', 'platform/billing/run', token.reader, { month: '2029-06', dryRun: true })).status, 403);
+});
+
+test('the scheduled pass is audited when it changed something, with what it made; the day counts are kept', async () => {
+  const rows = await auditRows('billing.automatic');
+  assert.ok(rows.length >= 3);
+  const september = rows.find((r) => r.after.day === '2028-09-01');
+  assert.ok(september.after.topUps >= 1);
+  assert.ok(september.after.invoices.some((i) => i.kind === 'top_up' && i.schoolId === id.oak && i.students === 2));
+  const days = (
+    await owner.query(
+      "SELECT day::text AS day, students FROM platform_school_student_day WHERE school_id = $1 AND day BETWEEN '2028-08-01' AND '2028-08-31' ORDER BY day",
+      [id.oak],
+    )
+  ).rows;
+  assert.deepEqual(days.map((d) => [d.day, d.students]), [['2028-08-10', 12], ['2028-08-20', 11], ['2028-08-25', 12]]);
+});
+
+test('a school reads zero rows of the daily counts', async () => {
+  await appDb.query('BEGIN');
+  try {
+    await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [id.oak]);
+    assert.equal((await appDb.query('SELECT count(*)::int AS n FROM platform_school_student_day')).rows[0].n, 0);
   } finally {
     await appDb.query('ROLLBACK');
   }

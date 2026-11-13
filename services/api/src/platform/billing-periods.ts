@@ -132,6 +132,70 @@ export function periodCharge(
     : plan.monthlyPaise * months;
 }
 
+/** A live period invoice priced per student, as a top-up reads it. */
+export interface PaidPeriod {
+  start: string;
+  end: string;
+  months: number;
+  /** The most students the period is paid for so far, its top-ups included. */
+  paidStudents: number;
+  unitPaise: number;
+}
+
+/** A top-up to bill: the days it covers, the months charged, the students added, and the peak paid for after it. */
+export interface TopUp {
+  start: string;
+  end: string;
+  months: number;
+  students: number;
+  paidStudents: number;
+  taxablePaise: number;
+}
+
+/** Whether `month` ('YYYY-MM') is one of the calendar months a period invoice charged. */
+export function periodCountsMonth(period: { start: string; months: number }, month: string): boolean {
+  const offset = monthsBetween(period.start, `${month}-01`);
+  return offset >= 0 && offset < period.months;
+}
+
+/**
+ * The top-up for a month a period charged, when the month's peak enrolled
+ * count went above what the period is paid for: the students added, for the
+ * month just ended and every month left in the period, at the period's price.
+ * Null when the peak is no higher - a withdrawal never lowers what was paid,
+ * and a pupil who left and came back is not counted twice.
+ */
+export function topUpFor(period: PaidPeriod, month: string, peak: number): TopUp | null {
+  if (!periodCountsMonth(period, month) || peak <= period.paidStudents) return null;
+  const first = `${month}-01`;
+  const start = first > period.start ? first : period.start;
+  const months = monthsBetween(first, addDays(period.end, 1));
+  const students = peak - period.paidStudents;
+  return {
+    start,
+    end: period.end,
+    months,
+    students,
+    paidStudents: peak,
+    taxablePaise: Math.round((students * period.unitPaise * months) / 12),
+  };
+}
+
+/** The last day of `month` ('YYYY-MM'). */
+export function lastDay(month: string): string {
+  return addDays(addMonths(`${month}-01`, 1), -1);
+}
+
+/** The month before `month`, both 'YYYY-MM'. */
+export function previousMonth(month: string): string {
+  return addMonths(`${month}-01`, -1).slice(0, 7);
+}
+
+/** Today in India, where the schools are, as 'YYYY-MM-DD'. */
+export function indiaToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+}
+
 function parts(monthDay: string): [number, number] {
   return [Number(monthDay.slice(0, 2)), Number(monthDay.slice(3, 5))];
 }

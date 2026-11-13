@@ -118,3 +118,76 @@ test('term starts are refused unless they begin on the year start and move forwa
   assert.match(termProblem('06-01', ['06-01', '10-30']), /not a month-day/);
   assert.equal(termProblem('06-01', ['06-01']), 'A year has from two to six terms.');
 });
+
+/*
+ * Top-ups (S4-PLT-70): students added during a paid period are billed for the
+ * months left in it, from the month they joined, at the period's price. The
+ * owner's example: 1,000 paid for, 200 join in August, a June-May year.
+ */
+const { topUpFor, previousMonth, indiaToday, lastDay } = await import('../dist/platform/billing-periods.js');
+
+test('1,000 to 1,200 in August, yearly: 200 x price / 12 x 10, and paid goes to 1,200', () => {
+  const year = { start: '2026-06-01', end: '2027-05-31', months: 12, paidStudents: 1000, unitPaise: 89_900 };
+  const top = topUpFor(year, '2026-08', 1200);
+  assert.deepEqual(top, {
+    start: '2026-08-01',
+    end: '2027-05-31',
+    months: 10,
+    students: 200,
+    paidStudents: 1200,
+    taxablePaise: Math.round((200 * 89_900 * 10) / 12),
+  });
+});
+
+test('1,000 to 1,200 in August, per term: the two months left in the June-September term; the next term counts 1,200', () => {
+  const term = { start: '2026-06-01', end: '2026-09-30', months: 4, paidStudents: 1000, unitPaise: 89_900 };
+  const top = topUpFor(term, '2026-08', 1200);
+  assert.equal(top.months, 2);
+  assert.equal(top.taxablePaise, Math.round((200 * 89_900 * 2) / 12));
+  assert.deepEqual([top.start, top.end], ['2026-08-01', '2026-09-30']);
+});
+
+test('1,000 to 1,200 in August, monthly: August alone; September is billed for 1,200 in advance', () => {
+  const aug = { start: '2026-08-01', end: '2026-08-31', months: 1, paidStudents: 1000, unitPaise: 89_900 };
+  const top = topUpFor(aug, '2026-08', 1200);
+  assert.equal(top.months, 1);
+  assert.equal(top.taxablePaise, Math.round((200 * 89_900) / 12));
+});
+
+test('every cycle charges the 200 the same for August to May', () => {
+  const unit = 89_900;
+  const yearly = topUpFor({ start: '2026-06-01', end: '2027-05-31', months: 12, paidStudents: 1000, unitPaise: unit }, '2026-08', 1200).taxablePaise;
+  // Per term: August-September by top-up, then two four-month terms counting 1,200 in advance.
+  const term = topUpFor({ start: '2026-06-01', end: '2026-09-30', months: 4, paidStudents: 1000, unitPaise: unit }, '2026-08', 1200).taxablePaise
+    + Math.round((200 * unit * 8) / 12);
+  // Monthly: August by top-up, then nine months counting 1,200.
+  const monthly = topUpFor({ start: '2026-08-01', end: '2026-08-31', months: 1, paidStudents: 1000, unitPaise: unit }, '2026-08', 1200).taxablePaise
+    + 9 * Math.round((200 * unit) / 12);
+  assert.ok(Math.abs(yearly - term) <= 1 && Math.abs(yearly - monthly) <= 9, `${yearly} ${term} ${monthly}`);
+});
+
+test('a withdrawal never lowers what was paid, and a pupil who left and came back is not billed twice', () => {
+  const year = { start: '2026-06-01', end: '2027-05-31', months: 12, paidStudents: 1000, unitPaise: 89_900 };
+  assert.equal(topUpFor(year, '2026-09', 950), null);
+  assert.equal(topUpFor(year, '2026-09', 1000), null);
+  // Topped up to 1,200 in August; down to 1,150 and back to 1,200 in October owes nothing more.
+  assert.equal(topUpFor({ ...year, paidStudents: 1200 }, '2026-10', 1200), null);
+  assert.equal(topUpFor({ ...year, paidStudents: 1200 }, '2026-10', 1201).students, 1);
+});
+
+test('a month the period did not charge gets no top-up from it', () => {
+  const term = { start: '2026-06-01', end: '2026-09-30', months: 4, paidStudents: 1000, unitPaise: 89_900 };
+  assert.equal(topUpFor(term, '2026-10', 1200), null);
+  assert.equal(topUpFor(term, '2026-05', 1200), null);
+});
+
+test('a year starting mid-month tops up from its own start in its first month', () => {
+  const year = { start: '2026-06-15', end: '2027-06-14', months: 12, paidStudents: 10, unitPaise: 1_200 };
+  assert.deepEqual(topUpFor(year, '2026-06', 11), { start: '2026-06-15', end: '2027-06-14', months: 12, students: 1, paidStudents: 11, taxablePaise: 1_200 });
+});
+
+test('the calendar helpers: month before, last day, and India’s date', () => {
+  assert.equal(previousMonth('2027-01'), '2026-12');
+  assert.equal(lastDay('2028-02'), '2028-02-29');
+  assert.equal(indiaToday(new Date('2026-11-30T19:00:00Z')), '2026-12-01');
+});
