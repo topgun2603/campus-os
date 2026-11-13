@@ -11,10 +11,19 @@ export interface NoticeSource {
   list(): Promise<MyNotice[]>;
   /** The given ids, or every unread notice when none are given. Answers with the list as it now stands. */
   read(ids?: string[]): Promise<MyNotice[]>;
+  /**
+   * Calls back whenever the server says a notice arrived, until the returned function is
+   * called (S4-WEB-74). Absent, the bell only polls.
+   */
+  subscribe?(onNotice: () => void): () => void;
 }
 
-export function apiNoticeSource(client: ApiClient): NoticeSource {
+export function apiNoticeSource(
+  client: ApiClient,
+  subscribe?: (onNotice: () => void) => () => void,
+): NoticeSource {
   return {
+    ...(subscribe ? { subscribe } : {}),
     async list() {
       const result = await client.GET('/v1/me/notices');
       if (!result.response.ok || !result.data) throw new Error(`notices ${result.response.status}`);

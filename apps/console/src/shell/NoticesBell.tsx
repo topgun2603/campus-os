@@ -10,8 +10,12 @@ import { useModules } from './modules-context.js';
 import type { MyNotice, NoticeSource } from './notices.source.js';
 
 const SPRING = { type: 'spring', stiffness: 520, damping: 38, mass: 0.7 } as const;
-/** A minute felt broken: the other side answered and the bell sat quiet (S4-WEB-73). */
-export const POLL_MS = 15_000;
+/**
+ * A fallback only (S4-WEB-74): new notices arrive on the stream the moment they are
+ * written, so this slow check just covers a stream that is down or refused. It was
+ * 15 s (S4-WEB-73) when polling was all there was.
+ */
+export const POLL_MS = 150_000;
 
 /**
  * Where a notice goes when it is pressed, or null for one that is only read.
@@ -86,13 +90,15 @@ export function NoticesBell({
     };
     globalThis.window?.addEventListener('focus', back);
     globalThis.document?.addEventListener('visibilitychange', back);
+    const unsubscribe = source?.subscribe?.(load);
     return () => {
       live.current = false;
+      unsubscribe?.();
       clearInterval(timer);
       globalThis.window?.removeEventListener('focus', back);
       globalThis.document?.removeEventListener('visibilitychange', back);
     };
-  }, [load]);
+  }, [load, source]);
 
   const unread = notices?.filter((n) => n.readAt === null).length ?? 0;
   const approvals = alerts.count;

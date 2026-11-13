@@ -7325,6 +7325,18 @@
       "notes": "Owner, 2026-11-13: \"why we need to polling for notifcations. it will send more requests right ? instead why can we make it instant ?\". Migration 0279 adds an AFTER INSERT trigger on user_notice that pg_notify('user_notice') the tenant, user and notice ids (never the text); it fires only on commit, so a rolled-back notice is never pushed. NoticeStream (me module) LISTENs through DatabaseService.listen and fans out in process by tenantId:userId, so every API instance works without Redis. GET /v1/me/notices/stream is hand-written server-sent events like the trips stream: auth before the first byte, a notice event carrying only { id }, a ping every 25 s, unsubscribe on close. The writers of user_notice are unchanged. Test in services/api/test/notice-stream-api.test.mjs. The console side is S4-WEB-74."
     },
     {
+      "id": "S4-WEB-74",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "The bell hears new notices the moment they arrive, and checks slowly only as a fallback",
+      "deps": [
+        "S4-API-80",
+        "S4-WEB-73"
+      ],
+      "notes": "Owner, 2026-11-13: \"why we need to polling for notifcations. it will send more requests right ? instead why can we make it instant ?\". The console reads GET /v1/me/notices/stream (S4-API-80) with fetch and a stream reader, because EventSource cannot send the Authorization header, and reconnects with a growing pause when it drops (apps/console/src/shell/notices.stream.ts, as transport live.source). NoticeSource gains an optional subscribe(onNotice); the bell reloads its list on every notice event. POLL_MS is now 150 seconds, a fallback only; focus and visibilitychange still reload. A source without subscribe behaves as before. Tests in apps/console/test/notices-bell.test.mjs."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",

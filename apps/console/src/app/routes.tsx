@@ -130,6 +130,7 @@ import { SupportTimesScreen, apiSupportTimesSource } from '../platform/SupportTi
 import { DataRequestsScreen, apiPlatformRequestsSource, apiSchoolRequestsSource } from '../platform/DataRequestsScreen.js';
 import { authedFetch } from '../auth/session.js';
 import { apiNoticeSource } from '../shell/notices.source.js';
+import { apiNoticeStream } from '../shell/notices.stream.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
 import { AdoptionScreen } from '../platform/AdoptionScreen.js';
@@ -301,7 +302,10 @@ const inlineLibrarySource = apiLibrarySource(api);
 
 /** The bell's source: the same endpoint the dashboard's approval queue reads. */
 const shellApprovals = apiApprovalSource(api);
-const shellNotices = apiNoticeSource(api);
+const shellNotices = apiNoticeSource(
+  api,
+  apiNoticeStream(baseUrl(), async () => (await ensureSession())?.accessToken ?? null),
+);
 const shellHealth = apiSystemSource(api);
 const shellHealthAlerts = (): Promise<number> => shellHealth.alerts!();
 

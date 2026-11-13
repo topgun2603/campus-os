@@ -132,8 +132,49 @@ test('coming back to the tab checks at once, and a new notice lands on the badge
   assert.equal(f.calls.list, before + 1, 'an unmounted bell stops listening');
 });
 
-test('the bell checks every fifteen seconds while it is open in a tab', () => {
-  assert.equal(POLL_MS, 15_000);
+test('the slow check is only a fallback: two and a half minutes', () => {
+  assert.equal(POLL_MS, 150_000);
+});
+
+test('a notice event reloads the list and the badge without waiting for the poll (S4-WEB-74)', async () => {
+  const f = fake({ items: [] });
+  let fire = () => undefined;
+  let unsubscribed = 0;
+  f.source.subscribe = (onNotice) => { fire = onNotice; return () => { unsubscribed += 1; }; };
+  const v = await mount({ source: f.source });
+  assert.equal(v.q('.header-bell-badge'), null);
+  const before = f.calls.list;
+  f.source.list = async () => { f.calls.list += 1; return [notice({ id: 'n9' })]; };
+  await act(async () => { fire(); });
+  await settle();
+  assert.equal(f.calls.list, before + 1);
+  assert.equal(v.q('.header-bell-badge').textContent, '1');
+  assert.equal(unsubscribed, 0);
+  await v.unmount();
+  assert.equal(unsubscribed, 1, 'unmounting closes the stream');
+});
+
+test('a source with no subscribe behaves as before', async () => {
+  const f = fake();
+  assert.equal(f.source.subscribe, undefined);
+  const v = await mount({ source: f.source });
+  assert.equal(f.calls.list, 1);
+  await v.unmount();
+});
+
+test('the stream reader fires on notice events only, across split chunks', async () => {
+  const { readNotices } = await import('../dist-test/shell/notices.stream.js');
+  const enc = new TextEncoder();
+  const body = new ReadableStream({
+    start(c) {
+      c.enqueue(enc.encode(': ping\n\nevent: notice\ndata: {"id":"a"}\n'));
+      c.enqueue(enc.encode('\nevent: other\ndata: {}\n\nevent: notice\ndata: {"id":"b"}\n\n'));
+      c.close();
+    },
+  });
+  let n = 0;
+  await readNotices(body, () => { n += 1; });
+  assert.equal(n, 2);
 });
 
 test('opening lists the notices, unread ones marked, and the approvals row links where the bell used to', async () => {
