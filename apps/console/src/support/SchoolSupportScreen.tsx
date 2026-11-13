@@ -32,6 +32,7 @@ import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
 import { useArriving } from '../lib/arriving.js';
 import { SupportError } from '../platform/support.source.js';
+import { dropClass, ImageComposerView, MessageImages, useImageComposer } from './attachments.js';
 import type { SchoolSupportSource, Ticket, TicketStatus, TicketSummary } from '../platform/support.source.js';
 
 /**
@@ -299,6 +300,7 @@ function RaiseForm({
   const [priority, setPriority] = useState<'low' | 'normal' | 'urgent'>('normal');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  const images = useImageComposer();
   const c = t.schoolSupport.category;
   const categories: [typeof category, string][] = [
     ['billing', c.billing],
@@ -326,9 +328,9 @@ function RaiseForm({
     setBusy(true);
     setRefused(null);
     try {
-      onRaised(await source.raise({ subject: subject.trim(), body: body.trim(), category, priority }));
-    } catch {
-      setRefused(t.schoolSupport.sendFailed);
+      onRaised(await source.raise({ subject: subject.trim(), body: body.trim(), category, priority }, images.files));
+    } catch (error) {
+      setRefused(refusedPicture(error) ? t.supportImages.refused : t.schoolSupport.sendFailed);
     } finally {
       setBusy(false);
     }
@@ -361,9 +363,12 @@ function RaiseForm({
           />
         </label>
       </div>
-      <Field label={t.schoolSupport.bodyLabel}>
-        <Textarea rows={4} maxLength={5000} value={body} data-field="body" onChange={(e) => setBody(e.target.value)} />
-      </Field>
+      <div className={dropClass(images)} data-part="drop-zone" {...images.bind}>
+        <Field label={t.schoolSupport.bodyLabel}>
+          <Textarea rows={4} maxLength={5000} value={body} data-field="body" onChange={(e) => setBody(e.target.value)} />
+        </Field>
+        <ImageComposerView composer={images} />
+      </div>
       {refused ? (
         <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
           {refused}
@@ -398,6 +403,8 @@ function Thread({
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  const images = useImageComposer();
+  const loadImage = useCallback((attachmentId: string) => source.attachment!(id, attachmentId), [id, source]);
 
   useEffect(() => {
     let live = true;
@@ -429,13 +436,14 @@ function Thread({
     setBusy(true);
     setRefused(null);
     try {
-      const next = await source.reply(ticket.id, reply.trim());
+      const next = await source.reply(ticket.id, reply.trim(), images.files);
       setTicket(next);
       setReply('');
+      images.clear();
       onReplied(next);
     } catch (error) {
       if (error instanceof SupportError && error.status === 409) onClosedElsewhere();
-      else setRefused(t.schoolSupport.sendFailed);
+      else setRefused(refusedPicture(error) ? t.supportImages.refused : t.schoolSupport.sendFailed);
     } finally {
       setBusy(false);
     }
@@ -453,6 +461,7 @@ function Thread({
               {m.side === 'school' ? t.schoolSupport.fromSchool : t.schoolSupport.fromSupport} · {m.author} · {when(m.createdAt)}
             </span>
             <span className="whitespace-pre-wrap text-body">{m.body}</span>
+            <MessageImages attachments={m.attachments ?? []} load={source.attachment ? loadImage : undefined} />
           </li>
         ))}
       </ol>
@@ -465,9 +474,12 @@ function Thread({
         </>
       ) : (
         <>
-          <Field label={t.schoolSupport.replyLabel}>
-            <Textarea rows={3} maxLength={5000} value={reply} data-field="reply" onChange={(e) => setReply(e.target.value)} />
-          </Field>
+          <div className={dropClass(images)} data-part="drop-zone" {...images.bind}>
+            <Field label={t.schoolSupport.replyLabel}>
+              <Textarea rows={3} maxLength={5000} value={reply} data-field="reply" onChange={(e) => setReply(e.target.value)} />
+            </Field>
+            <ImageComposerView composer={images} />
+          </div>
           {refused ? (
             <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
               {refused}
@@ -483,6 +495,10 @@ function Thread({
     </div>
   );
 }
+
+/** A picture the server would not take (not an image, over 10 MB, or more than five). */
+export const refusedPicture = (error: unknown): boolean =>
+  error instanceof SupportError && (error.status === 413 || error.status === 415 || error.status === 422);
 
 export function schoolSupportStatus({
   t,

@@ -10,7 +10,8 @@ import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
-import { statusLabel, when } from '../support/SchoolSupportScreen.js';
+import { refusedPicture, statusLabel, when } from '../support/SchoolSupportScreen.js';
+import { dropClass, ImageComposerView, MessageImages, useImageComposer } from '../support/attachments.js';
 import { SupportError } from './support.source.js';
 import type { PlatformSupportSource, PlatformTicket, QueuedTicket, SavedReply, SupportQueue, TicketStatus } from './support.source.js';
 
@@ -339,6 +340,11 @@ function Detail({
   const [refused, setRefused] = useState<string | null>(null);
   const [reopenWhy, setReopenWhy] = useState('');
   const [replies, setReplies] = useState<SavedReply[] | null>(null);
+  const images = useImageComposer();
+  const loadImage = useCallback(
+    (attachmentId: string) => source.attachment!(summary.schoolId, summary.id, attachmentId),
+    [source, summary.schoolId, summary.id],
+  );
   const [operators, setOperators] = useState<{ id: string; name: string }[] | null>(null);
   useEffect(() => {
     source.replies?.().then(setReplies, () => setReplies([]));
@@ -393,7 +399,7 @@ function Detail({
       onDone(said, false);
     } catch (error) {
       if (error instanceof SupportError && error.status === 409) onDone(t.supportDesk.closedConflict, true);
-      else setRefused(t.supportDesk.actionFailed);
+      else setRefused(refusedPicture(error) ? t.supportImages.refused : t.supportDesk.actionFailed);
     } finally {
       setBusy(false);
     }
@@ -447,6 +453,7 @@ function Detail({
               {m.internal ? <span className="font-semibold text-[#B45309]">· {sd.internalTag}</span> : null}
             </span>
             <span className="whitespace-pre-wrap text-body">{m.body}</span>
+            <MessageImages attachments={m.attachments ?? []} load={source.attachment ? loadImage : undefined} />
           </li>
         ))}
       </ol>
@@ -504,9 +511,12 @@ function Detail({
               )}
             </span>
           ) : null}
-          <Field label={sd.replyLabel}>
-            <Textarea rows={3} maxLength={5000} value={reply} data-field="reply" onChange={(e) => setReply(e.target.value)} />
-          </Field>
+          <div className={dropClass(images)} data-part="drop-zone" {...images.bind}>
+            <Field label={sd.replyLabel}>
+              <Textarea rows={3} maxLength={5000} value={reply} data-field="reply" onChange={(e) => setReply(e.target.value)} />
+            </Field>
+            <ImageComposerView composer={images} />
+          </div>
           <Field label={sd.closeNoteLabel}>
             <Textarea rows={2} maxLength={5000} value={note} data-field="note" onChange={(e) => setNote(e.target.value)} />
           </Field>
@@ -556,7 +566,7 @@ function Detail({
               <Button
                 size="sm"
                 variant="secondary"
-                disabled={busy || reply.trim() === ''}
+                disabled={busy || reply.trim() === '' || images.files.length > 0}
                 data-part="add-note"
                 onClick={() =>
                   void act(async () => {
@@ -576,8 +586,9 @@ function Detail({
               data-part="reply"
               onClick={() =>
                 void act(async () => {
-                  const next = await source.reply(ticket.schoolId, ticket.id, reply.trim());
+                  const next = await source.reply(ticket.schoolId, ticket.id, reply.trim(), images.files);
                   setReply('');
+                  images.clear();
                   return next;
                 }, sd.replySend)
               }

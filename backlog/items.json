@@ -7532,6 +7532,19 @@
         "S4-API-77"
       ],
       "notes": "Owner, 2026-11-13: \"in the support ticket, there should be option to upload the image\". Migration 0280 adds support_attachment (RLS like support_message, insert-only). Raising a ticket and replying, on the school side and the operator side, also accept multipart with an `images` field: at most 5 per message, each up to 10 MB, JPEG, PNG or WebP by magic bytes (415 for anything else, 413 over 10 MB, 422 for a sixth), re-encoded so EXIF and GPS do not survive. JSON bodies still work for text-only messages; the text stays required. Bytes are stored first and removed if the transaction fails; one support.attachment_added audit event per file in the same transaction. Each message in the school and platform ticket payloads lists its attachments; GET /v1/support/tickets/{id}/attachments/{attachmentId} and GET /v1/platform/support/schools/{schoolId}/tickets/{id}/attachments/{attachmentId} stream the file (private, no-store, nosniff, inline) behind the same permission as reading the ticket. Internal notes carry no images."
+    },
+    {
+      "id": "S4-WEB-79",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Attach screenshots to a support message, see them as thumbnails, open them full size",
+      "deps": [
+        "S4-API-84",
+        "S4-PLT-02",
+        "S4-WEB-71"
+      ],
+      "notes": "Owner, 2026-11-13: \"in the support ticket, there should be option to upload the image\". The school's raise dialog, the school's reply box and the desk's reply box each get an Attach image button (JPEG, PNG or WebP, several at once), paste of an image from the clipboard into the message box, and drop onto it; each is shrunk with shrinkPhoto, shown as a thumbnail with a remove button, capped at five with the reason and any file that is not a picture said inline, and attaching is switched off with a short line when offline. A send with pictures is multipart (images field), one without is the existing JSON call; a 413, 415 or 422 says the server did not accept a picture and keeps the choice. In the conversation each message's pictures are thumbnails fetched with the token (skeleton, error tile with retry, object URLs revoked on unmount); a click opens the preview dialog, which moves out of StaffDialog to ui/file-preview.tsx unchanged. An internal note carries no pictures. English and Hindi strings under supportImages. Tests in apps/console/test/support-desk.test.mjs. The school screen's filters and paging (S4-WEB-78) are not touched."
     }
   ]
 }

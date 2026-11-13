@@ -883,3 +883,290 @@ test('school: the filter strings are in Hindi and the toolbar draws them', async
   assert.match(m.q('[data-part="support-toolbar"]').textContent, /सभी/);
   await m.unmount();
 });
+
+// ------------------------------------------- images on a message (S4-WEB-79)
+
+const objectUrls = [];
+const revokedUrls = [];
+globalThis.URL.createObjectURL = () => {
+  const url = `blob:test-${objectUrls.length}`;
+  objectUrls.push(url);
+  return url;
+};
+globalThis.URL.revokeObjectURL = (url) => revokedUrls.push(url);
+
+const image = (name, type = 'image/png') => new window.File(['x'], name, { type });
+const chooseFiles = (input, files) =>
+  act(async () => {
+    Object.defineProperty(input, 'files', { configurable: true, value: files });
+    input.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 10));
+  });
+const fire = (el, type, extra) =>
+  act(async () => {
+    const event = new window.Event(type, { bubbles: true, cancelable: true });
+    for (const [key, value] of Object.entries(extra)) Object.defineProperty(event, key, { value });
+    el.dispatchEvent(event);
+    await new Promise((r) => setTimeout(r, 10));
+  });
+const pictures = (m) => m.all('[data-part="picked-image"]');
+const attachment = (id, fileName) => ({ id, fileName, contentType: 'image/png', byteSize: 1200, width: 10, height: 10 });
+
+function imageSchool({ get, attachmentOf } = {}) {
+  const base = fakeSchool({ get });
+  const sent = { raise: [], reply: [], fetched: [] };
+  return {
+    sent,
+    source: {
+      ...base.source,
+      raise: async (body, images) => {
+        sent.raise.push([body, images]);
+        return ticket({ id: 'tk-new', number: 2, subject: body.subject });
+      },
+      reply: async (id, body, images) => {
+        sent.reply.push([id, body, images]);
+        return ticket({ id, messages: [message(), message({ id: 'm-2', body })] });
+      },
+      attachment: async (ticketId, attachmentId) => {
+        sent.fetched.push([ticketId, attachmentId]);
+        return attachmentOf ? attachmentOf(attachmentId) : new window.Blob(['x'], { type: 'image/png' });
+      },
+    },
+  };
+}
+
+test('school: images are attached by button, paste and drop, shown as thumbnails, removed, and capped at five', async () => {
+  const { source, sent } = imageSchool();
+  const m = await mount(h(SchoolSupportScreen, { source }));
+  await click(m.q('[data-part="raise"]'));
+  await type(m.q('[data-field="subject"]'), 'Marks will not publish');
+  await type(m.q('[data-field="body"]'), 'See the screenshots.');
+  assert.ok(m.q('[data-part="attach-image"]'), 'an Attach image button');
+  assert.equal(m.q('input[data-field="images"]').accept, 'image/jpeg,image/png,image/webp');
+  assert.equal(m.q('input[data-field="images"]').multiple, true);
+
+  await chooseFiles(m.q('input[data-field="images"]'), [image('one.png'), image('two.jpg', 'image/jpeg')]);
+  assert.equal(pictures(m).length, 2);
+  assert.match(m.q('[data-part="image-hint"]').textContent, /2 of 5 images/);
+
+  await click(m.all('[data-part="remove-image"]')[0]);
+  assert.deepEqual(pictures(m).map((p) => p.getAttribute('data-name')), ['two.jpg']);
+  assert.ok(revokedUrls.length >= 1, 'a removed picture’s object URL is let go');
+
+  // Pasted from the clipboard into the message box; plain text pastes are left alone.
+  await fire(m.q('[data-field="body"]'), 'paste', { clipboardData: { files: [image('pasted.png')] } });
+  assert.equal(pictures(m).length, 2);
+  const textPaste = new window.Event('paste', { bubbles: true, cancelable: true });
+  Object.defineProperty(textPaste, 'clipboardData', { value: { files: [] } });
+  await act(async () => void m.q('[data-field="body"]').dispatchEvent(textPaste));
+  assert.equal(textPaste.defaultPrevented, false, 'a text paste is not taken');
+
+  // Dropped onto the composer.
+  await fire(m.q('[data-part="drop-zone"]'), 'drop', { dataTransfer: { files: [image('dropped.webp', 'image/webp')], types: ['Files'] } });
+  assert.equal(pictures(m).length, 3);
+
+  // A sixth is refused, with a sentence; so is a file that is not a picture.
+  await chooseFiles(m.q('input[data-field="images"]'), [image('a.png'), image('b.png'), image('c.png')]);
+  assert.equal(pictures(m).length, 5, 'room for five only');
+  assert.match(m.q('[data-part="image-problem"]').textContent, /Only 5 images/);
+  assert.equal(m.q('[data-part="attach-image"]').disabled, true, 'full: no more to attach');
+  await click(m.all('[data-part="remove-image"]')[0]);
+  await chooseFiles(m.q('input[data-field="images"]'), [image('notes.pdf', 'application/pdf')]);
+  assert.equal(pictures(m).length, 4);
+  assert.match(m.q('[data-part="image-problem"]').textContent, /notes\.pdf is not a JPEG, PNG or WebP/);
+
+  await click(m.q('[data-part="send"]'));
+  await settle();
+  assert.equal(sent.raise.length, 1);
+  assert.equal(sent.raise[0][1].length, 4, 'every chosen picture goes with the ticket');
+  assert.ok(sent.raise[0][1].every((f) => f instanceof window.File));
+  await m.unmount();
+  assert.ok(revokedUrls.length >= 5, 'object URLs are revoked when the composer goes');
+});
+
+test('school: with no pictures the send carries none; a refused picture says so and sends nothing new', async () => {
+  const none = imageSchool();
+  const m = await mount(h(SchoolSupportScreen, { source: none.source }));
+  await click(m.q('[data-part="raise"]'));
+  await type(m.q('[data-field="subject"]'), 'Plain');
+  await type(m.q('[data-field="body"]'), 'Only words.');
+  await click(m.q('[data-part="send"]'));
+  await settle();
+  assert.deepEqual(none.sent.raise[0][1], []);
+  await m.unmount();
+
+  const refusing = imageSchool();
+  refusing.source.reply = async () => {
+    throw new SupportError(415, 'Only JPEG, PNG or WebP images can be attached.');
+  };
+  const r = await mount(h(SchoolSupportScreen, { source: refusing.source }));
+  await click(r.q('[data-part="open-ticket"]'));
+  await settle();
+  await chooseFiles(r.q('input[data-field="images"]'), [image('x.png')]);
+  await type(r.q('[data-field="reply"]'), 'With a picture');
+  await click(r.q('[data-part="reply"]'));
+  await settle();
+  assert.match(r.q('[data-part="refused"]').textContent, /did not accept one of the pictures/);
+  assert.equal(pictures(r).length, 1, 'the picture is still there to remove or retry');
+  await r.unmount();
+});
+
+test('school: offline, attaching is switched off with a short line', async () => {
+  const { source } = imageSchool();
+  const m = await mount(h(SchoolSupportScreen, { source }));
+  await click(m.q('[data-part="raise"]'));
+  await offline(async () => {
+    await act(async () => void window.dispatchEvent(new window.Event('offline')));
+    assert.equal(m.q('[data-part="attach-image"]').disabled, true);
+    assert.match(m.q('[data-part="image-hint"]').textContent, /You are offline, so pictures cannot be attached/);
+    await chooseFiles(m.q('input[data-field="images"]'), [image('x.png')]);
+    assert.equal(pictures(m).length, 0, 'nothing is gathered offline');
+  });
+  await act(async () => void window.dispatchEvent(new window.Event('online')));
+  assert.equal(m.q('[data-part="attach-image"]').disabled, false);
+  await m.unmount();
+});
+
+test('school: a message shows its pictures as thumbnails - skeleton first, retry on a failure - and one opens full size', async () => {
+  let release;
+  const gate = new Promise((r) => (release = r));
+  let failed = false;
+  const { source, sent } = imageSchool({
+    get: (id) =>
+      ticket({
+        id,
+        messages: [message({ attachments: [attachment('att-1', 'receipt.png'), attachment('att-2', 'phone.png')] }), message({ id: 'm-2', body: 'No pictures here', attachments: [] })],
+      }),
+    attachmentOf: async (attachmentId) => {
+      if (attachmentId === 'att-1') {
+        await gate;
+        return new window.Blob(['x'], { type: 'image/png' });
+      }
+      if (!failed) {
+        failed = true;
+        throw new SupportError(500);
+      }
+      return new window.Blob(['y'], { type: 'image/png' });
+    },
+  });
+  const m = await mount(h(SchoolSupportScreen, { source }));
+  await click(m.q('[data-part="open-ticket"]'));
+  await settle();
+  assert.equal(m.all('[data-part="message-images"] > li').length, 2);
+  assert.ok(m.q('[data-attachment="att-1"] [data-part="thumb-loading"]'), 'a skeleton while it loads');
+  assert.ok(m.q('[data-attachment="att-2"] [data-part="thumb-error"]'), 'an error tile when one fails');
+  await act(async () => release());
+  await settle();
+  assert.ok(m.q('[data-attachment="att-1"] [data-part="open-image"]'), 'the thumbnail once it has loaded');
+  await click(m.q('[data-attachment="att-2"] [data-part="thumb-retry"]'));
+  await settle();
+  assert.ok(m.q('[data-attachment="att-2"] [data-part="open-image"]'), 'retry fetched it again');
+  assert.deepEqual(sent.fetched.map((f) => f.join('/')), ['tk-1/att-1', 'tk-1/att-2', 'tk-1/att-2']);
+
+  assert.equal(window.document.querySelector('[data-dialog="staff-preview"]'), null);
+  await click(m.q('[data-attachment="att-1"] [data-part="open-image"]'));
+  await settle();
+  const preview = window.document.querySelector('[data-dialog="staff-preview"]');
+  assert.ok(preview, 'the preview dialog opened');
+  assert.ok(preview.querySelector('[data-part="preview-image"]'), 'the picture, full size');
+  assert.match(preview.textContent, /receipt\.png/);
+  await click(preview.querySelector('[data-part="preview-close"]'));
+  await settle();
+  assert.equal(window.document.querySelector('[data-dialog="staff-preview"]'), null);
+  await m.unmount();
+});
+
+test('desk: a reply carries the pictures chosen, a note does not, and the school’s pictures are thumbnails', async () => {
+  const base = fakeDesk({
+    get: async () => ({ ...ticket({ messages: [message({ attachments: [attachment('att-9', 'error.png')] })] }), schoolId: 'sch-1', schoolName: 'Greenwood Public' }),
+  });
+  const sent = { reply: [], fetched: [] };
+  const source = {
+    ...base.source,
+    note: async () => ({ ...ticket(), schoolId: 'sch-1', schoolName: 'Greenwood Public' }),
+    reply: async (s, id, body, images) => {
+      sent.reply.push([s, id, body, images]);
+      return { ...ticket(), schoolId: 'sch-1', schoolName: 'Greenwood Public', status: 'waiting_on_school' };
+    },
+    attachment: async (s, id, attachmentId) => {
+      sent.fetched.push([s, id, attachmentId]);
+      return new window.Blob(['x'], { type: 'image/png' });
+    },
+  };
+  const m = await mount(h(SupportDeskScreen, { source }));
+  await click(m.q('[data-part="open"]'));
+  await settle();
+  assert.ok(m.q('[data-attachment="att-9"] [data-part="open-image"]'), 'the school’s picture is a thumbnail');
+  assert.deepEqual(sent.fetched, [['sch-1', 'tk-1', 'att-9']]);
+
+  await type(m.q('[data-field="reply"]'), 'Try this.');
+  assert.equal(m.q('[data-part="add-note"]').disabled, false);
+  await chooseFiles(m.q('input[data-field="images"]'), [image('fix.png')]);
+  assert.equal(pictures(m).length, 1);
+  assert.equal(m.q('[data-part="add-note"]').disabled, true, 'an internal note carries no pictures');
+  await click(m.q('[data-part="reply"]'));
+  await settle();
+  assert.equal(sent.reply.length, 1);
+  assert.deepEqual(sent.reply[0].slice(0, 3), ['sch-1', 'tk-1', 'Try this.']);
+  assert.equal(sent.reply[0][3].length, 1);
+  assert.equal(pictures(m).length, 0, 'cleared once sent');
+  await m.unmount();
+});
+
+test('the real sources send multipart when there are pictures and JSON when there are none', async () => {
+  const session = await import('../dist-test/auth/session.js');
+  const { apiSchoolSupportSource, apiPlatformSupportSource } = await import('../dist-test/platform/support.source.js');
+  session.setSession({ accessToken: 'tok', expiresIn: 900, tenantSlug: 'g' }, 'r');
+  const sentJson = [];
+  const client = {
+    POST: async (path, init) => {
+      sentJson.push([path, init.body]);
+      return { response: { ok: true, status: 201 }, data: ticket() };
+    },
+  };
+  const wire = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    wire.push([String(url), init.method, init.body, init.headers.get('authorization')]);
+    return new Response(JSON.stringify(ticket()), { status: 201, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const school = apiSchoolSupportSource(client);
+    const pic = (name) => new File(['abc'], name, { type: 'image/png' });
+    await school.raise({ subject: 'S', body: 'B', category: 'bug', priority: 'urgent' }, [pic('a.png'), pic('b.png')]);
+    await school.reply('tk-1', 'More', [pic('c.png')]);
+    assert.equal(wire.length, 2);
+    assert.equal(wire[0][0].endsWith('/v1/support/tickets'), true);
+    assert.ok(wire[0][2] instanceof FormData, 'multipart');
+    assert.equal(wire[0][2].get('subject'), 'S');
+    assert.equal(wire[0][2].get('priority'), 'urgent');
+    assert.deepEqual(wire[0][2].getAll('images').map((f) => f.name), ['a.png', 'b.png']);
+    assert.equal(wire[0][3], 'Bearer tok');
+    assert.equal(wire[1][0].endsWith('/v1/support/tickets/tk-1/replies'), true);
+    assert.equal(wire[1][2].get('body'), 'More');
+
+    // No pictures: the existing JSON call, nothing on the wire by hand.
+    await school.raise({ subject: 'S', body: 'B' }, []);
+    await school.raise({ subject: 'S', body: 'B' });
+    await school.reply('tk-1', 'Words');
+    assert.equal(wire.length, 2, 'no multipart for a text-only message');
+    assert.equal(sentJson.length, 3);
+
+    const desk = apiPlatformSupportSource({ POST: client.POST });
+    await desk.reply('sch-1', 'tk-1', 'Answer', [pic('d.png')]);
+    assert.equal(wire[2][0].endsWith('/v1/platform/support/schools/sch-1/tickets/tk-1/replies'), true);
+    assert.deepEqual(wire[2][2].getAll('images').map((f) => f.name), ['d.png']);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('Hindi has the picture strings, and the composer draws them', async () => {
+  assert.notEqual(hi.supportImages.attach, t.supportImages.attach);
+  assert.match(hi.supportImages.hint(2, 5), /2/);
+  const { source } = imageSchool();
+  const m = await mount(h(SchoolSupportScreen, { source }), { locale: 'hi' });
+  await click(m.q('[data-part="raise"]'));
+  assert.match(m.q('[data-part="attach-image"]').textContent, new RegExp(hi.supportImages.attach));
+  await m.unmount();
+});

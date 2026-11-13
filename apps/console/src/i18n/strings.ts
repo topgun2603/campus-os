@@ -1901,6 +1901,21 @@ export interface Strings {
     listNoMatch: string;
     clearFilters: string;
   };
+  /** Images on a support message, on both sides of the desk (S4-WEB-79). */
+  supportImages: {
+    attach: string;
+    hint: (count: number, max: number) => string;
+    remove: (name: string) => string;
+    tooMany: string;
+    notImage: (name: string) => string;
+    tooBig: (name: string) => string;
+    offline: string;
+    imageFailed: string;
+    retry: string;
+    open: (name: string) => string;
+    messageImages: string;
+    refused: string;
+  };
   /** The platform's support desk (S4-PLT-02). */
   supportDesk: {
     /** Desk actions (S4-PLT-35). */
@@ -8080,6 +8095,20 @@ const en: Strings = {
     filterAll: 'All',
     listNoMatch: 'No ticket matches these filters.',
     clearFilters: 'Clear filters',
+  },
+  supportImages: {
+    attach: 'Attach image',
+    hint: (count, max) => `${count} of ${max} images. You can also paste or drop pictures into the message.`,
+    remove: (name) => `Remove ${name}`,
+    tooMany: 'Only 5 images can go with one message.',
+    notImage: (name) => `${name} is not a JPEG, PNG or WebP picture, so it was left out.`,
+    tooBig: (name) => `${name} is still over 10 MB after shrinking, so it was left out.`,
+    offline: 'You are offline, so pictures cannot be attached.',
+    imageFailed: 'Could not load.',
+    retry: 'Try again',
+    open: (name) => `Open ${name} full size`,
+    messageImages: 'Images on this message',
+    refused: 'The server did not accept one of the pictures. Nothing was sent.',
   },
   supportDesk: {
     priorityLabel: 'Priority',
@@ -14668,6 +14697,20 @@ const hi: Strings = {
     filterAll: 'सभी',
     listNoMatch: 'इन फ़िल्टर से कोई टिकट मेल नहीं खाता।',
     clearFilters: 'फ़िल्टर हटाएँ',
+  },
+  supportImages: {
+    attach: 'तस्वीर जोड़ें',
+    hint: (count, max) => `${max} में से ${count} तस्वीरें। आप संदेश में तस्वीर पेस्ट या ड्रॉप भी कर सकते हैं।`,
+    remove: (name) => `${name} हटाएं`,
+    tooMany: 'एक संदेश के साथ केवल 5 तस्वीरें जा सकती हैं।',
+    notImage: (name) => `${name} JPEG, PNG या WebP तस्वीर नहीं है, इसलिए छोड़ दी गई।`,
+    tooBig: (name) => `${name} छोटी करने के बाद भी 10 MB से बड़ी है, इसलिए छोड़ दी गई।`,
+    offline: 'आप ऑफ़लाइन हैं, इसलिए तस्वीरें नहीं जोड़ी जा सकतीं।',
+    imageFailed: 'लोड नहीं हो सकी।',
+    retry: 'फिर कोशिश करें',
+    open: (name) => `${name} पूरे आकार में खोलें`,
+    messageImages: 'इस संदेश की तस्वीरें',
+    refused: 'सर्वर ने एक तस्वीर स्वीकार नहीं की। कुछ भेजा नहीं गया।',
   },
   supportDesk: {
     priorityLabel: 'प्राथमिकता',

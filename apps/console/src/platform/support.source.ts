@@ -1,4 +1,5 @@
 import type { ApiClient, components } from '@campus-os/api-client';
+import { authedFetch } from '../auth/session.js';
 
 /**
  * The support desk, adoption health and the sandbox reset (S4-API-22; the
@@ -9,6 +10,7 @@ import type { ApiClient, components } from '@campus-os/api-client';
 export type Ticket = components['schemas']['SupportTicket'];
 export type TicketSummary = components['schemas']['SupportTicketSummary'];
 export type TicketMessage = components['schemas']['SupportTicketMessage'];
+export type TicketAttachment = components['schemas']['SupportAttachment'];
 export type RaiseTicket = components['schemas']['RaiseSupportTicket'];
 export type SupportQueue = components['schemas']['SupportQueue'];
 export type QueuedTicket = components['schemas']['QueuedSupportTicket'];
@@ -26,8 +28,11 @@ export type TicketStatus = TicketSummary['status'];
 export interface SchoolSupportSource {
   list(): Promise<TicketSummary[]>;
   get(id: string): Promise<Ticket>;
-  raise(body: RaiseTicket): Promise<Ticket>;
-  reply(id: string, body: string): Promise<Ticket>;
+  /** `images`: up to five (S4-WEB-79); with none the call is the JSON one. */
+  raise(body: RaiseTicket, images?: readonly File[]): Promise<Ticket>;
+  reply(id: string, body: string, images?: readonly File[]): Promise<Ticket>;
+  /** One image of a message, fetched with the token for a thumbnail or the preview (S4-WEB-79). */
+  attachment?(ticketId: string, attachmentId: string): Promise<Blob>;
   /** How the help was, once the ticket is closed (S4-PLT-33). */
   rate?(id: string, rating: number, comment: string): Promise<Ticket>;
 }
@@ -36,7 +41,8 @@ export interface PlatformSupportSource {
   queue(): Promise<SupportQueue>;
   get(schoolId: string, id: string): Promise<PlatformTicket>;
   assign(schoolId: string, id: string): Promise<PlatformTicket>;
-  reply(schoolId: string, id: string, body: string): Promise<PlatformTicket>;
+  reply(schoolId: string, id: string, body: string, images?: readonly File[]): Promise<PlatformTicket>;
+  attachment?(schoolId: string, ticketId: string, attachmentId: string): Promise<Blob>;
   close(schoolId: string, id: string, note?: string): Promise<PlatformTicket>;
   // More desk actions (S4-PLT-35). Optional, so a screen or test without them still works.
   assignTo?(schoolId: string, id: string, assigneeId: string): Promise<PlatformTicket>;
@@ -95,6 +101,32 @@ function unwrap<T>(result: Outcome<T>): T {
   return result.data;
 }
 
+/** A multipart send, for a message that carries images: the text fields and one `images` part each. */
+async function sendWithImages<T>(path: string, fields: Record<string, string>, images: readonly File[]): Promise<T> {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  for (const image of images) form.append('images', image, image.name);
+  let response: Response;
+  try {
+    response = await authedFetch(path, { method: 'POST', body: form });
+  } catch {
+    throw new SupportError(0);
+  }
+  if (!response.ok) throw parse(response.status, await response.json().catch(() => undefined));
+  return (await response.json()) as T;
+}
+
+async function fetchImage(path: string): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await authedFetch(path);
+  } catch {
+    throw new SupportError(0);
+  }
+  if (!response.ok) throw new SupportError(response.status);
+  return response.blob();
+}
+
 export function apiSchoolSupportSource(client: ApiClient): SchoolSupportSource {
   return {
     async list() {
@@ -103,14 +135,23 @@ export function apiSchoolSupportSource(client: ApiClient): SchoolSupportSource {
     async get(id) {
       return unwrap(await reach(() => client.GET('/v1/support/tickets/{id}', { params: { path: { id } } })));
     },
-    async raise(body) {
+    async raise(body, images) {
+      if (images && images.length > 0) {
+        return sendWithImages<Ticket>(
+          '/v1/support/tickets',
+          { subject: body.subject, body: body.body, ...(body.category ? { category: body.category } : {}), ...(body.priority ? { priority: body.priority } : {}) },
+          images,
+        );
+      }
       return unwrap(await reach(() => client.POST('/v1/support/tickets', { body })));
     },
-    async reply(id, body) {
+    async reply(id, body, images) {
+      if (images && images.length > 0) return sendWithImages<Ticket>(`/v1/support/tickets/${id}/replies`, { body }, images);
       return unwrap(
         await reach(() => client.POST('/v1/support/tickets/{id}/replies', { params: { path: { id } }, body: { body } })),
       );
     },
+    attachment: (ticketId, attachmentId) => fetchImage(`/v1/support/tickets/${ticketId}/attachments/${attachmentId}`),
     async rate(id, rating, comment) {
       return unwrap(
         await reach(() => client.POST('/v1/support/tickets/{id}/rating', { params: { path: { id } }, body: { rating, ...(comment.trim() ? { comment: comment.trim() } : {}) } })),
@@ -135,7 +176,12 @@ export function apiPlatformSupportSource(client: ApiClient): PlatformSupportSour
         ),
       );
     },
-    async reply(schoolId, id, body) {
+    attachment: (schoolId, ticketId, attachmentId) =>
+      fetchImage(`/v1/platform/support/schools/${schoolId}/tickets/${ticketId}/attachments/${attachmentId}`),
+    async reply(schoolId, id, body, images) {
+      if (images && images.length > 0) {
+        return sendWithImages<PlatformTicket>(`/v1/platform/support/schools/${schoolId}/tickets/${id}/replies`, { body }, images);
+      }
       return unwrap(
         await reach(() =>
           client.POST('/v1/platform/support/schools/{schoolId}/tickets/{id}/replies', { ...path(schoolId, id), body: { body } }),
