@@ -4423,10 +4423,66 @@
         ],
         "type": "object"
       },
+      "BillingProfile": {
+        "properties": {
+          "cycle": {
+            "enum": [
+              "yearly",
+              "term",
+              "monthly"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "setAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "setBy": {
+            "type": "string"
+          },
+          "termStarts": {
+            "example": [
+              "06-01",
+              "10-01",
+              "02-01"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "yearStart": {
+            "example": "06-01",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "cycle",
+          "yearStart",
+          "termStarts",
+          "reason",
+          "setAt",
+          "setBy"
+        ],
+        "type": "object"
+      },
       "BillingRun": {
         "properties": {
           "alreadyBilled": {
-            "description": "Already invoiced for that month.",
+            "description": "That month is already covered by a period invoiced before.",
             "type": "number"
           },
           "inTrial": {
@@ -22073,10 +22129,23 @@
             "format": "date-time",
             "type": "string"
           },
+          "kind": {
+            "description": "A period billed in advance, or students added during one.",
+            "enum": [
+              "period",
+              "top_up"
+            ],
+            "type": "string"
+          },
           "month": {
+            "description": "The month the invoice was made for.",
             "example": "2026-11-01",
             "format": "date",
             "type": "string"
+          },
+          "months": {
+            "description": "Calendar months charged.",
+            "type": "number"
           },
           "number": {
             "example": "CO-2026-11-0001",
@@ -22093,6 +22162,21 @@
           },
           "paidReference": {
             "nullable": true,
+            "type": "string"
+          },
+          "paidStudents": {
+            "description": "Students the period is paid for, this invoice included.",
+            "type": "number"
+          },
+          "periodEnd": {
+            "description": "The last day covered.",
+            "example": "2027-05-31",
+            "format": "date",
+            "type": "string"
+          },
+          "periodStart": {
+            "example": "2026-06-01",
+            "format": "date",
             "type": "string"
           },
           "planName": {
@@ -22128,6 +22212,7 @@
             "type": "string"
           },
           "students": {
+            "description": "Students charged on this invoice.",
             "type": "number"
           },
           "taxablePaise": {
@@ -22152,9 +22237,14 @@
           "schoolName",
           "schoolState",
           "month",
+          "kind",
+          "periodStart",
+          "periodEnd",
+          "months",
           "planName",
           "priceBasis",
           "students",
+          "paidStudents",
           "unitPaise",
           "taxablePaise",
           "cgstPaise",
@@ -40019,6 +40109,37 @@
         ],
         "type": "object"
       },
+      "SchoolBillingProfile": {
+        "properties": {
+          "current": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingProfile"
+              }
+            ],
+            "description": "None: billed monthly, by calendar month.",
+            "nullable": true,
+            "type": "object"
+          },
+          "history": {
+            "description": "Every profile the school has had, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/BillingProfile"
+            },
+            "type": "array"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "current",
+          "history"
+        ],
+        "type": "object"
+      },
       "SchoolCalendar": {
         "properties": {
           "campuses": {
@@ -41990,6 +42111,44 @@
           "branchId",
           "academicYear",
           "periods"
+        ],
+        "type": "object"
+      },
+      "SetBillingProfile": {
+        "properties": {
+          "cycle": {
+            "enum": [
+              "yearly",
+              "term",
+              "monthly"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "termStarts": {
+            "description": "Each term's first day, MM-DD, the first being yearStart. Three equal terms when left out.",
+            "example": [
+              "06-01",
+              "10-01",
+              "02-01"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "yearStart": {
+            "description": "The billing year's first day, MM-DD, a day from 01 to 28: the school's academic-year start.",
+            "example": "06-01",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cycle",
+          "yearStart",
+          "reason"
         ],
         "type": "object"
       },
@@ -77240,9 +77399,90 @@
         ]
       }
     },
+    "/v1/platform/billing/profiles/{schoolId}": {
+      "get": {
+        "operationId": "getSchoolBillingProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolBillingProfile"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "How a school is billed: yearly, per term or monthly, on its own billing year, with every earlier profile",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "description": "Applies from the next billing run; invoices already made stay. Three equal terms when termStarts is left out.",
+        "operationId": "setSchoolBillingProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBillingProfile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingProfile"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Bill a school yearly, per term or monthly, in advance, from its billing year start and term dates",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/billing/run": {
       "post": {
-        "description": "A school already invoiced for that month, on no plan, or in a trial covering the month is skipped and counted.",
+        "description": "Each school is billed from the first day of the month not yet covered to its next period start: a whole year, term or month, or what is left of one. A school whose month is already covered, on no plan, or in a trial covering the month is skipped and counted.",
         "operationId": "runBilling",
         "parameters": [],
         "requestBody": {
@@ -77272,7 +77512,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Invoice every school on a plan for a month: per student or per school, plus GST",
+        "summary": "Invoice every school on a plan, in advance, for the year, term or month its cycle opens in a month, plus GST",
         "tags": [
           "platform"
         ]

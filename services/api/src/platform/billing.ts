@@ -12,6 +12,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   UnauthorizedException,
   UseGuards,
@@ -27,21 +28,35 @@ import {
   ApiPropertyOptional,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsISO8601, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsISO8601, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
+import {
+  type BillingProfileShape,
+  CALENDAR_MONTHLY,
+  type Covered,
+  type Cycle,
+  equalTerms,
+  MONTH_DAY,
+  periodCharge,
+  periodFor,
+  termProblem,
+} from './billing-periods';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
-import { PlansService, TENANTS_MODULE } from './plans.service';
+import { platformBranch, PlansService, readRoster, TENANTS_MODULE } from './plans.service';
 
 /**
  * The platform bills its schools (owner, 2026-11-01, S4-PLT-21).
  *
- * Invoices are made for a month, one per school on a plan, at the plan's
- * price - per student per year (enrolled students x the price / 12) or one
- * price a month - plus GST at 18%: CGST and SGST when the school is in the
- * platform's state, IGST when it is not. A school still inside its trial for
- * the whole month is not billed. Paid by hand with a reference until Razorpay
+ * A billing run for a month invoices each school on a plan, in advance, for
+ * the period of its cycle that month opens - a year, a term or a month on the
+ * school's own billing year (S4-PLT-69, billing-periods.ts) - at the plan's
+ * price: enrolled students x the price per student per year x months / 12,
+ * or the monthly price x months. Plus GST at 18%: CGST and SGST when the
+ * school is in the platform's state, IGST when it is not. A school still
+ * inside its trial for the whole month is not billed; a period already
+ * billed is not billed again. Paid by hand with a reference until Razorpay
  * is connected (S4-PAY-05); a wrong invoice is voided with a reason, never
  * deleted. Everything is audited in the platform's trail.
  */
@@ -55,10 +70,16 @@ export class Invoice {
   @ApiProperty({ format: 'uuid' }) schoolId!: string;
   @ApiProperty() schoolName!: string;
   @ApiProperty({ nullable: true, type: String }) schoolState!: string | null;
-  @ApiProperty({ format: 'date', example: '2026-11-01' }) month!: string;
+  @ApiProperty({ format: 'date', example: '2026-11-01', description: 'The month the invoice was made for.' }) month!: string;
+  @ApiProperty({ enum: ['period', 'top_up'], description: 'A period billed in advance, or students added during one.' })
+  kind!: 'period' | 'top_up';
+  @ApiProperty({ format: 'date', example: '2026-06-01' }) periodStart!: string;
+  @ApiProperty({ format: 'date', example: '2027-05-31', description: 'The last day covered.' }) periodEnd!: string;
+  @ApiProperty({ description: 'Calendar months charged.' }) months!: number;
   @ApiProperty() planName!: string;
   @ApiProperty({ enum: ['per_school_month', 'per_student_year'] }) priceBasis!: 'per_school_month' | 'per_student_year';
-  @ApiProperty() students!: number;
+  @ApiProperty({ description: 'Students charged on this invoice.' }) students!: number;
+  @ApiProperty({ description: 'Students the period is paid for, this invoice included.' }) paidStudents!: number;
   @ApiProperty({ description: 'Per student per year, or per month, in paise.' }) unitPaise!: number;
   @ApiProperty() taxablePaise!: number;
   @ApiProperty() cgstPaise!: number;
@@ -97,7 +118,7 @@ export class RunBilling {
 
 export class BillingRun {
   @ApiProperty() made!: number;
-  @ApiProperty({ description: 'Already invoiced for that month.' }) alreadyBilled!: number;
+  @ApiProperty({ description: 'That month is already covered by a period invoiced before.' }) alreadyBilled!: number;
   @ApiProperty({ description: 'On a trial that covers the whole month.' }) inTrial!: number;
   @ApiProperty({ description: 'On no plan: nothing to bill.' }) noPlan!: number;
   @ApiProperty({ description: 'On a plan but owing nothing: no enrolled students on a per-student plan.' }) nothingDue!: number;
@@ -112,6 +133,70 @@ export class VoidInvoice {
   @ApiProperty() @IsString() @MinLength(3) @MaxLength(500) reason!: string;
 }
 
+const CYCLES: Cycle[] = ['yearly', 'term', 'monthly'];
+
+export class SetBillingProfile {
+  @ApiProperty({ enum: CYCLES }) @IsIn(CYCLES) cycle!: Cycle;
+  @ApiProperty({ example: '06-01', description: "The billing year's first day, MM-DD, a day from 01 to 28: the school's academic-year start." })
+  @Matches(MONTH_DAY, { message: 'yearStart is MM-DD, a day from 01 to 28.' })
+  yearStart!: string;
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['06-01', '10-01', '02-01'],
+    description: "Each term's first day, MM-DD, the first being yearStart. Three equal terms when left out.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(6)
+  @IsString({ each: true })
+  termStarts?: string[];
+  @ApiProperty() @IsString() @MinLength(3) @MaxLength(500) reason!: string;
+}
+
+export class BillingProfile {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) schoolId!: string;
+  @ApiProperty({ enum: CYCLES }) cycle!: Cycle;
+  @ApiProperty({ example: '06-01' }) yearStart!: string;
+  @ApiProperty({ type: [String], example: ['06-01', '10-01', '02-01'] }) termStarts!: string[];
+  @ApiProperty() reason!: string;
+  @ApiProperty({ format: 'date-time' }) setAt!: string;
+  @ApiProperty() setBy!: string;
+}
+
+export class SchoolBillingProfile {
+  @ApiProperty({ format: 'uuid' }) schoolId!: string;
+  @ApiProperty({ type: BillingProfile, nullable: true, description: 'None: billed monthly, by calendar month.' })
+  current!: BillingProfile | null;
+  @ApiProperty({ type: [BillingProfile], description: 'Every profile the school has had, newest first.' })
+  history!: BillingProfile[];
+}
+
+interface ProfileRow {
+  id: string;
+  school_id: string;
+  cycle: Cycle;
+  year_start: string;
+  term_starts: string[];
+  reason: string;
+  set_at: Date;
+  set_by_label: string;
+}
+
+const toProfile = (r: ProfileRow): BillingProfile => ({
+  id: r.id,
+  schoolId: r.school_id,
+  cycle: r.cycle,
+  yearStart: r.year_start,
+  termStarts: r.term_starts,
+  reason: r.reason,
+  setAt: r.set_at.toISOString(),
+  setBy: r.set_by_label,
+});
+
+const PROFILE_COLUMNS = 'id, school_id, cycle, year_start, term_starts, reason, set_at, set_by_label';
+
 interface Row {
   id: string;
   number: string;
@@ -119,6 +204,11 @@ interface Row {
   school_name: string;
   school_state: string | null;
   period_month: string;
+  kind: Invoice['kind'];
+  period_start: string;
+  period_end: string;
+  months: number;
+  paid_students: number;
   plan_name: string;
   price_basis: Invoice['priceBasis'];
   students: number;
@@ -148,7 +238,7 @@ export function gst(taxable: number, schoolState: string | null, platformState: 
 
 /** What a school owes for a month before tax. */
 export function monthlyCharge(plan: { priceBasis: string; perStudentYearPaise: number; monthlyPaise: number }, students: number): number {
-  return plan.priceBasis === 'per_student_year' ? Math.round((students * plan.perStudentYearPaise) / 12) : plan.monthlyPaise;
+  return periodCharge(plan, students, 1);
 }
 
 const toInvoice = (r: Row, now = Date.now()): Invoice => ({
@@ -158,9 +248,14 @@ const toInvoice = (r: Row, now = Date.now()): Invoice => ({
   schoolName: r.school_name,
   schoolState: r.school_state,
   month: r.period_month,
+  kind: r.kind,
+  periodStart: r.period_start,
+  periodEnd: r.period_end,
+  months: r.months,
   planName: r.plan_name,
   priceBasis: r.price_basis,
   students: r.students,
+  paidStudents: r.paid_students,
   unitPaise: Number(r.unit_paise),
   taxablePaise: Number(r.taxable_paise),
   cgstPaise: Number(r.cgst_paise),
@@ -176,7 +271,8 @@ const toInvoice = (r: Row, now = Date.now()): Invoice => ({
   voidReason: r.void_reason,
 });
 
-const COLUMNS = `id, number, school_id, school_name, school_state, period_month::text AS period_month, plan_name, price_basis,
+const COLUMNS = `id, number, school_id, school_name, school_state, period_month::text AS period_month, kind,
+  period_start::text AS period_start, period_end::text AS period_end, months, paid_students, plan_name, price_basis,
   students, unit_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise, status, issued_at, due_at,
   paid_at, paid_reference, void_reason`;
 
@@ -215,17 +311,22 @@ export class BillingService {
     };
   }
 
-  /** Invoices every school on a plan for a month it has not been invoiced for. */
+  /**
+   * Invoices every school on a plan, in advance, for the period of its cycle
+   * the month opens, unless that month is already covered.
+   */
   async run(month: string): Promise<BillingRun> {
-    const label = caller();
+    const { label } = caller();
     const first = `${month}-01`;
     const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1));
     const [overview, list] = await Promise.all([this.plans.overview(), this.plans.listPlans()]);
     const planById = new Map(list.items.map((p) => [p.id, p]));
     const result: BillingRun = { made: 0, alreadyBilled: 0, inTrial: 0, noPlan: 0, nothingDue: 0 };
+    const made: { schoolId: string; periodStart: string; periodEnd: string; months: number; students: number }[] = [];
 
     await this.db.mutate(async (client, audit) => {
-      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`platform_billing:${month}`]);
+      // One lock for every month: a period reaches past its month, so runs for two months take turns.
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['platform_billing']);
       const { rows: states } = await client.query<{ id: string; trial_ends_at: Date | null; status: string }>(
         'SELECT id, trial_ends_at, status FROM app_platform_school_states()',
       );
@@ -236,11 +337,15 @@ export class BillingService {
         'SELECT id, state_code FROM app_platform_school_state_codes()',
       );
       const stateCode = new Map(states2.map((s) => [s.id, s.state_code]));
-      const { rows: billed } = await client.query<{ school_id: string }>(
-        "SELECT school_id FROM platform_invoice WHERE period_month = $1::date AND status <> 'void'",
+      // The live periods that could cover this month or start after it.
+      const { rows: billed } = await client.query<{ school_id: string; start: string; end: string }>(
+        `SELECT school_id, period_start::text AS start, period_end::text AS end FROM platform_invoice
+          WHERE kind = 'period' AND status <> 'void' AND period_end >= $1::date`,
         [first],
       );
-      const already = new Set(billed.map((b) => b.school_id));
+      const covered = new Map<string, Covered[]>();
+      for (const b of billed) covered.set(b.school_id, [...(covered.get(b.school_id) ?? []), { start: b.start, end: b.end }]);
+      const profiles = await readProfiles(client);
       const { rows: seq } = await client.query<{ n: string }>(
         'SELECT count(*)::text AS n FROM platform_invoice WHERE period_month = $1::date',
         [first],
@@ -257,7 +362,8 @@ export class BillingService {
           result.noPlan += 1;
           continue;
         }
-        if (already.has(school.id)) {
+        const period = periodFor(profiles.get(school.id) ?? CALENDAR_MONTHLY, month, covered.get(school.id) ?? []);
+        if (!period) {
           result.alreadyBilled += 1;
           continue;
         }
@@ -266,8 +372,9 @@ export class BillingService {
           result.inTrial += 1;
           continue;
         }
+        // The students enrolled as the period opens: the run is made at its start.
         const count = students.get(school.id) ?? 0;
-        const taxable = monthlyCharge(plan, count);
+        const taxable = periodCharge(plan, count, period.months);
         // A rupee-nothing invoice is noise a school would have to ask about.
         if (taxable === 0) {
           result.nothingDue += 1;
@@ -280,9 +387,10 @@ export class BillingService {
         await client.query(
           `INSERT INTO platform_invoice
              (tenant_id, branch_id, number, school_id, school_name, school_state, period_month, plan_id, plan_name, price_basis,
-              students, unit_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise, due_at, created_by_label)
+              students, unit_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise, due_at, created_by_label,
+              kind, period_start, period_end, months, paid_students)
            VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6::date, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
-                   now() + make_interval(days => $17), $18)`,
+                   now() + make_interval(days => $17), $18, 'period', $19::date, $20::date, $21, $10)`,
           [
             branch,
             number,
@@ -302,18 +410,81 @@ export class BillingService {
             taxable + tax.cgst + tax.sgst + tax.igst,
             DUE_DAYS,
             label,
+            period.start,
+            period.end,
+            period.months,
           ],
         );
         result.made += 1;
+        made.push({ schoolId: school.id, periodStart: period.start, periodEnd: period.end, months: period.months, students: count });
       }
       audit({
         action: 'billing.run',
         entityType: 'platform_invoice',
         summary: `Invoiced ${result.made} ${result.made === 1 ? 'school' : 'schools'} for ${month}`,
-        after: { month, ...result },
+        after: { month, ...result, invoices: made },
       });
     });
     return result;
+  }
+
+  /** How a school is billed now, and every way it was before. */
+  async profile(schoolId: string): Promise<SchoolBillingProfile> {
+    return this.db.withCurrentTenant(async (client) => {
+      if (!(await readRoster(client)).some((r) => r.id === schoolId)) throw new NotFoundException('No such school.');
+      const { rows } = await client.query<ProfileRow>(
+        `SELECT ${PROFILE_COLUMNS} FROM school_billing_profile WHERE school_id = $1 ORDER BY set_at DESC`,
+        [schoolId],
+      );
+      const history = rows.map(toProfile);
+      return { schoolId, current: history[0] ?? null, history };
+    });
+  }
+
+  /**
+   * Sets how a school is billed from its next run: the cycle, the billing
+   * year's start and the term starts, three equal terms when none are given.
+   * A new row, never an edit; the same profile again is refused. Invoices
+   * already made are not touched.
+   */
+  async setProfile(schoolId: string, body: SetBillingProfile): Promise<BillingProfile> {
+    const me = caller();
+    const termStarts = body.termStarts ?? equalTerms(body.yearStart);
+    const problem = termProblem(body.yearStart, termStarts);
+    if (problem) throw new BadRequestException(problem);
+    const reason = body.reason.trim();
+
+    let made: ProfileRow | undefined;
+    await this.db.mutate(async (client, audit) => {
+      const branchId = await platformBranch(client);
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`billing_profile:${schoolId}`]);
+      const school = (await readRoster(client)).find((r) => r.id === schoolId);
+      if (!school) throw new NotFoundException('No such school.');
+      const before = (await readProfiles(client, schoolId)).get(schoolId) ?? null;
+      const after: BillingProfileShape = { cycle: body.cycle, yearStart: body.yearStart, termStarts };
+      if (before && JSON.stringify(before) === JSON.stringify(after)) {
+        throw new ConflictException(`${school.name} is already billed that way.`);
+      }
+      const { rows } = await client.query<ProfileRow>(
+        `INSERT INTO school_billing_profile
+           (tenant_id, branch_id, school_id, cycle, year_start, term_starts, reason, set_by, set_by_label)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5::text[], $6, $7, $8)
+         RETURNING ${PROFILE_COLUMNS}`,
+        [branchId, schoolId, body.cycle, body.yearStart, termStarts, reason, me.userId, me.label],
+      );
+      made = rows[0]!;
+      audit({
+        action: 'tenant.billing_profile_set',
+        entityType: 'school_billing_profile',
+        entityId: made.id,
+        branchId,
+        summary: `Billed ${school.name} ${body.cycle === 'term' ? 'per term' : body.cycle}, the year from ${body.yearStart}`,
+        reason,
+        before: before ?? { ...CALENDAR_MONTHLY, none: true },
+        after: { schoolId, ...after },
+      });
+    });
+    return toProfile(made!);
   }
 
   async markPaid(id: string, body: MarkPaid): Promise<Invoice> {
@@ -353,13 +524,15 @@ export class BillingService {
   async gstCsv(from: string, to: string): Promise<string> {
     const { invoices } = await this.list(from, to);
     const rupees = (p: number) => (p / 100).toFixed(2);
-    const header = ['Invoice', 'Month', 'School', 'State code', 'Plan', 'Students', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total', 'Status', 'Paid on', 'Reference'];
+    const header = ['Invoice', 'Month', 'Period from', 'Period to', 'School', 'State code', 'Plan', 'Students', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total', 'Status', 'Paid on', 'Reference'];
     const lines = invoices
       .filter((i) => i.status !== 'void')
       .map((i) =>
         [
           i.number,
           i.month.slice(0, 7),
+          i.periodStart,
+          i.periodEnd,
           i.schoolName,
           i.schoolState ?? '',
           i.planName,
@@ -401,10 +574,22 @@ function csvCell(value: string): string {
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
-function caller(): string {
+function caller(): { userId: string; label: string } {
   const context = currentContext();
   if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
-  return context.actorLabel ?? 'The platform';
+  return { userId: context.userId, label: context.actorLabel ?? 'The platform' };
+}
+
+/** The profile in force for each school - its latest - or for one. */
+async function readProfiles(client: PoolClient, schoolId?: string): Promise<Map<string, BillingProfileShape>> {
+  const { rows } = await client.query<{ school_id: string; cycle: Cycle; year_start: string; term_starts: string[] }>(
+    `SELECT DISTINCT ON (school_id) school_id, cycle, year_start, term_starts
+       FROM school_billing_profile
+      WHERE $1::uuid IS NULL OR school_id = $1
+      ORDER BY school_id, set_at DESC`,
+    [schoolId ?? null],
+  );
+  return new Map(rows.map((r) => [r.school_id, { cycle: r.cycle, yearStart: r.year_start, termStarts: r.term_starts }]));
 }
 
 function span(from?: string, to?: string): { from: string; to: string } {
@@ -457,12 +642,36 @@ export class BillingController {
   @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'A' })
   @ApiOperation({
     operationId: 'runBilling',
-    summary: 'Invoice every school on a plan for a month: per student or per school, plus GST',
-    description: 'A school already invoiced for that month, on no plan, or in a trial covering the month is skipped and counted.',
+    summary: 'Invoice every school on a plan, in advance, for the year, term or month its cycle opens in a month, plus GST',
+    description:
+      'Each school is billed from the first day of the month not yet covered to its next period start: a whole year, term or month, or what is left of one. A school whose month is already covered, on no plan, or in a trial covering the month is skipped and counted.',
   })
   @ApiCreatedResponse({ type: BillingRun })
   run(@Body() body: RunBilling): Promise<BillingRun> {
     return this.billing.run(body.month);
+  }
+
+  @Get('profiles/:schoolId')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
+  @ApiOperation({
+    operationId: 'getSchoolBillingProfile',
+    summary: "How a school is billed: yearly, per term or monthly, on its own billing year, with every earlier profile",
+  })
+  @ApiOkResponse({ type: SchoolBillingProfile })
+  profile(@Param('schoolId', ParseUUIDPipe) schoolId: string): Promise<SchoolBillingProfile> {
+    return this.billing.profile(schoolId);
+  }
+
+  @Put('profiles/:schoolId')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'W' })
+  @ApiOperation({
+    operationId: 'setSchoolBillingProfile',
+    summary: 'Bill a school yearly, per term or monthly, in advance, from its billing year start and term dates',
+    description: 'Applies from the next billing run; invoices already made stay. Three equal terms when termStarts is left out.',
+  })
+  @ApiOkResponse({ type: BillingProfile })
+  setProfile(@Param('schoolId', ParseUUIDPipe) schoolId: string, @Body() body: SetBillingProfile): Promise<BillingProfile> {
+    return this.billing.setProfile(schoolId, body);
   }
 
   @Post(':id/paid')
