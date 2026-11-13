@@ -7520,6 +7520,18 @@
         "S4-API-76"
       ],
       "notes": "Owner, 2026-11-13: \"when we send a support message to the platform the notification shows on the platform side, but the other way it does not show on the school side\". S4-API-76 only told app_user rows with status 'active', but a login made from People & access stays 'invited' after signing in (sign-in admits anything not 'disabled', and appStatus derives 'signed_in' from last_sign_in), so the raiser of a ticket was never told. Both notice queries now exclude only 'disabled' users, as sign-in does. Appraisal reviewers, payout and commission approvers and adoption counts use the same 'active' test and are left for their own items."
+    },
+    {
+      "id": "S4-API-84",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A support message carries up to five images, read only by those who can read the ticket",
+      "deps": [
+        "S4-API-22",
+        "S4-API-77"
+      ],
+      "notes": "Owner, 2026-11-13: \"in the support ticket, there should be option to upload the image\". Migration 0280 adds support_attachment (RLS like support_message, insert-only). Raising a ticket and replying, on the school side and the operator side, also accept multipart with an `images` field: at most 5 per message, each up to 10 MB, JPEG, PNG or WebP by magic bytes (415 for anything else, 413 over 10 MB, 422 for a sixth), re-encoded so EXIF and GPS do not survive. JSON bodies still work for text-only messages; the text stays required. Bytes are stored first and removed if the transaction fails; one support.attachment_added audit event per file in the same transaction. Each message in the school and platform ticket payloads lists its attachments; GET /v1/support/tickets/{id}/attachments/{attachmentId} and GET /v1/platform/support/schools/{schoolId}/tickets/{id}/attachments/{attachmentId} stream the file (private, no-store, nosniff, inline) behind the same permission as reading the ticket. Internal notes carry no images."
     }
   ]
 }

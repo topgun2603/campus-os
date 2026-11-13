@@ -105,6 +105,15 @@ export class CloseSupportTicket {
   note?: string;
 }
 
+export class SupportAttachment {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ example: 'receipt-screen.png' }) fileName!: string;
+  @ApiProperty({ enum: ['image/jpeg', 'image/png', 'image/webp'] }) contentType!: string;
+  @ApiProperty({ description: 'Bytes, as stored.' }) byteSize!: number;
+  @ApiProperty({ type: Number, nullable: true }) width!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) height!: number | null;
+}
+
 export class SupportTicketMessage {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -123,6 +132,9 @@ export class SupportTicketMessage {
 
   @ApiProperty({ description: 'An operator-only note: never shown to the school (S4-PLT-35).' })
   internal!: boolean;
+
+  @ApiProperty({ type: [SupportAttachment], description: 'Images on this message, up to five (S4-API-84).' })
+  attachments!: SupportAttachment[];
 }
 
 /** A ticket as a list shows it: no thread. */

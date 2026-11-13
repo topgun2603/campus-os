@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { mkdtempSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import pg from 'pg';
+import sharp from 'sharp';
 import { migrate } from '@campus-os/migrate';
 
 /**
@@ -44,6 +47,7 @@ appUrl.username = 'campus_os_app';
 appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
+const STORAGE = mkdtempSync(join(tmpdir(), 'campus-os-support-'));
 
 let owner;
 let appDb;
@@ -67,6 +71,9 @@ test.before(async () => {
   process.env.DATABASE_URL = appUrl.toString();
   process.env.NODE_ENV = 'test';
   process.env.AUTHZ_MATRIX = MATRIX;
+  // The images of a message (S4-API-84) go to a folder of their own.
+  process.env.STORAGE_DIR = STORAGE;
+  delete process.env.UPLOADS_BUCKET;
 
   await seed();
 
@@ -811,4 +818,215 @@ test('the order a reset deletes in puts children before the tables they referenc
   // A cycle does not hang it: every table is still named once.
   const cyclic = deleteOrder([t('a', 1), t('b', 2)], [{ child: 1, parent: 2 }, { child: 2, parent: 1 }]);
   assert.equal(cyclic.length, 2);
+});
+
+// ------------------------------------------------- images on a message (S4-API-84)
+
+const storedFiles = () => readdirSync(STORAGE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && !e.name.endsWith('.type')).length;
+
+/** A multipart call: text fields and files ({ name, bytes, type }) in `images`. */
+const upload = async (path, bearer, fields, files = []) => {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  for (const f of files) form.append('images', new Blob([f.bytes], { type: f.type }), f.name);
+  const response = await fetch(`${base}/v1/${path}`, {
+    method: 'POST',
+    headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+    body: form,
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+};
+const fetchBytes = async (path, bearer) => {
+  const response = await fetch(`${base}/v1/${path}`, { headers: bearer ? { authorization: `Bearer ${bearer}` } : {} });
+  return { status: response.status, headers: response.headers, bytes: Buffer.from(await response.arrayBuffer()) };
+};
+
+const picture = (width, height, colour) => sharp({ create: { width, height, channels: 3, background: colour } });
+const png = await picture(64, 48, '#336699').png().toBuffer();
+const jpeg = await picture(80, 60, '#aa3333').jpeg().toBuffer();
+const webp = await picture(32, 32, '#33aa33').webp().toBuffer();
+const asset = (name, bytes, type) => ({ name, bytes, type });
+const isImage = (bytes) => bytes.subarray(0, 4).toString('hex') === '89504e47' || bytes.subarray(0, 3).toString('hex') === 'ffd8ff';
+
+test('a school raises a ticket with two images: stored, listed, and read by the school and the desk', async () => {
+  const filesBefore = storedFiles();
+  const raised = await upload(
+    'support/tickets',
+    token.head,
+    { subject: 'Receipt looks wrong', body: 'See the pictures.', category: 'bug' },
+    [asset('receipt screen.png', png, 'image/png'), asset('phone.jpg', jpeg, 'image/jpeg')],
+  );
+  assert.equal(raised.status, 201, JSON.stringify(raised.body));
+  id.imgTicket = raised.body.id;
+  const [first, ...rest] = raised.body.messages;
+  assert.equal(rest.length, 0);
+  assert.equal(first.attachments.length, 2);
+  assert.deepEqual(first.attachments.map((a) => a.contentType).sort(), ['image/jpeg', 'image/png']);
+  assert.ok(first.attachments.every((a) => a.byteSize > 0 && a.width > 0 && a.height > 0));
+  assert.equal(first.attachments.find((a) => a.contentType === 'image/png').fileName, 'receipt screen.png');
+  assert.equal(storedFiles(), filesBefore + 2);
+
+  for (const attachment of first.attachments) {
+    const own = await fetchBytes(`support/tickets/${id.imgTicket}/attachments/${attachment.id}`, token.head);
+    assert.equal(own.status, 200);
+    assert.equal(own.headers.get('content-type'), attachment.contentType);
+    assert.equal(own.headers.get('cache-control'), 'private, no-store');
+    assert.equal(own.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(own.headers.get('content-disposition'), /^inline; filename\*=UTF-8''/);
+    assert.ok(isImage(own.bytes));
+    // The desk reads the same bytes, by its own route.
+    const desked = await fetchBytes(`${desk(id.greenwood, id.imgTicket)}/attachments/${attachment.id}`, token.operator);
+    assert.equal(desked.status, 200);
+    assert.deepEqual(desked.bytes, own.bytes);
+  }
+  const onTheDesk = await get(desk(id.greenwood, id.imgTicket), token.operator);
+  assert.equal(onTheDesk.body.messages[0].attachments.length, 2);
+
+  const audits = (
+    await owner.query(
+      "SELECT summary, after FROM audit_event WHERE tenant_id = $1 AND action = 'support.attachment_added' AND entity_id = $2",
+      [id.greenwood, id.imgTicket],
+    )
+  ).rows;
+  assert.equal(audits.length, 2, 'one event per file');
+  assert.ok(audits.every((a) => a.after.ticketNumber === raised.body.number && a.after.fileName && a.after.bytes > 0));
+});
+
+test('the desk answers with an image and the school reads it; the school replies with a WebP', async () => {
+  const answered = await upload(desk(id.greenwood, id.imgTicket, 'replies'), token.operator, { body: 'Is it like this?' }, [
+    asset('how-it-looks.png', png, 'image/png'),
+  ]);
+  assert.equal(answered.status, 201, JSON.stringify(answered.body));
+  const message = answered.body.messages.at(-1);
+  assert.equal(message.side, 'operator');
+  assert.equal(message.attachments.length, 1);
+  const school = await fetchBytes(`support/tickets/${id.imgTicket}/attachments/${message.attachments[0].id}`, token.head);
+  assert.equal(school.status, 200);
+  assert.equal(school.headers.get('content-type'), 'image/png');
+
+  const back = await upload(`support/tickets/${id.imgTicket}/replies`, token.head, { body: 'Yes, like that.' }, [
+    asset('mine.webp', webp, 'image/webp'),
+  ]);
+  assert.equal(back.status, 201, JSON.stringify(back.body));
+  assert.equal(back.body.messages.at(-1).attachments[0].contentType, 'image/webp');
+  assert.equal(back.body.messages.at(-1).attachments[0].fileName, 'mine.webp');
+});
+
+test('only an image is accepted, by its bytes: a PDF renamed .png, junk labelled image/png, 6 files and 11 MB are refused and nothing is kept', async () => {
+  const tickets = await count('SELECT count(*) c FROM support_ticket WHERE tenant_id = $1', [id.greenwood]);
+  const attachments = await count('SELECT count(*) c FROM support_attachment WHERE tenant_id = $1', [id.greenwood]);
+  const filesBefore = storedFiles();
+  const fields = { subject: 'Refused', body: 'Will not be kept' };
+  const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n');
+
+  const renamed = await upload('support/tickets', token.head, fields, [asset('screenshot.png', pdf, 'image/png')]);
+  assert.equal(renamed.status, 415, JSON.stringify(renamed.body));
+  assert.match(renamed.body.message, /JPEG, PNG or WebP/);
+  const html = await upload('support/tickets', token.head, fields, [asset('x.png', Buffer.from('<html><script>1</script>'), 'image/png')]);
+  assert.equal(html.status, 415);
+  // Starts like a JPEG, decodes as nothing.
+  const broken = await upload('support/tickets', token.head, fields, [asset('x.jpg', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(200, 7)]), 'image/jpeg')]);
+  assert.equal(broken.status, 415);
+
+  const six = await upload('support/tickets', token.head, fields, Array.from({ length: 6 }, (_, i) => asset(`p${i}.png`, png, 'image/png')));
+  assert.equal(six.status, 422, JSON.stringify(six.body));
+  assert.match(six.body.message, /at most 5 images/);
+  const five = await upload('support/tickets', token.head, { subject: 'Exactly five', body: 'Five fit' }, Array.from({ length: 5 }, (_, i) => asset(`p${i}.png`, png, 'image/png')));
+  assert.equal(five.status, 201, JSON.stringify(five.body));
+  assert.equal(five.body.messages[0].attachments.length, 5);
+
+  const big = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(11 * 1024 * 1024, 1)]);
+  const tooBig = await upload(`support/tickets/${id.imgTicket}/replies`, token.head, { body: 'Too big' }, [asset('big.jpg', big, 'image/jpeg')]);
+  assert.equal(tooBig.status, 413, JSON.stringify(tooBig.body));
+
+  assert.equal(await count('SELECT count(*) c FROM support_ticket WHERE tenant_id = $1', [id.greenwood]), tickets + 1, 'only the five-image ticket');
+  assert.equal(await count('SELECT count(*) c FROM support_attachment WHERE tenant_id = $1', [id.greenwood]), attachments + 5);
+  assert.equal(storedFiles(), filesBefore + 5, 'a refused upload left no object behind');
+});
+
+test('another school cannot read or add to a ticket’s images, and the database agrees', async () => {
+  const [attachment] = (await get(`support/tickets/${id.imgTicket}`, token.head)).body.messages[0].attachments;
+  const filesBefore = storedFiles();
+  assert.equal((await fetchBytes(`support/tickets/${id.imgTicket}/attachments/${attachment.id}`, token.riverHead)).status, 404);
+  const sneaky = await upload(`support/tickets/${id.imgTicket}/replies`, token.riverHead, { body: 'Hello' }, [asset('a.png', png, 'image/png')]);
+  assert.equal(sneaky.status, 404);
+  assert.equal(storedFiles(), filesBefore, 'the stored copy of a refused reply is taken back out');
+  // A ticket of the right school but an image id from another ticket is a miss too.
+  const other = await get(`support/tickets/${id.ticket}`, token.head);
+  assert.equal(other.body.messages[0].attachments.length, 0);
+  assert.equal((await fetchBytes(`support/tickets/${id.ticket}/attachments/${attachment.id}`, token.head)).status, 404);
+
+  await appDb.query('BEGIN');
+  try {
+    await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [id.riverdale]);
+    assert.equal((await appDb.query('SELECT count(*)::int AS c FROM support_attachment')).rows[0].c, 0);
+    const message = (await owner.query('SELECT id FROM support_message WHERE ticket_id = $1 LIMIT 1', [id.imgTicket])).rows[0].id;
+    await assert.rejects(
+      appDb.query(
+        `INSERT INTO support_attachment (tenant_id, ticket_id, message_id, content_type, byte_size, file_name, object_key, created_by)
+         VALUES ($1, $2, $3, 'image/png', 10, 'x.png', $4, $5)`,
+        [id.greenwood, id.imgTicket, message, `${id.greenwood}/x/${randomUUID()}`, randomUUID()],
+      ),
+      /row-level security/,
+    );
+  } finally {
+    await appDb.query('ROLLBACK');
+  }
+});
+
+test('images follow the ticket’s permissions: support R reads, support W attaches, the desk’s cells decide the same', async () => {
+  const [attachment] = (await get(`support/tickets/${id.imgTicket}`, token.head)).body.messages[0].attachments;
+  const path = `support/tickets/${id.imgTicket}/attachments/${attachment.id}`;
+  assert.equal((await fetchBytes(path, token.teacher)).status, 200, 'R reads');
+  assert.equal((await fetchBytes(path, token.viewer)).status, 403, 'no support cell');
+  assert.equal((await fetchBytes(path)).status, 401);
+  const filesBefore = storedFiles();
+  assert.equal((await upload(`support/tickets/${id.imgTicket}/replies`, token.teacher, { body: 'x' }, [asset('a.png', png, 'image/png')])).status, 403, 'R cannot attach');
+  assert.equal((await upload('support/tickets', token.viewer, { subject: 'x', body: 'y' }, [asset('a.png', png, 'image/png')])).status, 403);
+  assert.equal(storedFiles(), filesBefore, 'a refused caller’s upload is never stored');
+
+  const deskPath = `${desk(id.greenwood, id.imgTicket)}/attachments/${attachment.id}`;
+  assert.equal((await fetchBytes(deskPath, token.reader)).status, 200, 'platform_support R reads');
+  assert.equal((await fetchBytes(deskPath, token.sales)).status, 403, 'billing, without platform_support');
+  assert.equal((await fetchBytes(deskPath, token.head)).status, 403, 'a school that authored the cell');
+  assert.equal((await upload(desk(id.greenwood, id.imgTicket, 'replies'), token.reader, { body: 'x' }, [asset('a.png', png, 'image/png')])).status, 403, 'R cannot reply');
+  assert.equal(storedFiles(), filesBefore);
+});
+
+test('an audit write that fails takes the message, its image rows and the stored objects with it', async () => {
+  const messages = await count('SELECT count(*) c FROM support_message WHERE tenant_id = $1', [id.greenwood]);
+  const attachments = await count('SELECT count(*) c FROM support_attachment WHERE tenant_id = $1', [id.greenwood]);
+  const filesBefore = storedFiles();
+  await owner.query(
+    `CREATE FUNCTION refuse_attachment_audit() RETURNS trigger LANGUAGE plpgsql AS
+     $$ BEGIN RAISE EXCEPTION 'audit refused'; END; $$`,
+  );
+  await owner.query(
+    "CREATE TRIGGER refuse_attachment_audit BEFORE INSERT ON audit_event FOR EACH ROW WHEN (NEW.action = 'support.attachment_added') EXECUTE FUNCTION refuse_attachment_audit()",
+  );
+  try {
+    const refused = await upload(`support/tickets/${id.imgTicket}/replies`, token.head, { body: 'Will not stick' }, [asset('a.png', png, 'image/png')]);
+    assert.equal(refused.status, 500);
+  } finally {
+    await owner.query('DROP TRIGGER refuse_attachment_audit ON audit_event');
+    await owner.query('DROP FUNCTION refuse_attachment_audit()');
+  }
+  assert.equal(await count('SELECT count(*) c FROM support_message WHERE tenant_id = $1', [id.greenwood]), messages);
+  assert.equal(await count('SELECT count(*) c FROM support_attachment WHERE tenant_id = $1', [id.greenwood]), attachments);
+  assert.equal(storedFiles(), filesBefore);
+});
+
+test('a closed ticket takes no image; an internal note carries none and the school never lists any', async () => {
+  const closing = await post(desk(id.riverdale, (await post('support/tickets', token.riverHead, { subject: 'To close', body: 'x' })).body.id, 'close'), token.operator, {});
+  assert.equal(closing.status, 200);
+  const filesBefore = storedFiles();
+  const late = await upload(`support/tickets/${closing.body.id}/replies`, token.riverHead, { body: 'More' }, [asset('a.png', png, 'image/png')]);
+  assert.equal(late.status, 409);
+  assert.equal(storedFiles(), filesBefore);
+  const note = await post(desk(id.greenwood, id.imgTicket, 'notes'), token.operator, { body: 'internal only' });
+  assert.equal(note.status, 201);
+  assert.deepEqual(note.body.messages.at(-1).attachments, []);
+  const asSchool = await get(`support/tickets/${id.imgTicket}`, token.head);
+  assert.ok(asSchool.body.messages.every((m) => !m.internal && Array.isArray(m.attachments)));
 });

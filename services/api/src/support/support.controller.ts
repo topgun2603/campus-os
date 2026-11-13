@@ -1,8 +1,31 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Res,
+  UploadedFiles,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import type { Response } from 'express';
+import { pipeline } from 'node:stream/promises';
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiExtraModels,
+  getSchemaPath,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -31,7 +54,46 @@ import {
   SupportTicket,
   SupportTicketList,
 } from './support.dto';
-import { SupportService } from './support.service';
+import { SupportService, type AttachmentFile } from './support.service';
+import { MAX_ATTACHMENTS_PER_MESSAGE, type UploadedImage } from './support-attachments';
+import { MAX_UPLOAD_BYTES } from '../storage/clean-upload';
+
+/**
+ * The images field of a multipart message. One more than the limit is let
+ * through on purpose, so a sixth image is answered with a sentence (422) by
+ * the service rather than with multer's bare 400.
+ */
+const imagesInterceptor = () =>
+  FilesInterceptor('images', MAX_ATTACHMENTS_PER_MESSAGE + 1, {
+    storage: memoryStorage(),
+    limits: { fileSize: MAX_UPLOAD_BYTES.photo, files: MAX_ATTACHMENTS_PER_MESSAGE + 1 },
+  });
+
+const IMAGES_FIELD = {
+  type: 'array',
+  maxItems: MAX_ATTACHMENTS_PER_MESSAGE,
+  items: { type: 'string', format: 'binary' },
+  description: 'Up to 5 images (JPEG, PNG or WebP, 10 MB each), typed by their bytes. Optional.',
+} as const;
+
+const multipartBody = (fields: Record<string, object>, required: string[]) => ({
+  schema: { type: 'object', required, properties: { ...fields, images: IMAGES_FIELD } },
+});
+
+/** Streams an attachment: private, never cached by anything shared, never sniffed into another type. */
+async function sendAttachment(response: Response, file: AttachmentFile): Promise<void> {
+  response.setHeader('content-type', file.contentType);
+  response.setHeader('content-length', String(file.object.size));
+  response.setHeader('cache-control', 'private, no-store');
+  response.setHeader('x-content-type-options', 'nosniff');
+  response.setHeader('content-security-policy', "sandbox; default-src 'none'; img-src 'self'");
+  response.setHeader('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.fileName)}`);
+  try {
+    await pipeline(file.object.body, response);
+  } catch {
+    // The client went away mid-file; nobody is left to answer.
+  }
+}
 
 /**
  * The school's half of the support desk (S4-API-22): raise a ticket, follow
@@ -40,6 +102,7 @@ import { SupportService } from './support.service';
  * 404, never a ticket.
  */
 @ApiTags('support')
+@ApiExtraModels(RaiseSupportTicket, ReplyToSupportTicket)
 @ApiBearerAuth('tenant-jwt')
 @Controller({ path: 'support/tickets', version: '1' })
 export class SchoolSupportController {
@@ -64,25 +127,84 @@ export class SchoolSupportController {
     return this.support.mineOne(id);
   }
 
+  @Get(':id/attachments/:attachmentId')
+  @RequirePermission({ module: 'support', level: 'R' })
+  @ApiOperation({
+    operationId: 'getSupportAttachment',
+    summary: 'One image on a message of the school’s own ticket',
+    description: 'Streamed inline, private and never cached; the same permission as reading the ticket.',
+  })
+  @ApiForbiddenResponse({ description: 'No support R.' })
+  @ApiNotFoundResponse({ description: 'No such ticket or image - including another school’s.' })
+  async attachment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    await sendAttachment(response, await this.support.attachmentOfSchool(id, attachmentId));
+  }
+
   @Post()
   @RequirePermission({ module: 'support', level: 'W' })
-  @ApiOperation({ operationId: 'raiseSupportTicket', summary: 'Raise a ticket with the platform', description: 'Audited in the school’s trail.' })
+  @UseInterceptors(imagesInterceptor())
+  @ApiConsumes('application/json', 'multipart/form-data')
+  @ApiBody({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(RaiseSupportTicket) },
+        multipartBody(
+          {
+            subject: { type: 'string', maxLength: 200 },
+            body: { type: 'string', maxLength: 5000 },
+            category: { type: 'string' },
+            priority: { type: 'string' },
+          },
+          ['subject', 'body'],
+        ).schema,
+      ],
+    },
+  })
+  @ApiOperation({
+    operationId: 'raiseSupportTicket',
+    summary: 'Raise a ticket with the platform',
+    description:
+      'Audited in the school’s trail. JSON for a text-only ticket, or multipart with up to 5 images in the ' +
+      '`images` field (415 not an image, 413 over 10 MB, 422 more than 5); one audit event per image.',
+  })
   @ApiCreatedResponse({ type: SupportTicket })
   @ApiForbiddenResponse({ description: 'No support W.' })
-  raise(@Body() body: RaiseSupportTicket): Promise<SupportTicket> {
-    return this.support.raise(body);
+  raise(@Body() body: RaiseSupportTicket, @UploadedFiles() images?: UploadedImage[]): Promise<SupportTicket> {
+    return this.support.raise(body, images ?? []);
   }
 
   @Post(':id/replies')
   @HttpCode(HttpStatus.CREATED)
   @RequirePermission({ module: 'support', level: 'W' })
-  @ApiOperation({ operationId: 'replyToSupportTicket', summary: 'Add to the thread', description: 'Audited. A closed ticket takes no reply.' })
+  @UseInterceptors(imagesInterceptor())
+  @ApiConsumes('application/json', 'multipart/form-data')
+  @ApiBody({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(ReplyToSupportTicket) },
+        multipartBody({ body: { type: 'string', maxLength: 5000 } }, ['body']).schema,
+      ],
+    },
+  })
+  @ApiOperation({
+    operationId: 'replyToSupportTicket',
+    summary: 'Add to the thread',
+    description: 'Audited. A closed ticket takes no reply. JSON, or multipart with up to 5 images in `images`.',
+  })
   @ApiCreatedResponse({ type: SupportTicket })
   @ApiForbiddenResponse({ description: 'No support W.' })
   @ApiNotFoundResponse({ description: 'No such ticket.' })
   @ApiConflictResponse({ description: 'The ticket is closed (code ticket_closed).' })
-  reply(@Param('id', ParseUUIDPipe) id: string, @Body() body: ReplyToSupportTicket): Promise<SupportTicket> {
-    return this.support.replyAsSchool(id, body);
+  reply(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReplyToSupportTicket,
+    @UploadedFiles() images?: UploadedImage[],
+  ): Promise<SupportTicket> {
+    return this.support.replyAsSchool(id, body, images ?? []);
   }
 
   @Post(':id/rating')
@@ -103,6 +225,7 @@ export class SchoolSupportController {
  * whatever cells it authors for itself, is refused by the guard.
  */
 @ApiTags('platform')
+@ApiExtraModels(ReplyToSupportTicket)
 @ApiBearerAuth('tenant-jwt')
 @Controller({ path: 'platform/support', version: '1' })
 @UseGuards(PlatformPermissionGuard)
@@ -135,6 +258,24 @@ export class PlatformSupportController {
     return this.support.ticketOf(schoolId, id);
   }
 
+  @Get('schools/:schoolId/tickets/:id/attachments/:attachmentId')
+  @RequirePlatformPermission({ module: 'platform_support', level: 'R' })
+  @ApiOperation({
+    operationId: 'getSchoolSupportAttachment',
+    summary: 'One image on a message of a school’s ticket',
+    description: 'Streamed inline, private and never cached; the same permission as reading the ticket.',
+  })
+  @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_support.' })
+  @ApiNotFoundResponse({ description: 'No such school, ticket or image.' })
+  async attachment(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    await sendAttachment(response, await this.support.attachmentOfDesk(schoolId, id, attachmentId));
+  }
+
   @Post('schools/:schoolId/tickets/:id/assign')
   @HttpCode(HttpStatus.OK)
   @RequirePlatformPermission({ module: 'platform_support', level: 'W' })
@@ -159,10 +300,21 @@ export class PlatformSupportController {
   @Post('schools/:schoolId/tickets/:id/replies')
   @HttpCode(HttpStatus.CREATED)
   @RequirePlatformPermission({ module: 'platform_support', level: 'W' })
+  @UseInterceptors(imagesInterceptor())
+  @ApiConsumes('application/json', 'multipart/form-data')
+  @ApiBody({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(ReplyToSupportTicket) },
+        multipartBody({ body: { type: 'string', maxLength: 5000 } }, ['body']).schema,
+      ],
+    },
+  })
   @ApiOperation({
     operationId: 'replyToSchoolSupportTicket',
     summary: 'Answer a school',
-    description: 'Audited in the school’s trail. The ticket waits on the school.',
+    description:
+      'Audited in the school’s trail. The ticket waits on the school. JSON, or multipart with up to 5 images in `images`.',
   })
   @ApiCreatedResponse({ type: PlatformSupportTicket })
   @ApiForbiddenResponse({ description: 'Not a platform operator holding W on platform_support.' })
@@ -172,8 +324,9 @@ export class PlatformSupportController {
     @Param('schoolId', ParseUUIDPipe) schoolId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: ReplyToSupportTicket,
+    @UploadedFiles() images?: UploadedImage[],
   ): Promise<PlatformSupportTicket> {
-    return this.support.replyAsOperator(schoolId, id, body);
+    return this.support.replyAsOperator(schoolId, id, body, images ?? []);
   }
 
   // ------------------------------------------------- more desk actions (S4-PLT-35)

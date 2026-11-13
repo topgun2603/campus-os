@@ -6,12 +6,15 @@ import {
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { PermissionService } from '../authz/permission.service';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import type { AuditRecorder } from '../database/audit';
+import { FileStore, type ObjectStream } from '../storage/storage.service';
+import { attachmentsOf, insertAttachments, openAttachment, storeImages, type UploadedImage } from './support-attachments';
 import { excerpt, noticeDesk, noticeSchool } from './support-notices';
 import type {
   AddSupportNote,
@@ -36,6 +39,13 @@ import type {
 } from './support.dto';
 
 const ENTITY = 'support_ticket';
+
+/** An image ready to stream. */
+export interface AttachmentFile {
+  object: ObjectStream;
+  fileName: string;
+  contentType: string;
+}
 
 interface TicketRow {
   id: string;
@@ -102,6 +112,7 @@ export class SupportService {
   constructor(
     private readonly db: DatabaseService,
     private readonly permissions: PermissionService,
+    private readonly files: FileStore,
   ) {}
 
   // ------------------------------------------------------------ the school
@@ -119,8 +130,9 @@ export class SupportService {
     return this.db.withCurrentTenant((client) => readTicket(client, ticketId));
   }
 
-  async raise(body: RaiseSupportTicket): Promise<SupportTicket> {
+  async raise(body: RaiseSupportTicket, uploads: readonly UploadedImage[] = []): Promise<SupportTicket> {
     const me = caller();
+    const { stored, discard } = await storeImages(this.files, me.tenantId, randomUUID(), uploads);
     const { id, number, school } = await this.db.mutate(async (client, audit) => {
       // Two tickets raised at once take turns, so the numbers have no gap or twin.
       await client.query("SELECT pg_advisory_xact_lock(hashtextextended('support_ticket:' || app_current_tenant_id()::text, 0))");
@@ -134,7 +146,7 @@ export class SupportService {
       );
       const ticket = rows[0];
       if (!ticket) throw new ConflictException('The ticket could not be recorded.');
-      await insertMessage(client, ticket.id, 'school', me, body.body);
+      const messageId = await insertMessage(client, ticket.id, 'school', me, body.body);
       audit({
         action: 'support.ticket_raised',
         entityType: ENTITY,
@@ -146,7 +158,11 @@ export class SupportService {
         'SELECT t.number, n.name AS school FROM support_ticket t, tenant n WHERE t.id = $1 AND n.id = app_current_tenant_id()',
         [ticket.id],
       );
+      await insertAttachments(client, audit, { id: ticket.id, number: made[0]?.number ?? 0 }, messageId, me, stored);
       return { id: ticket.id, number: made[0]?.number ?? 0, school: made[0]?.school ?? 'A school' };
+    }).catch(async (error: unknown) => {
+      await discard();
+      throw error;
     });
     await noticeDesk(
       this.db,
@@ -162,12 +178,14 @@ export class SupportService {
     return this.mineOne(id);
   }
 
-  async replyAsSchool(ticketId: string, body: ReplyToSupportTicket): Promise<SupportTicket> {
+  async replyAsSchool(ticketId: string, body: ReplyToSupportTicket, uploads: readonly UploadedImage[] = []): Promise<SupportTicket> {
     const me = caller();
+    const { stored, discard } = await storeImages(this.files, me.tenantId, ticketId, uploads);
     const { before, school } = await this.db.mutate(async (client, audit) => {
       const before = await lockTicket(client, ticketId);
       if (before.status === 'closed') throw closedConflict();
-      await insertMessage(client, ticketId, 'school', me, body.body);
+      const messageId = await insertMessage(client, ticketId, 'school', me, body.body);
+      await insertAttachments(client, audit, before, messageId, me, stored);
       // The school has spoken: the ball is back with us.
       const status: TicketStatus = before.assigned_to ? 'in_progress' : 'open';
       await client.query('UPDATE support_ticket SET status = $2, last_activity_at = now() WHERE id = $1', [
@@ -190,6 +208,9 @@ export class SupportService {
         me.userId,
       );
       return { before, school: await schoolName(client) };
+    }).catch(async (error: unknown) => {
+      await discard();
+      throw error;
     });
     await noticeDesk(
       this.db,
@@ -318,15 +339,23 @@ export class SupportService {
     return this.ticketOf(schoolId, ticketId);
   }
 
-  async replyAsOperator(schoolId: string, ticketId: string, body: ReplyToSupportTicket): Promise<PlatformSupportTicket> {
+  async replyAsOperator(
+    schoolId: string,
+    ticketId: string,
+    body: ReplyToSupportTicket,
+    uploads: readonly UploadedImage[] = [],
+  ): Promise<PlatformSupportTicket> {
     const me = caller(' (platform)');
+    // The images belong to the school's prefix: it is the school's thread.
+    const { stored, discard } = await storeImages(this.files, schoolId, ticketId, uploads);
     await this.db.mutateAsTenant(
       { tenantId: schoolId, actorLabel: me.label, requestId: currentRequestId() },
       async (client, audit) => {
         await requireSchool(client);
         const before = await lockTicket(client, ticketId);
         if (before.status === 'closed') throw closedConflict();
-        await insertMessage(client, ticketId, 'operator', me, body.body);
+        const messageId = await insertMessage(client, ticketId, 'operator', me, body.body);
+        await insertAttachments(client, audit, before, messageId, me, stored);
         await client.query(
           `UPDATE support_ticket
               SET status = 'waiting_on_school', last_activity_at = now(),
@@ -350,8 +379,30 @@ export class SupportService {
           ticketId,
         });
       },
-    );
+    ).catch(async (error: unknown) => {
+      await discard();
+      throw error;
+    });
     return this.ticketOf(schoolId, ticketId);
+  }
+
+  /** One image of a ticket of the school's own, to stream. Needs support R, checked by the route. */
+  async attachmentOfSchool(ticketId: string, attachmentId: string): Promise<AttachmentFile> {
+    const context = currentContext();
+    if (!context) throw new UnauthorizedException('Sign-in required.');
+    return this.db.withCurrentTenant(async (client) => {
+      await visibleTicket(client, ticketId);
+      return openAttachment(client, this.files, context.tenantId, ticketId, attachmentId, false);
+    });
+  }
+
+  /** One image of a school's ticket, for the desk. Needs platform_support R, checked by the route. */
+  async attachmentOfDesk(schoolId: string, ticketId: string, attachmentId: string): Promise<AttachmentFile> {
+    return this.db.withTenant(schoolId, async (client) => {
+      await requireSchool(client);
+      await visibleTicket(client, ticketId);
+      return openAttachment(client, this.files, schoolId, ticketId, attachmentId, true);
+    });
   }
 
   // ------------------------------------------------- more desk actions (S4-PLT-35)
@@ -555,10 +606,16 @@ export class SupportService {
 
 // --------------------------------------------------------------- helpers
 
-function caller(suffix = ''): { userId: string; label: string } {
+function caller(suffix = ''): { userId: string; label: string; tenantId: string } {
   const context = currentContext();
   if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
-  return { userId: context.userId, label: `${context.actorLabel ?? 'Someone'}${suffix}` };
+  return { userId: context.userId, label: `${context.actorLabel ?? 'Someone'}${suffix}`, tenantId: context.tenantId };
+}
+
+/** 404 unless the ticket is visible to this tenant (another school's is not). */
+async function visibleTicket(client: PoolClient, ticketId: string): Promise<void> {
+  const { rows } = await client.query('SELECT 1 FROM support_ticket WHERE id = $1', [ticketId]);
+  if (!rows[0]) throw new NotFoundException('No such ticket.');
 }
 
 const closedConflict = (): ConflictException =>
@@ -610,13 +667,14 @@ async function readTicket(client: PoolClient, ticketId: string, withInternal = f
       WHERE ticket_id = $1 AND ($2 OR NOT internal) ORDER BY created_at, id`,
     [ticketId, withInternal],
   );
+  const attachments = await attachmentsOf(client, ticketId, withInternal);
   return {
     ...toSummary(row),
     closedAt: row.closed_at ? row.closed_at.toISOString() : null,
     closedBy: row.closed_by_label,
     rating: row.rating ?? null,
     ratingComment: row.rating_comment ?? null,
-    messages: messages.map(toMessage),
+    messages: messages.map((m) => toMessage(m, attachments.get(m.id) ?? [])),
   };
 }
 
@@ -627,12 +685,16 @@ async function insertMessage(
   author: { userId: string; label: string },
   body: string,
   internal = false,
-): Promise<void> {
-  await client.query(
+): Promise<string> {
+  const { rows } = await client.query<{ id: string }>(
     `INSERT INTO support_message (tenant_id, ticket_id, side, author_id, author_label, body, internal)
-     VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)`,
+     VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
+     RETURNING id`,
     [ticketId, side, author.userId, author.label, body.trim(), internal],
   );
+  const id = rows[0]?.id;
+  if (!id) throw new ConflictException('The message could not be recorded.');
+  return id;
 }
 
 function toSummary(row: TicketRow | (QueueRow & { closed_at: null; closed_by_label: null })): SupportTicketSummary {
@@ -650,7 +712,7 @@ function toSummary(row: TicketRow | (QueueRow & { closed_at: null; closed_by_lab
   };
 }
 
-function toMessage(row: MessageRow): SupportTicketMessage {
+function toMessage(row: MessageRow, attachments: SupportTicketMessage['attachments']): SupportTicketMessage {
   return {
     id: row.id,
     side: row.side,
@@ -658,6 +720,7 @@ function toMessage(row: MessageRow): SupportTicketMessage {
     body: row.body,
     createdAt: row.created_at.toISOString(),
     internal: row.internal,
+    attachments,
   };
 }
 

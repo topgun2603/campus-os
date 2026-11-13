@@ -46716,6 +46716,47 @@
         ],
         "type": "object"
       },
+      "SupportAttachment": {
+        "properties": {
+          "byteSize": {
+            "description": "Bytes, as stored.",
+            "type": "number"
+          },
+          "contentType": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "type": "string"
+          },
+          "fileName": {
+            "example": "receipt-screen.png",
+            "type": "string"
+          },
+          "height": {
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "width": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "contentType",
+          "byteSize",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
       "SupportQueue": {
         "properties": {
           "counts": {
@@ -46957,6 +46998,13 @@
       },
       "SupportTicketMessage": {
         "properties": {
+          "attachments": {
+            "description": "Images on this message, up to five (S4-API-84).",
+            "items": {
+              "$ref": "#/components/schemas/SupportAttachment"
+            },
+            "type": "array"
+          },
           "author": {
             "example": "Lakshmi Raghavan",
             "type": "string"
@@ -46990,7 +47038,8 @@
           "author",
           "body",
           "createdAt",
-          "internal"
+          "internal",
+          "attachments"
         ],
         "type": "object"
       },
@@ -84135,6 +84184,58 @@
         ]
       }
     },
+    "/v1/platform/support/schools/{schoolId}/tickets/{id}/attachments/{attachmentId}": {
+      "get": {
+        "description": "Streamed inline, private and never cached; the same permission as reading the ticket.",
+        "operationId": "getSchoolSupportAttachment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attachmentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_support."
+          },
+          "404": {
+            "description": "No such school, ticket or image."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One image on a message of a school’s ticket",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/support/schools/{schoolId}/tickets/{id}/close": {
       "post": {
         "description": "Audited. Closing a closed ticket is refused: it would overwrite who closed it, and when.",
@@ -84370,7 +84471,7 @@
     },
     "/v1/platform/support/schools/{schoolId}/tickets/{id}/replies": {
       "post": {
-        "description": "Audited in the school’s trail. The ticket waits on the school.",
+        "description": "Audited in the school’s trail. The ticket waits on the school. JSON, or multipart with up to 5 images in `images`.",
         "operationId": "replyToSchoolSupportTicket",
         "parameters": [
           {
@@ -84394,7 +84495,62 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReplyToSupportTicket"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ReplyToSupportTicket"
+                  },
+                  {
+                    "properties": {
+                      "body": {
+                        "maxLength": 5000,
+                        "type": "string"
+                      },
+                      "images": {
+                        "description": "Up to 5 images (JPEG, PNG or WebP, 10 MB each), typed by their bytes. Optional.",
+                        "items": {
+                          "format": "binary",
+                          "type": "string"
+                        },
+                        "maxItems": 5,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "body"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ReplyToSupportTicket"
+                  },
+                  {
+                    "properties": {
+                      "body": {
+                        "maxLength": 5000,
+                        "type": "string"
+                      },
+                      "images": {
+                        "description": "Up to 5 images (JPEG, PNG or WebP, 10 MB each), typed by their bytes. Optional.",
+                        "items": {
+                          "format": "binary",
+                          "type": "string"
+                        },
+                        "maxItems": 5,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "body"
+                    ],
+                    "type": "object"
+                  }
+                ]
               }
             }
           },
@@ -91129,14 +91285,91 @@
         ]
       },
       "post": {
-        "description": "Audited in the school’s trail.",
+        "description": "Audited in the school’s trail. JSON for a text-only ticket, or multipart with up to 5 images in the `images` field (415 not an image, 413 over 10 MB, 422 more than 5); one audit event per image.",
         "operationId": "raiseSupportTicket",
         "parameters": [],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RaiseSupportTicket"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RaiseSupportTicket"
+                  },
+                  {
+                    "properties": {
+                      "body": {
+                        "maxLength": 5000,
+                        "type": "string"
+                      },
+                      "category": {
+                        "type": "string"
+                      },
+                      "images": {
+                        "description": "Up to 5 images (JPEG, PNG or WebP, 10 MB each), typed by their bytes. Optional.",
+                        "items": {
+                          "format": "binary",
+                          "type": "string"
+                        },
+                        "maxItems": 5,
+                        "type": "array"
+                      },
+                      "priority": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "maxLength": 200,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "subject",
+                      "body"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RaiseSupportTicket"
+                  },
+                  {
+                    "properties": {
+                      "body": {
+                        "maxLength": 5000,
+                        "type": "string"
+                      },
+                      "category": {
+                        "type": "string"
+                      },
+                      "images": {
+                        "description": "Up to 5 images (JPEG, PNG or WebP, 10 MB each), typed by their bytes. Optional.",
+                        "items": {
+                          "format": "binary",
+                          "type": "string"
+                        },
+                        "maxItems": 5,
+                        "type": "array"
+                      },
+                      "priority": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "maxLength": 200,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "subject",
+                      "body"
+                    ],
+                    "type": "object"
+                  }
+                ]
               }
             }
           },
@@ -91210,6 +91443,50 @@
         ]
       }
     },
+    "/v1/support/tickets/{id}/attachments/{attachmentId}": {
+      "get": {
+        "description": "Streamed inline, private and never cached; the same permission as reading the ticket.",
+        "operationId": "getSupportAttachment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attachmentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "403": {
+            "description": "No support R."
+          },
+          "404": {
+            "description": "No such ticket or image - including another school’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One image on a message of the school’s own ticket",
+        "tags": [
+          "support"
+        ]
+      }
+    },
     "/v1/support/tickets/{id}/rating": {
       "post": {
         "description": "Audited.",
@@ -91262,7 +91539,7 @@
     },
     "/v1/support/tickets/{id}/replies": {
       "post": {
-        "description": "Audited. A closed ticket takes no reply.",
+        "description": "Audited. A closed ticket takes no reply. JSON, or multipart with up to 5 images in `images`.",
         "operationId": "replyToSupportTicket",
         "parameters": [
           {
@@ -91278,7 +91555,62 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReplyToSupportTicket"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ReplyToSupportTicket"
+                  },
+                  {
+                    "properties": {
+                      "body": {
+                        "maxLength": 5000,
+                        "type": "string"
+                      },
+                      "images": {
+                        "description": "Up to 5 images (JPEG, PNG or WebP, 10 MB each), typed by their bytes. Optional.",
+                        "items": {
+                          "format": "binary",
+                          "type": "string"
+                        },
+                        "maxItems": 5,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "body"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ReplyToSupportTicket"
+                  },
+                  {
+                    "properties": {
+                      "body": {
+                        "maxLength": 5000,
+                        "type": "string"
+                      },
+                      "images": {
+                        "description": "Up to 5 images (JPEG, PNG or WebP, 10 MB each), typed by their bytes. Optional.",
+                        "items": {
+                          "format": "binary",
+                          "type": "string"
+                        },
+                        "maxItems": 5,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "body"
+                    ],
+                    "type": "object"
+                  }
+                ]
               }
             }
           },
