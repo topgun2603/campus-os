@@ -309,6 +309,38 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
               </p>
             ) : null}
 
+            {clean && (outcome?.rows.length ?? 0) > 0 ? (
+              // Every row as the server read it, before anything is saved: a
+              // month-first file shows its wrong dates here (S4-WEB-82).
+              <div className="flex flex-col gap-2" data-part="import-read">
+                <p className="m-0 text-body font-semibold">{t.students.importReadTitle}</p>
+                <p className="m-0 text-meta text-muted-foreground">{t.students.importReadNote}</p>
+                <div className="max-h-[30vh] overflow-auto rounded-inner border border-border">
+                  <table className="w-full border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-border">
+                        {[t.students.importField.admissionNo, t.students.importField.fullName, t.students.importField.dateOfBirth, t.students.importField.className].map((h) => (
+                          <th key={h} className="sticky top-0 bg-card px-3 py-2 text-label font-bold uppercase tracking-label text-[var(--cos-color-text-faint)]">
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {outcome?.rows.map((r) => (
+                        <tr key={r.line} className="border-b border-border last:border-0" data-read-line={r.line}>
+                          <td className="px-3 py-2 font-mono text-meta">{r.admissionNo}</td>
+                          <td className="px-3 py-2 text-body font-semibold">{r.fullName}</td>
+                          <td className="px-3 py-2 text-body tabular-nums">{r.dateOfBirth ? readDay(r.dateOfBirth) : t.students.importNoDate}</td>
+                          <td className={cn('px-3 py-2 text-body', r.placedIn ? '' : 'text-muted-foreground')}>{r.placedIn ?? t.students.importNotPlaced}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
+
             {problems.length > 0 ? (
               <div className="flex flex-col gap-2">
                 <p className="m-0 flex items-center gap-2 text-body font-semibold text-destructive">
@@ -388,4 +420,9 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
       </DialogContent>
     </Dialog>
   );
+}
+
+/** 2014-06-12 as "12 Jun 2014": the month in words, so day and month cannot be mistaken. */
+export function readDay(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }

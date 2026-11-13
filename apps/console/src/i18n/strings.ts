@@ -922,6 +922,10 @@ export interface Strings {
     importCheck: string;
     importCommit: (n: number) => string;
     importClean: (n: number) => string;
+    importReadTitle: string;
+    importReadNote: string;
+    importNotPlaced: string;
+    importNoDate: string;
     importProblems: (n: number) => string;
     importLine: (n: number) => string;
     importLanded: (n: number) => string;
@@ -6523,6 +6527,10 @@ const en: Strings = {
     importCommit: (n) => (n === 1 ? 'Import 1 student' : `Import ${n} students`),
     importClean: (n) =>
       n === 1 ? '1 student is ready to import.' : `All ${n} students are ready to import.`,
+    importReadTitle: 'As read from your file',
+    importReadNote: 'Check the dates and classes before you import. Dates are read day first: 12-06-2014 is 12 June 2014.',
+    importNotPlaced: 'No class yet',
+    importNoDate: '—',
     importProblems: (n) =>
       n === 1
         ? '1 row needs fixing. Nothing will be imported until it is.'
@@ -13112,6 +13120,10 @@ const hi: Strings = {
     importCommit: (n) => (n === 1 ? '1 विद्यार्थी आयात करें' : `${n} विद्यार्थी आयात करें`),
     importClean: (n) =>
       n === 1 ? '1 विद्यार्थी आयात के लिए तैयार है।' : `सभी ${n} विद्यार्थी आयात के लिए तैयार हैं।`,
+    importReadTitle: 'आपकी फ़ाइल से जैसा पढ़ा गया',
+    importReadNote: 'आयात से पहले तिथियाँ और कक्षाएँ जाँच लें। तिथि पहले दिन से पढ़ी जाती है: 12-06-2014 का अर्थ 12 जून 2014 है।',
+    importNotPlaced: 'अभी कोई कक्षा नहीं',
+    importNoDate: '—',
     importProblems: (n) =>
       n === 1
         ? '1 पंक्ति ठीक करनी है। तब तक कुछ भी आयात नहीं होगा।'

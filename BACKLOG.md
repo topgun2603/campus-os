@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 355 items, 691.85 engineer-days
+Weeks 15-22 - 356 items, 692.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -721,4 +721,5 @@ Weeks 15-22 - 355 items, 691.85 engineer-days
 | `S4-WEB-77` | WEB | 1 | Clicking a student opens their details; the row menu gives way to Edit and Delete | S4-API-83, S1-WEB-06, S1-WEB-23 |
 | `S4-WEB-78` | WEB | 0.5 | The school's Support screen searches, filters by status and dates, and pages like the desk | S4-PLT-02, S4-WEB-48 |
 | `S4-API-88` | API | 0.5 | A student import reads a class written as its number and a date written day first, and says what it read | S1-API-18 |
+| `S4-WEB-82` | WEB | 0.25 | The student import shows every row as it was read - date and class - before anything is saved | S4-API-88, S1-WEB-23 |
 | `S4-API-78` | API | 0.25 | Support notices reach a school person who signed in with a temporary password | S4-API-76 |

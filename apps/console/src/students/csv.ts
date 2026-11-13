@@ -247,7 +247,7 @@ export function templateCsv(
     return [
       `ADM-${String(i + 1).padStart(4, '0')}`,
       name,
-      ['2014-06-12', '2014-02-28', '2014-11-03', '2013-08-19'][i] ?? '2014-01-01',
+      ['12-06-2014', '28-02-2014', '03-11-2014', '19-08-2013'][i] ?? '01-01-2014',
       ['Female', 'Male', 'Female', 'Male'][i] ?? '',
       place?.className ?? '',
       place?.section ?? '',

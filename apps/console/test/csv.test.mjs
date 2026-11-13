@@ -171,3 +171,15 @@ test('an exact match beats a loose one, whatever order the columns are in', () =
   assert.equal(guessed[1], 'fullName', 'the exact match takes it');
   assert.notEqual(guessed[0], 'fullName');
 });
+
+test('the template writes dates day first, as the import reads them (S4-WEB-82)', () => {
+  const sheet = parseDelimited(templateCsv([{ className: 'Grade 9', section: 'A' }]));
+  const dob = sheet.headers.findIndex((h) => /birth/i.test(h));
+  assert.equal(sheet.rows[0].cells[dob], '12-06-2014');
+});
+
+test('a date read by the import is shown with the month in words (S4-WEB-82)', async () => {
+  const { readDay } = await import('../dist-test/students/ImportStudents.js');
+  assert.equal(readDay('2014-06-12'), '12 Jun 2014');
+  assert.equal(readDay('2014-07-06'), '6 Jul 2014');
+});
