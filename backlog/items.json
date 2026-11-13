@@ -7314,6 +7314,17 @@
       "notes": "Owner, 2026-11-13: \"The notifications are not coming immediately only after refreshing the page its coming\". NoticesBell polled GET /v1/me/notices every 60 seconds and nothing else, so an answer from the other side waited up to a minute, or a refresh. Now every 15 seconds while the tab is visible, plus a check on window focus and on visibilitychange. Truly instant notices need a push channel (SSE like transport live) - not built; register it if 15 seconds is still too slow. Tests in apps/console/test/notices-bell.test.mjs."
     },
     {
+      "id": "S4-API-80",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A person's notices stream to their open console the moment they are written",
+      "deps": [
+        "S4-API-79"
+      ],
+      "notes": "Owner, 2026-11-13: \"why we need to polling for notifcations. it will send more requests right ? instead why can we make it instant ?\". Migration 0279 adds an AFTER INSERT trigger on user_notice that pg_notify('user_notice') the tenant, user and notice ids (never the text); it fires only on commit, so a rolled-back notice is never pushed. NoticeStream (me module) LISTENs through DatabaseService.listen and fans out in process by tenantId:userId, so every API instance works without Redis. GET /v1/me/notices/stream is hand-written server-sent events like the trips stream: auth before the first byte, a notice event carrying only { id }, a ping every 25 s, unsubscribe on close. The writers of user_notice are unchanged. Test in services/api/test/notice-stream-api.test.mjs. The console side is S4-WEB-74."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",

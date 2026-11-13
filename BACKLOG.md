@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 339 items, 671.6 engineer-days
+Weeks 15-22 - 340 items, 672.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -705,4 +705,5 @@ Weeks 15-22 - 339 items, 671.6 engineer-days
 | `S4-WEB-72` | WEB | 0.25 | Closing a dialog opened from a row menu leaves the console clickable | S4-WEB-71 |
 | `S4-API-79` | API | 0.25 | Rating a closed support ticket tells the operator who handled it | S4-API-76 |
 | `S4-WEB-73` | WEB | 0.25 | The bell checks for notices every fifteen seconds and at once when the tab is back in front | S4-WEB-70 |
+| `S4-API-80` | API | 0.5 | A person's notices stream to their open console the moment they are written | S4-API-79 |
 | `S4-API-78` | API | 0.25 | Support notices reach a school person who signed in with a temporary password | S4-API-76 |

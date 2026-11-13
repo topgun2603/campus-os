@@ -416,7 +416,7 @@ export class DatabaseService implements OnModuleDestroy {
    * that stops saying seats ended - which the delivery rule does not depend on,
    * and a handset would still be told late.
    */
-  listen(channel: 'chat_seat', onPayload: (payload: string) => void): { close(): Promise<void> } {
+  listen(channel: 'chat_seat' | 'user_notice', onPayload: (payload: string) => void): { close(): Promise<void> } {
     const connectionString = process.env['DATABASE_URL'];
     let client: Client | undefined;
     let closed = false;

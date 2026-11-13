@@ -71905,6 +71905,27 @@
         ]
       }
     },
+    "/v1/me/notices/stream": {
+      "get": {
+        "description": "Server-sent events: a `notice` event whose data is only `{ \"id\": \"<uuid>\" }` for each notice written to the caller, and a `ping` comment every 25 s. Read the notice itself with listMyNotices. Only the caller’s own notices are announced. A missing or bad token is an ordinary 401 before the stream opens.",
+        "operationId": "streamMyNotices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Each `notice` event’s data is `{ id }`."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hear the caller’s new notices the moment they are written",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/v1/me/notification-preferences": {
       "get": {
         "description": "Defaults filled in: push on, WhatsApp and SMS off, quiet hours on.",

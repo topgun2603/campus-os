@@ -1,21 +1,26 @@
-import { Body, Controller, Get, HttpCode, Post, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiProduces,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { currentContext } from '../database/tenant-context';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { MeService } from './me.service';
+import { NoticeStream } from './notice-stream';
 import { MeContext, MyChild, MyNotice, MyStudentRecord, ReadMyNotices } from './me.dto';
 
 @ApiTags('me')
 @Controller({ path: 'me', version: '1' })
 export class MeController {
-  constructor(private readonly me: MeService) {}
+  constructor(
+    private readonly me: MeService,
+    private readonly noticeStream: NoticeStream,
+  ) {}
 
   // No @RequirePermission: this is about the caller themselves, and gating it
   // on a module would mean somebody with no modules could not be told they
@@ -112,6 +117,46 @@ export class MeController {
     const tenant = currentContext();
     if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
     return this.me.notices(tenant.tenantId, claims.sub);
+  }
+
+  // No @RequirePermission, as the list: the caller's own tenant and user are
+  // the only key the stream is opened on. Server-sent events by hand, as the
+  // trips stream: every check has run before the first byte, so a refusal is a
+  // plain 401 and never an event inside a 200.
+  @Get('notices/stream')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'streamMyNotices',
+    summary: 'Hear the caller’s new notices the moment they are written',
+    description:
+      'Server-sent events: a `notice` event whose data is only `{ "id": "<uuid>" }` for each notice ' +
+      'written to the caller, and a `ping` comment every 25 s. Read the notice itself with ' +
+      'listMyNotices. Only the caller’s own notices are announced. A missing or bad token is an ' +
+      'ordinary 401 before the stream opens.',
+  })
+  @ApiProduces('text/event-stream')
+  @ApiOkResponse({ description: 'Each `notice` event’s data is `{ id }`.' })
+  streamNotices(@Req() request: Request, @Res() response: Response): void {
+    const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+    const tenant = currentContext();
+    if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
+
+    response.status(200);
+    response.setHeader('content-type', 'text/event-stream; charset=utf-8');
+    response.setHeader('cache-control', 'no-cache, no-transform');
+    response.setHeader('connection', 'keep-alive');
+    // Behind nginx or a load balancer, a buffered stream is a stream that says nothing.
+    response.setHeader('x-accel-buffering', 'no');
+    response.flushHeaders();
+
+    const subscription = this.noticeStream.stream(tenant.tenantId, claims.sub).subscribe({
+      next: (event) => {
+        if (event.type === 'ping') response.write(': ping\n\n');
+        else response.write(`event: ${event.type}\ndata: ${JSON.stringify(event.data)}\n\n`);
+      },
+      complete: () => response.end(),
+    });
+    request.on('close', () => subscription.unsubscribe());
   }
 
   @Post('notices/read')
