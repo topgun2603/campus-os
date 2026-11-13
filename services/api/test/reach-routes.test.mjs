@@ -71,6 +71,10 @@ const ALLOWED = new Map([
   // (S4-API-46).
   ['POST /v1/inventory/issues', 'campus reach checked on the item; the holder must be at that campus'],
   ['GET /v1/inventory/holdings', 'campus reach applied to the pupil and to every issue read'],
+  // Not a gap. The kits a pupil or a member of staff is entitled to are read
+  // through the same campus reach (KitsService.entitlements), and a person
+  // outside it is not found (S4-API-85).
+  ['GET /v1/inventory/kits/entitlements', 'campus reach applied to the pupil or staff member looked up'],
   // Not gaps. A hostel is a campus's: the bed being allotted is found first and
   // the caller's hostel grant must reach its whole campus (CampusReach.mayWriteAt,
   // pupil mode, which a section-scoped grant never satisfies), and the pupil is

@@ -10750,6 +10750,30 @@
         ],
         "type": "object"
       },
+      "CopyKit": {
+        "properties": {
+          "academicYear": {
+            "description": "The year the copy is made for.",
+            "example": "2027-28",
+            "type": "string"
+          },
+          "classId": {
+            "description": "The class to copy onto, in that year. Omitted, the class of the same name at the same campus in that year.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "A new name. Omitted, the kit keeps its own.",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "academicYear"
+        ],
+        "type": "object"
+      },
       "CopyView": {
         "properties": {
           "accessionNo": {
@@ -13333,6 +13357,74 @@
           "branchId",
           "name",
           "kind"
+        ],
+        "type": "object"
+      },
+      "CreateKit": {
+        "properties": {
+          "academicYear": {
+            "description": "The academic year, as 2026-27.",
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "description": "A class kit: the class, at this campus and in this year.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "designation": {
+            "description": "A staff kit: the designation, as the school’s staff list spells it.",
+            "example": "Teacher",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "forKind": {
+            "description": "class: for pupils of a standard. staff: for a designation.",
+            "enum": [
+              "class",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "lines": {
+            "description": "The first list of items, saved with the kit.",
+            "items": {
+              "$ref": "#/components/schemas/KitLineInput"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "name": {
+            "example": "Term 1 - books and notebooks",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "sectionId": {
+            "description": "A class kit for one section only; it must be a section of the class.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "termId": {
+            "description": "The academic term this kit is for, at this campus and in this year. None is the whole year.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "name",
+          "academicYear",
+          "forKind"
         ],
         "type": "object"
       },
@@ -17631,6 +17723,66 @@
         },
         "required": [
           "entries"
+        ],
+        "type": "object"
+      },
+      "EntitlementHolder": {
+        "properties": {
+          "designation": {
+            "description": "The designation a member of staff is matched on.",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "student",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "description": "Class and section for a pupil; the employee number for staff.",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "label",
+          "designation"
+        ],
+        "type": "object"
+      },
+      "Entitlements": {
+        "properties": {
+          "academicYear": {
+            "nullable": true,
+            "type": "string"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/EntitlementHolder"
+          },
+          "kits": {
+            "description": "Every active kit the person is entitled to, derived and not stored: for a pupil, the kits of their class and of their own section; for staff, the kits for their designation.",
+            "items": {
+              "$ref": "#/components/schemas/KitView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "holder",
+          "academicYear",
+          "kits"
         ],
         "type": "object"
       },
@@ -23299,6 +23451,203 @@
           "campus",
           "pupils",
           "perkKeys"
+        ],
+        "type": "object"
+      },
+      "KitLineInput": {
+        "properties": {
+          "charged": {
+            "default": false,
+            "description": "Charged at the school’s price, or free. A charged line needs a price; a free one has none.",
+            "type": "boolean"
+          },
+          "itemId": {
+            "description": "A stock item at the kit’s own campus.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "pricePaise": {
+            "description": "Money is whole paise for one unit, an integer: 100 is one rupee. It is the school’s own price, typed by them and never computed. No fee or invoice is made from a kit here.",
+            "example": 25000,
+            "maximum": 100000000,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "qty": {
+            "description": "How many each pupil or member of staff is given.",
+            "example": 2,
+            "maximum": 10000,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "itemId",
+          "qty"
+        ],
+        "type": "object"
+      },
+      "KitLineView": {
+        "properties": {
+          "charged": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemKind": {
+            "enum": [
+              "consumable",
+              "returnable"
+            ],
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "ordinal": {
+            "description": "Position on the checklist, from 1.",
+            "type": "number"
+          },
+          "pricePaise": {
+            "description": "Money is whole paise for one unit, an integer: 100 is one rupee. It is the school’s own price, typed by them and never computed. No fee or invoice is made from a kit here.",
+            "nullable": true,
+            "type": "number"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "itemName",
+          "unit",
+          "itemKind",
+          "qty",
+          "charged",
+          "pricePaise",
+          "ordinal"
+        ],
+        "type": "object"
+      },
+      "KitList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/KitView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "KitView": {
+        "properties": {
+          "academicYear": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "chargedTotalPaise": {
+            "description": "What one pupil or member of staff is charged for the whole kit: the charged lines, price times quantity. Whole paise.",
+            "type": "number"
+          },
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "className": {
+            "nullable": true,
+            "type": "string"
+          },
+          "designation": {
+            "nullable": true,
+            "type": "string"
+          },
+          "forKind": {
+            "enum": [
+              "class",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lineCount": {
+            "description": "How many lines the kit has.",
+            "type": "number"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/KitLineView"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "sectionName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "termId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "termName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "name",
+          "academicYear",
+          "forKind",
+          "classId",
+          "className",
+          "sectionId",
+          "sectionName",
+          "designation",
+          "termId",
+          "termName",
+          "active",
+          "note",
+          "lines",
+          "lineCount",
+          "chargedTotalPaise"
         ],
         "type": "object"
       },
@@ -42633,6 +42982,22 @@
         ],
         "type": "object"
       },
+      "SetKitLines": {
+        "properties": {
+          "lines": {
+            "description": "The whole list: it replaces what the kit holds. Order here is the order of the checklist. An item may appear once.",
+            "items": {
+              "$ref": "#/components/schemas/KitLineInput"
+            },
+            "maxItems": 100,
+            "type": "array"
+          }
+        },
+        "required": [
+          "lines"
+        ],
+        "type": "object"
+      },
       "SetLibraryPolicy": {
         "properties": {
           "branchId": {
@@ -49693,6 +50058,31 @@
             "example": "piece",
             "maxLength": 30,
             "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateKit": {
+        "properties": {
+          "active": {
+            "description": "false switches the kit off: nobody is entitled to it, and it is kept for the record.",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 500,
+            "nullable": true,
+            "type": "string"
+          },
+          "termId": {
+            "description": "Another term, or null for the whole year.",
+            "format": "uuid",
+            "nullable": true,
             "type": "string"
           }
         },
@@ -67715,6 +68105,399 @@
           }
         ],
         "summary": "Change an item’s name, category, unit or reorder level, or take it out of use",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/kits": {
+      "get": {
+        "description": "Across the campuses the caller reaches, or the one asked for. A class has several kits in a year. `chargedTotalPaise` is the charged lines, price times quantity, for one pupil or member of staff.",
+        "operationId": "listInventoryKits",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The academic year, as 2026-27.",
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only kits of this class, section kits included.",
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "forKind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "class",
+                "staff"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only staff kits for this designation, in any case.",
+            "in": "query",
+            "name": "designation",
+            "required": false,
+            "schema": {
+              "example": "Teacher",
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Include kits that have been switched off.",
+            "in": "query",
+            "name": "includeInactive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to inventory."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Kits for a year, with their lines and what a pupil is charged for each",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "post": {
+        "description": "Audited. The class must be at the campus and in the year; a section must belong to the class; the term must be one of the campus’s for the year. Lines may be given with it.",
+        "operationId": "addInventoryKit",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A class, section, term, item or price that does not fit."
+          },
+          "403": {
+            "description": "No write access, or a campus the caller’s grants do not reach."
+          },
+          "409": {
+            "description": "That class or designation already has a kit with that name this year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a kit for a class, a section or a staff designation",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/kits/entitlements": {
+      "get": {
+        "description": "Derived, not stored. A pupil is entitled to every active kit of their class that year and of their own section; a member of staff to the active kits for their designation. Name one of studentId and staffId.",
+        "operationId": "getInventoryKitEntitlements",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Name exactly one of studentId and staffId.",
+            "in": "query",
+            "name": "studentId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "staffId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "For a member of staff only: the year. Omitted, the current academic year. A pupil’s year is their class’s.",
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlements"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Neither or both of studentId and staffId."
+          },
+          "403": {
+            "description": "No read access to inventory."
+          },
+          "404": {
+            "description": "No such pupil or member of staff within the caller’s reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The kits a pupil or a member of staff is entitled to",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/kits/{kitId}": {
+      "patch": {
+        "description": "Saving what is already there writes nothing; any other change is audited with what it said before.",
+        "operationId": "changeInventoryKit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateKit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A term that is not the campus’s for the kit’s year."
+          },
+          "403": {
+            "description": "No write access, or the kit is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such kit at this school."
+          },
+          "409": {
+            "description": "That class or designation already has a kit with that name this year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Rename a kit, move it to another term, change its note, or switch it off",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/kits/{kitId}/copy": {
+      "post": {
+        "description": "Audited. For a class kit the target is the class given, or the class of the same name at the same campus in that year; a section kit goes to the section of the same name; the term is carried over by name if the campus has it that year. Lines are copied with the same quantities and prices.",
+        "operationId": "copyInventoryKit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyKit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No such class, or section, to copy onto."
+          },
+          "403": {
+            "description": "No write access, or the kit is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such kit at this school."
+          },
+          "409": {
+            "description": "The target already has a kit with that name that year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Copy a kit into another year, or onto another class",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/kits/{kitId}/lines": {
+      "put": {
+        "description": "Replaces the list in one transaction and audits it with the list before and after. Each line is free (no price) or charged (the school’s price, whole paise). An item may appear once, and must be stocked at the kit’s campus.",
+        "operationId": "setInventoryKitLines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetKitLines"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "An item from another campus, a duplicate item, or a price that does not match charged."
+          },
+          "403": {
+            "description": "No write access, or the kit is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such kit at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set the whole list of items in a kit",
         "tags": [
           "inventory"
         ]
