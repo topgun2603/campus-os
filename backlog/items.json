@@ -7511,6 +7511,40 @@
       "notes": "Owner, 2026-11-13: \"while importing students, the class and section is not assigning\". With S4-API-88 the import reads Class 9 as Grade 9 and 12-06-2014 day first. The check step of ImportStudents now lists every row as the server read it - admission no, name, date of birth with the month in words (12 Jun 2014) and the class it was placed in - so a month-first file is seen to be wrong before anything is saved. The template writes dates day first. Tests: apps/console/test/csv.test.mjs."
     },
     {
+      "id": "S4-PLT-69",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1.5,
+      "title": "A school is billed yearly, per term or monthly, in advance, on its own billing year and terms",
+      "deps": [
+        "S4-PLT-21"
+      ],
+      "notes": "Owner, 2026-11-13: \"I will sell schools per student not per campus\" and \"I need to bill yearly, and allow monthly and per term options also.\" Decided the same day: (1) each school's billing year starts on its own academic-year start and terms are its own term dates, set by the platform at onboarding, three equal terms by default; (2) every cycle bills IN ADVANCE for the enrolled students at the period start, and students added later are billed by an automatic monthly top-up, prorated for the months left in the paid period (200 join in August on a June-May year = 200 x price/12 x 10); (3) no refunds or credits for students who leave mid-period - the next period simply counts fewer. Price stays per student per year (plan per_student_year); campuses are never priced or limited. This item: migration for a school billing profile (cycle yearly|term|monthly, year start month-day, term start dates; history kept, insert-only like tenant_plan_change), audited set/change by the platform (PLT tenants module W). platform_invoice gains period_start, period_end, kind (period|top_up) and paid_students - the students the invoice covers. A period invoice = enrolled students at period start x price per student per year x months in period / 12, plus GST as today. Billing an already-billed period is refused (unique per school, period, kind=period). A school with no profile stays on monthly as today, so nothing changes until one is set. Tests: each cycle's amount and dates, term boundaries from custom dates, trial still skips, cross-tenant, audit."
+    },
+    {
+      "id": "S4-PLT-70",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1.5,
+      "title": "Billing runs itself: period invoices when a period starts, and a prorated top-up each month for students added since",
+      "deps": [
+        "S4-PLT-69"
+      ],
+      "notes": "Owner, 2026-11-13: \"I will sell schools per student not per campus\" and \"I need to bill yearly, and allow monthly and per term options also.\" Decided the same day: (1) each school's billing year starts on its own academic-year start and terms are its own term dates, set by the platform at onboarding, three equal terms by default; (2) every cycle bills IN ADVANCE for the enrolled students at the period start, and students added later are billed by an automatic monthly top-up, prorated for the months left in the paid period (200 join in August on a June-May year = 200 x price/12 x 10); (3) no refunds or credits for students who leave mid-period - the next period simply counts fewer. Price stays per student per year (plan per_student_year); campuses are never priced or limited. This item: a daily scheduled run (one instance at a time - advisory lock, as the manual run uses) that (a) issues the period invoice for every school whose period starts today or was missed, and (b) on the 1st of each month bills a top-up for each school whose HIGHEST enrolled count during the month just ended exceeds the students already paid for in the current period: (peak - paid) x price/12 x months left in the period including the month just ended; paid_students then rises to the peak. Needs a daily enrolled-count snapshot per school (app_platform_school_students() at run time, kept). Never refunds or credits. The manual Run billing stays for catch-up and says what the scheduler would do (dry run). Tests: the 1,000 -> 1,200 example across a June-May year on each cycle; a withdrawal never lowers what was paid; a school withdrawn-then-re-enrolled is not billed twice; missed days catch up once; concurrent runs bill once."
+    },
+    {
+      "id": "S4-PLT-71",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "The platform sets each school's billing cycle, year and terms, and sees period and top-up invoices apart",
+      "deps": [
+        "S4-PLT-69",
+        "S4-PLT-70"
+      ],
+      "notes": "Owner, 2026-11-13: \"I will sell schools per student not per campus\" and \"I need to bill yearly, and allow monthly and per term options also.\" Decided the same day: (1) each school's billing year starts on its own academic-year start and terms are its own term dates, set by the platform at onboarding, three equal terms by default; (2) every cycle bills IN ADVANCE for the enrolled students at the period start, and students added later are billed by an automatic monthly top-up, prorated for the months left in the paid period (200 join in August on a June-May year = 200 x price/12 x 10); (3) no refunds or credits for students who leave mid-period - the next period simply counts fewer. Price stays per student per year (plan per_student_year); campuses are never priced or limited. This item: on the platform school page a Billing card - cycle (Yearly / Per term / Monthly), billing year start, term dates (three equal terms prefilled), the price per student from its plan, and a preview of the next invoice and of a top-up at today's count - opened in a dialog per the forms rule. The billing screen lists invoices with their period and kind (Period / Top-up), filters by kind, and shows students paid for vs enrolled now. The school's own view of its invoices shows the same period and kind. Five states, English and Hindi."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",
