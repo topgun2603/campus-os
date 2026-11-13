@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import {
@@ -6,8 +6,12 @@ import {
   Button,
   Card,
   CardTitle,
+  DatePicker,
   Field,
+  FilterPills,
   Input,
+  Pagination,
+  SearchBox,
   Select,
   Table,
   TableBody,
@@ -17,9 +21,11 @@ import {
   TableRow,
   TableWrapper,
   Textarea,
+  usePaged,
+  withinDays,
 } from '../ui/index.js';
 import { FormDialog } from '../ui/form-dialog.js';
-import { useStrings } from '../i18n/context.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
@@ -56,6 +62,26 @@ export function statusLabel(t: Strings, status: TicketStatus): string {
         : s.closed;
 }
 
+export type SupportFilter = 'all' | TicketStatus;
+const FILTERS: SupportFilter[] = ['all', 'open', 'in_progress', 'waiting_on_school', 'closed'];
+
+/**
+ * The tickets the school's filters leave (S4-WEB-78): status, a search over
+ * subject and ticket number, and the day raised (India), inclusive.
+ */
+export function schoolTickets(
+  items: readonly TicketSummary[],
+  f: { filter: SupportFilter; search: string; from: string; to: string },
+): TicketSummary[] {
+  const q = f.search.trim().toLowerCase().replace(/^#/, '');
+  return items.filter(
+    (i) =>
+      (f.filter === 'all' || i.status === f.filter) &&
+      (!q || i.subject.toLowerCase().includes(q) || String(i.number) === q) &&
+      withinDays(i.createdAt, f.from, f.to),
+  );
+}
+
 export const when = (iso: string): string => iso.slice(0, 16).replace('T', ' ');
 
 export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
@@ -66,6 +92,11 @@ export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
   const [open, setOpen] = useState<string | null>(null);
   const [raising, setRaising] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [filter, setFilter] = useState<SupportFilter>('all');
+  const [search, setSearch] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const locale = useLanguage()?.locale ?? 'en';
   const token = useRef(0);
 
   const load = useCallback(() => {
@@ -89,6 +120,12 @@ export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
   useEffect(() => {
     if (arriving) setOpen(arriving);
   }, [arriving]);
+
+  const matching = useMemo(() => schoolTickets(tickets ?? [], { filter, search, from, to }), [tickets, filter, search, from, to]);
+  const { shown, pager, reset } = usePaged(matching);
+  // A new filter starts from the first page.
+  useEffect(() => reset(), [filter, search, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const count = (f: SupportFilter) => (tickets ?? []).filter((i) => f === 'all' || i.status === f).length;
 
   const status = schoolSupportStatus({
     t,
@@ -151,6 +188,38 @@ export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
+            <div className="flex flex-wrap items-center gap-3 rounded-[20px] border border-border bg-card p-3" data-part="support-toolbar">
+              <SearchBox value={search} onChange={setSearch} label={t.schoolSupport.listSearch} />
+              <span className="flex flex-none items-center gap-2" data-part="day-range">
+                <DatePicker className="w-40" label={t.schoolSupport.raisedFrom} placeholder={t.schoolSupport.raisedFrom} locale={locale} value={from} onChange={(d) => { setFrom(d); if (to && d > to) setTo(''); }} />
+                <DatePicker className="w-40" label={t.schoolSupport.raisedTo} placeholder={t.schoolSupport.raisedTo} locale={locale} value={to} {...(from ? { min: from } : {})} onChange={setTo} />
+              </span>
+              <FilterPills
+                label={t.schoolSupport.colStatus}
+                value={filter}
+                onChange={setFilter}
+                options={FILTERS.map((f) => ({ key: f, label: f === 'all' ? t.schoolSupport.filterAll : statusLabel(t, f), count: count(f) }))}
+              />
+            </div>
+            {matching.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 rounded-[20px] border border-dashed border-border p-6 text-center" data-part="no-match">
+                <p className="m-0 text-muted-foreground">{t.schoolSupport.listNoMatch}</p>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  data-part="clear-filters"
+                  onClick={() => {
+                    setFilter('all');
+                    setSearch('');
+                    setFrom('');
+                    setTo('');
+                  }}
+                >
+                  {t.schoolSupport.clearFilters}
+                </Button>
+              </div>
+            ) : (
+              <>
             <TableWrapper>
               <Table>
                 <TableHeader>
@@ -162,7 +231,7 @@ export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {tickets.map((ticket) => (
+                  {shown.map((ticket) => (
                     <TableRow key={ticket.id} data-ticket={ticket.id}>
                       <TableCell className="tabular-nums">#{ticket.number}</TableCell>
                       <TableCell>
@@ -185,6 +254,9 @@ export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
                 </TableBody>
               </Table>
             </TableWrapper>
+            <Pagination pager={pager} shown={shown.length} />
+              </>
+            )}
             <FormDialog open={open !== null} onClose={() => setOpen(null)} name="ticket" width={720} title={t.schoolSupport.title} description={t.formDialogs.ticketThread}>
               {open ? (
                 <Thread

@@ -44,7 +44,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { SchoolSupportScreen, schoolSupportStatus } = await import('../dist-test/support/SchoolSupportScreen.js');
+const { SchoolSupportScreen, schoolSupportStatus, schoolTickets } = await import('../dist-test/support/SchoolSupportScreen.js');
 const { deskTickets, SupportDeskScreen, supportDeskStatus, visibleTickets } = await import('../dist-test/platform/SupportDeskScreen.js');
 const { AdoptionScreen, adoptionStatus, componentFigure, weakestSignal } = await import('../dist-test/platform/AdoptionScreen.js');
 const { SupportError } = await import('../dist-test/platform/support.source.js');
@@ -824,4 +824,62 @@ test('?ticket= opens that ticket on the school screen and on the desk (S4-WEB-70
   } finally {
     window.history.pushState({}, '', '/support');
   }
+});
+
+// ------------------------------------------- the school's filters and paging (S4-WEB-78)
+
+test('school filters: status, search by subject or number, and the day range is inclusive in India', () => {
+  const items = [
+    summary({ id: 'a', number: 1, subject: 'Receipts wrong', status: 'open', createdAt: '2026-10-28T09:00:00.000Z' }),
+    summary({ id: 'b', number: 2, subject: 'Fee report slow', status: 'closed', createdAt: '2026-10-30T20:00:00.000Z' }),
+    summary({ id: 'c', number: 12, subject: 'Login help', status: 'waiting_on_school', createdAt: '2026-11-02T01:00:00.000Z' }),
+  ];
+  const none = { filter: 'all', search: '', from: '', to: '' };
+  const ids = (f) => schoolTickets(items, { ...none, ...f }).map((i) => i.id);
+  assert.deepEqual(ids({}), ['a', 'b', 'c']);
+  assert.deepEqual(ids({ filter: 'closed' }), ['b']);
+  assert.deepEqual(ids({ filter: 'waiting_on_school' }), ['c']);
+  assert.deepEqual(ids({ search: 'FEE' }), ['b']);
+  assert.deepEqual(ids({ search: '#2' }), ['b'], 'a number matches exactly, not 12');
+  assert.deepEqual(ids({ from: '2026-10-29', to: '2026-10-31' }), ['b'], 'inclusive both ends');
+  // 20:00 UTC on 30 Oct is 01:30 IST on 31 Oct.
+  assert.deepEqual(ids({ from: '2026-10-31', to: '2026-10-31' }), ['b']);
+  assert.deepEqual(ids({ filter: 'open', search: 'login' }), []);
+});
+
+const many = (n) =>
+  Array.from({ length: n }, (_, i) => summary({ id: `t-${i + 1}`, number: i + 1, subject: `Ticket ${i + 1}`, status: i < 3 ? 'closed' : 'open' }));
+
+test('school: pages of ten, a filter returns to page one, and counts sit on the pills', async () => {
+  const m = await mount(h(SchoolSupportScreen, { source: fakeSchool({ list: async () => many(25) }).source }));
+  assert.equal(m.all('tbody tr').length, 10, 'ten rows on the first page');
+  assert.match(m.q('[data-filter="closed"]').textContent, /Closed\s*3/);
+  assert.match(m.q('[data-filter="all"]').textContent, /All\s*25/);
+  const next = m.all('button').find((b) => /next/i.test(b.getAttribute('aria-label') ?? b.textContent));
+  await click(next);
+  assert.match(m.q('tbody tr').textContent, /Ticket 11(?!\d)/, 'page two starts at the eleventh');
+  await click(m.q('[data-filter="closed"]'));
+  assert.equal(m.all('tbody tr').length, 3);
+  assert.match(m.q('tbody tr').textContent, /Ticket 1(?!\d)/, 'back on page one');
+  await m.unmount();
+});
+
+test('school: search narrows, no match says so, and Clear filters brings the list back', async () => {
+  const m = await mount(h(SchoolSupportScreen, { source: fakeSchool({ list: async () => many(4) }).source }));
+  await type(m.q('[data-part="search"]'), 'nothing like this');
+  assert.match(m.q('[data-part="no-match"]').textContent, /No ticket matches these filters/);
+  assert.equal(m.all('tbody tr').length, 0);
+  await click(m.q('[data-part="clear-filters"]'));
+  assert.equal(m.q('[data-part="no-match"]'), null);
+  assert.equal(m.all('tbody tr').length, 4);
+  await m.unmount();
+});
+
+test('school: the filter strings are in Hindi and the toolbar draws them', async () => {
+  for (const k of ['listSearch', 'raisedFrom', 'raisedTo', 'filterAll', 'listNoMatch', 'clearFilters']) {
+    assert.ok(hi.schoolSupport[k] && hi.schoolSupport[k] !== t.schoolSupport[k], `${k} is translated`);
+  }
+  const m = await mount(h(SchoolSupportScreen, { source: fakeSchool().source }), { locale: 'hi' });
+  assert.match(m.q('[data-part="support-toolbar"]').textContent, /सभी/);
+  await m.unmount();
 });

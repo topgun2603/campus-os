@@ -1890,6 +1890,12 @@ export interface Strings {
     failed: string;
     offline: string;
     threadFailed: string;
+    listSearch: string;
+    raisedFrom: string;
+    raisedTo: string;
+    filterAll: string;
+    listNoMatch: string;
+    clearFilters: string;
   };
   /** The platform's support desk (S4-PLT-02). */
   supportDesk: {
@@ -8060,6 +8066,12 @@ const en: Strings = {
     failed: 'Your tickets could not be loaded.',
     offline: 'You are offline, so your tickets could not be loaded.',
     threadFailed: 'This ticket could not be loaded.',
+    listSearch: 'Search subject or ticket number...',
+    raisedFrom: 'Raised from',
+    raisedTo: 'Raised to',
+    filterAll: 'All',
+    listNoMatch: 'No ticket matches these filters.',
+    clearFilters: 'Clear filters',
   },
   supportDesk: {
     priorityLabel: 'Priority',
@@ -14638,6 +14650,12 @@ const hi: Strings = {
     failed: 'आपके टिकट लोड नहीं हो सके।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए आपके टिकट लोड नहीं हो सके।',
     threadFailed: 'यह टिकट लोड नहीं हो सका।',
+    listSearch: 'विषय या टिकट संख्या खोजें...',
+    raisedFrom: 'बना (से)',
+    raisedTo: 'बना (तक)',
+    filterAll: 'सभी',
+    listNoMatch: 'इन फ़िल्टर से कोई टिकट मेल नहीं खाता।',
+    clearFilters: 'फ़िल्टर हटाएँ',
   },
   supportDesk: {
     priorityLabel: 'प्राथमिकता',

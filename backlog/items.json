@@ -7476,6 +7476,18 @@
       "notes": "Owner, 2026-11-13: \"students should be delete able.. with the confimation. then each record click should go to the student details page. no need for 3 dots button\". The whole table row and mobile card open the profile; both three-dot buttons go; Edit stays and a Delete icon button opens a confirmation dialog (modelled on DeleteStaffDialog) with a required reason. On 409 student_has_history the dialog lists what exists in words and offers Withdraw instead (the profile, where the status change lives). Staff precedent: delete is for mistaken entries only."
     },
     {
+      "id": "S4-WEB-78",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The school's Support screen searches, filters by status and dates, and pages like the desk",
+      "deps": [
+        "S4-PLT-02",
+        "S4-WEB-48"
+      ],
+      "notes": "Owner, 2026-11-13: \"support page should also have the pagination and filter setups\". GET /v1/support/tickets returns all of the school's tickets, so filtering and paging are client-side; no API change. One toolbar row like the platform desk: SearchBox (subject or ticket number), Raised from / Raised to DatePickers (To has min = From; moving From past To clears To), and status FilterPills (All, Open, In progress, Waiting on you, Closed) with counts. usePaged (10, 25, 50) with the desk's Pagination under the table; any filter change returns to page 1. Empty states: no tickets yet (Raise a ticket) versus no match (Clear filters). schoolTickets is the pure predicate. Detail and raise dialogs untouched. English and Hindi under schoolSupport."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",
