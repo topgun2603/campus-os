@@ -6,10 +6,10 @@ import {
   Smartphone,
   Upload,
   GraduationCap,
-  MoreHorizontal,
   Pencil,
   Plus,
   Search,
+  Trash2,
   UserRound,
 } from 'lucide-react';
 // The screen states, the skeletons and DataTable are composition rather than
@@ -26,6 +26,8 @@ import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { StudentForm } from './StudentForm.js';
+import { DeleteStudentDialog } from './DeleteStudentDialog.js';
+import type { DeleteTarget } from './DeleteStudentDialog.js';
 import { EmptyRoll } from './EmptyRoll.js';
 import { StudentPhoto } from './StudentPhoto.js';
 import { forgetPhoto } from './photo-src.js';
@@ -108,6 +110,57 @@ const lookups = apiSettingsSource(api);
  * remounted every cell - the bug S1-WEB-38 found on the register.
  */
 const defaultProfileHref = (s: StudentSummary): string => `/students/${s.id}`;
+
+/**
+ * Edit and Delete for one student, on the table row and on the card.
+ *
+ * Both stop the click reaching the row, which goes to the profile. Delete is
+ * for an entry made by mistake; the server refuses a student with history and
+ * the dialog sends the person to Withdraw.
+ */
+export function RowActions({
+  t,
+  name,
+  compact = false,
+  onEdit,
+  onDelete,
+}: {
+  t: Strings;
+  name: string;
+  compact?: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <span className="flex items-center justify-end gap-1.5">
+      <Button
+        variant={compact ? 'ghost' : 'secondary'}
+        size={compact ? 'icon' : 'sm'}
+        className={compact ? 'size-8 bg-card/80 backdrop-blur-sm' : undefined}
+        aria-label={t.students.editStudent(name)}
+        onClick={(event) => {
+          event.stopPropagation();
+          onEdit();
+        }}
+      >
+        <Pencil />
+        {compact ? null : t.students.edit}
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className={compact ? 'size-8 bg-card/80 backdrop-blur-sm' : 'size-8'}
+        aria-label={t.students.deleteFor(name)}
+        onClick={(event) => {
+          event.stopPropagation();
+          onDelete();
+        }}
+      >
+        <Trash2 />
+      </Button>
+    </span>
+  );
+}
 
 export function StudentsScreen({
   source,
@@ -239,6 +292,15 @@ export function StudentsScreen({
     },
     [source, t],
   );
+
+  /** The student a delete is being confirmed for, and the line shown once one is gone. */
+  const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const askDelete = useCallback((student: StudentSummary) => {
+    setNotice(null);
+    setDeleting({ id: student.id, fullName: student.fullName, admissionNo: student.admissionNo });
+  }, []);
 
   const save = useCallback(
     async (draft: StudentDraft, photo: File | null) => {
@@ -459,49 +521,20 @@ export function StudentsScreen({
          * one somebody has to discover by sweeping the mouse over the table,
          * and a school office's tablet at the counter has no hover at all.
          * The buttons are quiet enough to sit there permanently instead.
+         *
+         * Delete is for an entry made by mistake; a student who leaves is withdrawn.
          */
         cell: ({ row }) => (
-          <span className="flex items-center justify-end gap-1.5">
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label={t.students.editStudent(row.original.fullName)}
-              onClick={(event) => {
-                event.stopPropagation();
-                openEdit(row.original.id);
-              }}
-            >
-              <Pencil />
-              {t.students.edit}
-            </Button>
-            {/*
-              The overflow.
-
-              Deliberately empty of destructive options: there is no "delete
-              student", because a student who leaves becomes withdrawn and
-              keeps every mark, invoice and attendance row. What belongs here
-              is the profile, the fee account and the transfer certificate -
-              each of which arrives with the screen that owns it, so for now
-              it opens the profile and says so rather than opening an empty
-              menu.
-            */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              aria-label={t.students.moreFor(row.original.fullName)}
-              onClick={(event) => {
-                event.stopPropagation();
-                go(profileHref(row.original));
-              }}
-            >
-              <MoreHorizontal />
-            </Button>
-          </span>
+          <RowActions
+            t={t}
+            name={row.original.fullName}
+            onEdit={() => openEdit(row.original.id)}
+            onDelete={() => askDelete(row.original)}
+          />
         ),
       },
     ],
-    [t, openEdit, source, profileHref, go],
+    [t, openEdit, askDelete, source],
   );
 
   return (
@@ -639,6 +672,24 @@ export function StudentsScreen({
         <ViewSwitch view={view} onView={setView} />
       </div>
 
+      <DeleteStudentDialog
+        student={deleting}
+        source={source}
+        onClose={() => setDeleting(null)}
+        onDeleted={(gone) => {
+          setDeleting(null);
+          setNotice(t.students.deleted(gone.fullName));
+          // Back a page if that was the last row of the last page.
+          if (items.length === 1 && page > 1) setPage(page - 1);
+          else load();
+        }}
+        onWithdraw={(who) => {
+          // The status lives on the edit form: the existing withdraw flow.
+          setDeleting(null);
+          openEdit(who.id);
+        }}
+      />
+
       <Screen
         status={status}
         /*
@@ -680,15 +731,13 @@ export function StudentsScreen({
             />
           )}
           cardAction={(s) => (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 bg-card/80 backdrop-blur-sm"
-              aria-label={t.students.moreFor(s.fullName)}
-              onClick={() => openEdit(s.id)}
-            >
-              <MoreHorizontal />
-            </Button>
+            <RowActions
+              t={t}
+              name={s.fullName}
+              compact
+              onEdit={() => openEdit(s.id)}
+              onDelete={() => askDelete(s)}
+            />
           )}
           onRow={(s) => {
             go(profileHref(s));
@@ -708,6 +757,12 @@ export function StudentsScreen({
             },
           }}
         />
+
+        {notice ? (
+          <p className="m-0 text-body font-medium text-foreground" role="status" data-part="students-notice">
+            {notice}
+          </p>
+        ) : null}
 
         {openError ? (
           <p className="m-0 text-body text-destructive" role="alert">

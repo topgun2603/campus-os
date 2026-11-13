@@ -825,11 +825,25 @@ export interface Strings {
     colActions: string;
     /** The card's footer link. The row's equivalent is the click itself. */
     viewProfile: string;
-    /** The row's overflow button. Named, because an icon alone is not a label. */
-    moreFor: (name: string) => string;
     notPlaced: string;
     /** The per-row button. Short: it sits in a table cell. */
     edit: string;
+    /** The row's delete icon button. Named, because an icon alone is not a label. */
+    deleteFor: (name: string) => string;
+    deleteTitle: (name: string) => string;
+    deleteBody: (admissionNo: string) => string;
+    deleteReason: string;
+    deleteConfirm: string;
+    deleting: string;
+    deleted: (name: string) => string;
+    deleteForbidden: string;
+    deleteFailed: string;
+    /** Heading over the list of what keeps a student on the register. */
+    historyTitle: string;
+    historyLine: (count: number, kind: string) => string;
+    /** Server kind (English) to the school's language; unknown kinds are shown as sent. */
+    historyKinds: Record<string, string>;
+    withdrawInstead: string;
     addTitle: string;
     editTitle: string;
     /** One line under the dialog title, saying what the form does. */
@@ -6395,9 +6409,22 @@ const en: Strings = {
     colStatus: 'Status',
     colActions: 'Actions',
     viewProfile: 'View profile',
-    moreFor: (name) => `More for ${name}`,
     notPlaced: 'Not placed yet',
     edit: 'Edit',
+    deleteFor: (name) => `Delete ${name}`,
+    deleteTitle: (name) => `Delete ${name}?`,
+    deleteBody: (admissionNo) =>
+      `Admission number ${admissionNo}. Delete an entry made by mistake. A student who has attended, been billed or been marked cannot be deleted - withdraw them instead.`,
+    deleteReason: 'Why is this entry being deleted?',
+    deleteConfirm: 'Delete student',
+    deleting: 'Deleting…',
+    deleted: (name) => `${name} was deleted.`,
+    deleteForbidden: 'Your role may read student records but not change them.',
+    deleteFailed: 'That did not go through. Nothing was deleted; try again.',
+    historyTitle: 'This student has records, so they cannot be deleted:',
+    historyLine: (count, kind) => `${count} ${kind}`,
+    historyKinds: {},
+    withdrawInstead: 'Withdraw instead',
     addTitle: 'Admit a student',
     editTitle: 'Correct this record',
     addLead: 'The register beside the admissions pipeline. A school moving in has a roll already.',
@@ -12937,9 +12964,51 @@ const hi: Strings = {
     colStatus: 'स्थिति',
     colActions: 'कार्रवाई',
     viewProfile: 'प्रोफ़ाइल देखें',
-    moreFor: (name) => `${name} के लिए और विकल्प`,
     notPlaced: 'अभी कक्षा नहीं मिली',
     edit: 'संपादित करें',
+    deleteFor: (name) => `${name} को हटाएँ`,
+    deleteTitle: (name) => `${name} को हटाएँ?`,
+    deleteBody: (admissionNo) =>
+      `प्रवेश संख्या ${admissionNo}। यह भूल से बनी प्रविष्टि हटाने के लिए है। जिस विद्यार्थी की उपस्थिति, शुल्क या अंक दर्ज हैं, उसे हटाया नहीं जा सकता - उसे निकाला हुआ (Withdrawn) चिह्नित करें।`,
+    deleteReason: 'यह प्रविष्टि क्यों हटाई जा रही है?',
+    deleteConfirm: 'विद्यार्थी हटाएँ',
+    deleting: 'हटाया जा रहा है…',
+    deleted: (name) => `${name} को हटा दिया गया।`,
+    deleteForbidden: 'आपकी भूमिका विद्यार्थी रिकॉर्ड पढ़ सकती है, बदल नहीं सकती।',
+    deleteFailed: 'यह नहीं हो सका। कुछ भी नहीं हटाया गया; फिर कोशिश करें।',
+    historyTitle: 'इस विद्यार्थी के रिकॉर्ड मौजूद हैं, इसलिए इसे हटाया नहीं जा सकता:',
+    historyLine: (count, kind) => `${count} ${kind}`,
+    historyKinds: {
+      'attendance marks': 'उपस्थिति दर्ज',
+      'exam marks': 'परीक्षा के अंक',
+      invoices: 'शुल्क बिल',
+      'payment mandates': 'भुगतान आदेश',
+      certificates: 'प्रमाणपत्र',
+      'admission applications': 'प्रवेश आवेदन',
+      'homework submissions': 'गृहकार्य जमा',
+      'practice sets': 'अभ्यास सेट',
+      'practice attempts': 'अभ्यास प्रयास',
+      'answer sheet scans': 'उत्तर-पुस्तिका स्कैन',
+      'answer sheet scan purge records': 'स्कैन हटाने के रिकॉर्ड',
+      'library loans': 'पुस्तकालय से ली गई पुस्तकें',
+      'hostel stays': 'छात्रावास निवास',
+      'consent records': 'सहमति रिकॉर्ड',
+      'alumni records': 'पूर्व-छात्र रिकॉर्ड',
+      'data requests': 'डेटा अनुरोध',
+      'transport boardings': 'बस में चढ़ने के रिकॉर्ड',
+      'transport not-riding notices': 'बस न लेने की सूचनाएँ',
+      'transport stop changes': 'बस स्टॉप बदलाव',
+      'course enrolments': 'कोर्स नामांकन',
+      'course access': 'कोर्स पहुँच',
+      'lesson progress': 'पाठ की प्रगति',
+      'learning days': 'सीखने के दिन',
+      'course orders': 'कोर्स ऑर्डर',
+      'store orders': 'स्टोर ऑर्डर',
+      'family app links': 'परिवार के ऐप लिंक',
+      'family link codes': 'परिवार लिंक कोड',
+      'chat seats': 'चैट सदस्यताएँ',
+    },
+    withdrawInstead: 'इसके बजाय निकाला हुआ चिह्नित करें',
     addTitle: 'विद्यार्थी को प्रवेश दें',
     editTitle: 'यह रिकॉर्ड ठीक करें',
     addLead: 'प्रवेश प्रक्रिया के साथ-साथ रजिस्टर। जो विद्यालय अभी जुड़ा है, उसके पास नामावली पहले से होती है।',

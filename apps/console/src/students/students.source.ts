@@ -106,6 +106,13 @@ export interface StudentSource {
   create(draft: StudentDraft): Promise<StudentRecord>;
   update(id: string, draft: StudentDraft): Promise<StudentRecord>;
   /**
+   * Deletes an entry made by mistake (S4-API-83), with a reason.
+   *
+   * Refused with a StudentDeleteError: 409 carries `history`, what keeps the
+   * student on the register, and the way out is to withdraw them instead.
+   */
+  remove(id: string, reason: string): Promise<void>;
+  /**
    * Uploads a photograph for a student who already exists.
    *
    * Separate from create because the record has to exist before there is an id
@@ -227,6 +234,25 @@ export function apiStudentSource(client: ApiClient): StudentSource {
       return data;
     },
 
+    async remove(id, reason) {
+      const { error, response } = await client.DELETE('/v1/students/{id}', {
+        params: { path: { id } },
+        body: { reason },
+      });
+      if (response.ok) return;
+      const body = error as { message?: string | string[]; code?: string; history?: unknown } | undefined;
+      const history = Array.isArray(body?.history)
+        ? (body.history as StudentHistoryCount[]).filter(
+            (h) => typeof h?.kind === 'string' && typeof h?.count === 'number',
+          )
+        : [];
+      throw new StudentDeleteError(
+        response.status,
+        messageFrom(error),
+        body?.code === 'student_has_history' ? history : null,
+      );
+    },
+
     async setPhoto(id, file) {
       const form = new FormData();
       form.append('photo', file);
@@ -326,6 +352,30 @@ export class StudentWriteError extends Error {
   ) {
     super(message);
     this.name = 'StudentWriteError';
+  }
+}
+
+/** One kind of record that keeps a student on the register. */
+export interface StudentHistoryCount {
+  /** In words, as the API wrote them: "attendance marks". */
+  kind: string;
+  count: number;
+}
+
+/**
+ * A delete that was refused.
+ *
+ * `history` is non-null only for 409 student_has_history, which is not a
+ * failure to retry but an answer: the student has records, so withdraw them.
+ */
+export class StudentDeleteError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly history: StudentHistoryCount[] | null,
+  ) {
+    super(message);
+    this.name = 'StudentDeleteError';
   }
 }
 

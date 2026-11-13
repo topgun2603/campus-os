@@ -7463,6 +7463,19 @@
       "notes": "Owner, 2026-11-13: \"students should be delete able.. with the confimation. then each record click should go to the student details page. no need for 3 dots button\". Decision (do not re-argue): follow the staff precedent - delete is for an entry made by mistake, with a reason; the server refuses when anything refers to it. DELETE /v1/students/{id} with {reason} (3..500), student_records W with row reach (no role holds A on that module). One transaction, row-locked: history in any of 26 referencing tables (attendance, marks, invoices, mandates, certificates, admissions, homework, practice, scans, library, hostel, consent, alumni, data requests, transport boardings/notices/stop changes, course enrolments/access/progress/days/orders, store orders, chat seats) gives 409 student_has_history with counts per kind; otherwise guardian links, link codes, guardians, an unridden bus seat and the photograph go with the student and student.deleted is audited with a snapshot. Another school's student is 404. Withdraw is PATCH status."
     },
     {
+      "id": "S4-WEB-77",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Clicking a student opens their details; the row menu gives way to Edit and Delete",
+      "deps": [
+        "S4-API-83",
+        "S1-WEB-06",
+        "S1-WEB-23"
+      ],
+      "notes": "Owner, 2026-11-13: \"students should be delete able.. with the confimation. then each record click should go to the student details page. no need for 3 dots button\". The whole table row and mobile card open the profile; both three-dot buttons go; Edit stays and a Delete icon button opens a confirmation dialog (modelled on DeleteStaffDialog) with a required reason. On 409 student_has_history the dialog lists what exists in words and offers Withdraw instead (the profile, where the status change lives). Staff precedent: delete is for mistaken entries only."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",
