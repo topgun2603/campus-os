@@ -47,6 +47,10 @@ import { DatabaseService } from '../database/database.service';
  * optionally a day and in a row. Both change whenever the school says; the
  * next solve reads them as they are.
  *
+ * S4-API-89 adds the classes a teacher takes (teacher_class): a physics teacher
+ * for Grades 11 and 12 is not offered Grade 3. An empty list is "any class",
+ * so a school that never narrows anyone keeps the timetable it had.
+ *
  * Reading is student_records:R and writing roles_audit:W, the timetable's own
  * two cells (timetable.controller.ts says why), each checked against the
  * campus named in the request.
@@ -66,6 +70,12 @@ export class TimetableSubject {
   @ApiProperty({ example: 'Physics' }) name!: string;
 }
 
+export class TimetableClass {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ example: 'Grade 8' }) name!: string;
+  @ApiProperty({ example: 8, description: 'School order: the lowest class first.' }) ordinal!: number;
+}
+
 export class TeacherLoad {
   @ApiProperty({ format: 'uuid' }) staffId!: string;
   @ApiProperty() name!: string;
@@ -74,6 +84,11 @@ export class TeacherLoad {
   category!: string | null;
   @ApiProperty({ type: [String], description: 'Subjects this teacher may take, this year at this campus.' })
   subjectIds!: string[];
+  @ApiProperty({
+    type: [String],
+    description: 'Classes this teacher takes, this year at this campus. Empty means any class.',
+  })
+  classIds!: string[];
   @ApiProperty({ nullable: true, type: Number, description: 'Periods a week at most; null is no cap but the week.' })
   maxPerWeek!: number | null;
   @ApiProperty({ nullable: true, type: Number }) maxPerDay!: number | null;
@@ -86,6 +101,8 @@ export class TeacherLoadList {
   @ApiProperty({ type: [TeacherLoad] }) items!: TeacherLoad[];
   @ApiProperty({ type: [TimetableSubject], description: 'The campus’s subjects this year, to choose from.' })
   subjects!: TimetableSubject[];
+  @ApiProperty({ type: [TimetableClass], description: 'The campus’s classes this year in school order, to choose from.' })
+  classes!: TimetableClass[];
 }
 
 export class SetTeacherLoad extends TeacherQuery {
@@ -94,6 +111,17 @@ export class SetTeacherLoad extends TeacherQuery {
   @ArrayMaxSize(60)
   @IsUUID('all', { each: true })
   subjectIds!: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'The whole list of classes the teacher takes: classes left out are taken away, an empty list means any class. Left out of the request, the classes stay as they are.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(60)
+  @IsUUID('all', { each: true })
+  classIds?: string[];
 
   @ApiPropertyOptional({ nullable: true, type: Number, minimum: 0, maximum: 84, description: 'null removes the caps.' })
   @ValidateIf((_, v) => v !== null && v !== undefined)
@@ -128,6 +156,7 @@ interface Row {
   designation: string | null;
   category: string | null;
   subject_ids: string[];
+  class_ids: string[];
   max_per_week: number | null;
   max_per_day: number | null;
   max_consecutive: number | null;
@@ -140,6 +169,7 @@ const toLoad = (r: Row): TeacherLoad => ({
   designation: r.designation,
   category: r.category,
   subjectIds: r.subject_ids,
+  classIds: r.class_ids,
   maxPerWeek: r.max_per_week,
   maxPerDay: r.max_per_day,
   maxConsecutive: r.max_consecutive,
@@ -152,6 +182,9 @@ const LOADS = `
          COALESCE(ARRAY(SELECT ts.subject_id::text FROM teacher_subject ts
                          JOIN subject su ON su.id = ts.subject_id AND su.academic_year = $2
                         WHERE ts.staff_id = st.id ORDER BY ts.subject_id), '{}') AS subject_ids,
+         COALESCE(ARRAY(SELECT tc.class_id::text FROM teacher_class tc
+                         JOIN class c ON c.id = tc.class_id AND c.academic_year = $2
+                        WHERE tc.staff_id = st.id ORDER BY tc.class_id), '{}') AS class_ids,
          tl.max_per_week, tl.max_per_day, tl.max_consecutive,
          (SELECT count(*) FROM timetable_entry e JOIN period p ON p.id = e.period_id
            WHERE e.teacher_staff_id = st.id AND p.academic_year = $2) AS scheduled
@@ -174,7 +207,11 @@ export class TeacherLoadService {
         'SELECT id, code, name FROM subject WHERE branch_id = $1 AND academic_year = $2 ORDER BY name',
         [query.branchId, query.academicYear],
       );
-      return { items: rows.map(toLoad), subjects: subjects.rows };
+      const classes = await client.query<TimetableClass>(
+        'SELECT id, name, ordinal FROM class WHERE branch_id = $1 AND academic_year = $2 AND active ORDER BY ordinal, name',
+        [query.branchId, query.academicYear],
+      );
+      return { items: rows.map(toLoad), subjects: subjects.rows, classes: classes.rows };
     });
   }
 
@@ -192,6 +229,7 @@ export class TeacherLoadService {
       throw new BadRequestException('Periods in a row cannot exceed the periods in a day.');
     }
     const subjectIds = [...new Set(body.subjectIds)];
+    const classIds = body.classIds ? [...new Set(body.classIds)] : null;
 
     return this.db.mutate(async (client, audit) => {
       const staff = await client.query<{ full_name: string }>(
@@ -208,6 +246,16 @@ export class TeacherLoadService {
         throw new BadRequestException(`Every subject has to be one of this campus’s ${body.academicYear} subjects.`);
       }
 
+      if (classIds) {
+        const classes = await client.query<{ id: string }>(
+          'SELECT id FROM class WHERE id = ANY($1::uuid[]) AND branch_id = $2 AND academic_year = $3',
+          [classIds, body.branchId, body.academicYear],
+        );
+        if (classes.rows.length !== classIds.length) {
+          throw new BadRequestException(`Every class has to be one of this campus’s ${body.academicYear} classes.`);
+        }
+      }
+
       const before = await client.query<Row>(`${LOADS} AND st.id = $3`, [body.branchId, body.academicYear, staffId]);
 
       // This year's subjects are replaced; other years' rows are other decisions.
@@ -222,6 +270,21 @@ export class TeacherLoadService {
            SELECT app_current_tenant_id(), $1, $2, unnest($3::uuid[])`,
           [body.branchId, staffId, subjectIds],
         );
+      }
+      if (classIds) {
+        // This year's classes are replaced; other years' rows are other decisions.
+        await client.query(
+          `DELETE FROM teacher_class tc USING class c
+            WHERE tc.staff_id = $1 AND c.id = tc.class_id AND c.academic_year = $2`,
+          [staffId, body.academicYear],
+        );
+        if (classIds.length) {
+          await client.query(
+            `INSERT INTO teacher_class (tenant_id, branch_id, staff_id, class_id)
+             SELECT app_current_tenant_id(), $1, $2, unnest($3::uuid[])`,
+            [body.branchId, staffId, classIds],
+          );
+        }
       }
       if (week === null) {
         await client.query('DELETE FROM teacher_load WHERE staff_id = $1 AND academic_year = $2', [
@@ -242,11 +305,12 @@ export class TeacherLoadService {
       const after = (await client.query<Row>(`${LOADS} AND st.id = $3`, [body.branchId, body.academicYear, staffId]))
         .rows[0] as Row;
       const caps = week === null ? 'no cap' : `${week} a week${day ? `, ${day} a day` : ''}${run ? `, ${run} in a row` : ''}`;
+      const nowClasses = after.class_ids.length;
       audit({
         action: 'timetable.teacher_load_set',
         entityType: 'staff',
         entityId: staffId,
-        summary: `${staff.rows[0].full_name}, ${body.academicYear}: ${subjectIds.length} subject${subjectIds.length === 1 ? '' : 's'}, ${caps}`,
+        summary: `${staff.rows[0].full_name}, ${body.academicYear}: ${subjectIds.length} subject${subjectIds.length === 1 ? '' : 's'}, ${nowClasses ? `${nowClasses} class${nowClasses === 1 ? '' : 'es'}` : 'any class'}, ${caps}`,
         before: before.rows[0] ? toLoad(before.rows[0]) : null,
         after: toLoad(after),
       });
@@ -277,9 +341,9 @@ export class TeacherLoadController {
   @RequirePermission({ module: 'roles_audit', level: 'W', row: { kind: 'branch', from: 'body', key: 'branchId' } })
   @ApiOperation({
     operationId: 'setTeacherLoad',
-    summary: 'Set the subjects a teacher may take this year and their caps. Audited.',
+    summary: 'Set the subjects and classes a teacher may take this year and their caps. Audited.',
     description:
-      'The subject list is the whole list. maxPerWeek null removes every cap; a day or in-a-row cap needs a weekly one.',
+      'The subject list is the whole list, and so is classIds when sent (empty: any class; left out: unchanged). maxPerWeek null removes every cap; a day or in-a-row cap needs a weekly one.',
   })
   @ApiOkResponse({ type: TeacherLoad })
   @ApiBadRequestResponse({ description: 'A subject from another campus or year, or caps that contradict.' })

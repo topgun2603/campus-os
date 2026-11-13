@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 363 items, 698.85 engineer-days
+Weeks 15-22 - 364 items, 699.35 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -730,3 +730,4 @@ Weeks 15-22 - 363 items, 698.85 engineer-days
 | `S4-WEB-79` | WEB | 1 | Attach screenshots to a support message, see them as thumbnails, open them full size | S4-API-84, S4-PLT-02, S4-WEB-71 |
 | `S4-WEB-83` | WEB | 0.25 | The Attach image button sits apart from the message box, on the school Support screen and the desk | S4-WEB-79 |
 | `S4-WEB-84` | WEB | 0.5 | The timetable creator sets periods only for the subjects a class takes in Academic settings; the rest are disabled | S4-WEB-51 |
+| `S4-API-89` | API | 0.5 | A teacher can be limited to the classes they take, for the timetable | S4-API-50 |

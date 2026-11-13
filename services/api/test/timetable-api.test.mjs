@@ -821,6 +821,115 @@ test('another school reads zero rows of who teaches what, whatever it asks', asy
   }
 });
 
+// ------------------------------------- the classes a teacher takes (S4-API-89)
+
+/** Classes made for one test and removed after it, so other tests see the school they expect. */
+const withClasses = async (run) => {
+  const make = (tenant, branch, year, name, ordinal) =>
+    owner
+      .query(
+        `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [tenant, branch, year, name, ordinal],
+      )
+      .then((r) => r.rows[0].id);
+  const made = {
+    kg: await make(s.tenantId, s.main, YEAR, 'LKG', 1),
+    eleven: await make(s.tenantId, s.main, YEAR, 'Grade 11', 11),
+    twelve: await make(s.tenantId, s.main, YEAR, 'Grade 12', 12),
+    lastYear: await make(s.tenantId, s.main, '2025-26', 'Grade 11', 11),
+    north: await make(s.tenantId, s.north, YEAR, 'Grade 11 North', 11),
+    rival: await make(s.rivalTenant, s.rivalBranch, YEAR, 'Their Grade 11', 11),
+  };
+  try {
+    return await run(made);
+  } finally {
+    await owner.query('DELETE FROM class WHERE id = ANY($1::uuid[])', [Object.values(made)]);
+  }
+};
+
+test('a principal limits a teacher to some classes, audited; empty means any class, and omitting changes nothing', async () => {
+  await withClasses(async (c) => {
+    const base = { branchId: s.main, academicYear: YEAR, subjectIds: [s.math], maxPerWeek: 20 };
+
+    const fresh = (await loadsOf()).items.find((t) => t.staffId === s.shah);
+    assert.deepEqual(fresh.classIds, [], 'a teacher nobody has narrowed takes any class');
+
+    const set = await put('principal', `/teachers/${s.shah}`, { ...base, classIds: [c.eleven, c.twelve, c.eleven] });
+    assert.equal(set.status, 200, JSON.stringify(set.body));
+    assert.deepEqual([...set.body.classIds].sort(), [c.eleven, c.twelve].sort(), 'a repeated class counts once');
+
+    const [event] = await audited('timetable.teacher_load_set', s.shah);
+    assert.deepEqual(event.before.classIds, []);
+    assert.equal(event.after.classIds.length, 2);
+
+    const seen = await loadsOf('teacher');
+    assert.deepEqual(
+      seen.classes.map((x) => x.name),
+      ['LKG', 'Grade 8', 'Grade 11', 'Grade 12'],
+      'the campus’s classes this year in school order, none from another year, campus or school',
+    );
+    assert.deepEqual([...seen.items.find((t) => t.staffId === s.shah).classIds].sort(), [c.eleven, c.twelve].sort());
+
+    // Leaving classIds out of a request keeps them (an older client saving caps).
+    const kept = await put('principal', `/teachers/${s.shah}`, { ...base, maxPerWeek: 18 });
+    assert.equal(kept.status, 200, JSON.stringify(kept.body));
+    assert.equal(kept.body.classIds.length, 2);
+
+    // An empty list is any class again.
+    const cleared = await put('principal', `/teachers/${s.shah}`, { ...base, classIds: [] });
+    assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
+    assert.deepEqual(cleared.body.classIds, []);
+    const rows = await owner.query('SELECT count(*)::int AS n FROM teacher_class WHERE staff_id = $1', [s.shah]);
+    assert.equal(rows.rows[0].n, 0);
+  });
+});
+
+test('a class from another year, campus or school is refused in words, and nothing is half-written', async () => {
+  await withClasses(async (c) => {
+    const base = { branchId: s.main, academicYear: YEAR, subjectIds: [s.math], maxPerWeek: 20 };
+    for (const [name, classIds] of [
+      ['last year', [c.lastYear]],
+      ['another campus', [c.north]],
+      ['another school', [c.rival]],
+      ['nowhere', [randomUUID()]],
+      ['one good, one foreign', [c.eleven, c.rival]],
+    ]) {
+      const refused = await put('principal', `/teachers/${s.nair}`, { ...base, classIds });
+      assert.equal(refused.status, 400, `${name}: ${JSON.stringify(refused.body)}`);
+      assert.match(refused.body.message, /this campus’s 2026-27 classes/);
+    }
+    const nair = (await loadsOf()).items.find((t) => t.staffId === s.nair);
+    assert.deepEqual([nair.classIds, nair.subjectIds], [[], []], 'the refused saves wrote nothing');
+  });
+});
+
+test('a reader cannot set a teacher’s classes, and another school reads none of them', async () => {
+  await withClasses(async (c) => {
+    const body = { branchId: s.main, academicYear: YEAR, subjectIds: [s.math], classIds: [c.eleven] };
+    assert.equal((await put('teacher', `/teachers/${s.dutt}`, body)).status, 403);
+    assert.equal((await put('northHead', `/teachers/${s.dutt}`, body)).status, 403);
+    assert.equal((await put('rival', `/teachers/${s.dutt}`, body)).status, 403);
+
+    assert.equal((await put('principal', `/teachers/${s.dutt}`, body)).status, 200);
+    const rivalView = await loadsOf('rival', s.rivalBranch);
+    assert.ok(!rivalView.items.some((t) => t.staffId === s.dutt));
+    assert.ok(!rivalView.classes.some((x) => x.id === c.eleven));
+
+    const app = new pg.Client({ connectionString: appUrl.toString() });
+    await app.connect();
+    try {
+      await app.query('BEGIN');
+      await app.query("SELECT set_config('app.tenant_id', $1, true)", [s.rivalTenant]);
+      const rows = await app.query('SELECT count(*)::int AS n FROM teacher_class');
+      assert.equal(rows.rows[0].n, 0, 'another school sees no teacher_class rows');
+      await app.query('ROLLBACK');
+    } finally {
+      await app.end();
+    }
+  });
+});
+
 // ------------------------------------------- periods a week per class and subject (S4-API-52)
 
 const gradeEight = async () =>

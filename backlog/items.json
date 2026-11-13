@@ -7601,6 +7601,17 @@
         "S4-WEB-51"
       ],
       "notes": "Owner, 2026-11-13: \"in creating time table the subjects which already matched in the settings others should be disabled only comes in the timetable\". Academic settings (Manage subjects) is the one place that says which classes take which subjects. The creator grid showed every subject against every class, and PUT /v1/timetable/curriculum/:classId upserted class_subject, so typing a number quietly added a subject to a class. Now a cell is editable only where the pair exists; others show a dash with a hint to tick it in Academic settings, and the API updates existing pairs only, refusing a subject the class does not take with a 400 that names it."
+    },
+    {
+      "id": "S4-API-89",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A teacher can be limited to the classes they take, for the timetable",
+      "deps": [
+        "S4-API-50"
+      ],
+      "notes": "Owner, 2026-11-13: \"The teachers are now like assigning anyone.. it should be like that, many teachers teach particular standards and particular subjects, we should consider the classes for the teachers, some teacher will take 11 and 12 some might take class 1 to 5 some KG's so make changes accordingly\". Migration 0284: teacher_class (a teacher takes a campus's class in a year), tenant and branch scoped under forced RLS. EMPTY MEANS ANY CLASS, so existing schools keep their timetable until they choose. GET /v1/timetable/teachers returns classIds per teacher and the campus's classes in school order; PUT /v1/timetable/teachers/{staffId} takes classIds as the whole list (omitted: unchanged, so older clients keep working; empty: any class), refuses a class of another campus, year or school with a 400 sentence, and audits classes with subjects and caps in the same transaction. The planner using them is S4-WEB-85."
     }
   ]
 }

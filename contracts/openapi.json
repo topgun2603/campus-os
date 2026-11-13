@@ -43034,6 +43034,13 @@
             "format": "uuid",
             "type": "string"
           },
+          "classIds": {
+            "description": "The whole list of classes the teacher takes: classes left out are taken away, an empty list means any class. Left out of the request, the classes stay as they are.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "maxConsecutive": {
             "maximum": 12,
             "minimum": 1,
@@ -47512,6 +47519,13 @@
             "nullable": true,
             "type": "string"
           },
+          "classIds": {
+            "description": "Classes this teacher takes, this year at this campus. Empty means any class.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "designation": {
             "nullable": true,
             "type": "string"
@@ -47555,6 +47569,7 @@
           "designation",
           "category",
           "subjectIds",
+          "classIds",
           "maxPerWeek",
           "maxPerDay",
           "maxConsecutive",
@@ -47564,6 +47579,13 @@
       },
       "TeacherLoadList": {
         "properties": {
+          "classes": {
+            "description": "The campus’s classes this year in school order, to choose from.",
+            "items": {
+              "$ref": "#/components/schemas/TimetableClass"
+            },
+            "type": "array"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/TeacherLoad"
@@ -47580,7 +47602,8 @@
         },
         "required": [
           "items",
-          "subjects"
+          "subjects",
+          "classes"
         ],
         "type": "object"
       },
@@ -48382,6 +48405,29 @@
         "required": [
           "toStage",
           "occurredAt"
+        ],
+        "type": "object"
+      },
+      "TimetableClass": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Grade 8",
+            "type": "string"
+          },
+          "ordinal": {
+            "description": "School order: the lowest class first.",
+            "example": 8,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ordinal"
         ],
         "type": "object"
       },
@@ -93250,7 +93296,7 @@
     },
     "/v1/timetable/teachers/{staffId}": {
       "put": {
-        "description": "The subject list is the whole list. maxPerWeek null removes every cap; a day or in-a-row cap needs a weekly one.",
+        "description": "The subject list is the whole list, and so is classIds when sent (empty: any class; left out: unchanged). maxPerWeek null removes every cap; a day or in-a-row cap needs a weekly one.",
         "operationId": "setTeacherLoad",
         "parameters": [
           {
@@ -93295,7 +93341,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Set the subjects a teacher may take this year and their caps. Audited.",
+        "summary": "Set the subjects and classes a teacher may take this year and their caps. Audited.",
         "tags": [
           "timetable"
         ]
