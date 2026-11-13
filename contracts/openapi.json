@@ -5337,6 +5337,33 @@
         ],
         "type": "object"
       },
+      "BulkHandoutResult": {
+        "properties": {
+          "alreadyHadCount": {
+            "type": "number"
+          },
+          "doneCount": {
+            "type": "number"
+          },
+          "results": {
+            "description": "One per pupil, in the sheet’s order.",
+            "items": {
+              "$ref": "#/components/schemas/HandoutResult"
+            },
+            "type": "array"
+          },
+          "shortCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "results",
+          "doneCount",
+          "shortCount",
+          "alreadyHadCount"
+        ],
+        "type": "object"
+      },
       "BulkMoveDto": {
         "properties": {
           "ids": {
@@ -20758,6 +20785,358 @@
         ],
         "type": "object"
       },
+      "HandOut": {
+        "properties": {
+          "collectedBy": {
+            "description": "Who took the things: the pupil or member of staff, a guardian, or someone else.",
+            "enum": [
+              "self",
+              "guardian",
+              "other"
+            ],
+            "type": "string"
+          },
+          "collectedByName": {
+            "description": "Required for \"other\". For \"guardian\" it is copied from the guardian and need not be sent.",
+            "example": "Ravi, the neighbour",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "guardianId": {
+            "description": "For collectedBy \"guardian\": the guardian’s user id, as listed against the pupil (student_guardian.user_id). It must be one of this pupil’s guardians.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "handedOn": {
+            "description": "The day it was handed over. Default today; never in the future.",
+            "example": "2026-11-13",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Makes a retry safe: the same key with the same request answers with the original hand-out and moves no stock; the same key for a different request is a 409.",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "lines": {
+            "description": "Which lines. Omitted, everything still pending for that person, which is the whole kit the first time.",
+            "items": {
+              "$ref": "#/components/schemas/HandoutLineInput"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "note": {
+            "example": "Collected at the PTM",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "partial": {
+            "description": "Hand over what stock allows. Default false: if any line is short the whole request is refused and nothing moves.",
+            "type": "boolean"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "Name exactly one of studentId and staffId.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "collectedBy",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "HandOutBulk": {
+        "properties": {
+          "collectedBy": {
+            "description": "Default \"self\". Use \"other\" with a name when one person takes them for the class (the class teacher). A parent differs per pupil, so \"guardian\" is a single hand-out.",
+            "enum": [
+              "self",
+              "other"
+            ],
+            "type": "string"
+          },
+          "collectedByName": {
+            "example": "Mrs Iyer, class teacher",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "handedOn": {
+            "example": "2026-11-13",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Makes a retry safe: the same key with the same request answers with the original hand-out and moves no stock; the same key for a different request is a 409. Each pupil’s own key is derived from it, so a replay skips the pupils already done.",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "lines": {
+            "description": "The same lines for each pupil: one column, or the whole kit. Omitted, everything pending for each.",
+            "items": {
+              "$ref": "#/components/schemas/HandoutLineInput"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "note": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "partial": {
+            "description": "Per pupil: hand over what stock allows. Default false, so a pupil with a short line gets nothing and is reported \"short\".",
+            "type": "boolean"
+          },
+          "sectionId": {
+            "description": "The section whose pupils get the lines. Must be one the kit covers.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentIds": {
+            "description": "Only these pupils of the section. Omitted, every pupil of the section.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "sectionId",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "HandoutLineInput": {
+        "properties": {
+          "kitLineId": {
+            "description": "A line of this kit.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "qty": {
+            "description": "How many to hand over now. Omitted, everything still pending on the line. Never more than pending.",
+            "maximum": 10000,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "kitLineId"
+        ],
+        "type": "object"
+      },
+      "HandoutList": {
+        "properties": {
+          "holder": {
+            "$ref": "#/components/schemas/HolderView"
+          },
+          "items": {
+            "description": "Newest first, undone ones included and marked.",
+            "items": {
+              "$ref": "#/components/schemas/HandoutView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "holder",
+          "items"
+        ],
+        "type": "object"
+      },
+      "HandoutResult": {
+        "properties": {
+          "handouts": {
+            "items": {
+              "$ref": "#/components/schemas/HandoutView"
+            },
+            "type": "array"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/HolderView"
+          },
+          "replayed": {
+            "description": "An earlier answer handed back for a retried key; no stock moved.",
+            "type": "boolean"
+          },
+          "short": {
+            "description": "Lines that stock could not cover in full. Empty unless partial.",
+            "items": {
+              "$ref": "#/components/schemas/ShortLine"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "done",
+              "short",
+              "already_had"
+            ],
+            "type": "string"
+          },
+          "summary": {
+            "description": "The sentence the audit carries.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "replayed",
+          "holder",
+          "handouts",
+          "short",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "HandoutView": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "collectedBy": {
+            "enum": [
+              "self",
+              "guardian",
+              "other"
+            ],
+            "type": "string"
+          },
+          "collectedByName": {
+            "description": "Who collected it; null when the pupil or member of staff did.",
+            "nullable": true,
+            "type": "string"
+          },
+          "collectedRelationship": {
+            "example": "Mother",
+            "nullable": true,
+            "type": "string"
+          },
+          "dueOn": {
+            "description": "When a returnable is due back.",
+            "nullable": true,
+            "type": "string"
+          },
+          "guardianId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "handedBy": {
+            "type": "string"
+          },
+          "handedOn": {
+            "example": "2026-11-13",
+            "type": "string"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/HolderView"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issueId": {
+            "description": "The S4-API-46 issue that moved the stock.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemKind": {
+            "enum": [
+              "consumable",
+              "returnable"
+            ],
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "kitId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kitLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kitName": {
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "handed",
+              "undone"
+            ],
+            "type": "string"
+          },
+          "undoReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "undoneBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "undoneOn": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unit": {
+            "example": "piece",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "kitId",
+          "kitName",
+          "kitLineId",
+          "itemId",
+          "itemName",
+          "unit",
+          "itemKind",
+          "qty",
+          "holder",
+          "collectedBy",
+          "guardianId",
+          "collectedByName",
+          "collectedRelationship",
+          "handedOn",
+          "handedBy",
+          "note",
+          "state",
+          "issueId",
+          "dueOn",
+          "undoneOn",
+          "undoneBy",
+          "undoReason"
+        ],
+        "type": "object"
+      },
       "HealthAlert": {
         "properties": {
           "detail": {
@@ -23551,6 +23930,79 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "KitSheet": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "nullable": true,
+            "type": "string"
+          },
+          "completeCount": {
+            "description": "People with nothing owed.",
+            "type": "number"
+          },
+          "designation": {
+            "nullable": true,
+            "type": "string"
+          },
+          "forKind": {
+            "enum": [
+              "class",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "kitId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kitName": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SheetLine"
+            },
+            "type": "array"
+          },
+          "peopleCount": {
+            "description": "People on the sheet.",
+            "type": "number"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SheetRow"
+            },
+            "type": "array"
+          },
+          "sectionName": {
+            "description": "The section asked for, or the one a section kit is for.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kitId",
+          "kitName",
+          "forKind",
+          "branchId",
+          "className",
+          "sectionName",
+          "designation",
+          "active",
+          "lines",
+          "rows",
+          "peopleCount",
+          "completeCount"
         ],
         "type": "object"
       },
@@ -31662,6 +32114,72 @@
           "kind",
           "amountPaise",
           "statutory"
+        ],
+        "type": "object"
+      },
+      "PendingLine": {
+        "properties": {
+          "itemName": {
+            "type": "string"
+          },
+          "kitLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pendingQty": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kitLineId",
+          "itemName",
+          "pendingQty"
+        ],
+        "type": "object"
+      },
+      "PendingList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PendingPerson"
+            },
+            "type": "array"
+          },
+          "kitId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kitName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kitId",
+          "kitName",
+          "items"
+        ],
+        "type": "object"
+      },
+      "PendingPerson": {
+        "properties": {
+          "holder": {
+            "$ref": "#/components/schemas/HolderView"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PendingLine"
+            },
+            "type": "array"
+          },
+          "sectionName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "holder",
+          "sectionName",
+          "lines"
         ],
         "type": "object"
       },
@@ -43754,6 +44272,147 @@
         ],
         "type": "object"
       },
+      "SheetCell": {
+        "properties": {
+          "entitledQty": {
+            "description": "The line’s quantity per person.",
+            "type": "number"
+          },
+          "handedQty": {
+            "type": "number"
+          },
+          "kitLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastCollectedBy": {
+            "enum": [
+              "self",
+              "guardian",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "lastCollectorName": {
+            "description": "Who collected the last hand-out: a name, or \"self\".",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastHandedOn": {
+            "example": "2026-11-13",
+            "nullable": true,
+            "type": "string"
+          },
+          "pendingQty": {
+            "description": "Entitled less handed, never below zero.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kitLineId",
+          "entitledQty",
+          "handedQty",
+          "pendingQty",
+          "lastCollectedBy",
+          "lastCollectorName",
+          "lastHandedOn"
+        ],
+        "type": "object"
+      },
+      "SheetLine": {
+        "properties": {
+          "charged": {
+            "type": "boolean"
+          },
+          "handedTotal": {
+            "description": "Across the people on the sheet.",
+            "type": "number"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemKind": {
+            "enum": [
+              "consumable",
+              "returnable"
+            ],
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "kitLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "onHand": {
+            "description": "In stock at the campus now.",
+            "type": "number"
+          },
+          "pendingTotal": {
+            "description": "Across the people on the sheet: units still owed.",
+            "type": "number"
+          },
+          "qty": {
+            "description": "How many each person is entitled to.",
+            "type": "number"
+          },
+          "short": {
+            "description": "True when what is owed is more than is in stock, so the screen can warn.",
+            "type": "boolean"
+          },
+          "unit": {
+            "example": "piece",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kitLineId",
+          "itemId",
+          "itemName",
+          "unit",
+          "itemKind",
+          "qty",
+          "charged",
+          "handedTotal",
+          "pendingTotal",
+          "onHand",
+          "short"
+        ],
+        "type": "object"
+      },
+      "SheetRow": {
+        "properties": {
+          "cells": {
+            "description": "One per line, in the kit’s order.",
+            "items": {
+              "$ref": "#/components/schemas/SheetCell"
+            },
+            "type": "array"
+          },
+          "complete": {
+            "description": "Nothing left owed to this person.",
+            "type": "boolean"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/HolderView"
+          },
+          "sectionName": {
+            "description": "A pupil’s section, or null for staff.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "holder",
+          "sectionName",
+          "cells",
+          "complete"
+        ],
+        "type": "object"
+      },
       "ShipTo": {
         "properties": {
           "address": {
@@ -44199,6 +44858,37 @@
         "required": [
           "liked",
           "likeCount"
+        ],
+        "type": "object"
+      },
+      "ShortLine": {
+        "properties": {
+          "available": {
+            "description": "In stock when the request ran.",
+            "type": "number"
+          },
+          "handed": {
+            "description": "How many were handed over regardless (partial only).",
+            "type": "number"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "kitLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "wanted": {
+            "description": "How many were wanted.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kitLineId",
+          "itemName",
+          "wanted",
+          "available",
+          "handed"
         ],
         "type": "object"
       },
@@ -49781,6 +50471,21 @@
           "refund",
           "lastError",
           "decidedByLabel"
+        ],
+        "type": "object"
+      },
+      "UndoHandout": {
+        "properties": {
+          "reason": {
+            "description": "Why. Kept with the hand-out and in the audit.",
+            "example": "Handed to the wrong pupil",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -68326,6 +69031,123 @@
         ]
       }
     },
+    "/v1/inventory/kits/handouts": {
+      "get": {
+        "description": "Newest first. Undone hand-outs are included and marked. Name one of studentId and staffId.",
+        "operationId": "listInventoryKitHandouts",
+        "parameters": [
+          {
+            "description": "Name exactly one of studentId and staffId.",
+            "in": "query",
+            "name": "studentId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "staffId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoutList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Neither or both of studentId and staffId."
+          },
+          "403": {
+            "description": "No read access to inventory."
+          },
+          "404": {
+            "description": "No such pupil or member of staff within the caller’s reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What a pupil or member of staff has received from kits, with who collected it and on what day",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/kits/handouts/{handoutId}/undo": {
+      "post": {
+        "description": "The units go back to stock and the line is pending again; the row stays, marked undone with who and why. Audited. Refused once any of a returnable has come back, been lost or been damaged.",
+        "operationId": "undoInventoryKitHandout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handoutId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoHandout"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoutView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No reason given."
+          },
+          "403": {
+            "description": "No write access, or the hand-out is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such hand-out at this school."
+          },
+          "409": {
+            "description": "Already undone, or part of it has already come back."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Undo a hand-out made by mistake",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
     "/v1/inventory/kits/{kitId}": {
       "patch": {
         "description": "Saving what is already there writes nothing; any other change is audited with what it said before.",
@@ -68446,6 +69268,136 @@
         ]
       }
     },
+    "/v1/inventory/kits/{kitId}/handouts": {
+      "post": {
+        "description": "One transaction: each line is an inventory issue (stock falls; a returnable is due at the end of the kit’s academic year), then a hand-out row says who collected it. Never more than is pending. If any line is short of stock the whole request is refused with a sentence naming the item, unless `partial` is true. Audited. The same idempotencyKey answers with the original (200) and moves no stock.",
+        "operationId": "handOutInventoryKit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoutResult"
+                }
+              }
+            },
+            "description": "A retried key: the original answer, nothing moved."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoutResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A pupil not in the kit’s class, a guardian who is not the pupil’s, an \"other\" collector with no name, or a line that is not on this kit."
+          },
+          "403": {
+            "description": "No write access, or the kit is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such kit, pupil or member of staff here."
+          },
+          "409": {
+            "description": "The kit is switched off, more than is pending, short of stock, or a reused key."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hand some or all of a kit to one pupil or member of staff",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/kits/{kitId}/handouts/bulk": {
+      "post": {
+        "description": "One request, one transaction, each pupil behind a savepoint of their own: a pupil short of stock gets nothing (or what stock allows, with `partial`) and is reported, without stopping the rest. Each pupil’s key is derived from the request key, so a replay moves no stock twice. Audited per pupil, plus one line for the run.",
+        "operationId": "handOutInventoryKitBulk",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOutBulk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkHandoutResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A staff kit, a section the kit does not cover, or an \"other\" collector with no name."
+          },
+          "403": {
+            "description": "No write access, or the kit is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such kit at this school."
+          },
+          "409": {
+            "description": "The kit is switched off."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hand the same lines to many pupils of a section at once",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
     "/v1/inventory/kits/{kitId}/lines": {
       "put": {
         "description": "Replaces the list in one transaction and audits it with the list before and after. Each line is free (no price) or charged (the school’s price, whole paise). An item may appear once, and must be stocked at the kit’s campus.",
@@ -68498,6 +69450,119 @@
           }
         ],
         "summary": "Set the whole list of items in a kit",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/kits/{kitId}/pending": {
+      "get": {
+        "operationId": "getInventoryKitPending",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A class kit: the section whose pupils are shown. Omitted, every section the kit covers. Ignored for a staff kit, which lists the staff with its designation at the campus.",
+            "in": "query",
+            "name": "sectionId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A section the kit does not cover."
+          },
+          "403": {
+            "description": "No read access to inventory."
+          },
+          "404": {
+            "description": "No such kit at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The pupils (or staff) still owed something from a kit, and what",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/kits/{kitId}/sheet": {
+      "get": {
+        "description": "A cell says how many the person is entitled to, how many they have, how many are pending, and who last collected it and when. Each line carries its totals and the stock on hand, so the screen can warn before a tick is refused. A pupil who has moved section keeps what they hold; the sheet is for the pupils there now.",
+        "operationId": "getInventoryKitSheet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A class kit: the section whose pupils are shown. Omitted, every section the kit covers. Ignored for a staff kit, which lists the staff with its designation at the campus.",
+            "in": "query",
+            "name": "sectionId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A section the kit does not cover."
+          },
+          "403": {
+            "description": "No read access to inventory."
+          },
+          "404": {
+            "description": "No such kit at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The hand-out sheet: each pupil of a section (or each member of staff) against each line of the kit",
         "tags": [
           "inventory"
         ]

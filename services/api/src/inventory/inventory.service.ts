@@ -1052,6 +1052,8 @@ export class InventoryService {
       const { rows } = await client.query<IssueRow>(
         `${ISSUE_SELECT}
           WHERE ${CAMPUS('n')} AND ${filter} AND (n.state = 'held' OR i.kind = 'consumable')
+            -- A kit hand-out undone as a mistake (S4-API-86) gave its units back: not held.
+            AND NOT EXISTS (SELECT 1 FROM kit_handout kh WHERE kh.inventory_issue_id = n.id AND kh.state = 'undone')
           ORDER BY n.issued_on DESC, n.id DESC`,
         [...args, room ?? query.studentId ?? query.staffId],
       );

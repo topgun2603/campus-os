@@ -75,6 +75,15 @@ const ALLOWED = new Map([
   // through the same campus reach (KitsService.entitlements), and a person
   // outside it is not found (S4-API-85).
   ['GET /v1/inventory/kits/entitlements', 'campus reach applied to the pupil or staff member looked up'],
+  // Not gaps. A kit is a campus's: it is found first through the caller's campus
+  // reach (a kit outside it is not found), the grant must reach its whole campus
+  // to hand out or undo, and the pupil is looked up only at that campus and must
+  // be in the kit's class. The bulk run names a section of the kit, not pupils
+  // outside it. A hand-out history is read through the same campus reach
+  // (KitHandoutsService, S4-API-86).
+  ['GET /v1/inventory/kits/handouts', 'campus reach applied to the pupil or staff member looked up'],
+  ['POST /v1/inventory/kits/{kitId}/handouts', 'campus reach checked on the kit; the pupil must be at that campus and in its class'],
+  ['POST /v1/inventory/kits/{kitId}/handouts/bulk', 'campus reach checked on the kit; pupils are those of one section the kit covers'],
   // Not gaps. A hostel is a campus's: the bed being allotted is found first and
   // the caller's hostel grant must reach its whole campus (CampusReach.mayWriteAt,
   // pupil mode, which a section-scoped grant never satisfies), and the pupil is
