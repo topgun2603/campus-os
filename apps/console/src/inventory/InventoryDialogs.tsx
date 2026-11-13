@@ -87,7 +87,7 @@ export function InventoryDialog({ dialog, ...props }: DialogProps & { dialog: Di
  * The shared frame: the title, the form, and the footer. `submit` returns the
  * promise of the write, or a sentence when the form is not ready to send.
  */
-function useForm(t: Strings, onDone: (message: string) => void) {
+export function useForm(t: Strings, onDone: (message: string) => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
@@ -119,7 +119,7 @@ function useForm(t: Strings, onDone: (message: string) => void) {
   return { busy, error, setError, run };
 }
 
-function Frame({
+export function Frame({
   name,
   title,
   description,
@@ -130,12 +130,15 @@ function Frame({
   onClose,
   onSubmit,
   width = 560,
+  closeLabel,
   children,
 }: {
   name: string;
   title: string;
   description: ReactNode;
-  saveLabel: string;
+  /** null for a dialog that only shows: no save, and Cancel reads as `closeLabel`. */
+  saveLabel: string | null;
+  closeLabel?: string;
   t: Strings;
   busy: boolean;
   error: string | null;
@@ -164,11 +167,13 @@ function Frame({
           </span>
           <span className="flex gap-2">
             <Button type="button" variant="ghost" disabled={busy} onClick={onClose} data-action="dialog-cancel">
-              {t.inventory.cancel}
+              {closeLabel ?? t.inventory.cancel}
             </Button>
-            <Button type="submit" form={formId} disabled={busy} data-action="dialog-save">
-              {busy ? t.inventory.saving : saveLabel}
-            </Button>
+            {saveLabel !== null ? (
+              <Button type="submit" form={formId} disabled={busy} data-action="dialog-save">
+                {busy ? t.inventory.saving : saveLabel}
+              </Button>
+            ) : null}
           </span>
         </>
       }
@@ -189,7 +194,7 @@ function Frame({
   );
 }
 
-function FieldRow({
+export function FieldRow({
   label,
   hint,
   htmlFor,
@@ -210,13 +215,13 @@ function FieldRow({
 }
 
 /** The campus a new item or supplier belongs to: the shell's campus, or the school's only one, or a choice. */
-function useCampusChoice(): { fixed: string; branches: readonly { id: string; name: string }[] } {
+export function useCampusChoice(): { fixed: string; branches: readonly { id: string; name: string }[] } {
   const { branch, branches } = useTenant();
   const fixed = branch?.id ?? (branches.length === 1 ? (branches[0]?.id ?? '') : '');
   return { fixed, branches };
 }
 
-function CampusField({
+export function CampusField({
   t,
   value,
   onChange,

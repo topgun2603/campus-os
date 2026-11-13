@@ -80,6 +80,7 @@ import { LibraryScreen } from '../library/LibraryScreen.js';
 import { apiLibrarySource } from '../library/library.source.js';
 import { InventoryScreen } from '../inventory/InventoryScreen.js';
 import { apiInventorySource } from '../inventory/inventory.source.js';
+import { apiKitSource } from '../inventory/kits.source.js';
 import { TransportScreen } from '../transport/TransportScreen.js';
 import { apiTransportSource } from '../transport/transport.source.js';
 import { TransportLiveScreen } from '../transport/TransportLiveScreen.js';
@@ -302,6 +303,7 @@ const inlineAdoptionSource = apiAdoptionSource(api);
 const inlineGstSource = apiGstSource(api);
 const inlineLibrarySource = apiLibrarySource(api);
 const inlineInventorySource = apiInventorySource(api);
+const inlineKitSource = apiKitSource(api);
 
 /** The bell's source: the same endpoint the dashboard's approval queue reads. */
 const shellApprovals = apiApprovalSource(api);
@@ -649,7 +651,7 @@ const inventoryRoute = createRoute({
   path: '/inventory',
   component: () => (
     <Gated path="/inventory">
-      <InventoryScreen source={inlineInventorySource} />
+      <InventoryScreen source={inlineInventorySource} kits={inlineKitSource} />
     </Gated>
   ),
 });

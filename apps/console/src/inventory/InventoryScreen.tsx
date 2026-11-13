@@ -33,6 +33,8 @@ import type { StockFilters } from './inventory.js';
 import { InventoryDialog } from './InventoryDialogs.js';
 import type { DialogState } from './InventoryDialogs.js';
 import { InventoryError } from './inventory.source.js';
+import { KitsTab } from './KitsTab.js';
+import type { KitSource } from './kits.source.js';
 import type {
   InventorySnapshot,
   InventorySource,
@@ -59,8 +61,9 @@ import type {
  * stock, and the only money on the screen is what the school paid a supplier.
  */
 const MODULE = 'inventory';
-type TabKey = 'stock' | 'issued' | 'reorder' | 'suppliers' | 'movements';
-const TABS: readonly TabKey[] = ['stock', 'issued', 'reorder', 'suppliers', 'movements'];
+type TabKey = 'stock' | 'kits' | 'issued' | 'reorder' | 'suppliers' | 'movements';
+type CoreTab = Exclude<TabKey, 'kits'>;
+const TABS: readonly CoreTab[] = ['stock', 'issued', 'reorder', 'suppliers', 'movements'];
 
 export function isOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -135,10 +138,10 @@ interface MovementsState {
   failed: boolean;
 }
 
-export function InventoryScreen({ source }: { source: InventorySource }) {
+export function InventoryScreen({ source, kits }: { source: InventorySource; kits?: KitSource }) {
   const t = useStrings();
   const locale = useLanguage()?.locale ?? 'en';
-  const { user, branch } = useTenant();
+  const { user, branch, terms } = useTenant();
   const level = useInventoryLevel();
   /** Whether to offer the controls at all. No modules context shows them and lets the API decide. */
   const mayWrite = level === undefined || level === 'W' || level === 'A';
@@ -316,11 +319,19 @@ export function InventoryScreen({ source }: { source: InventorySource }) {
 
             <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
               <TabsList aria-label={t.inventory.tabs.label}>
-                {TABS.map((k) => (
+                {TABS.flatMap((k) => [
                   <TabsTrigger key={k} value={k}>
                     {t.inventory.tabs[k]}
-                  </TabsTrigger>
-                ))}
+                  </TabsTrigger>,
+                  // Kits sit beside Stock: what is given, next to what there is.
+                  ...(k === 'stock' && kits
+                    ? [
+                        <TabsTrigger key="kits" value="kits">
+                          {t.kits.tab}
+                        </TabsTrigger>,
+                      ]
+                    : []),
+                ])}
               </TabsList>
               <TabsContent value="stock">
                 <StockTab
@@ -331,6 +342,23 @@ export function InventoryScreen({ source }: { source: InventorySource }) {
                   onDialog={openDialog}
                 />
               </TabsContent>
+              {kits ? (
+                <TabsContent value="kits">
+                  {tab === 'kits' ? (
+                    <KitsTab
+                      source={kits}
+                      t={t}
+                      items={snapshot.items}
+                      currentYear={snapshot.academicYear}
+                      knownYears={terms.map((x) => x.academicYear)}
+                      branchId={branchId}
+                      write={mayWrite}
+                      offline={offline}
+                      roles={user.roles}
+                    />
+                  ) : null}
+                </TabsContent>
+              ) : null}
               <TabsContent value="issued">
                 <IssuedTab
                   issues={snapshot.issues}
