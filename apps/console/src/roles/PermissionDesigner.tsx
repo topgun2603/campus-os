@@ -243,7 +243,7 @@ export function PermissionDesigner({
         </span>
       </section>
 
-      <div className="flex flex-wrap items-start gap-2 rounded-[20px] border border-border bg-card p-3" data-part="roles-toolbar">
+      <div className="flex flex-wrap items-center gap-3 rounded-[20px] border border-border bg-card p-3" data-part="roles-toolbar">
         <SearchBox value={q} onChange={(v) => refilter(() => setQ(v))} label={t.govList.searchRoles} />
         <DateRange idPrefix="roles" from={from} to={to} locale={locale} onChange={(r) => refilter(() => { setFrom(r.from); setTo(r.to); })} />
         <DownloadButton run={() => exportCsv(filters())} />

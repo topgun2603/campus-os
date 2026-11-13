@@ -190,19 +190,17 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp, signIn }: PeopleS
         ) : null}
       </header>
 
-      <div className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-3" data-part="people-toolbar">
-        <div className="flex flex-wrap items-start gap-2">
-          <SearchBox value={q} onChange={(v) => refilter(() => setQ(v))} label={t.search} />
-          <DateRange
-            idPrefix="people"
-            from={from}
-            to={to}
-            locale={locale}
-            onChange={(r) => refilter(() => { setFrom(r.from); setTo(r.to); })}
-          />
-          <DownloadButton run={() => source.exportCsv({ ...(q.trim() ? { q: q.trim() } : {}), ...rangeOf(from, to) })} />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center gap-3 rounded-[20px] border border-border bg-card p-3" data-part="people-toolbar">
+        <SearchBox value={q} onChange={(v) => refilter(() => setQ(v))} label={t.search} />
+        <DateRange
+          idPrefix="people"
+          from={from}
+          to={to}
+          locale={locale}
+          onChange={(r) => refilter(() => { setFrom(r.from); setTo(r.to); })}
+        />
+        <span className="flex flex-none items-center gap-2">
+          <span className="text-meta font-medium text-muted-foreground" aria-hidden="true">{g.perPage}</span>
           <FilterPills
             label={g.perPage}
             attr="data-page-size"
@@ -210,7 +208,8 @@ export function PeopleScreen({ source, mayWrite: mayWriteProp, signIn }: PeopleS
             onChange={(v) => refilter(() => setSize(Number(v)))}
             options={SIZES.map((n) => ({ key: String(n), label: String(n) }))}
           />
-        </div>
+        </span>
+        <DownloadButton run={() => source.exportCsv({ ...(q.trim() ? { q: q.trim() } : {}), ...rangeOf(from, to) })} />
       </div>
 
       {message ? (

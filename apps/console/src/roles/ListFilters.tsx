@@ -27,7 +27,8 @@ export function DateRange({
 }) {
   const t = useStrings().govList;
   return (
-    <span className="flex flex-wrap items-center gap-2" data-part="date-range">
+    // Kept on one line: the pair reads as a range only side by side.
+    <span className="flex flex-none items-center gap-2" data-part="date-range">
       <DatePicker
         id={`${idPrefix}-from`}
         className="w-40"
@@ -91,7 +92,8 @@ export function DownloadButton({
   };
 
   return (
-    <span className="flex flex-col items-start gap-1">
+    // Pushed to the end of the toolbar row, with any refusal under it.
+    <span className="ml-auto flex flex-col items-end gap-1">
       <Button variant="secondary" data-part="download-csv" disabled={busy || disabled} aria-busy={busy} onClick={() => void go()}>
         <Download aria-hidden="true" />
         {busy ? t.downloading : t.download}
