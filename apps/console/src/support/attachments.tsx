@@ -250,7 +250,7 @@ export function ImageComposerView({ composer }: { composer: ImageComposer }) {
 
 /** The wrapper around a message field that takes a paste or a drop, with a ring while a file is over it. */
 export function dropClass(composer: ImageComposer): string {
-  return cn('rounded-2xl transition-shadow', composer.dragging ? 'ring-2 ring-primary' : '');
+  return cn('flex flex-col gap-2 rounded-2xl transition-shadow', composer.dragging ? 'ring-2 ring-primary' : '');
 }
 
 // ------------------------------------------------------------ in the thread

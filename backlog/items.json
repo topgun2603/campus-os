@@ -7579,6 +7579,17 @@
         "S4-WEB-71"
       ],
       "notes": "Owner, 2026-11-13: \"in the support ticket, there should be option to upload the image\". The school's raise dialog, the school's reply box and the desk's reply box each get an Attach image button (JPEG, PNG or WebP, several at once), paste of an image from the clipboard into the message box, and drop onto it; each is shrunk with shrinkPhoto, shown as a thumbnail with a remove button, capped at five with the reason and any file that is not a picture said inline, and attaching is switched off with a short line when offline. A send with pictures is multipart (images field), one without is the existing JSON call; a 413, 415 or 422 says the server did not accept a picture and keeps the choice. In the conversation each message's pictures are thumbnails fetched with the token (skeleton, error tile with retry, object URLs revoked on unmount); a click opens the preview dialog, which moves out of StaffDialog to ui/file-preview.tsx unchanged. An internal note carries no pictures. English and Hindi strings under supportImages. Tests in apps/console/test/support-desk.test.mjs. The school screen's filters and paging (S4-WEB-78) are not touched."
+    },
+    {
+      "id": "S4-WEB-83",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "The Attach image button sits apart from the message box, on the school Support screen and the desk",
+      "deps": [
+        "S4-WEB-79"
+      ],
+      "notes": "Owner, 2026-11-13: \"the attach image button has no space..its touching the text area in both side\". The S4-WEB-79 drop zone wraps the message Field and the image composer in a plain block, so the button sat flush under the textarea in the school raise dialog, the school reply and the desk reply. dropClass now lays the zone out as a column with the same gap as the composer inside it."
     }
   ]
 }
