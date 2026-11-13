@@ -45,6 +45,10 @@ const ALLOWED = new Map([
   // query that writes the enrolments (studentFilter), and a child outside it
   // is neither enrolled nor counted. See courses.controller.ts.
   ['POST /v1/learning/courses/{id}/enrolments', 'reach checked per child in the query'],
+  // Not a gap, for the same reason: a list of pupils. The query that locks
+  // them applies the caller's consent W reach (studentFilter), and a pupil
+  // outside it is skipped as not_found, with no name (S4-API-91).
+  ['POST /v1/consent/bulk-grants', 'reach checked per pupil in the query'],
   // Not a gap. The child names which one-to-one is meant, and whether the
   // caller may have it is chat_contacts() (0062) - their own child, their own
   // record, or a child they teach by the timetable - which is narrower than a

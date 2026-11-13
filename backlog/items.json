@@ -7635,6 +7635,17 @@
         "S4-API-85"
       ],
       "notes": "Found building S4-WEB-80 (2026-11-13): academic_term (0277) is only written by the platform board templates; no API lists or manages terms and the dev database has none, so the kit dialog's term picker is empty and schools name kits \"Term 2 - notebooks\" instead. GET/POST/PATCH under Academic settings (student_records W to edit, any academic reader to list), audited, RLS; then the kit dialog (S4-WEB-80) reads the list. Start/end dates per term would also give returnables a term-end due date (S4-API-86 uses 31 March today)."
+    },
+    {
+      "id": "S4-API-91",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Consent at school scale: a searchable, paged register of every pupil, and one form recorded for many pupils",
+      "deps": [
+        "S4-API-06"
+      ],
+      "notes": "Owner, 2026-11-13: \"make the consent section more easily accessible, consider there will be minimum 1000 students whose consent is stored here\". The console read only the first 200 gaps, had no search, and could not find a pupil whose consent is already in force. GET /v1/consent/register: every enrolled pupil in reach for a purpose with their state, the date of the latest record and the guardian on file; q (name or admission number, wildcards escaped), sectionId, branchId, state (granted, withdrawn, none, missing), page and pageSize (max 200); counts per state under every filter but the state; the sections in reach with pupils and gaps, unaffected by search and section. POST /v1/consent/bulk-grants (owner chose \"tick pupils + one form\"): purpose, method, evidence reference, notice version and date once for up to 200 pupils; each record names the pupil's primary guardian on file, or their only one; pupils outside reach (not_found, no name), already granted, with no single guardian, or with a later record are skipped and named. One transaction, one audit_event per record, replay-safe on key:pupil, support sessions refused. Tests: register order, counts, sections, search, paging, reach, the skips, replay, 409 key reuse, 422 future, cross-tenant zero rows."
     }
   ]
 }

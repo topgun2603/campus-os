@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 366 items, 701.35 engineer-days
+Weeks 15-22 - 367 items, 702.35 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -733,3 +733,4 @@ Weeks 15-22 - 366 items, 701.35 engineer-days
 | `S4-API-89` | API | 0.5 | A teacher can be limited to the classes they take, for the timetable | S4-API-50 |
 | `S4-WEB-85` | WEB | 1 | The timetable creator gives each teacher only the classes they take | S4-API-89, S4-WEB-51 |
 | `S4-API-90` | API | 1 | A school keeps its academic terms: list, add, rename and order them per campus and year, so kits and reports can name a term | S4-API-85 |
+| `S4-API-91` | API | 1 | Consent at school scale: a searchable, paged register of every pupil, and one form recorded for many pupils | S4-API-06 |

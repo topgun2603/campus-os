@@ -1,6 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
   IsDateString,
   IsIn,
   IsInt,
@@ -170,12 +174,122 @@ export class RecordConsentWithdrawal extends ConsentEvidenceBase {
   decidedAt?: string;
 }
 
+/**
+ * One set of evidence for many pupils: a class's signed forms, collected
+ * together (owner, 2026-11-13). Who consented is not typed: each pupil's
+ * record names their primary guardian on file, or their only one. A pupil
+ * with none, or with several and no primary, is skipped and named, so the
+ * school records them one at a time.
+ */
+export class RecordConsentBulkGrant {
+  @ApiProperty({ enum: CONSENT_PURPOSES })
+  @IsIn(CONSENT_PURPOSES)
+  purpose!: ConsentPurpose;
+
+  @ApiProperty({ type: [String], format: 'uuid', minItems: 1, maxItems: 200, description: 'The pupils, at most 200.' })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  studentIds!: string[];
+
+  @ApiProperty({ enum: CONSENT_METHODS, description: 'How the school verified it.' })
+  @IsIn(CONSENT_METHODS)
+  method!: ConsentMethod;
+
+  @ApiProperty({
+    maxLength: 200,
+    example: 'Consent forms 2026, Grade 8 A file',
+    description: 'Where the school keeps these pupils’ forms. The same reference on every record.',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  evidenceRef!: string;
+
+  @ApiProperty({ maxLength: 40, example: '2026-04', description: 'The privacy notice version the guardians were given.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  noticeVersion!: string;
+
+  @ApiProperty({ format: 'date-time', description: 'When the guardians gave it. Not in the future.' })
+  @IsDateString({ strict: true })
+  decidedAt!: string;
+
+  @ApiPropertyOptional({ maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+
+  @ApiProperty({
+    maxLength: 150,
+    description: 'One per submit. Sent again, pupils already recorded under it are not recorded twice.',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(150)
+  @Matches(KEY, { message: 'idempotencyKey may hold letters, digits and . _ : - only.' })
+  idempotencyKey!: string;
+}
+
 // ------------------------------------------------------------------- reads
 
 export class ConsentGapQuery {
   @ApiProperty({ enum: CONSENT_PURPOSES })
   @IsIn(CONSENT_PURPOSES)
   purpose!: ConsentPurpose;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'One campus. A campus the caller does not reach narrows to nothing; it never widens anything.',
+  })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'One section.' })
+  @IsOptional()
+  @IsUUID()
+  sectionId?: string;
+
+  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 50, minimum: 1, maximum: 200 })
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  pageSize?: number;
+}
+
+/** The register's state filter: one recorded state, or `missing` for none and withdrawn together. */
+export const CONSENT_REGISTER_STATES = ['granted', 'withdrawn', 'none', 'missing'] as const;
+export type ConsentRegisterState = (typeof CONSENT_REGISTER_STATES)[number];
+
+export class ConsentRegisterQuery {
+  @ApiProperty({ enum: CONSENT_PURPOSES })
+  @IsIn(CONSENT_PURPOSES)
+  purpose!: ConsentPurpose;
+
+  @ApiPropertyOptional({ enum: CONSENT_REGISTER_STATES, description: 'Omitted, every state.' })
+  @IsOptional()
+  @IsIn(CONSENT_REGISTER_STATES)
+  state?: ConsentRegisterState;
+
+  @ApiPropertyOptional({ maxLength: 100, description: 'Part of a pupil’s name or admission number.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
 
   @ApiPropertyOptional({
     format: 'uuid',
@@ -270,4 +384,74 @@ export class ConsentGapPage {
   @ApiProperty() page!: number;
   @ApiProperty() pageSize!: number;
   @ApiProperty() total!: number;
+}
+
+export class ConsentRegisterRow {
+  @ApiProperty({ format: 'uuid' }) studentId!: string;
+  @ApiProperty() admissionNo!: string;
+  @ApiProperty() fullName!: string;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) sectionId!: string | null;
+  @ApiProperty({ nullable: true, type: String }) className!: string | null;
+  @ApiProperty({ nullable: true, type: String }) sectionName!: string | null;
+  @ApiProperty({ enum: CONSENT_STATES }) state!: ConsentState;
+  @ApiProperty({ format: 'date-time', nullable: true, type: String, description: 'When the latest record was dated.' })
+  since!: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'The guardian a bulk grant would name: the primary one, or the only one. Null when there is none.',
+  })
+  guardianName!: string | null;
+  @ApiProperty({ nullable: true, type: String }) guardianRelationship!: string | null;
+}
+
+export class ConsentStateCounts {
+  @ApiProperty() granted!: number;
+  @ApiProperty() withdrawn!: number;
+  @ApiProperty() none!: number;
+}
+
+export class ConsentSectionCount {
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) sectionId!: string | null;
+  @ApiProperty({ description: '"Grade 8 A", or "No section".' }) label!: string;
+  @ApiProperty() pupils!: number;
+  @ApiProperty({ description: 'Of them, with no consent in force for the purpose.' }) missing!: number;
+}
+
+export class ConsentRegisterPage {
+  @ApiProperty({ enum: CONSENT_PURPOSES }) purpose!: ConsentPurpose;
+  @ApiProperty({ type: [ConsentRegisterRow] }) items!: ConsentRegisterRow[];
+  @ApiProperty() page!: number;
+  @ApiProperty() pageSize!: number;
+  @ApiProperty({ description: 'Rows matching every filter.' }) total!: number;
+  @ApiProperty({ type: ConsentStateCounts, description: 'Pupils in each state, under every filter but the state.' })
+  counts!: ConsentStateCounts;
+  @ApiProperty({
+    type: [ConsentSectionCount],
+    description: 'Every section in reach, in class order, with its pupils and gaps. Search and section filters do not narrow it.',
+  })
+  sections!: ConsentSectionCount[];
+}
+
+export const CONSENT_BULK_SKIPS = ['not_found', 'already_granted', 'no_guardian', 'later_record'] as const;
+export type ConsentBulkSkip = (typeof CONSENT_BULK_SKIPS)[number];
+
+export class ConsentBulkSkipped {
+  @ApiProperty({ format: 'uuid' }) studentId!: string;
+  @ApiProperty({ nullable: true, type: String, description: 'Null when the pupil is not found in reach.' })
+  fullName!: string | null;
+  @ApiProperty({
+    enum: CONSENT_BULK_SKIPS,
+    description:
+      'not_found: no such enrolled pupil in reach. already_granted: consent is in force. no_guardian: no guardian on ' +
+      'file, or several and none primary. later_record: a record dated after this one is on file.',
+  })
+  reason!: ConsentBulkSkip;
+}
+
+export class ConsentBulkRecorded {
+  @ApiProperty({ description: 'Records written now.' }) recorded!: number;
+  @ApiProperty({ description: 'Pupils already recorded under this idempotency key: nothing written for them.' })
+  replayed!: number;
+  @ApiProperty({ type: [ConsentBulkSkipped] }) skipped!: ConsentBulkSkipped[];
 }

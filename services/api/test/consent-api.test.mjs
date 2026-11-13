@@ -549,6 +549,181 @@ test('history is append-only: the API role cannot change or remove a record, nor
   await assert.rejects(owner.query('DELETE FROM pupil_consent WHERE student_id = $1', [id.ben]), /cannot be changed/);
 });
 
+// ------------------------------------------------------- the register (bulk)
+
+const REC = 'classroom_recording';
+const register = (who, query = {}) => call('GET', 'consent/register', who, { query: { purpose: REC, ...query } });
+const bulk = (who, studentIds, extra = {}) =>
+  call('POST', 'consent/bulk-grants', who, {
+    body: {
+      purpose: REC,
+      studentIds,
+      method: 'signed_form',
+      evidenceRef: 'Consent forms 2026, Grade 9 file',
+      noticeVersion: '2026-04',
+      decidedAt: ago(2),
+      idempotencyKey: key(),
+      ...extra,
+    },
+  });
+
+test('the register lists every enrolled pupil in reach with their state, guardian, counts and sections', async () => {
+  const all = await register('principal');
+  assert.equal(all.status, 200, all.text);
+  assert.deepEqual(
+    all.body.items.map((i) => i.fullName),
+    ['Asha Menon', 'Ben Thomas', 'Chen Li', 'Diya Nair'],
+    'class order, then name; the leaver and the rival school are not on it',
+  );
+  assert.deepEqual(all.body.counts, { granted: 0, withdrawn: 0, none: 4 });
+  assert.equal(all.body.total, 4);
+  assert.deepEqual(
+    all.body.sections.map((s) => [s.label, s.pupils, s.missing]),
+    [
+      ['Grade 9 A', 3, 3],
+      ['Grade 9 B', 1, 1],
+    ],
+  );
+  const asha = all.body.items.find((i) => i.studentId === id.asha);
+  assert.deepEqual([asha.guardianName, asha.guardianRelationship, asha.state], ['parent person', 'Mother', 'none']);
+  assert.equal(all.body.items.find((i) => i.studentId === id.chen).guardianName, null);
+
+  // A purpose already granted shows as granted, and the state filter narrows the page, not the counts.
+  const ai = await register('principal', { purpose: AI });
+  assert.equal(ai.body.items.find((i) => i.studentId === id.asha).state, 'granted');
+  const missing = await register('principal', { purpose: AI, state: 'missing' });
+  assert.ok(!missing.body.items.some((i) => i.studentId === id.asha));
+  assert.deepEqual(missing.body.counts, ai.body.counts);
+});
+
+test('the register searches by name or admission number, narrows by section, and pages', async () => {
+  assert.deepEqual((await register('principal', { q: 'ben' })).body.items.map((i) => i.fullName), ['Ben Thomas']);
+  assert.deepEqual((await register('principal', { q: 'adm-4' })).body.items.map((i) => i.fullName), ['Diya Nair']);
+  const searched = await register('principal', { q: 'ben' });
+  assert.deepEqual(searched.body.counts, { granted: 0, withdrawn: 0, none: 1 }, 'counts follow the search');
+  assert.equal(searched.body.sections.length, 2, 'the section list does not');
+  assert.equal((await register('principal', { q: '%' })).body.total, 0, 'a wildcard is a character, not a pattern');
+  assert.deepEqual(
+    (await register('principal', { sectionId: id.sectionB })).body.items.map((i) => i.fullName),
+    ['Diya Nair'],
+  );
+  const first = await register('principal', { pageSize: 3 });
+  const second = await register('principal', { pageSize: 3, page: 2 });
+  assert.equal(first.body.total, 4);
+  assert.deepEqual(
+    [...first.body.items, ...second.body.items].map((i) => i.fullName),
+    ['Asha Menon', 'Ben Thomas', 'Chen Li', 'Diya Nair'],
+  );
+  assert.equal((await register('principal', { pageSize: 201 })).status, 400);
+});
+
+test('a class teacher’s register is their own section; no consent cell reads nothing', async () => {
+  const mine = await register('teacher');
+  assert.equal(mine.status, 200);
+  assert.ok(mine.body.items.every((i) => i.sectionName === 'A'));
+  assert.deepEqual(mine.body.sections.map((s) => s.label), ['Grade 9 A']);
+  assert.equal((await register('office')).status, 403);
+  assert.equal((await register(null)).status, 401);
+});
+
+test('a bulk grant records each pupil with their guardian on file, audits each, and names who it skipped', async () => {
+  // Ben has two guardians and no primary: nobody to name. Diya has two, her father primary.
+  const extra = await people(id.tenant, 'consent.example', ['benmother', 'benfather', 'diyamother', 'diyafather']);
+  const link = (studentId, userId, relationship, primary = false) =>
+    q('INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship, is_primary) VALUES ($1, $2, $3, $4, $5)', [
+      id.tenant,
+      studentId,
+      userId,
+      relationship,
+      primary,
+    ]);
+  await link(id.ben, extra.benmother, 'Mother');
+  await link(id.ben, extra.benfather, 'Father');
+  await link(id.diya, extra.diyamother, 'Mother');
+  await link(id.diya, extra.diyafather, 'Father', true);
+
+  const ids = [id.asha, id.ben, id.chen, id.diya, id.leaver, id.rival.pupil];
+  const body = { idempotencyKey: key() };
+  const done = await bulk('principal', ids, body);
+  assert.equal(done.status, 201, done.text);
+  assert.equal(done.body.recorded, 2);
+  assert.equal(done.body.replayed, 0);
+  assert.deepEqual(
+    done.body.skipped.map((s) => [s.studentId, s.reason]),
+    [
+      [id.ben, 'no_guardian'],
+      [id.chen, 'no_guardian'],
+      [id.leaver, 'not_found'],
+      [id.rival.pupil, 'not_found'],
+    ],
+  );
+  assert.equal(done.body.skipped.find((s) => s.studentId === id.rival.pupil).fullName, null, 'nothing about the rival leaks');
+
+  const diya = await q(
+    'SELECT given_by_name, given_by_relationship, guardian_user_id, evidence_ref, notice_version FROM pupil_consent WHERE student_id = $1 AND purpose = $2',
+    [id.diya, REC],
+  );
+  assert.deepEqual(diya, {
+    given_by_name: 'diyafather person',
+    given_by_relationship: 'Father',
+    guardian_user_id: extra.diyafather,
+    evidence_ref: 'Consent forms 2026, Grade 9 file',
+    notice_version: '2026-04',
+  });
+  const events = [...(await audits('consent.granted', id.asha)), ...(await audits('consent.granted', id.diya))].filter(
+    (e) => e.after.purpose === REC,
+  );
+  assert.equal(events.length, 2);
+  assert.ok(events.every((e) => e.after.bulk === body.idempotencyKey && e.before.state === 'none'));
+
+  // The same submit again records nothing more and audits nothing more.
+  const again = await bulk('principal', ids, body);
+  assert.equal(again.status, 201);
+  assert.equal(again.body.recorded, 0);
+  assert.equal(again.body.replayed, 2);
+  assert.equal((await recordsOf(id.diya, REC)).length, 1);
+  assert.equal((await audits('consent.granted', id.diya)).filter((e) => e.after.purpose === REC).length, 1);
+
+  // A new submit for the same pupils: they are already granted.
+  const twice = await bulk('principal', [id.asha, id.diya]);
+  assert.deepEqual(twice.body.skipped.map((s) => s.reason), ['already_granted', 'already_granted']);
+  assert.equal(twice.body.recorded, 0);
+
+  const after = await register('principal');
+  assert.deepEqual(after.body.counts, { granted: 2, withdrawn: 0, none: 2 });
+});
+
+test('a bulk grant refuses the future, a key reused for another purpose, and a reader; skips a later record', async () => {
+  assert.equal((await bulk('principal', [id.chen], { decidedAt: new Date(Date.now() + 86400000).toISOString() })).status, 422);
+  const reused = key();
+  assert.equal((await bulk('principal', [id.asha], { idempotencyKey: reused, purpose: 'photo_publication' })).status, 201);
+  assert.equal((await bulk('principal', [id.asha], { idempotencyKey: reused })).status, 409);
+  assert.equal((await bulk('teacher', [id.ben])).status, 403, 'consent R does not record');
+  assert.equal((await bulk('office', [id.ben])).status, 403);
+  assert.equal((await bulk('principal', [])).status, 400);
+  assert.equal((await bulk('principal', [id.ben, id.ben])).status, 400, 'a pupil once per submit');
+
+  // Asha's mother withdraws today; a stack of forms signed three days ago cannot undo that.
+  await withdraw(id.asha, 'principal', { purpose: REC });
+  const late = await bulk('principal', [id.asha], { decidedAt: ago(3) });
+  assert.deepEqual(late.body.skipped.map((s) => s.reason), ['later_record']);
+  assert.equal((await recordsOf(id.asha, REC)).at(-1).decision, 'withdrawn');
+});
+
+test('another school cannot record or read consent for these pupils in bulk', async () => {
+  const rival = await bulk('rival', [id.chen, id.ben]);
+  assert.equal(rival.status, 201);
+  assert.equal(rival.body.recorded, 0);
+  assert.deepEqual(rival.body.skipped.map((s) => [s.reason, s.fullName]), [
+    ['not_found', null],
+    ['not_found', null],
+  ]);
+  assert.equal((await recordsOf(id.chen, REC)).length, 0);
+  const theirs = await call('GET', 'consent/register', 'rival', { query: { purpose: REC } });
+  assert.deepEqual(theirs.body.items.map((i) => i.studentId), [id.rival.pupil]);
+  assert.deepEqual(theirs.body.sections.map((s) => s.label), ['No section']);
+});
+
 // -------------------------------------------------------------- cross-tenant
 
 test('another school’s pupil’s consent is invisible, through the routes, the API role and the AI role', async () => {

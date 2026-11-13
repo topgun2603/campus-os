@@ -16,11 +16,15 @@ import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { PupilConsentService } from './consent.service';
 import {
+  ConsentBulkRecorded,
   ConsentGapPage,
   ConsentGapQuery,
   ConsentPupilParams,
   ConsentRecorded,
+  ConsentRegisterPage,
+  ConsentRegisterQuery,
   PupilConsent,
+  RecordConsentBulkGrant,
   RecordConsentGrant,
   RecordConsentWithdrawal,
 } from './consent.dto';
@@ -55,6 +59,43 @@ export class ConsentController {
   gaps(@Query() query: ConsentGapQuery, @Req() request: Request): Promise<ConsentGapPage> {
     const { tenantId, userId } = caller(request);
     return this.consent.gaps(tenantId, userId, query);
+  }
+
+  @Get('register')
+  @RequirePermission({ module: 'consent', level: 'R' })
+  @ApiOperation({
+    operationId: 'listConsentRegister',
+    summary: 'Every enrolled pupil in reach and where they stand on one purpose',
+    description:
+      'Searchable by name or admission number, narrowed by section and state, a page at a time. The state counts ' +
+      'ignore the state filter; the section list ignores search and section, so a school sees where its gaps are.',
+  })
+  @ApiOkResponse({ type: ConsentRegisterPage })
+  @ApiForbiddenResponse({ description: 'No read access to consent.' })
+  register(@Query() query: ConsentRegisterQuery, @Req() request: Request): Promise<ConsentRegisterPage> {
+    const { tenantId, userId } = caller(request);
+    return this.consent.register(tenantId, userId, query);
+  }
+
+  @Post('bulk-grants')
+  @HttpCode(201)
+  @RequirePermission({ module: 'consent', level: 'W' })
+  @ApiOperation({
+    operationId: 'recordConsentBulkGrant',
+    summary: 'Record the same evidence of consent for many pupils',
+    description:
+      'For forms collected together, such as a class’s signed consent forms. Each pupil gets a record naming their ' +
+      'primary guardian on file (or their only one) and an audit event, in one transaction. Pupils outside reach, ' +
+      'already granted, with no single guardian on file, or with a later record are skipped and named. Replay-safe ' +
+      'on the idempotency key.',
+  })
+  @ApiCreatedResponse({ type: ConsentBulkRecorded })
+  @ApiConflictResponse({ description: 'The idempotency key recorded something else, or a later record raced this one.' })
+  @ApiForbiddenResponse({ description: 'No write access to consent, or a support session.' })
+  @ApiUnprocessableEntityResponse({ description: 'Dated in the future.' })
+  bulkGrant(@Body() body: RecordConsentBulkGrant, @Req() request: Request): Promise<ConsentBulkRecorded> {
+    const { tenantId, userId } = caller(request);
+    return this.consent.bulkGrant(tenantId, userId, body);
   }
 
   @Get('pupils/:studentId')

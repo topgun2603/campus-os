@@ -12,6 +12,8 @@ import { ScopeService } from '../authz/scope.service';
 import { AnswerSheetRetention } from '../exams/answer-sheet-retention';
 import {
   CONSENT_PURPOSES,
+  type ConsentBulkRecorded,
+  type ConsentBulkSkipped,
   type ConsentDecision,
   type ConsentGapPage,
   type ConsentGapQuery,
@@ -19,8 +21,11 @@ import {
   type ConsentPurposeState,
   type ConsentRecorded,
   type ConsentRecordView,
+  type ConsentRegisterPage,
+  type ConsentRegisterQuery,
   type ConsentState,
   type PupilConsent,
+  type RecordConsentBulkGrant,
   type RecordConsentGrant,
   type RecordConsentWithdrawal,
 } from './consent.dto';
@@ -56,6 +61,26 @@ const PURPOSE_WORDS: Record<ConsentPurpose, string> = {
   classroom_recording: 'classroom recordings that show them',
   photo_publication: 'publishing their photograph outside the school',
 };
+
+/**
+ * The guardian a bulk grant names, as a LATERAL over pupil alias `p`: the
+ * primary one, or the only one. Several and none primary is nobody - the
+ * school says which of them signed, one pupil at a time.
+ */
+const GUARDIAN_ON_FILE = `
+  SELECT sg.user_id, u.full_name, sg.relationship
+    FROM student_guardian sg JOIN app_user u ON u.id = sg.user_id
+   WHERE sg.student_id = p.id
+     AND (sg.is_primary OR (SELECT count(*) FROM student_guardian x WHERE x.student_id = p.id) = 1)
+   ORDER BY sg.is_primary DESC
+   LIMIT 1`;
+
+/** The latest record of each pupil `alias` for the purpose at `$n`, as a LATERAL. */
+const latestFor = (alias: string, purposeAt: number) => `
+  SELECT pc.decision, pc.decided_at FROM pupil_consent pc
+   WHERE pc.student_id = ${alias}.id AND pc.purpose = $${purposeAt}
+   ORDER BY pc.decided_at DESC, pc.recorded_at DESC, pc.id DESC
+   LIMIT 1`;
 
 /** Allowed clock skew between the school’s device and ours, as 0133's CHECK allows it. */
 const SKEW_MS = 5 * 60_000;
@@ -216,6 +241,142 @@ export class PupilConsentService {
     };
   }
 
+  /**
+   * Every enrolled pupil in the caller's reach and where they stand on one
+   * purpose: the register a school of a thousand pupils works through. Search,
+   * section and state narrow the page; the state counts ignore the state
+   * filter, and the section list ignores search and section, so both stay a
+   * map of the whole school while the page is a slice of it.
+   */
+  async register(tenantId: string, userId: string, query: ConsentRegisterQuery): Promise<ConsentRegisterPage> {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 50;
+    const reach = await this.scope.studentScope(tenantId, userId);
+    const filter = this.scope.studentFilter(reach, userId, 's');
+    const params: unknown[] = [...filter.params, query.purpose];
+    const base: string[] = [filter.sql, "s.status = 'enrolled'"];
+    if (query.branchId) {
+      params.push(query.branchId);
+      base.push(`s.branch_id = $${params.length}`);
+    }
+    const pupils = `
+      WITH p AS (
+        SELECT s.id, s.admission_no, s.full_name, s.section_id, c.name AS class_name, sec.name AS section_name,
+               c.ordinal, cur.decision, cur.decided_at
+          FROM student s
+          LEFT JOIN section sec ON sec.id = s.section_id
+          LEFT JOIN class c ON c.id = sec.class_id
+          LEFT JOIN LATERAL (${latestFor('s', filter.params.length + 1)}) cur ON true
+         WHERE ${base.join(' AND ')}
+      )`;
+
+    // Search and section: the counts and the page.
+    const narrowParams = [...params];
+    const narrow: string[] = [];
+    const q = query.q?.trim();
+    if (q) {
+      narrowParams.push(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+      narrow.push(`(p.full_name ILIKE $${narrowParams.length} OR p.admission_no ILIKE $${narrowParams.length})`);
+    }
+    if (query.sectionId) {
+      narrowParams.push(query.sectionId);
+      narrow.push(`p.section_id = $${narrowParams.length}`);
+    }
+    // And the state: the page alone.
+    const pageParams = [...narrowParams];
+    const paged = [...narrow];
+    if (query.state === 'granted' || query.state === 'withdrawn') {
+      pageParams.push(query.state);
+      paged.push(`p.decision = $${pageParams.length}`);
+    } else if (query.state === 'none') {
+      paged.push('p.decision IS NULL');
+    } else if (query.state === 'missing') {
+      paged.push("p.decision IS DISTINCT FROM 'granted'");
+    }
+    pageParams.push(pageSize, (page - 1) * pageSize);
+    const where = (clauses: string[]) => (clauses.length ? `WHERE ${clauses.join(' AND ')}` : '');
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const sections = await client.query<{
+        section_id: string | null;
+        class_name: string | null;
+        section_name: string | null;
+        pupils: string;
+        missing: string;
+      }>(
+        `${pupils}
+         SELECT section_id, class_name, section_name, count(*) AS pupils,
+                count(*) FILTER (WHERE decision IS DISTINCT FROM 'granted') AS missing
+           FROM p
+          GROUP BY section_id, class_name, section_name, ordinal
+          ORDER BY ordinal NULLS LAST, class_name NULLS LAST, section_name NULLS LAST`,
+        params,
+      );
+      const counts = await client.query<{ granted: string; withdrawn: string; none: string }>(
+        `${pupils}
+         SELECT count(*) FILTER (WHERE decision = 'granted') AS granted,
+                count(*) FILTER (WHERE decision = 'withdrawn') AS withdrawn,
+                count(*) FILTER (WHERE decision IS NULL) AS none
+           FROM p ${where(narrow)}`,
+        narrowParams,
+      );
+      const { rows } = await client.query<{
+        id: string;
+        admission_no: string;
+        full_name: string;
+        section_id: string | null;
+        class_name: string | null;
+        section_name: string | null;
+        decision: ConsentDecision | null;
+        decided_at: Date | null;
+        guardian_name: string | null;
+        guardian_relationship: string | null;
+        total: string;
+      }>(
+        `${pupils}
+         SELECT p.id, p.admission_no, p.full_name, p.section_id, p.class_name, p.section_name, p.decision,
+                p.decided_at, g.full_name AS guardian_name, g.relationship AS guardian_relationship,
+                count(*) OVER () AS total
+           FROM p
+           LEFT JOIN LATERAL (${GUARDIAN_ON_FILE}) g ON true
+           ${where(paged)}
+          ORDER BY p.ordinal NULLS LAST, p.class_name NULLS LAST, p.section_name NULLS LAST, p.full_name, p.id
+          LIMIT $${pageParams.length - 1} OFFSET $${pageParams.length}`,
+        pageParams,
+      );
+      const tally = counts.rows[0];
+      return {
+        purpose: query.purpose,
+        items: rows.map((r) => ({
+          studentId: r.id,
+          admissionNo: r.admission_no,
+          fullName: r.full_name,
+          sectionId: r.section_id,
+          className: r.class_name,
+          sectionName: r.section_name,
+          state: r.decision ?? 'none',
+          since: r.decided_at ? r.decided_at.toISOString() : null,
+          guardianName: r.guardian_name,
+          guardianRelationship: r.guardian_relationship,
+        })),
+        page,
+        pageSize,
+        total: Number(rows[0]?.total ?? 0),
+        counts: {
+          granted: Number(tally?.granted ?? 0),
+          withdrawn: Number(tally?.withdrawn ?? 0),
+          none: Number(tally?.none ?? 0),
+        },
+        sections: sections.rows.map((r) => ({
+          sectionId: r.section_id,
+          label: [r.class_name, r.section_name].filter(Boolean).join(' ') || 'No section',
+          pupils: Number(r.pupils),
+          missing: Number(r.missing),
+        })),
+      };
+    });
+  }
+
   // ---------------------------------------------------------------- writes
 
   grant(tenantId: string, userId: string, studentId: string, body: RecordConsentGrant): Promise<ConsentRecorded> {
@@ -236,6 +397,163 @@ export class PupilConsentService {
       await this.sheets.purgePupil(tenantId, studentId).catch(() => undefined);
     }
     return recorded;
+  }
+
+  /**
+   * One set of evidence recorded for many pupils: the signed forms of a class,
+   * collected together (owner, 2026-11-13). Each pupil gets a record of their
+   * own naming their guardian on file, and an audit event of their own, in one
+   * transaction. A pupil it cannot honestly record is skipped and named: not
+   * in reach, consent already in force, no single guardian on file, or a later
+   * record on file. Replay-safe: each record is keyed by the submit's key and
+   * the pupil.
+   */
+  async bulkGrant(tenantId: string, userId: string, body: RecordConsentBulkGrant): Promise<ConsentBulkRecorded> {
+    const context = currentContext();
+    if (context?.impersonatedBy) {
+      throw new ForbiddenException(
+        'A support session cannot record consent. Consent evidence is the school’s, recorded by a named person of it.',
+      );
+    }
+    const label = context?.actorLabel ?? userId;
+    const decidedAt = new Date(body.decidedAt);
+    if (decidedAt.getTime() > Date.now() + SKEW_MS) {
+      throw new UnprocessableEntityException('Consent cannot be recorded as given in the future.');
+    }
+    const keyOf = (studentId: string) => `${body.idempotencyKey}:${studentId}`;
+    const reach = await this.scope.studentScope(tenantId, userId);
+    const filter = this.scope.studentFilter(reach, userId, 'p');
+
+    const outcome: ConsentBulkRecorded = { recorded: 0, replayed: 0, skipped: [] };
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const { rows: earlier } = await client.query<{
+          student_id: string;
+          purpose: ConsentPurpose;
+          decision: ConsentDecision;
+        }>(
+          'SELECT student_id, purpose, decision FROM pupil_consent WHERE recorded_by_user_id = $1 AND idempotency_key = ANY($2)',
+          [userId, body.studentIds.map(keyOf)],
+        );
+        if (earlier.some((r) => r.purpose !== body.purpose || r.decision !== 'granted')) {
+          throw new ConflictException('That idempotency key already recorded something else. A key is one submit.');
+        }
+        const done = new Set(earlier.map((r) => r.student_id));
+
+        const params: unknown[] = [...filter.params, body.purpose, body.studentIds];
+        const { rows: pupils } = await client.query<{
+          id: string;
+          branch_id: string;
+          full_name: string;
+          decision: ConsentDecision | null;
+          decided_at: Date | null;
+          guardian_id: string | null;
+          guardian_name: string | null;
+          relationship: string | null;
+        }>(
+          `SELECT p.id, p.branch_id, p.full_name, cur.decision, cur.decided_at,
+                  g.user_id AS guardian_id, g.full_name AS guardian_name, g.relationship
+             FROM student p
+             LEFT JOIN LATERAL (${latestFor('p', params.length - 1)}) cur ON true
+             LEFT JOIN LATERAL (${GUARDIAN_ON_FILE}) g ON true
+            WHERE p.id = ANY($${params.length}::uuid[]) AND p.status = 'enrolled' AND ${filter.sql}
+              FOR SHARE OF p`,
+          params,
+        );
+        const found = new Map(pupils.map((p) => [p.id, p]));
+
+        for (const studentId of body.studentIds) {
+          if (done.has(studentId)) {
+            outcome.replayed += 1;
+            continue;
+          }
+          const pupil = found.get(studentId);
+          const skip = (reason: ConsentBulkSkipped['reason']) =>
+            outcome.skipped.push({ studentId, fullName: pupil?.full_name ?? null, reason });
+          if (!pupil) {
+            skip('not_found');
+            continue;
+          }
+          if (pupil.decision === 'granted') {
+            skip('already_granted');
+            continue;
+          }
+          if (!pupil.guardian_name || !pupil.relationship) {
+            skip('no_guardian');
+            continue;
+          }
+          if (pupil.decided_at && pupil.decided_at > decidedAt) {
+            skip('later_record');
+            continue;
+          }
+          const { rows } = await client.query<RecordRow>(
+            `INSERT INTO pupil_consent
+               (tenant_id, branch_id, student_id, purpose, decision, guardian_user_id, given_by_name,
+                given_by_relationship, method, evidence_ref, notice_version, decided_at, note,
+                recorded_by_user_id, recorded_by_label, idempotency_key)
+             VALUES ($1, $2, $3, $4, 'granted', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+             ON CONFLICT (tenant_id, recorded_by_user_id, idempotency_key) DO NOTHING
+             RETURNING ${COLUMNS}`,
+            [
+              tenantId,
+              pupil.branch_id,
+              studentId,
+              body.purpose,
+              pupil.guardian_id,
+              pupil.guardian_name,
+              pupil.relationship,
+              body.method,
+              clean(body.evidenceRef),
+              clean(body.noticeVersion),
+              decidedAt,
+              clean(body.note),
+              userId,
+              label,
+              keyOf(studentId),
+            ],
+          );
+          const row = rows[0];
+          // A twin submit recorded this pupil first.
+          if (!row) {
+            outcome.replayed += 1;
+            continue;
+          }
+          const record = view(row);
+          outcome.recorded += 1;
+          audit({
+            action: 'consent.granted',
+            entityType: 'pupil_consent',
+            entityId: record.id,
+            branchId: record.branchId,
+            summary: `${record.givenByName} (${record.relationship}) consented to ${PURPOSE_WORDS[record.purpose]} for ${pupil.full_name}, recorded with others`,
+            reason: record.note ?? undefined,
+            before: { state: pupil.decision ?? 'none' },
+            after: {
+              studentId,
+              purpose: record.purpose,
+              state: 'granted',
+              method: record.method,
+              evidenceRef: record.evidenceRef,
+              noticeVersion: record.noticeVersion,
+              decidedAt: record.decidedAt,
+              bulk: body.idempotencyKey,
+            },
+          });
+        }
+        if (outcome.recorded === 0) throw new NothingRecorded();
+        return outcome;
+      });
+    } catch (error) {
+      if (error instanceof NothingRecorded) return outcome;
+      const e = error as { code?: string; message?: string; constraint?: string };
+      // 0133's ordering trigger, when a record dated later lands between our read and our write.
+      if (e.code === '23514' && !e.constraint && e.message?.includes('cannot be dated before')) {
+        throw new ConflictException(
+          'A later consent record arrived for one of these pupils while this was being recorded. Nothing was recorded; try again.',
+        );
+      }
+      throw error;
+    }
   }
 
   private async record(
@@ -412,6 +730,13 @@ export class PupilConsentService {
       );
     }
     return { userId: body.guardianUserId ?? null, name, relationship };
+  }
+}
+
+/** Thrown inside a bulk grant that wrote nothing, so the transaction leaves without an audit event. */
+class NothingRecorded extends Error {
+  constructor() {
+    super('nothing recorded');
   }
 }
 
