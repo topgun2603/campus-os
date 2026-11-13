@@ -411,6 +411,34 @@ test('another school is told nothing about this school’s ticket', async () => 
   );
 });
 
+test('a login still marked invited is told the desk answered; a disabled one is not (S4-API-78)', async () => {
+  // People & access makes a login 'invited', and signing in never changes
+  // that: sign-in only shuts out 'disabled'. The raiser here is such a login.
+  const raiser = await userId('head@riverdale.example');
+  await owner.query("UPDATE app_user SET status = 'invited' WHERE id = $1", [raiser]);
+  try {
+    const raised = await post('support/tickets', token.riverHead, { subject: 'Invited asks', body: 'Hello' });
+    assert.equal(raised.status, 201, JSON.stringify(raised.body));
+    const ticket = raised.body.id;
+    const told = async () =>
+      (
+        await owner.query(
+          'SELECT kind FROM user_notice WHERE tenant_id = $1 AND user_id = $2 AND about_id = $3 ORDER BY created_at',
+          [id.riverdale, raiser, ticket],
+        )
+      ).rows.map((n) => n.kind);
+
+    assert.equal((await post(desk(id.riverdale, ticket, 'replies'), token.operator, { body: 'Answered' })).status, 201);
+    assert.deepEqual(await told(), ['support_answered']);
+
+    await owner.query("UPDATE app_user SET status = 'disabled' WHERE id = $1", [raiser]);
+    assert.equal((await post(desk(id.riverdale, ticket, 'replies'), token.operator, { body: 'Again' })).status, 201);
+    assert.deepEqual(await told(), ['support_answered'], 'a disabled login is told nothing more');
+  } finally {
+    await owner.query("UPDATE app_user SET status = 'active' WHERE id = $1", [raiser]);
+  }
+});
+
 test('a person reads their own notices and marks them read; another person’s id changes nothing', async () => {
   const mine = await get('me/notices', token.head);
   assert.equal(mine.status, 200);
@@ -498,7 +526,7 @@ test('the queue function answers the platform and returns nothing to a school', 
   await appDb.query('BEGIN');
   try {
     await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [id.platform]);
-    assert.equal((await appDb.query('SELECT * FROM app_platform_support_queue(100)')).rowCount, 3);
+    assert.equal((await appDb.query('SELECT * FROM app_platform_support_queue(100)')).rowCount, 4);
   } finally {
     await appDb.query('ROLLBACK');
   }

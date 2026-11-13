@@ -7279,6 +7279,17 @@
         "S4-API-77"
       ],
       "notes": "Owner, 2026-11-12: \"Adding a staff does not contain enough information and it's coming as a drawer. It should come as a popup and have all the information. The designation should come from the settings, the department also should come from the settings, option to upload the photos, their academic certifications and a preview to view them as well.\" StaffSheet (a drawer with seven fields) is replaced by StaffDialog (data-dialog=\"staff\"): a wide dialog with a section rail - Personal (photograph with live preview, gender, date of birth, blood group, father or spouse, address), Job (employee no, campus, designation, department, category, employment type, joined on, experience), Contact (phones, email, emergency contact), Qualifications and IDs (qualification, specialization, PAN, UAN, Aadhaar last four) and Documents (type from Settings, title, PDF or image, list with Preview and Remove). Lists come from GET /v1/staff/form-options and the label or value is sent as the API expects; a held value no longer in a list stays selected; an empty list links to Settings. Add saves the record and then uploads the photograph and queued documents; a failed upload after create keeps the record and switches the dialog to edit with the file and reason named. Preview is a second dialog (image fitted, PDF in a frame, from an authed blob URL, revoked on close). The register shows photographs as avatars (no fetch when hasPhoto is false). English and Hindi strings under hr.sd. The dialog is read-only for a role without write (a 403 on save also turns it read-only). Tests in apps/console/test/staff-dialog.test.mjs."
+    },
+    {
+      "id": "S4-API-78",
+      "slice": 4,
+      "area": "API",
+      "days": 0.25,
+      "title": "Support notices reach a school person who signed in with a temporary password",
+      "deps": [
+        "S4-API-76"
+      ],
+      "notes": "Owner, 2026-11-13: \"when we send a support message to the platform the notification shows on the platform side, but the other way it does not show on the school side\". S4-API-76 only told app_user rows with status 'active', but a login made from People & access stays 'invited' after signing in (sign-in admits anything not 'disabled', and appStatus derives 'signed_in' from last_sign_in), so the raiser of a ticket was never told. Both notice queries now exclude only 'disabled' users, as sign-in does. Appraisal reviewers, payout and commission approvers and adoption counts use the same 'active' test and are left for their own items."
     }
   ]
 }

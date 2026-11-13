@@ -53,7 +53,7 @@ export async function noticeSchool(
             (SELECT b.id FROM branch b WHERE b.tenant_id = app_current_tenant_id() ORDER BY b.created_at, b.id LIMIT 1),
             u.id, $2, $3, $4, $5, $1
        FROM app_user u
-      WHERE u.status = 'active'
+      WHERE u.status <> 'disabled'
         AND u.id IS DISTINCT FROM $6::uuid
         AND u.id IN (
               SELECT t.raised_by FROM support_ticket t WHERE t.id = $1
@@ -98,7 +98,7 @@ export async function noticeDesk(
                   (SELECT b.id FROM branch b WHERE b.tenant_id = app_current_tenant_id() ORDER BY b.created_at, b.id LIMIT 1),
                   u.id, $2, $3, $4, $5, $1
              FROM app_user u
-            WHERE u.status = 'active'
+            WHERE u.status <> 'disabled'
               AND u.id IS DISTINCT FROM $7::uuid
               AND CASE
                     WHEN $6::uuid IS NOT NULL THEN u.id = $6::uuid
