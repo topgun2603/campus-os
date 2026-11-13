@@ -50,6 +50,35 @@ export class SearchAuditQuery {
   limit?: number;
 }
 
+/** The list's filters without paging: a download is the whole filtered set. */
+export class ExportAuditQuery {
+  @ApiPropertyOptional({ description: 'Entity type, e.g. "student" or "invoice".', example: 'student' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  entity?: string;
+
+  @ApiPropertyOptional({ description: 'One particular record.', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  entityId?: string;
+
+  @ApiPropertyOptional({ description: 'Who did it.', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  actor?: string;
+
+  @ApiPropertyOptional({ description: 'Inclusive. With neither from nor to, the last 90 days.', example: '2026-09-01T00:00:00Z' })
+  @IsOptional()
+  @IsDateString()
+  from?: string;
+
+  @ApiPropertyOptional({ description: 'Exclusive.', example: '2026-10-01T00:00:00Z' })
+  @IsOptional()
+  @IsDateString()
+  to?: string;
+}
+
 export class AuditEntry {
   @ApiProperty({ format: 'uuid' })
   id!: string;

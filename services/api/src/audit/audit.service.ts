@@ -1,7 +1,13 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
-import type { AuditEntry, AuditPage, SearchAuditQuery } from './audit.dto';
+import type { AuditEntry, AuditPage, ExportAuditQuery, SearchAuditQuery } from './audit.dto';
+import { csvOf } from '../careers/careers-pipeline';
+
+/** The most rows one download holds. More is refused, so a person narrows the dates. */
+export const EXPORT_CEILING = 50_000;
+const DEFAULT_EXPORT_DAYS = 90;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const DEFAULT_LIMIT = 50;
 
@@ -70,26 +76,7 @@ export class AuditService {
       where.push(`a.branch_id = ANY($${params.length}::uuid[])`);
     }
 
-    if (query.entity) {
-      params.push(query.entity);
-      where.push(`a.entity_type = $${params.length}`);
-    }
-    if (query.entityId) {
-      params.push(query.entityId);
-      where.push(`a.entity_id = $${params.length}`);
-    }
-    if (query.actor) {
-      params.push(query.actor);
-      where.push(`a.actor_user_id = $${params.length}`);
-    }
-    if (query.from) {
-      params.push(query.from);
-      where.push(`a.occurred_at >= $${params.length}`);
-    }
-    if (query.to) {
-      params.push(query.to);
-      where.push(`a.occurred_at < $${params.length}`);
-    }
+    filterClauses(query, where, params);
 
     if (query.cursor) {
       const { occurredAt, id } = decodeCursor(query.cursor);
@@ -128,6 +115,98 @@ export class AuditService {
       nextCursor: rows.length > limit && last ? encodeCursor(last.cursor_at, last.id) : null,
     };
   }
+
+  /**
+   * The trail as a spreadsheet, filtered the way the screen is (S4-API-81).
+   *
+   * The summary columns of the list and nothing else: before and after are
+   * whole rows and stay behind the field mask. The read and the
+   * `audit.exported` event share one transaction, so a download that left no
+   * trace cannot happen - and a refusal rolls the event back with it.
+   */
+  async exportCsv(
+    tenantId: string,
+    userId: string,
+    query: ExportAuditQuery,
+  ): Promise<{ csv: string; filename: string }> {
+    const now = Date.now();
+    const to = query.to ?? (query.from ? undefined : new Date(now).toISOString());
+    const from = query.from ?? (query.to ? undefined : new Date(now - DEFAULT_EXPORT_DAYS * DAY_MS).toISOString());
+    const filters = { ...query, ...(from ? { from } : {}), ...(to ? { to } : {}) };
+
+    const where: string[] = [];
+    const params: unknown[] = [];
+    const reach = await this.scope.studentScope(tenantId, userId);
+    if (!reach.everyone) {
+      if (!reach.branchIds.length) return { csv: csvOf(EXPORT_HEADER, []), filename: filenameOf(from, to) };
+      params.push(reach.branchIds);
+      where.push(`a.branch_id = ANY($${params.length}::uuid[])`);
+    }
+    filterClauses(filters, where, params);
+    params.push(EXPORT_CEILING + 1);
+
+    const rows = await this.db.mutate(async (client, audit) => {
+      const result = await client.query<Row>(
+        `SELECT a.id, a.occurred_at, a.action, a.entity_type, a.entity_id,
+                a.actor_label, a.actor_role, a.actor_kind, a.summary
+           FROM audit_event a
+          ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+          ORDER BY a.occurred_at DESC, a.id DESC
+          LIMIT $${params.length}`,
+        params,
+      );
+      if (result.rows.length > EXPORT_CEILING) {
+        throw new UnprocessableEntityException(
+          `More than ${EXPORT_CEILING.toLocaleString('en-IN')} events match. Narrow the dates and download again.`,
+        );
+      }
+      audit({
+        action: 'audit.exported',
+        entityType: 'audit_event',
+        summary: `Downloaded ${result.rows.length} audit events as CSV`,
+        after: { filters, rows: result.rows.length },
+      });
+      return result.rows;
+    });
+
+    return {
+      csv: csvOf(
+        EXPORT_HEADER,
+        rows.map((r) => [
+          r.occurred_at.toISOString(), r.action, r.entity_type, r.entity_id, r.actor_label, r.actor_role, r.actor_kind, r.summary,
+        ]),
+      ),
+      filename: filenameOf(from, to),
+    };
+  }
+}
+
+/** The filters the list and the download share. */
+function filterClauses(
+  query: Pick<SearchAuditQuery, 'entity' | 'entityId' | 'actor' | 'from' | 'to'>,
+  where: string[],
+  params: unknown[],
+): void {
+  if (query.entity) {
+    params.push(query.entity);
+    where.push(`a.entity_type = $${params.length}`);
+  }
+  if (query.entityId) {
+    params.push(query.entityId);
+    where.push(`a.entity_id = $${params.length}`);
+  }
+  if (query.actor) {
+    params.push(query.actor);
+    where.push(`a.actor_user_id = $${params.length}`);
+  }
+  if (query.from) {
+    params.push(query.from);
+    where.push(`a.occurred_at >= $${params.length}`);
+  }
+  if (query.to) {
+    params.push(query.to);
+    where.push(`a.occurred_at < $${params.length}`);
+  }
 }
 
 function present(row: Row): AuditEntry {
@@ -163,4 +242,11 @@ function decodeCursor(cursor: string): { occurredAt: string; id: string } {
     throw new BadRequestException('That cursor is not one of ours.');
   }
   return { occurredAt, id };
+}
+
+const EXPORT_HEADER = ['occurredAt', 'action', 'entityType', 'entityId', 'actorLabel', 'actorRole', 'actorKind', 'summary'];
+
+function filenameOf(from: string | undefined, to: string | undefined): string {
+  const day = (value: string | undefined): string => (value ? value.slice(0, 10) : 'start');
+  return `audit-${day(from)}-${day(to)}.csv`;
 }

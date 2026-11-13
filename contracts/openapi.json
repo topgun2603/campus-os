@@ -53747,6 +53747,85 @@
         ]
       }
     },
+    "/v1/audit/export": {
+      "get": {
+        "description": "The same filters as the list (entity, entityId, actor, from inclusive, to exclusive), newest first, with the summary columns of the list and never the before or after values. With neither from nor to it covers the last 90 days. At most 50,000 rows: more is refused with 422 before any byte is written. The download is itself recorded as audit.exported.",
+        "operationId": "exportAudit",
+        "parameters": [
+          {
+            "description": "Entity type, e.g. \"student\" or \"invoice\".",
+            "in": "query",
+            "name": "entity",
+            "required": false,
+            "schema": {
+              "example": "student",
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "One particular record.",
+            "in": "query",
+            "name": "entityId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Who did it.",
+            "in": "query",
+            "name": "actor",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive. With neither from nor to, the last 90 days.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-09-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exclusive.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-10-01T00:00:00Z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv, UTF-8 with a byte order mark."
+          },
+          "403": {
+            "description": "No read access to roles and audit."
+          },
+          "422": {
+            "description": "More than 50,000 events match: narrow the dates."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The trail as a CSV, filtered the way the screen is",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
     "/v1/audit/{id}": {
       "get": {
         "description": "audit_event.before and after hold whole rows, so a student’s medical notes are in the after of every student.updated event. Returning the blob would route around the field mask through the one table nobody thinks of as a way to read student records. Both sides are masked with the reader’s own mask - the same one the student list applies - and a withheld field is reported as withheld, never as changed: saying \"the medical notes changed, but not what to\" publishes that a particular child had a note edited on a particular afternoon, which is most of what the mask was hiding. An entity type with no registered module has its values withheld rather than shown, so a table added next month cannot leak here before anybody has decided what of it may be read.",
