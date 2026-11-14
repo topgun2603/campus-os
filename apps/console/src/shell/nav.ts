@@ -367,8 +367,14 @@ export const NAV: readonly NavGroup[] = [
     icon: 'governance',
     hue: 'purple',
     items: [
-      { label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance', hue: 'purple' },
+      /*
+       * Three questions, three tabs (S4-WEB-89): who holds which role, what a
+       * role may open, and what happened. The role editor had no tab of its
+       * own and was reached only through a link inside the trail.
+       */
       { label: 'People & access', to: '/governance/people', module: 'roles_audit', icon: 'access', hue: 'teal' },
+      { label: 'Roles & permissions', to: '/governance/roles', module: 'roles_audit', icon: 'governance', hue: 'purple' },
+      { label: 'Audit trail', to: '/governance', module: 'roles_audit', icon: 'trail', hue: 'purple' },
       /*
        * Settings is the lists the school picks from.
        *

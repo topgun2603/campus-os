@@ -271,7 +271,7 @@ test('a reader without the audit module is told so in the panel, and keeps the d
   });
   const text = panel(container).textContent;
   assert.ok(!/could not be loaded/.test(text));
-  assert.match(text, /roles & audit/i);
+  assert.match(text, /audit trail/i);
   assert.ok(tile(container, 'Staff on leave today'));
   await unmount();
 });

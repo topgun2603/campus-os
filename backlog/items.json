@@ -7694,6 +7694,19 @@
         "S1-WEB-08"
       ],
       "notes": "Owner, 2026-11-14: the note read \"Approval chains (S2-WEB-05) are not built yet\", and S2-WEB-05 (the approvals queue) shipped long ago. The note now says each approval is one decision by anyone allowed to approve in that module, and that chains of signatures are planned (S4-API-92, S4-WEB-87). The role editor link stays."
+    },
+    {
+      "id": "S4-WEB-89",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Governance menu says what each page is: People & access, Roles & permissions, Audit trail",
+      "deps": [
+        "S4-WEB-88",
+        "S4-WEB-61",
+        "S1-WEB-12"
+      ],
+      "notes": "Owner, 2026-11-14: \"how to go the roles page? there is no button\". The role editor (/governance/roles) had no menu entry; the only way in was a text link in a note on \"Roles & audit\", a page that by then held only the trail and the export. The Governance tabs become People & access (who holds which role), Roles & permissions (what each role may open) and Audit trail (what happened). The note leaves the trail; the line on how approvals work today (one decision by anyone with Full on the module, chains planned as S4-API-92) moves to the role editor, the one page about approve rights."
     }
   ]
 }

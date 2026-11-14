@@ -24,7 +24,6 @@ import { useTenant } from '../shell/tenant-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { api, authedFetch, baseUrl } from '../auth/session.js';
-import { GoLink } from '../lib/go.js';
 import { saveFile } from '../careers/careers.format.js';
 import {
   addDays,
@@ -44,15 +43,11 @@ type Detail = components['schemas']['AuditDetail'];
 type Page = components['schemas']['AuditPage'];
 
 /**
- * Roles and audit.
+ * The audit trail.
  *
- * The item names three things and one of them exists. The audit trail is here,
- * whole: the API can answer it and the mask-aware detail behind it landed with
- * S1-API-10. The permission designer has nothing to read - permissions are
- * rows on role_permission and role_grant and no endpoint exposes them - and
- * approval chains have no approvals. Both are named rather than sketched: a
- * matrix drawn from a fixture that nobody could save would look finished and
- * teach a school to expect something we cannot store.
+ * Every change, who made it, and what it was before, with the export of
+ * everything the school holds. The role editor and who holds which role have
+ * their own Governance tabs (S4-WEB-89), so this page is only the trail.
  */
 /** How many rows at a time the person may choose; the first is the default. */
 export const PAGE_SIZES = [25, 50, 100] as const;
@@ -254,8 +249,6 @@ export function AuditScreen({
       </header>
 
       <ExportPanel />
-
-      <NotYet />
 
       <div className="flex flex-wrap items-center gap-[var(--cos-space-tight)]" data-part="audit-filters">
         <Select
@@ -497,26 +490,6 @@ function beginDownload(): void {
   // Same-tab navigation, so the browser writes the file to disk itself. A
   // fetch would buffer the whole school in memory before anybody saw a byte.
   window.location.href = `${baseUrl()}/v1/export`;
-}
-
-/**
- * Where the roles live, and how far approvals go today.
- *
- * Said once, at the top, rather than drawn as empty panels further down. A
- * chain editor rendered from a fixture nobody could save would look finished
- * and teach a school to expect something we cannot store. Chains are
- * S4-API-92 and S4-WEB-87; until then one person with approve rights decides.
- */
-function NotYet() {
-  return (
-    <div className="rounded-inner border border-dashed border-border-strong px-[var(--cos-space-base)] py-[var(--cos-space-tight)]">
-      <p className="m-0 text-meta font-medium text-muted-foreground">
-        <GoLink to="/governance/roles">Edit what each role may open</GoLink>. Each approval is one
-        decision, by anyone allowed to approve in that module; chains of signatures, such as a
-        second approver above an amount, are planned.
-      </p>
-    </div>
-  );
 }
 
 /**

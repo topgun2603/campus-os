@@ -71,8 +71,8 @@ test('the context column is only there when a screen asks for one', async () => 
 
 // -------------------------------------------------------------------- rail
 
-// React escapes text, so "Roles & audit" reaches the markup as "Roles &amp;
-// audit". Comparing against the raw label fails on exactly the one item whose
+// React escapes text, so "People & access" reaches the markup as "People &amp;
+// access". Comparing against the raw label fails on exactly the one item whose
 // label has punctuation in it.
 const escaped = (text) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

@@ -5,9 +5,9 @@ import { createElement as h } from 'react';
 import { tenant } from './fixture.mjs';
 
 /**
- * Roles and audit.
+ * The audit trail.
  *
- * The trail is the half that exists. What matters most here is the detail
+ * The role editor and who holds which role have their own tabs (S4-WEB-89). What matters most here is the detail
  * panel: it renders values the API has already masked, and its job is to make
  * "hidden from you" look different from "empty", because a teacher who reads a
  * blank medical note as an absent one has been misled by a screen rather than
@@ -79,20 +79,16 @@ test('the screen says what it is before it says anything else', async () => {
   // Append-only is the property a school is relying on when they open this,
   // and it is not obvious from a list of rows.
   const html = screen();
-  assert.match(html, /Roles &amp; audit/);
+  assert.match(html, /Audit trail/);
   assert.match(html, /Append-only/);
 });
 
-test('the designer is linked, and the half still missing is named', async () => {
-  // The permission designer landed with S1-WEB-12, so the trail links to it
-  // rather than apologising for it. Chains are not built (S4-API-92), and the
-  // note once blamed S2-WEB-05, the approvals queue that had long shipped.
+test('the trail is only the trail: the role editor has its own tab', async () => {
+  // The note that linked to the editor and spoke of approval chains moved to
+  // the editor itself when the editor got a tab (S4-WEB-89).
   const html = screen();
-  assert.match(html, /href="\/governance\/roles"/);
-  assert.match(html, /Edit what each role may open/);
-  assert.match(html, /Each approval is one\s+decision/);
-  assert.match(html, /chains of signatures/);
-  assert.ok(!html.includes('S2-WEB-05'));
+  assert.ok(!html.includes('href="/governance/roles"'));
+  assert.ok(!html.includes('chains of signatures'));
 });
 
 test('the loading state is rows, not a spinner', async () => {

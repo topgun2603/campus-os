@@ -80,6 +80,15 @@ test('the screen says what changing a row does before anybody opens one', async 
   assert.match(html, /changes it for everyone holding that role, at once/);
 });
 
+test('the editor says how far approve rights go until chains exist', async () => {
+  // Moved here from the trail (S4-WEB-89): this is the page about Full, and
+  // Full is what approves. Chains are S4-API-92.
+  const html = screen();
+  assert.match(html, /data-part="approvals-note"/);
+  assert.match(html, /Each approval is one decision, by anyone with Full on that module/);
+  assert.match(html, /chains of signatures/);
+});
+
 test('the loading state is rows, not a spinner', async () => {
   assert.match(screen(), /data-slot="skeleton"/);
 });

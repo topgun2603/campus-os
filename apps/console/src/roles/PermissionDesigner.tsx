@@ -220,6 +220,9 @@ export function PermissionDesigner({
       <header>
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.roles.title}</h1>
         <p className="mt-1 mb-0 max-w-[68ch] text-body text-muted-foreground">{t.roles.lead}</p>
+        <p className="mt-1 mb-0 max-w-[68ch] text-meta text-muted-foreground" data-part="approvals-note">
+          {t.roles.approvals}
+        </p>
       </header>
 
       {/* What the colours on each role mean (owner, 2026-11-12: "I need the legend"). */}

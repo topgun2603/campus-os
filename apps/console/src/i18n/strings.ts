@@ -4029,6 +4029,8 @@ export interface Strings {
     legendTitle: string;
     legendHidden: string;
     lead: string;
+    /** How far approve rights go until chains exist (S4-API-92). */
+    approvals: string;
     heldByNobody: string;
     heldBy: (count: number) => string;
     opensNothing: string;
@@ -6578,7 +6580,7 @@ const en: Strings = {
       'Consolidated finance': 'Consolidated finance',
       'Teacher appraisal': 'Teacher appraisal',
       Transport: 'Transport',
-      'Roles & audit': 'Roles & audit',
+      'Roles & permissions': 'Roles & permissions',
       'People & access': 'People & access',
       Schools: 'Schools',
       Plans: 'Plans',
@@ -10592,7 +10594,7 @@ const en: Strings = {
       n === 1 ? 'Submits 1 child, not just this page.' : `Submits all ${n} children, not just this page.`,
   },
   audit: {
-    title: 'Roles & audit',
+    title: 'Audit trail',
     lead:
       'Every change, who made it, and what it changed from. Append-only: a wrong record is ' +
       'corrected by a new one, never by editing the old.',
@@ -10662,6 +10664,9 @@ const en: Strings = {
     lead:
       'What each role may open, and which fields it may not see. Changing a row changes it ' +
       'for everyone holding that role, at once.',
+    approvals:
+      'Full includes approving. Each approval is one decision, by anyone with Full on that module; ' +
+      'chains of signatures, such as a second approver above an amount, are planned.',
     heldByNobody: 'Held by nobody',
     heldBy: (count) => (count === 1 ? '1 person holds this' : `${count} people hold this`),
     opensNothing: 'Opens nothing',
@@ -13429,7 +13434,7 @@ const hi: Strings = {
       'Consolidated finance': 'समेकित वित्त',
       'Teacher appraisal': 'शिक्षक मूल्यांकन',
       Transport: 'परिवहन',
-      'Roles & audit': 'भूमिकाएँ और लेखा',
+      'Roles & permissions': 'भूमिकाएँ और अनुमतियाँ',
       'People & access': 'लोग और पहुँच',
       Schools: 'स्कूल',
       Plans: 'योजनाएँ',
@@ -17478,7 +17483,7 @@ const hi: Strings = {
       n === 1 ? '1 बच्चा भेजा जाएगा, केवल यह पृष्ठ नहीं।' : `सभी ${n} बच्चे भेजे जाएँगे, केवल यह पृष्ठ नहीं।`,
   },
   audit: {
-    title: 'भूमिकाएँ और लेखा',
+    title: 'ऑडिट ट्रेल',
     lead:
       'हर बदलाव, किसने किया, और पहले क्या था। केवल जोड़ा जाता है: गलत रिकॉर्ड नया लिखकर ' +
       'सुधारा जाता है, पुराना बदलकर कभी नहीं।',
@@ -17546,6 +17551,9 @@ const hi: Strings = {
     lead:
       'हर भूमिका क्या खोल सकती है, और कौन से फ़ील्ड नहीं देख सकती। एक पंक्ति बदलने से वह ' +
       'सबके लिए एक साथ बदल जाती है जिनके पास वह भूमिका है।',
+    approvals:
+      'पूरी पहुँच में स्वीकृति देना शामिल है। हर स्वीकृति एक निर्णय है, उस मॉड्यूल पर पूरी पहुँच वाले किसी भी व्यक्ति का; ' +
+      'हस्ताक्षरों की श्रृंखला, जैसे किसी राशि से ऊपर दूसरा स्वीकर्ता, योजना में है।',
     heldByNobody: 'किसी के पास नहीं',
     heldBy: (count) => (count === 1 ? '1 व्यक्ति के पास है' : `${count} लोगों के पास है`),
     opensNothing: 'कुछ नहीं खोलती',
