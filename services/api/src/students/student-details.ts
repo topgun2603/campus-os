@@ -7,9 +7,15 @@
  * saved and then not shown.
  */
 
+import { openPii, sealPii } from '../common/pii-cipher';
 import { readDate } from './import-reading';
 
-/** The body's name and the column, in the order the profile shows them. */
+/**
+ * The body's name and the column, in the order the profile shows them.
+ *
+ * Aadhaar's "column" is the name its field mask uses; since S4-API-100 there
+ * is no plain column behind it - see PLAIN_DETAIL_FIELDS.
+ */
 export const DETAIL_FIELDS = [
   { key: 'addressLine', column: 'address_line' },
   { key: 'city', column: 'city' },
@@ -34,13 +40,32 @@ export const DETAIL_FIELDS = [
   { key: 'admittedOn', column: 'admitted_on' },
 ] as const;
 
-/** A detail column as the SELECT reads it: a date as its ISO day, not a timestamp. */
-export function detailColumn(column: DetailColumn, alias = 's'): string {
-  return column === 'admitted_on' ? `${alias}.admitted_on::text AS admitted_on` : `${alias}.${column}`;
-}
-
 export type DetailKey = (typeof DETAIL_FIELDS)[number]['key'];
 export type DetailColumn = (typeof DETAIL_FIELDS)[number]['column'];
+
+type DetailField = (typeof DETAIL_FIELDS)[number];
+type PlainDetailField = Exclude<DetailField, { key: 'aadhaar' }>;
+export type PlainDetailColumn = PlainDetailField['column'];
+
+/**
+ * The details kept as a plain column of their own: every one but Aadhaar.
+ *
+ * Aadhaar is sealed (S4-API-100): student.aadhaar_cipher holds it encrypted
+ * and student.aadhaar_last4 the four digits a mask shows. It stays in
+ * DETAIL_FIELDS, because it is accepted, validated, masked and audited by name
+ * like the others, but every SELECT, INSERT and UPDATE is built from this list
+ * and handles the sealed pair by name. The plain student.aadhaar column of
+ * 0290 is read and written by nothing but the one-off backfill
+ * (scripts/aadhaar-backfill.ts), and 0295 refuses any new value in it.
+ */
+export const PLAIN_DETAIL_FIELDS = DETAIL_FIELDS.filter(
+  (field): field is PlainDetailField => field.key !== 'aadhaar',
+);
+
+/** A detail column as the SELECT reads it: a date as its ISO day, not a timestamp. */
+export function detailColumn(column: PlainDetailColumn, alias = 's'): string {
+  return column === 'admitted_on' ? `${alias}.admitted_on::text AS admitted_on` : `${alias}.${column}`;
+}
 
 /** UDISE+ social categories, as the CHECK in 0290 spells them. */
 export const SOCIAL_CATEGORIES = ['General', 'OBC', 'SC', 'ST', 'EWS'] as const;
@@ -94,9 +119,44 @@ export function aadhaarValid(value: string): boolean {
   return /^[2-9][0-9]{11}$/.test(value) && verhoeffValid(value);
 }
 
-/** What a reader without the field shown is given: the last four, for matching a paper form. */
+/**
+ * What a reader without the field shown is given: the last four, for matching
+ * a paper form. Made from the stored last four, so it never needs the key.
+ */
 export function maskAadhaar(value: string | null): string | null {
   return value ? `XXXX-XXXX-${value.slice(-4)}` : null;
+}
+
+/**
+ * What a sealed Aadhaar is bound to (S4-API-100): the field, the school and
+ * the pupil, as GCM's additional data. A ciphertext moved to another pupil's
+ * row, or another school's, does not open.
+ */
+export const aadhaarBinding = (tenantId: string, studentId: string): string =>
+  `student.aadhaar:${tenantId}:${studentId}`;
+
+/** A whole, validated Aadhaar as the two columns that keep it. */
+export function sealAadhaar(
+  value: string,
+  tenantId: string,
+  studentId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): { cipher: string; last4: string } {
+  return { cipher: sealPii(value, aadhaarBinding(tenantId, studentId), env), last4: value.slice(-4) };
+}
+
+/**
+ * The whole number, for a reader whose field mask shows it. Throws - never
+ * falls back to the mask - when the value does not open, because a number that
+ * fails its tag was altered or moved, and saying so is the point.
+ */
+export function openAadhaar(
+  cipher: string,
+  tenantId: string,
+  studentId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  return openPii(cipher, aadhaarBinding(tenantId, studentId), env);
 }
 
 // --------------------------------------------------------------- normalisers

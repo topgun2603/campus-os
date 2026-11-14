@@ -9,6 +9,7 @@ import { buildOpenApiDocument } from './openapi';
 import type { ApiService } from './openapi';
 import { applyServerTimeouts } from './server-timeouts';
 import { readDevFixedOtp } from './auth/dev-fixed-otp';
+import { PII_KEYS_ENV, piiKeyRing } from './common/pii-cipher';
 
 /**
  * Checked here rather than in the classes that need it, so that a
@@ -82,6 +83,22 @@ export async function serve({ service, title, root, port }: ServiceStart): Promi
       `Refusing to start: ${missing.join(', ')} not set. Copy .env.example to .env.`,
     );
     process.exit(1);
+  }
+
+  /*
+   * The key that seals a pupil's Aadhaar (S4-API-100). The school API refuses
+   * to start in production without a usable one - a pupil's record would
+   * otherwise fail on first read - and anywhere refuses a key that is set but
+   * malformed, rather than failing at the first child admitted. learn-api
+   * holds no student record and does not need it.
+   */
+  if (service === 'api' && (process.env['NODE_ENV'] === 'production' || process.env[PII_KEYS_ENV]?.trim())) {
+    try {
+      piiKeyRing();
+    } catch (err) {
+      new Logger('bootstrap').error(`Refusing to start: ${(err as Error).message}`);
+      process.exit(1);
+    }
   }
 
   const app = await createApp(logger, root);

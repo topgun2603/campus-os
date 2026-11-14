@@ -22,6 +22,19 @@ resource "random_password" "kyc_seal" {
   special = false
 }
 
+/*
+ * CAMPUS_OS_PII_KEYS (S4-API-100): seals every pupil's Aadhaar. 32 random
+ * bytes, base64, named v1. Losing it makes every sealed number unreadable for
+ * good, which is why it lives here and not on the server.
+ *
+ * To rotate: add random_bytes "pii_v2" beside this one, set the value to
+ * "v2:<v2>,v1:<v1>" (the first key encrypts, every key decrypts), apply and
+ * deploy. Drop v1 only once nothing is sealed under it (docs/deployment.md).
+ */
+resource "random_bytes" "pii_v1" {
+  length = 32
+}
+
 resource "random_password" "playback" {
   length  = 64
   special = false
@@ -46,6 +59,7 @@ resource "aws_secretsmanager_secret_version" "app" {
     AUTH_JWT_PUBLIC_KEY  = tls_private_key.jwt.public_key_pem
     TWO_FACTOR_KEY       = random_password.two_factor.result
     KYC_SEAL_KEY         = random_password.kyc_seal.result
+    CAMPUS_OS_PII_KEYS   = "v1:${random_bytes.pii_v1.base64}"
     LMS_PLAYBACK_SECRET  = random_password.playback.result
     AI_SERVICE_TOKEN     = random_password.ai_service.result
   })

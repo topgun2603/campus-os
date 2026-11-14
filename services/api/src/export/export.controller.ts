@@ -78,7 +78,8 @@ export class ExportController {
     // and guessing it would truncate the file at whatever we guessed.
     response.setHeader('cache-control', 'no-store');
 
-    await this.exports.stream(context.tenantId, response, context.actorLabel ?? claims.sub);
+    // The taker's own grants decide whether a pupil's whole Aadhaar is in it.
+    await this.exports.stream(context.tenantId, response, context.actorLabel ?? claims.sub, context.userId);
     response.end();
   }
 }

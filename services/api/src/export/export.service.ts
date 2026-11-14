@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { Writable } from 'node:stream';
 import { DatabaseService } from '../database/database.service';
+import { PermissionService } from '../authz/permission.service';
+import { piiKeyRing } from '../common/pii-cipher';
+import { openAadhaar } from '../students/student-details';
 
 /**
  * Everything a school has, on demand.
@@ -52,6 +55,15 @@ const TABLES: readonly string[] = [
  */
 const OMIT: Readonly<Record<string, readonly string[]>> = {
   app_user: ['password_hash', 'password_updated_at'],
+  /*
+   * A pupil's Aadhaar (S4-API-100). The ciphertext never leaves: it is of no
+   * use without our key, and a copy of it in a downloads folder is one key
+   * leak away from being the numbers. The retired plain column is empty. What
+   * goes out instead is `aadhaar`, decrypted, when the person taking the
+   * export may read it on the record (their student_records field mask shows
+   * aadhaar) - and otherwise only aadhaar_last4, as the record would show them.
+   */
+  student: ['aadhaar', 'aadhaar_cipher'],
 };
 
 /** Never exported at all. Ours for verifying a person, never the school's to keep. */
@@ -61,7 +73,10 @@ const PAGE = 500;
 
 @Injectable()
 export class ExportService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly permissions: PermissionService,
+  ) {}
 
   /**
    * Writes the whole export to `out` as newline-delimited JSON.
@@ -70,8 +85,27 @@ export class ExportService {
    * tables follow. A file whose first line says what it is can be read months
    * later by somebody who was not here when it was made.
    */
-  async stream(tenantId: string, out: Writable, actorLabel: string): Promise<number> {
+  async stream(tenantId: string, out: Writable, actorLabel: string, readerUserId?: string): Promise<number> {
     let rows = 0;
+
+    // The whole Aadhaar goes out only to somebody who may read it on the
+    // record. A platform operator exporting a school has no grant there, and
+    // gets the last four like any masked reader.
+    const access = readerUserId
+      ? await this.permissions.accessTo({ tenantId, userId: readerUserId, module: 'student_records' })
+      : null;
+    const opensAadhaar = access !== null && !access.deniedFields.includes('aadhaar');
+    if (opensAadhaar) {
+      // A missing key is said before the first byte, as a 503, rather than
+      // as a file cut off at the first pupil with a number.
+      const sealed = await this.db.withTenant(tenantId, async (client) => {
+        const { rows } = await client.query<{ any: boolean }>(
+          'SELECT EXISTS (SELECT 1 FROM student WHERE aadhaar_cipher IS NOT NULL) AS any',
+        );
+        return rows[0]?.any === true;
+      });
+      if (sealed) piiKeyRing();
+    }
 
     const tables = ['app_user', ...TABLES].sort();
     write(out, {
@@ -84,6 +118,9 @@ export class ExportService {
       omitted: {
         tables: NEVER,
         columns: OMIT,
+        aadhaar: opensAadhaar
+          ? 'student.aadhaar is each pupil’s whole Aadhaar, decrypted for the person who took this export.'
+          : 'Only the last four digits of each pupil’s Aadhaar (student.aadhaar_last4): the person who took this export may not read the whole number.',
         why:
           'Credentials, sessions and one-time codes are how we verify a person, not records ' +
           'the school holds. A copy of them in a downloads folder is a breach and is of no ' +
@@ -96,7 +133,18 @@ export class ExportService {
     rows += await this.copy(tenantId, out, 'app_user', OMIT['app_user'] ?? []);
 
     for (const table of TABLES) {
-      rows += await this.copy(tenantId, out, table, []);
+      if (table === 'student' && opensAadhaar) {
+        // Read with the ciphertext, which is opened and dropped row by row.
+        rows += await this.copy(tenantId, out, table, ['aadhaar'], (row) => {
+          const { aadhaar_cipher: cipher, ...rest } = row;
+          return {
+            ...rest,
+            aadhaar: typeof cipher === 'string' ? openAadhaar(cipher, tenantId, String(row['id'])) : null,
+          };
+        });
+      } else {
+        rows += await this.copy(tenantId, out, table, OMIT[table] ?? []);
+      }
     }
 
     return rows;
@@ -116,6 +164,7 @@ export class ExportService {
     out: Writable,
     table: string,
     omit: readonly string[],
+    shape: (row: Record<string, unknown>) => Record<string, unknown> = (row) => row,
   ): Promise<number> {
     const [columns, keys] = await Promise.all([
       this.columnsOf(tenantId, table, omit),
@@ -159,7 +208,7 @@ export class ExportService {
 
       if (page.length === 0) break;
 
-      for (const row of page) write(out, { table, row });
+      for (const row of page) write(out, { table, row: shape(row) });
       count += page.length;
 
       const last = page.at(-1);

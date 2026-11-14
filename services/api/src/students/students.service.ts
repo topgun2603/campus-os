@@ -6,6 +6,7 @@
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService, placementWithin } from '../authz/scope.service';
@@ -14,12 +15,15 @@ import { recordDiscussionSeats } from '../chat/course-discussion';
 import { classNumber, readDate } from './import-reading';
 import {
   DETAIL_FIELDS,
+  PLAIN_DETAIL_FIELDS,
   detailColumn,
-  type DetailColumn,
   type DetailKey,
+  type PlainDetailColumn,
   bloodKey,
   maskAadhaar,
+  openAadhaar,
   readDetail,
+  sealAadhaar,
 } from './student-details';
 import type {
   CreateStudent,
@@ -136,7 +140,10 @@ const MASKABLE = {
 /** The masked columns a roster row carries. The rest are on the record only. */
 const SUMMARY_MASKED = ['medical_notes', 'counsellor_notes'] as const;
 
-type DetailRow = Record<DetailColumn, string | null> & {
+type DetailRow = Record<PlainDetailColumn, string | null> & {
+  // The sealed Aadhaar (S4-API-100): opened only for a reader the mask allows.
+  aadhaar_cipher: string | null;
+  aadhaar_last4: string | null;
   branch_id: string;
   campus_name: string;
   date_of_birth: string | null;
@@ -282,14 +289,22 @@ export class StudentsService {
    * what matches a card on the desk to a child, and the full number is the
    * part that needs protecting. Either way the field is named in
    * withheldFields, which is how a client tells a mask from a value.
+   *
+   * Aadhaar is sealed (S4-API-100). The mask is made from the stored last
+   * four and the ciphertext is not touched; only a reader whose mask shows
+   * the field has it opened, bound to this school and this pupil.
    */
-  private details(row: DetailRow, denied: ReadonlySet<string>) {
+  private details(row: DetailRow & { id: string }, denied: ReadonlySet<string>, tenantId: string) {
     const out: Record<string, string | null> = {};
-    for (const { key, column } of DETAIL_FIELDS) {
-      if (column === 'aadhaar') {
-        out[key] = denied.has(column) ? maskAadhaar(row.aadhaar) : row.aadhaar;
-      } else if (!denied.has(column)) {
-        out[key] = row[column];
+    for (const field of DETAIL_FIELDS) {
+      if (field.key === 'aadhaar') {
+        out[field.key] = denied.has(field.column)
+          ? maskAadhaar(row.aadhaar_last4)
+          : row.aadhaar_cipher
+            ? openAadhaar(row.aadhaar_cipher, tenantId, row.id)
+            : null;
+      } else if (!denied.has(field.column)) {
+        out[field.key] = row[field.column];
       }
     }
     return {
@@ -666,6 +681,15 @@ export class StudentsService {
           }
           const givenDetails = DETAIL_FIELDS.filter(({ key }) => detail[key] != null).map(({ key }) => key);
 
+          /*
+           * Sealed before the INSERT (S4-API-100), under an id chosen here,
+           * because the ciphertext is bound to the pupil it belongs to. Out of
+           * the try below on purpose: a missing key is the server's problem
+           * (503), not a problem on this line of the file.
+           */
+          const studentId = randomUUID();
+          const aadhaar = detail.aadhaar ? sealAadhaar(detail.aadhaar, tenantId, studentId) : null;
+
           try {
             // Taken before every attempt, because a failed INSERT poisons the
             // transaction and the loop has to be able to carry on checking the
@@ -673,19 +697,23 @@ export class StudentsService {
             await client.query('SAVEPOINT row_start');
             const { rows: inserted } = await client.query<{ id: string }>(
               `INSERT INTO student
-                 (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender, section_id,
-                  ${DETAIL_FIELDS.map(({ column }) => column).join(', ')})
-               VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6,
-                  ${DETAIL_FIELDS.map((_, i) => `$${i + 7}`).join(', ')})
+                 (id, tenant_id, branch_id, admission_no, full_name, date_of_birth, gender, section_id,
+                  aadhaar_cipher, aadhaar_last4,
+                  ${PLAIN_DETAIL_FIELDS.map(({ column }) => column).join(', ')})
+               VALUES ($1, app_current_tenant_id(), $2, $3, $4, $5, $6, $7, $8, $9,
+                  ${PLAIN_DETAIL_FIELDS.map((_, i) => `$${i + 10}`).join(', ')})
                RETURNING id`,
               [
+                studentId,
                 branchId,
                 admissionNo,
                 fullName,
                 dateOfBirth,
                 row.gender?.trim() || null,
                 sectionId,
-                ...DETAIL_FIELDS.map(({ key }) => detail[key] ?? null),
+                aadhaar?.cipher ?? null,
+                aadhaar?.last4 ?? null,
+                ...PLAIN_DETAIL_FIELDS.map(({ key }) => detail[key] ?? null),
               ],
             );
 
@@ -761,17 +789,23 @@ export class StudentsService {
     this.refuseMasked(body as unknown as Record<string, unknown>, denied);
 
     // The detail columns, from the constant list - never from the body's keys.
-    const detailValues = DETAIL_FIELDS.map(({ key }) => body[key] ?? null);
+    const detailValues = PLAIN_DETAIL_FIELDS.map(({ key }) => body[key] ?? null);
     const given = DETAIL_FIELDS.filter(({ key }) => body[key] != null).map(({ key }) => key);
+
+    // The Aadhaar is sealed before anything is written (S4-API-100), bound to
+    // the id the row is about to have - chosen here for that reason. Without
+    // the key this is a 503 and nothing is admitted.
+    const studentId = randomUUID();
+    const aadhaar = body.aadhaar ? sealAadhaar(body.aadhaar, tenantId, studentId) : null;
 
     const id = await this.db.mutate(async (client, audit) => {
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO student
-           (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender,
-            section_id, medical_notes, counsellor_notes,
-            ${DETAIL_FIELDS.map(({ column }) => column).join(', ')})
-         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8,
-            ${DETAIL_FIELDS.map((_, i) => `$${i + 9}`).join(', ')})
+           (id, tenant_id, branch_id, admission_no, full_name, date_of_birth, gender,
+            section_id, medical_notes, counsellor_notes, aadhaar_cipher, aadhaar_last4,
+            ${PLAIN_DETAIL_FIELDS.map(({ column }) => column).join(', ')})
+         VALUES ($11, app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+            ${PLAIN_DETAIL_FIELDS.map((_, i) => `$${i + 12}`).join(', ')})
          RETURNING id`,
         [
           body.branchId,
@@ -782,6 +816,9 @@ export class StudentsService {
           body.sectionId ?? null,
           body.medicalNotes ?? null,
           body.counsellorNotes ?? null,
+          aadhaar?.cipher ?? null,
+          aadhaar?.last4 ?? null,
+          studentId,
           ...detailValues,
         ],
       );
@@ -848,12 +885,17 @@ export class StudentsService {
        * keys, so the statement is the same shape whatever arrives.
        */
       const changed = DETAIL_FIELDS.filter(({ key }) => body[key] !== undefined).map(({ key }) => key);
-      const detailParams = DETAIL_FIELDS.flatMap(({ key }) => [body[key] !== undefined, body[key] ?? null]);
-      const detailSet = DETAIL_FIELDS.map(
+      const detailParams = PLAIN_DETAIL_FIELDS.flatMap(({ key }) => [body[key] !== undefined, body[key] ?? null]);
+      const detailSet = PLAIN_DETAIL_FIELDS.map(
         ({ column }, i) =>
           // The admission date is the one detail that is not text (S4-API-101).
-          `${column} = CASE WHEN $${9 + i * 2}::boolean THEN $${10 + i * 2}::${column === 'admitted_on' ? 'date' : 'text'} ELSE ${column} END`,
+          `${column} = CASE WHEN $${12 + i * 2}::boolean THEN $${13 + i * 2}::${column === 'admitted_on' ? 'date' : 'text'} ELSE ${column} END`,
       ).join(',\n                ');
+
+      // Aadhaar the same way, as its sealed pair (S4-API-100): sealed to this
+      // pupil when given, both cleared when set to null, untouched when absent.
+      const aadhaarSent = body.aadhaar !== undefined;
+      const aadhaar = body.aadhaar ? sealAadhaar(body.aadhaar, tenantId, id) : null;
 
       const { rowCount } = await client.query(
         `UPDATE student
@@ -864,6 +906,8 @@ export class StudentsService {
                 status           = coalesce($6, status),
                 medical_notes    = coalesce($7, medical_notes),
                 counsellor_notes = coalesce($8, counsellor_notes),
+                aadhaar_cipher   = CASE WHEN $9::boolean THEN $10::text ELSE aadhaar_cipher END,
+                aadhaar_last4    = CASE WHEN $9::boolean THEN $11::text ELSE aadhaar_last4 END,
                 ${detailSet}
           WHERE id = $1`,
         [
@@ -875,6 +919,9 @@ export class StudentsService {
           body.status ?? null,
           body.medicalNotes ?? null,
           body.counsellorNotes ?? null,
+          aadhaarSent,
+          aadhaar?.cipher ?? null,
+          aadhaar?.last4 ?? null,
           ...detailParams,
         ],
       );
@@ -1133,7 +1180,10 @@ export class StudentsService {
                 -- The admission date when the school gave one (S4-API-101), else
                 -- the day the record was made, on the school's calendar.
                 coalesce(s.admitted_on, (s.created_at AT TIME ZONE 'Asia/Kolkata')::date)::text AS enrolled_on,
-                ${DETAIL_FIELDS.map(({ column }) => detailColumn(column)).join(', ')}
+                -- The sealed Aadhaar (S4-API-100) is fetched only for a reader
+                -- whose mask shows it; everyone else is given the last four.
+                ${denied.has('aadhaar') ? 'NULL::text' : 's.aadhaar_cipher'} AS aadhaar_cipher, s.aadhaar_last4,
+                ${PLAIN_DETAIL_FIELDS.map(({ column }) => detailColumn(column)).join(', ')}
            FROM student s
            JOIN branch b ON b.id = s.branch_id
            LEFT JOIN section sec ON sec.id = s.section_id
@@ -1147,7 +1197,7 @@ export class StudentsService {
     if (!row) throw new NotFoundException('No such student.');
     return {
       ...this.present(row, denied),
-      ...this.details(row, denied),
+      ...this.details(row, denied, tenantId),
       withheldFields: [...denied].map(apiName),
     };
   }
@@ -1273,6 +1323,14 @@ function translateStudent(error: unknown): unknown {
       constraint?.includes('section')
         ? 'That section does not exist at this school.'
         : 'That branch does not exist at this school.',
+    );
+  }
+  // Only between applying 0295 and running the Aadhaar backfill: this row
+  // still has its number in plain text, which no write may now leave there.
+  if (code === '23514' && constraint === 'student_aadhaar_sealed_only') {
+    return new ConflictException(
+      'This student’s Aadhaar number is waiting to be encrypted, and the record cannot be changed until it is. ' +
+        'The operator runs the Aadhaar backfill once after the upgrade.',
     );
   }
   if (code === '23514') {

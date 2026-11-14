@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -45,6 +45,8 @@ const TRANSPOSED_AADHAAR = '234123412364';
 
 let owner;
 let app;
+// The Aadhaar is sealed (S4-API-100); opened here only to prove what was stored.
+let details;
 let base;
 let school;
 let rival;
@@ -63,10 +65,13 @@ test.before(async () => {
   owner = new pg.Client({ connectionString: ownerUrl.toString() });
   await owner.connect();
 
-  for (const name of ['DATABASE_URL', 'NODE_ENV', 'UPLOADS_BUCKET']) saved[name] = process.env[name];
+  for (const name of ['DATABASE_URL', 'NODE_ENV', 'UPLOADS_BUCKET', 'CAMPUS_OS_PII_KEYS']) saved[name] = process.env[name];
   process.env.DATABASE_URL = appUrl.toString();
   process.env.NODE_ENV = 'test';
   delete process.env.UPLOADS_BUCKET;
+  // A throwaway key for this run (S4-API-100).
+  process.env.CAMPUS_OS_PII_KEYS = `v1:${randomBytes(32).toString('base64')}`;
+  details = await import('../dist/students/student-details.js');
 
   const { AuthService, TokensService } = await import('../dist/auth/index.js');
   const { DatabaseService } = await import('../dist/database/index.js');
@@ -196,10 +201,12 @@ async function buildRival() {
     "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
     [tenantId],
   );
+  const id = randomUUID();
+  const sealed = details.sealAadhaar(OTHER_AADHAAR, tenantId, id);
   const s = await owner.query(
-    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, aadhaar, city, allergies)
-     VALUES ($1, $2, 'RIV-0001', 'Their Child', $3, 'Madurai', 'Dust') RETURNING id`,
-    [tenantId, b.rows[0].id, OTHER_AADHAAR],
+    `INSERT INTO student (id, tenant_id, branch_id, admission_no, full_name, aadhaar_cipher, aadhaar_last4, city, allergies)
+     VALUES ($1, $2, $3, 'RIV-0001', 'Their Child', $4, $5, 'Madurai', 'Dust') RETURNING id`,
+    [id, tenantId, b.rows[0].id, sealed.cipher, sealed.last4],
   );
   return { tenantId, student: s.rows[0].id };
 }
@@ -414,8 +421,12 @@ test('a writer under the class teacher mask may not write Aadhaar or health', as
     assert.equal(status, 403, JSON.stringify(body));
     assert.match(answer.message, new RegExp(Object.keys(body)[0]));
   }
-  const { rows } = await owner.query('SELECT aadhaar, blood_group FROM student WHERE id = $1', [childId]);
-  assert.equal(rows[0].aadhaar, VALID_AADHAAR);
+  const { rows } = await owner.query(
+    'SELECT aadhaar_cipher, aadhaar_last4, blood_group FROM student WHERE id = $1',
+    [childId],
+  );
+  assert.equal(details.openAadhaar(rows[0].aadhaar_cipher, school.tenantId, childId), VALID_AADHAAR);
+  assert.equal(rows[0].aadhaar_last4, '2346');
   assert.equal(rows[0].blood_group, 'o_pos');
 });
 
@@ -469,9 +480,19 @@ for (const [what, body, pattern] of [
 }
 
 test('the database holds the shape even for a writer that skips the API', async () => {
+  // Since 0295 the plain column takes no number at all, not even a good one.
   await assert.rejects(
-    owner.query('UPDATE student SET aadhaar = $2 WHERE id = $1', [childId, '12345']),
-    /student_aadhaar_shape/,
+    owner.query('UPDATE student SET aadhaar = $2 WHERE id = $1', [childId, VALID_AADHAAR]),
+    /student_aadhaar_sealed_only/,
+  );
+  // And the sealed column will not take the number in plain either.
+  await assert.rejects(
+    owner.query('UPDATE student SET aadhaar_cipher = $2 WHERE id = $1', [childId, VALID_AADHAAR]),
+    /student_aadhaar_cipher_shape/,
+  );
+  await assert.rejects(
+    owner.query('UPDATE student SET aadhaar_last4 = NULL WHERE id = $1', [childId]),
+    /student_aadhaar_sealed_pair/,
   );
   await assert.rejects(
     owner.query('UPDATE student SET pin_code = $2 WHERE id = $1', [childId, '060040']),
@@ -520,7 +541,7 @@ test('an import takes the details as an admission does, normalised, with the blo
   assert.equal(body.created, 2);
 
   const { rows } = await owner.query(
-    `SELECT id, address_line, city, pin_code, emergency_contact_phone, blood_group, aadhaar, apaar_id,
+    `SELECT id, address_line, city, pin_code, emergency_contact_phone, blood_group, aadhaar, aadhaar_cipher, aadhaar_last4, apaar_id,
             social_category, mother_tongue, previous_school
        FROM student WHERE admission_no = 'IMP-0001'`,
   );
@@ -528,7 +549,11 @@ test('an import takes the details as an admission does, normalised, with the blo
   assert.equal(row.pin_code, '600040');
   assert.equal(row.emergency_contact_phone, '+919840012345');
   assert.equal(row.blood_group, 'ab_neg', 'stored as the list’s value');
-  assert.equal(row.aadhaar, VALID_AADHAAR);
+  // Sealed, not plain (S4-API-100).
+  assert.equal(row.aadhaar, null);
+  assert.ok(!row.aadhaar_cipher.includes(VALID_AADHAAR));
+  assert.equal(details.openAadhaar(row.aadhaar_cipher, school.tenantId, row.id), VALID_AADHAAR);
+  assert.equal(row.aadhaar_last4, '2346');
   assert.equal(row.apaar_id, '123456789012');
   assert.equal(row.social_category, 'OBC');
   assert.equal(row.address_line, '7 Lake View Road');
@@ -609,8 +634,8 @@ test('a writer under the class teacher mask may not import a masked column, but 
   ]);
   assert.equal(status, 201, JSON.stringify(body));
   assert.equal(body.committed, true, JSON.stringify(body.problems));
-  const { rows } = await owner.query("SELECT city, aadhaar FROM student WHERE admission_no = 'IMP-0302'");
-  assert.deepEqual(rows[0], { city: 'Tiruchi', aadhaar: null });
+  const { rows } = await owner.query("SELECT city, aadhaar_cipher FROM student WHERE admission_no = 'IMP-0302'");
+  assert.deepEqual(rows[0], { city: 'Tiruchi', aadhaar_cipher: null });
 });
 
 // ---------------------------------------------------------- another school
@@ -629,8 +654,8 @@ test("another school's child is not there to read, by the API or by the database
     await client.query('BEGIN');
     await client.query("SELECT set_config('app.tenant_id', $1, true)", [school.tenantId]);
     const { rows } = await client.query(
-      'SELECT id FROM student WHERE id = $1 OR aadhaar = $2 OR city = $3',
-      [rival.student, OTHER_AADHAAR, 'Madurai'],
+      'SELECT id FROM student WHERE id = $1 OR aadhaar_last4 = $2 OR city = $3',
+      [rival.student, OTHER_AADHAAR.slice(-4), 'Madurai'],
     );
     assert.equal(rows.length, 0);
     await client.query('ROLLBACK');

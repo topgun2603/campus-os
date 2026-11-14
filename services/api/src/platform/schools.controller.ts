@@ -142,6 +142,8 @@ export class SchoolsController {
     response.setHeader('content-type', 'application/x-ndjson; charset=utf-8');
     response.setHeader('content-disposition', `attachment; filename="${slug}-export-${at}.ndjson"`);
     response.setHeader('cache-control', 'no-store');
+    // No reader in the school: a pupil's Aadhaar goes out as its last four only
+    // (S4-API-100). The school takes the whole numbers in its own export.
     await this.exports.stream(id, response, label);
     response.end();
   }

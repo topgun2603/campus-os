@@ -31,6 +31,8 @@ trap 'rm -rf "$tmp"' EXIT
 {
   echo "# Written by render-env.sh. Do not edit; edit the secrets and run it again."
   jq -n --argjson db "$db" '{DATABASE_URL: $db.app_url}' | envlines
+  # The app's own keys, CAMPUS_OS_PII_KEYS among them (S4-API-100): the API and
+  # the Aadhaar backfill read it here, and nothing else on the server holds it.
   echo "$app" | jq 'del(.AI_SERVICE_TOKEN)' | envlines
   echo "$external" | jq 'del(.ANTHROPIC_API_KEY)' | envlines
   echo "UPLOADS_BUCKET=\"$PREFIX-uploads-$account\""

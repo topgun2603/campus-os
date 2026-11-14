@@ -46,6 +46,13 @@ release() {
   log "migrations"
   docker run --rm --env-file /etc/campus-os/migrate.env "campus-os/api:$TAG" node migrate/dist/cli.js bootstrap
 
+  # Seals any Aadhaar still in plain text (S4-API-100, after 0295). As the app
+  # role with the app's env (CAMPUS_OS_PII_KEYS among it), through compose so
+  # app.env is read as compose writes it. Idempotent: once done, it finds
+  # nothing and says so.
+  log "aadhaar backfill"
+  "${COMPOSE[@]}" run --rm --no-deps api-1 node api/dist/scripts/aadhaar-backfill.js
+
   log "redis and temporal"
   "${COMPOSE[@]}" up -d --no-deps redis temporal
   wait_healthy redis

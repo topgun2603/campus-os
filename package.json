@@ -29,6 +29,7 @@
     "platform:operator": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/platform-operator.js",
     "authz:sync": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/authz-sync.js",
     "sync:prune": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/sync-prune.js",
+    "aadhaar:backfill": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/aadhaar-backfill.js",
     "db:migrate:status": "turbo run build --filter @campus-os/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js status"
   },
   "devDependencies": {
