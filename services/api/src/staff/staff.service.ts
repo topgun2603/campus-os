@@ -344,8 +344,12 @@ export class StaffService {
         kind: string;
         statutory: boolean;
       }>(
+        // Active only: these are the forms' choices, and a retired component
+        // takes no new line (0289). Settings reads them all through
+        // GET /v1/staff/salary-components/manage.
         `SELECT id, key, name, kind, statutory
            FROM salary_component
+          WHERE active
           ORDER BY kind DESC, ordinal, name`,
       );
       return rows;
@@ -441,6 +445,9 @@ export class StaffService {
               'line the day before this one starts - that is how a raise is recorded, and ' +
               'it is what keeps last month’s payroll correct.',
           );
+        }
+        if (((error as { message?: string }).message ?? '').includes('salary_component_retired')) {
+          throw new UnprocessableEntityException(RETIRED);
         }
         if ((error as { code?: string }).code === '22000') {
           // The generated range refusing a backwards period, which the
@@ -1285,8 +1292,14 @@ function translatePayroll(error: unknown): unknown {
   if (message.includes('payslip_once_per_run')) {
     return new ConflictException('That person already has a payslip in this run.');
   }
+  if (message.includes('salary_component_retired')) {
+    return new UnprocessableEntityException(RETIRED);
+  }
   return error;
 }
+
+/** 0289: a retired component keeps its history and takes nothing new. */
+const RETIRED = 'That salary component is retired. Restore it in Settings, or use another.';
 
 function translateLeave(error: unknown): unknown {
   const message = (error as { message?: string }).message ?? '';

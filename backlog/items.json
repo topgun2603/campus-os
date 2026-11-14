@@ -7741,6 +7741,17 @@
         "S4-API-77"
       ],
       "notes": "Owner, 2026-11-14: \"add tanstack table with filters and sorting with pagination\" for the staff list. The Register tab drew its own table and pager while 25 other lists use ui/data-table.tsx. It now uses DataTable: server pages of 25 with 10/25/50/100 to choose, headers that ask the server to sort (name, designation, department, category, status, joined), a debounced search, and filters for status, category, department, designation (the school's own Settings lists, by label) and login. Any change to a filter, the sort or the page size goes back to page 1, in one place (RegisterView and the with* helpers). Empty because of filters offers Clear, which keeps the sort and page size. Filters live in component state, as on the students list. The old Role column is split into Designation and Category. Tests: apps/console/test/hr.test.mjs."
+    },
+    {
+      "id": "S4-API-95",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "A school authors its salary components: add, rename, retire, order, delete when unused, and the usual Indian set in one step",
+      "deps": [
+        "S2-API-03"
+      ],
+      "notes": "Owner, 2026-11-14: \"where to create the salary components\" - nowhere; only the sandbox seed wrote salary_component, so a school set up through the product could open a payroll run and pay nobody. Now under /v1/staff/salary-components (services/api/src/staff/salary-components.ts): GET manage (all, with active and inUse), POST (added last, key from the name), POST usual (Basic, HRA, DA, conveyance, special; PF, ESI, PT, TDS statutory - only those missing, by key or name), PATCH :id (name, kind, statutory, active), PUT order, DELETE :id. All Admin on staff_hr_payroll: the structure is on every payslip after it, a larger decision than filling one run (Write); the principal preset holds Admin. Migration 0289: active (retire, never lose history), names unique per school case aside, statutory only on a deduction, key fixed, and kind and statutory fixed once a component is on a payslip_line or staff_salary - payslip totals are stored and summed by kind, so flipping a used component would leave paid runs not adding up; a retired component takes no new payslip or salary line. GET /v1/staff/salary-components (the payroll forms) now lists active ones only. reach-routes.test allows the two :id routes as school-wide, not a person. Tests: services/api/test/salary-components-api.test.mjs (usual set once, Admin only, fixed-once-used in API and DB, retire/restore, order, another school never reached, audit failure rolls back)."
     }
   ]
 }

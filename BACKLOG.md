@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 375 items, 711.35 engineer-days
+Weeks 15-22 - 376 items, 712.85 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -742,3 +742,4 @@ Weeks 15-22 - 375 items, 711.35 engineer-days
 | `S4-API-93` | API | 0.5 | A whole school imports in one file: the import routes take a body past 100 KB, and the student import 5000 rows | S4-PLT-29 |
 | `S4-API-94` | API | 0.5 | The staff register filters by category, department, designation and login, sorts in the database, and caps its page size | S2-API-03 |
 | `S4-WEB-91` | WEB | 1 | The staff register is the shared TanStack table: search, filters, sortable headers and pages | S4-API-94, S4-API-77 |
+| `S4-API-95` | API | 1.5 | A school authors its salary components: add, rename, retire, order, delete when unused, and the usual Indian set in one step | S2-API-03 |

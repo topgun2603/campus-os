@@ -583,6 +583,32 @@
         ],
         "type": "object"
       },
+      "AddSalaryComponent": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "earning",
+              "deduction"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "Conveyance allowance",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "statutory": {
+            "default": false,
+            "description": "Only a deduction can be statutory.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
       "AddSupportNote": {
         "properties": {
           "body": {
@@ -1234,6 +1260,31 @@
           "startsAt": {
             "example": "10:20",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AmendSalaryComponent": {
+        "properties": {
+          "active": {
+            "description": "false retires it: no new payslip or salary lines; history stays.",
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "Refused once the component is in use.",
+            "enum": [
+              "earning",
+              "deduction"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "type": "string"
+          },
+          "statutory": {
+            "description": "Refused once the component is in use.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -31135,6 +31186,21 @@
         ],
         "type": "object"
       },
+      "OrderSalaryComponents": {
+        "properties": {
+          "ids": {
+            "description": "Every component of the school, in the order a payslip should read.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
       "OtpRequestedDto": {
         "properties": {
           "accepted": {
@@ -40804,6 +40870,56 @@
         "required": [
           "componentId",
           "amountPaise"
+        ],
+        "type": "object"
+      },
+      "SalaryComponentView": {
+        "properties": {
+          "active": {
+            "description": "Offered on new payslips and salaries. Retired ones keep their history.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "inUse": {
+            "description": "On a payslip or a standing salary. Kind and statutory are then fixed, and it cannot be deleted.",
+            "type": "boolean"
+          },
+          "key": {
+            "description": "Set once from the name; never changes.",
+            "example": "basic",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "earning",
+              "deduction"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "Basic",
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "number"
+          },
+          "statutory": {
+            "description": "PF, ESI, professional tax, TDS: a deduction the law requires.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "kind",
+          "statutory",
+          "active",
+          "inUse",
+          "ordinal"
         ],
         "type": "object"
       },
@@ -92222,6 +92338,264 @@
           }
         ],
         "summary": "What a payslip line may be made of",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "Placed last in the school’s order. Returns the whole list.",
+        "operationId": "addSalaryComponent",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSalaryComponent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryComponentView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Shaping the salary structure needs Admin on Staff, HR & payroll."
+          },
+          "409": {
+            "description": "A component with that name already exists."
+          },
+          "422": {
+            "description": "An earning marked statutory."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a salary component",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/salary-components/manage": {
+      "get": {
+        "description": "For the Settings page that shapes them. The payroll forms read GET /v1/staff/salary-components.",
+        "operationId": "manageSalaryComponents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryComponentView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Shaping the salary structure needs Admin on Staff, HR & payroll."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every salary component, retired ones too, with whether each is in use",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/salary-components/order": {
+      "put": {
+        "operationId": "orderSalaryComponents",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderSalaryComponents"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryComponentView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Shaping the salary structure needs Admin on Staff, HR & payroll."
+          },
+          "422": {
+            "description": "Not every component, or one twice."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put the components in the order a payslip reads",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/salary-components/usual": {
+      "post": {
+        "description": "Basic, HRA, DA, conveyance and special allowance; PF, ESI, professional tax and TDS as statutory deductions. One the school already has, by key or by name, is left as it is.",
+        "operationId": "addUsualSalaryComponents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryComponentView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Shaping the salary structure needs Admin on Staff, HR & payroll."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add the usual Indian salary components the school does not have yet",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/salary-components/{id}": {
+      "delete": {
+        "description": "One on a payslip or a salary is refused with 409; retire it instead.",
+        "operationId": "deleteSalaryComponent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "403": {
+            "description": "Shaping the salary structure needs Admin on Staff, HR & payroll."
+          },
+          "404": {
+            "description": "No such component at this school."
+          },
+          "409": {
+            "description": "In use."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Delete a salary component nothing uses",
+        "tags": [
+          "staff"
+        ]
+      },
+      "patch": {
+        "description": "A field left out is left alone. Once the component is on a payslip or a salary, kind and statutory are refused with 409: paid payslips were added up by them. Retiring stops new lines; history stays.",
+        "operationId": "amendSalaryComponent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmendSalaryComponent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryComponentView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Shaping the salary structure needs Admin on Staff, HR & payroll."
+          },
+          "404": {
+            "description": "No such component at this school."
+          },
+          "409": {
+            "description": "In use, so kind and statutory are fixed; or the name is taken."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Rename, correct, retire or restore a salary component",
         "tags": [
           "staff"
         ]

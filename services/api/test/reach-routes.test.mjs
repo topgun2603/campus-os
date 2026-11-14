@@ -139,7 +139,14 @@ const PLACEMENT_ALLOWED = new Map([
 /**
  * Payroll routes keyed by an id that does not declare whose it is.
  */
-const PAYROLL_ALLOWED = new Map([]);
+const PAYROLL_ALLOWED = new Map([
+  // Not a person's. A salary component is the school's own structure, the
+  // same on every campus, with no branch to reach or miss; the guard's Admin
+  // on staff_hr_payroll is the whole check, and RLS keeps it to the school
+  // (S4-API-95, test/salary-components-api.test.mjs).
+  ['PATCH /v1/staff/salary-components/{id}', 'a salary component is school-wide, not a person'],
+  ['DELETE /v1/staff/salary-components/{id}', 'a salary component is school-wide, not a person'],
+]);
 const STAFF_KINDS = new Set(['staff', 'leave_request', 'payroll_run']);
 
 /** A field or parameter that names a person. */
