@@ -19453,6 +19453,54 @@
         ],
         "type": "object"
       },
+      "FareLine": {
+        "properties": {
+          "amountPaise": {
+            "description": "Paise; zero allowed, never negative.",
+            "example": 600000,
+            "type": "number"
+          },
+          "dueOn": {
+            "description": "A child holding a seat on this day is charged this instalment.",
+            "example": "2026-06-10",
+            "type": "string"
+          },
+          "instalmentNo": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "instalmentNo",
+          "amountPaise",
+          "dueOn"
+        ],
+        "type": "object"
+      },
+      "FareLineView": {
+        "properties": {
+          "amount": {
+            "example": "₹6,000",
+            "type": "string"
+          },
+          "amountPaise": {
+            "type": "number"
+          },
+          "dueOn": {
+            "type": "string"
+          },
+          "instalmentNo": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "instalmentNo",
+          "amountPaise",
+          "amount",
+          "dueOn"
+        ],
+        "type": "object"
+      },
       "FeatureFlag": {
         "properties": {
           "createdAt": {
@@ -41276,6 +41324,48 @@
         ],
         "type": "object"
       },
+      "RouteFares": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "feeHeadId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "riders": {
+            "description": "Riders holding a seat on this route today.",
+            "type": "number"
+          },
+          "route": {
+            "items": {
+              "$ref": "#/components/schemas/FareLineView"
+            },
+            "type": "array"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stops": {
+            "description": "Every stop of the route, in boarding order.",
+            "items": {
+              "$ref": "#/components/schemas/StopFaresView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "routeId",
+          "academicYear",
+          "route",
+          "stops",
+          "riders"
+        ],
+        "type": "object"
+      },
       "RouteList": {
         "properties": {
           "items": {
@@ -45249,6 +45339,40 @@
         ],
         "type": "object"
       },
+      "SetRouteFares": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "feeHeadId": {
+            "description": "The fee head every line bills under, e.g. Transport Fee.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "route": {
+            "description": "The route’s own fare per instalment.",
+            "items": {
+              "$ref": "#/components/schemas/FareLine"
+            },
+            "type": "array"
+          },
+          "stops": {
+            "description": "Stops that cost differently. A stop left out pays the route’s fare.",
+            "items": {
+              "$ref": "#/components/schemas/StopFares"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "academicYear",
+          "feeHeadId",
+          "route",
+          "stops"
+        ],
+        "type": "object"
+      },
       "SetSalaryLine": {
         "properties": {
           "amountPaise": {
@@ -48024,6 +48148,54 @@
           "decisionReason",
           "requestedBy",
           "requestedAt"
+        ],
+        "type": "object"
+      },
+      "StopFares": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/FareLine"
+            },
+            "type": "array"
+          },
+          "stopId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stopId",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "StopFaresView": {
+        "properties": {
+          "lines": {
+            "description": "Empty: this stop pays the route’s fare.",
+            "items": {
+              "$ref": "#/components/schemas/FareLineView"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "number"
+          },
+          "stopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stopName": {
+            "example": "Koradacheri bus stand",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stopId",
+          "stopName",
+          "seq",
+          "lines"
         ],
         "type": "object"
       },
@@ -99226,6 +99398,111 @@
           }
         ],
         "summary": "Change a route’s vehicle, driver or attendant",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/routes/{routeId}/fares": {
+      "get": {
+        "operationId": "routeFares",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "routeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academicYear",
+            "required": true,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteFares"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "A campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such route at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What a seat on a route costs in a year, by instalment, with stops that differ",
+        "tags": [
+          "transport"
+        ]
+      },
+      "put": {
+        "description": "Replaces every fare on the route for that year. A child is billed their stop’s line for an instalment when it has one, else the route’s, and only if they hold a seat on its due date (S4-API-103). Audited with the totals before and after.",
+        "operationId": "setRouteFares",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "routeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRouteFares"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteFares"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No transport write, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such route at this school."
+          },
+          "422": {
+            "description": "A stop of another route, an instalment twice, or a fee head of another school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set a route’s fares for a year as one grid",
         "tags": [
           "transport"
         ]

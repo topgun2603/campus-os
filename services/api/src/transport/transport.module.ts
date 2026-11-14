@@ -10,11 +10,12 @@ import { ComplianceController } from './compliance.controller';
 import { ComplianceService } from './compliance.service';
 import { RidingController } from './riding.controller';
 import { RidingService } from './riding.service';
+import { FaresController, FaresService } from './fares';
 
 /** Routes, stops with geofences, vehicles, crew, assignments and boardings (S4-TRA-01); trips and live positions (S4-TRA-02). */
 @Module({
-  controllers: [ComplianceController, PreTripController, RidingController, TransportController, TripsController],
-  providers: [ComplianceService, PreTripService, RidingService, TransportService, TripsService, LiveHub],
+  controllers: [FaresController, ComplianceController, PreTripController, RidingController, TransportController, TripsController],
+  providers: [FaresService, ComplianceService, PreTripService, RidingService, TransportService, TripsService, LiveHub],
   exports: [TransportService, TripsService],
 })
 export class TransportModule {}
