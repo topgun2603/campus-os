@@ -12,6 +12,9 @@ import { raiseLeaveCovers, withdrawLeaveCovers } from '../timetable/leave-covers
 import type {
   AddPayslip,
   DeleteStaff,
+  DraftedPayroll,
+  DraftOmission,
+  DraftSkip,
   UpdateStaff,
   StaffMember,
   CreatePayrollRun,
@@ -492,6 +495,55 @@ export class StaffService {
     return this.salary(tenantId, staffId);
   }
 
+  /**
+   * Ends a salary line on a day (S4-API-96).
+   *
+   * How a raise is recorded: end the old figure the day before the new one
+   * starts, then add the new one. Deleting the old line instead would make a
+   * past month draft differently from how it was paid. Only a later end, or
+   * an earlier one that still covers the start, is accepted; the overlap
+   * constraint still refuses two figures for one component on one day.
+   */
+  async endSalary(tenantId: string, staffId: string, id: string, effectiveTo: string): Promise<SalaryLine[]> {
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ amount_paise: string; effective_from: string; effective_to: string | null }>(
+        `SELECT amount_paise, effective_from::text, effective_to::text
+           FROM staff_salary WHERE id = $1 AND staff_id = $2 FOR UPDATE`,
+        [id, staffId],
+      );
+      const line = rows[0];
+      if (!line) throw new NotFoundException('No such salary line.');
+      if (effectiveTo < line.effective_from) {
+        throw new UnprocessableEntityException(
+          `A salary cannot end on ${effectiveTo}, before it starts on ${line.effective_from}.`,
+        );
+      }
+      try {
+        await client.query('UPDATE staff_salary SET effective_to = $3 WHERE id = $1 AND staff_id = $2', [
+          id,
+          staffId,
+          effectiveTo,
+        ]);
+      } catch (error) {
+        if ((error as { constraint?: string }).constraint === 'staff_salary_no_overlap') {
+          throw new ConflictException(
+            `Ending it on ${effectiveTo} would overlap the next figure for that component. End it the day before that one starts.`,
+          );
+        }
+        throw error;
+      }
+      audit({
+        action: 'staff.salary_ended',
+        entityType: 'staff_salary',
+        entityId: id,
+        summary: `${rupees(Number(line.amount_paise))} ends ${effectiveTo}`,
+        before: { effectiveTo: line.effective_to },
+        after: { effectiveTo },
+      });
+    });
+    return this.salary(tenantId, staffId);
+  }
+
   /** The kinds of leave a school grants. */
   async leaveTypes(tenantId: string): Promise<LeaveType[]> {
     return this.db.withTenant(tenantId, async (client) => {
@@ -933,6 +985,131 @@ export class StaffService {
     });
 
     return this.run(tenantId, runId);
+  }
+
+  /**
+   * Everyone on the campus roll, from what they are paid (S4-API-96).
+   *
+   * One payslip per person, filled from the standing salary in force on the
+   * first of the run's month - the same rule the payroll workflow has always
+   * used, and now the workflow calls this rather than keeping its own copy. A
+   * raise dated the 15th therefore lands in the next month's run; there is no
+   * proration rule yet, and when somebody decides one this is the query that
+   * changes.
+   *
+   * Whole or nothing, in one transaction: a draft that stopped at person 60
+   * would leave a run nobody could tell was half-made. People already on the
+   * run are left exactly as they are, so drafting twice adds only who is
+   * missing - which is also what makes the workflow's retry safe. Nobody is
+   * drafted at zero: a person with no salary is named in `skipped` for a human
+   * to decide, and a line on a retired component is named in `omitted`.
+   *
+   * Staff who left before the month began are not on the roll; staff who left
+   * during it are, because they worked part of it.
+   */
+  async draftRun(tenantId: string, runId: string): Promise<DraftedPayroll> {
+    const outcome = await this.db.mutate(async (client, audit) => {
+      const { rows: runs } = await client.query<{ branch_id: string; period: string; status: string }>(
+        'SELECT branch_id, period::text, status FROM payroll_run WHERE id = $1 FOR UPDATE',
+        [runId],
+      );
+      const run = runs[0];
+      if (!run) throw new NotFoundException('No such payroll run.');
+      if (run.status !== 'draft') {
+        throw new ConflictException(`This run is ${run.status}; only a draft run takes payslips.`);
+      }
+
+      const { rows: roll } = await client.query<{ id: string; employee_no: string; full_name: string }>(
+        `SELECT s.id, s.employee_no, s.full_name
+           FROM staff s
+          WHERE s.branch_id = $1
+            -- 'left' always carries left_on (staff_left_has_a_date), so
+            -- somebody who left during the month is on its roll: they are
+            -- owed the days they worked. The workflow's old query required
+            -- status <> 'left' as well, and so dropped them.
+            AND (s.status <> 'left' OR s.left_on >= $2::date)
+          ORDER BY s.full_name, s.id`,
+        [run.branch_id, run.period],
+      );
+      const { rows: lines } = await client.query<{
+        staff_id: string;
+        component_id: string;
+        component: string;
+        active: boolean;
+        amount_paise: string;
+      }>(
+        `SELECT ss.staff_id, ss.component_id, c.name AS component, c.active, ss.amount_paise
+           FROM staff_salary ss
+           JOIN salary_component c ON c.id = ss.component_id
+           JOIN staff s ON s.id = ss.staff_id
+          WHERE s.branch_id = $1 AND ss.during @> $2::date
+          ORDER BY c.kind DESC, c.ordinal`,
+        [run.branch_id, run.period],
+      );
+      const { rows: on } = await client.query<{ staff_id: string }>(
+        'SELECT staff_id FROM payslip WHERE run_id = $1',
+        [runId],
+      );
+      const already = new Set(on.map((r) => r.staff_id));
+
+      const byStaff = new Map<string, { componentId: string; amountPaise: number }[]>();
+      const omitted: DraftOmission[] = [];
+      const names = new Map(roll.map((r) => [r.id, r]));
+      for (const line of lines) {
+        const person = names.get(line.staff_id);
+        if (!person) continue;
+        if (!line.active) {
+          omitted.push({ staffId: line.staff_id, fullName: person.full_name, component: line.component });
+          continue;
+        }
+        const list = byStaff.get(line.staff_id) ?? [];
+        list.push({ componentId: line.component_id, amountPaise: Number(line.amount_paise) });
+        byStaff.set(line.staff_id, list);
+      }
+
+      const skipped: DraftSkip[] = roll
+        .filter((p) => !byStaff.has(p.id) && !already.has(p.id))
+        .map((p) => ({ staffId: p.id, employeeNo: p.employee_no, fullName: p.full_name }));
+
+      let added = 0;
+      for (const person of roll) {
+        const slip = byStaff.get(person.id);
+        if (!slip || already.has(person.id)) continue;
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO payslip (tenant_id, run_id, staff_id, lop_days)
+           VALUES (app_current_tenant_id(), $1, $2, 0) RETURNING id`,
+          [runId, person.id],
+        );
+        const payslipId = rows[0]!.id;
+        for (const line of slip) {
+          await client.query(
+            `INSERT INTO payslip_line (tenant_id, payslip_id, component_id, amount_paise)
+             VALUES (app_current_tenant_id(), $1, $2, $3)`,
+            [payslipId, line.componentId, line.amountPaise],
+          );
+        }
+        audit({
+          action: 'payroll.payslip_added',
+          entityType: 'payslip',
+          entityId: payslipId,
+          branchId: run.branch_id,
+          after: { staffId: person.id, lines: slip.length, via: 'salary' },
+        });
+        added += 1;
+      }
+
+      audit({
+        action: 'payroll.run_drafted',
+        entityType: 'payroll_run',
+        entityId: runId,
+        branchId: run.branch_id,
+        summary: `${added} payslips drafted from salaries; ${skipped.length} with no salary`,
+        after: { added, alreadyOn: already.size, skipped: skipped.length, omitted: omitted.length },
+      });
+      return { added, alreadyOn: already.size, skipped, omitted };
+    });
+
+    return { run: await this.run(tenantId, runId), ...outcome };
   }
 
   /**

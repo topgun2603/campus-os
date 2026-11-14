@@ -17583,6 +17583,87 @@
         ],
         "type": "object"
       },
+      "DraftOmission": {
+        "properties": {
+          "component": {
+            "example": "Conveyance allowance",
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Meera Iyer",
+            "type": "string"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "staffId",
+          "fullName",
+          "component"
+        ],
+        "type": "object"
+      },
+      "DraftSkip": {
+        "properties": {
+          "employeeNo": {
+            "example": "EMP-0041",
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Meera Iyer",
+            "type": "string"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "staffId",
+          "employeeNo",
+          "fullName"
+        ],
+        "type": "object"
+      },
+      "DraftedPayroll": {
+        "properties": {
+          "added": {
+            "description": "Payslips this request added.",
+            "type": "number"
+          },
+          "alreadyOn": {
+            "description": "People already on the run, left exactly as they were.",
+            "type": "number"
+          },
+          "omitted": {
+            "description": "Salary lines left off because their component is retired.",
+            "items": {
+              "$ref": "#/components/schemas/DraftOmission"
+            },
+            "type": "array"
+          },
+          "run": {
+            "$ref": "#/components/schemas/PayrollRunDetail"
+          },
+          "skipped": {
+            "description": "On the roll with no salary standing on the first of the month. Not drafted at zero: somebody has to decide.",
+            "items": {
+              "$ref": "#/components/schemas/DraftSkip"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "run",
+          "added",
+          "alreadyOn",
+          "skipped",
+          "omitted"
+        ],
+        "type": "object"
+      },
       "DunningBoard": {
         "properties": {
           "items": {
@@ -17862,6 +17943,19 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "EndSalaryLine": {
+        "properties": {
+          "effectiveTo": {
+            "description": "The last day the figure applies. A raise ends the old figure the day before the new one starts.",
+            "example": "2027-03-31",
+            "type": "string"
+          }
+        },
+        "required": [
+          "effectiveTo"
+        ],
         "type": "object"
       },
       "EndTrip": {
@@ -92203,6 +92297,49 @@
         ]
       }
     },
+    "/v1/staff/payroll/{id}/draft": {
+      "post": {
+        "description": "One payslip per person on the campus roll, filled from the salary standing on the first of the month, in one transaction. People already on the run are left as they are, so asking twice adds only who is missing. Nobody is drafted at zero: people with no salary come back in `skipped`, and lines on a retired component in `omitted`.",
+        "operationId": "draftPayrollRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftedPayroll"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
+          },
+          "409": {
+            "description": "The run is approved, paid or cancelled."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put everyone on the run, from what they are paid",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
     "/v1/staff/payroll/{id}/payslips": {
       "post": {
         "description": "Amounts are always positive; whether a component adds or subtracts is the component’s own kind.",
@@ -93306,6 +93443,71 @@
           }
         ],
         "summary": "Remove a salary line",
+        "tags": [
+          "staff"
+        ]
+      },
+      "patch": {
+        "description": "How a raise is recorded: end the old figure the day before the new one starts, then add the new one. The months it covered keep drafting as they were paid.",
+        "operationId": "endStaffSalary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lineId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndSalaryLine"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryLine"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
+          },
+          "409": {
+            "description": "The new end would overlap another figure for that component."
+          },
+          "422": {
+            "description": "An end before the start."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "End a salary line on a day",
         "tags": [
           "staff"
         ]

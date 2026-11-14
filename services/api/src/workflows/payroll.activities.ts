@@ -30,12 +30,6 @@ import type { DraftedRun, PayrollActivities, PayrollRunInput } from './payroll.s
  */
 const ACTOR = 'Payroll workflow';
 
-interface Draftable {
-  staff_id: string;
-  component_id: string;
-  amount_paise: string;
-}
-
 export function payrollActivities(db: DatabaseService, staff: StaffService): PayrollActivities {
   const logger = new Logger('PayrollActivities');
 
@@ -68,81 +62,20 @@ export function payrollActivities(db: DatabaseService, staff: StaffService): Pay
       }
 
       /*
-       * Everyone on the roll, and what they stand to be paid.
+       * Everyone on the roll, from what they stand to be paid.
        *
-       * The salary taken is the one standing on the FIRST of the month. A
-       * raise dated the 15th therefore lands in the following month's run,
-       * which is wrong for a school that prorates and right for one that does
-       * not - and this item has no proration rule to follow. It is written
-       * down here rather than guessed at silently; when somebody decides,
-       * this query is the one line that changes.
-       *
-       * Staff who left before the month began are excluded. Staff who left
-       * during it are not: they worked part of the month and are owed it.
+       * StaffService.draftRun is the one implementation (S4-API-96): the
+       * console's "Put everyone on the run" and this activity write the
+       * same payslips the same way, with the same audit events. It leaves
+       * anyone already on the run alone, which is what makes a retry after
+       * a half-finished attempt safe - though it is one transaction, so a
+       * half-finished attempt now writes nothing at all.
        */
-      const lines = await db.withTenant(tenantId, async (client) => {
-        const { rows } = await client.query<Draftable>(
-          `SELECT ss.staff_id, ss.component_id, ss.amount_paise
-             FROM staff_salary ss
-             JOIN staff s ON s.id = ss.staff_id
-            WHERE s.branch_id = $1
-              AND s.status <> 'left'
-              AND (s.left_on IS NULL OR s.left_on >= date_trunc('month', $2::date)::date)
-              AND ss.during @> date_trunc('month', $2::date)::date
-            ORDER BY ss.staff_id`,
-          [branchId, period],
-        );
-        return rows;
-      });
-
-      const byStaff = new Map<string, { componentId: string; amountPaise: number }[]>();
-      for (const line of lines) {
-        const list = byStaff.get(line.staff_id) ?? [];
-        list.push({ componentId: line.component_id, amountPaise: Number(line.amount_paise) });
-        byStaff.set(line.staff_id, list);
-      }
-
-      /*
-       * Who is on the roll but has no standing salary.
-       *
-       * Reported rather than drafted at zero. A payslip for nothing looks
-       * like a decision somebody made; an empty list beside the run is a
-       * question somebody has to answer before approving it.
-       */
-      const roll = await db.withTenant(tenantId, async (client) => {
-        const { rows } = await client.query<{ id: string }>(
-          `SELECT s.id
-             FROM staff s
-            WHERE s.branch_id = $1
-              AND s.status <> 'left'
-              AND (s.left_on IS NULL OR s.left_on >= date_trunc('month', $2::date)::date)`,
-          [branchId, period],
-        );
-        return rows.map((r) => r.id);
-      });
-
-      /*
-       * Anyone already on the run is left alone.
-       *
-       * This whole activity is retried on failure, and it is not
-       * atomic: a database that goes away halfway through leaves some
-       * payslips written. The retry has to add the people who are
-       * missing and not double the people who are not - and a doubled
-       * payslip is somebody paid twice, which nobody finds until the
-       * bank statement.
-       */
-      const already = await payslipsOnRun(db, tenantId, runId);
-
-      for (const [staffId, componentLines] of byStaff) {
-        if (already.has(staffId)) continue;
-        await asWorkflow(tenantId, () =>
-          staff.addPayslip(tenantId, runId, { staffId, lines: componentLines }),
-        );
-      }
-
-      const skipped = roll.filter((id) => !byStaff.has(id));
-      logger.log(`Drafted ${byStaff.size} payslips for ${period}, skipped ${skipped.length}`);
-      return { runId, drafted: byStaff.size, skipped };
+      const result = await asWorkflow(tenantId, () => staff.draftRun(tenantId, runId));
+      const skipped = result.skipped.map((s) => s.staffId);
+      const drafted = result.added + result.alreadyOn;
+      logger.log(`Drafted ${drafted} payslips for ${period}, skipped ${skipped.length}`);
+      return { runId, drafted, skipped };
     },
 
     /**
@@ -201,20 +134,5 @@ async function existingRun(
       [branchId, period],
     );
     return rows[0]?.id ?? null;
-  });
-}
-
-/** Who is on the run already, so a retry adds nobody twice. */
-async function payslipsOnRun(
-  db: DatabaseService,
-  tenantId: string,
-  runId: string,
-): Promise<Set<string>> {
-  return db.withTenant(tenantId, async (client) => {
-    const { rows } = await client.query<{ staff_id: string }>(
-      'SELECT staff_id FROM payslip WHERE run_id = $1',
-      [runId],
-    );
-    return new Set(rows.map((r) => r.staff_id));
   });
 }

@@ -7775,6 +7775,18 @@
         "S4-API-95"
       ],
       "notes": "Owner, 2026-11-14: \"where to create the salary components\" / \"do option 1\". A tab on the Staff screen beside Payroll rather than a Settings route: it is where somebody setting up payroll looks, and the payroll run's \"nobody can be paid yet\" now points to it. Shown only with Admin on staff_hr_payroll (the API's rule); unknown modules show it and the 403 is the no-permission state. Earnings then deductions in payslip order, with up and down (the whole order is sent, movedOrder), Statutory / In use / Retired badges, add and edit in a dialog (kind and statutory locked with a note once in use), retire and restore, delete only while unused behind ConfirmDelete. Empty offers \"Start with the usual set\"; afterwards the button stays while any of the nine is missing. Every write takes the server's returned list. Strings in en and hi. Tests: apps/console/test/hr.test.mjs (grouping, moves, usual set, five states, skeleton, source paths and refusals, Hindi keys)."
+    },
+    {
+      "id": "S4-API-96",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A payroll run is drafted from what people are paid in one request, and a salary line can be ended for a raise",
+      "deps": [
+        "S4-API-95",
+        "S2-API-03"
+      ],
+      "notes": "Owner, 2026-11-14: \"build that\" - every payslip was typed by hand, and the only code that drafted from standing salaries was the Temporal payroll workflow's activity, which nothing in the console starts. POST /v1/staff/payroll/:id/draft (Write, run in reach): one payslip per person on the run's campus roll, from the salary standing on the first of the month, in one transaction; people already on the run are left alone (drafting twice adds only who is missing); nobody is drafted at zero - people with no salary come back in skipped, lines on a retired component (0289) in omitted; only a draft run. StaffService.draftRun is now the one implementation and the workflow's draftRun activity calls it. Fixed on the way: the roll required status <> 'left' AND left_on in the month, but staff_left_has_a_date makes 'left' and left_on go together, so somebody who left during the month was dropped from its payroll although the comment said they are owed it. PATCH /v1/staff/:id/salary/:lineId {effectiveTo} ends a line, so a raise keeps history instead of deleting the old figure; overlap is a 409. Tests: services/api/test/payroll-draft-api.test.mjs (the roll's every case, redraft, approved run 409, Read 403, another school, raise across months, audit failure rolls back)."
     }
   ]
 }

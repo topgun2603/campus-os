@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 378 items, 715.85 engineer-days
+Weeks 15-22 - 379 items, 716.85 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -745,3 +745,4 @@ Weeks 15-22 - 378 items, 715.85 engineer-days
 | `S4-WEB-91` | WEB | 1 | The staff register is the shared TanStack table: search, filters, sortable headers and pages | S4-API-94, S4-API-77 |
 | `S4-API-95` | API | 1.5 | A school authors its salary components: add, rename, retire, order, delete when unused, and the usual Indian set in one step | S2-API-03 |
 | `S4-WEB-92` | WEB | 1 | Staff gains a Salary components tab: the school builds its salary structure, starting from the usual Indian set in one click | S4-API-95 |
+| `S4-API-96` | API | 1 | A payroll run is drafted from what people are paid in one request, and a salary line can be ended for a raise | S4-API-95, S2-API-03 |

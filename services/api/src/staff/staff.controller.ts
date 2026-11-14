@@ -31,6 +31,8 @@ import {
   CreatePayrollRun,
   CreateStaff,
   DeleteStaff,
+  DraftedPayroll,
+  EndSalaryLine,
   StaffMember,
   UpdateStaff,
   LeaveDecision,
@@ -219,6 +221,30 @@ export class StaffController {
     return this.staff.removeSalary(tenantId, id, lineId);
   }
 
+  @Patch(':id/salary/:lineId')
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'W', row: STAFF_IN_PATH })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'endStaffSalary',
+    summary: 'End a salary line on a day',
+    description:
+      'How a raise is recorded: end the old figure the day before the new one starts, then ' +
+      'add the new one. The months it covered keep drafting as they were paid.',
+  })
+  @ApiOkResponse({ type: [SalaryLine] })
+  @ApiUnprocessableEntityResponse({ description: 'An end before the start.' })
+  @ApiConflictResponse({ description: 'The new end would overlap another figure for that component.' })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
+  endSalary(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('lineId', ParseUUIDPipe) lineId: string,
+    @Body() body: EndSalaryLine,
+    @Req() request: Request,
+  ): Promise<SalaryLine[]> {
+    const { tenantId } = who(request);
+    return this.staff.endSalary(tenantId, id, lineId, body.effectiveTo);
+  }
+
   @Get('leave-types')
   @RequirePermission({ module: 'staff_hr_payroll', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
@@ -317,6 +343,27 @@ export class StaffController {
   ): Promise<PayrollRunDetail> {
     const { tenantId } = who(request);
     return this.staff.addPayslip(tenantId, id, body);
+  }
+
+  @Post('payroll/:id/draft')
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'W', row: RUN_IN_PATH })
+  @ApiBearerAuth('tenant-jwt')
+  @HttpCode(200)
+  @ApiOperation({
+    operationId: 'draftPayrollRun',
+    summary: 'Put everyone on the run, from what they are paid',
+    description:
+      'One payslip per person on the campus roll, filled from the salary standing on the ' +
+      'first of the month, in one transaction. People already on the run are left as they ' +
+      'are, so asking twice adds only who is missing. Nobody is drafted at zero: people ' +
+      'with no salary come back in `skipped`, and lines on a retired component in `omitted`.',
+  })
+  @ApiOkResponse({ type: DraftedPayroll })
+  @ApiConflictResponse({ description: 'The run is approved, paid or cancelled.' })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
+  draftRun(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<DraftedPayroll> {
+    const { tenantId } = who(request);
+    return this.staff.draftRun(tenantId, id);
   }
 
   @Post('payroll/:id/status')

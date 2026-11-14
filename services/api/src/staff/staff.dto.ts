@@ -454,6 +454,40 @@ export class PayrollRunDetail extends PayrollRun {
   slips!: Payslip[];
 }
 
+/** Somebody on the roll a draft left out, and why. */
+export class DraftSkip {
+  @ApiProperty({ format: 'uuid' }) staffId!: string;
+  @ApiProperty({ example: 'EMP-0041' }) employeeNo!: string;
+  @ApiProperty({ example: 'Meera Iyer' }) fullName!: string;
+}
+
+/** A standing salary line a draft could not use, because its component is retired. */
+export class DraftOmission {
+  @ApiProperty({ format: 'uuid' }) staffId!: string;
+  @ApiProperty({ example: 'Meera Iyer' }) fullName!: string;
+  @ApiProperty({ example: 'Conveyance allowance' }) component!: string;
+}
+
+/** What drafting a run from standing salaries did (S4-API-96). */
+export class DraftedPayroll {
+  @ApiProperty({ type: PayrollRunDetail }) run!: PayrollRunDetail;
+  @ApiProperty({ description: 'Payslips this request added.' }) added!: number;
+  @ApiProperty({ description: 'People already on the run, left exactly as they were.' }) alreadyOn!: number;
+  @ApiProperty({
+    type: [DraftSkip],
+    description: 'On the roll with no salary standing on the first of the month. Not drafted at zero: somebody has to decide.',
+  })
+  skipped!: DraftSkip[];
+  @ApiProperty({ type: [DraftOmission], description: 'Salary lines left off because their component is retired.' })
+  omitted!: DraftOmission[];
+}
+
+export class EndSalaryLine {
+  @ApiProperty({ example: '2027-03-31', description: 'The last day the figure applies. A raise ends the old figure the day before the new one starts.' })
+  @IsISO8601()
+  effectiveTo!: string;
+}
+
 export class CreatePayrollRun {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
