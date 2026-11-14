@@ -7962,6 +7962,15 @@
       "notes": "Owner, 2026-11-14: \"Include the Not Included Fee wherever the place is necessary\" - after Sairam's 14 class structures were set up, admission fees, transport fees and stream-wise fees for Std 11/12 had nowhere to go, and nothing in the product issues a fee invoice at all. Owner chose to build it properly (META-120). Migration 0294: transport_fare (route, stop or the whole route, academic year, instalment, amount_paise, due_on) on a Transport fee head the school picks. A pupil's fare is their assignment's stop, else the route's flat fare. Only pupils with a transport_assignment active on the instalment's due date are billed. CRUD under transport W; reading under fee R. Tests: stop over route, no seat no fare, cross-tenant zero rows, audit."
     },
     {
+      "id": "S4-API-104",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Put several fee structure drafts in force at once, each checked and audited on its own",
+      "deps": [],
+      "notes": "Owner, 2026-11-14, after onboarding showed Sairam's fees as not done (S4-PLT-72): 14 priced class drafts had to be opened and put in force one by one. POST /v1/fees/structures/activate {ids} behind fee_structure A, the same approval as one. One transaction; each draft goes through the same whyNotInForce() check decide() now uses, so rules about what may be in force (S4-API-102's section overlap) live in one place; one fee.structure_active audit event per structure. Only drafts: an archived one comes back one at a time. Drafts that cannot go (nothing priced, not a draft, not found - including another school's id under RLS) come back in skipped with the reason; 422 when none can. Button and dialog: S4-WEB-101."
+    },
+    {
       "id": "S4-WEB-98",
       "slice": 4,
       "area": "WEB",

@@ -586,3 +586,114 @@ test('reading what a class pays needs the fee structure module', async () => {
   assert.equal((await get('fees/heads', null)).status, 401);
   assert.equal((await post('fees/structures', null, {})).status, 401);
 });
+
+// --------------------------------------------- putting drafts in force together
+
+/*
+ * S4-API-104. A school prices every class and then had to open each one and
+ * press "Put in force" on it. The bulk route is that press, many times, by
+ * someone who may approve - with each structure still checked and audited on
+ * its own.
+ */
+async function pricedDraft(name) {
+  const made = await post('fees/structures', 'clerk', {
+    branchId: id.branch,
+    academicYear: '2028-29',
+    name,
+  });
+  await post(`fees/structures/${made.body.id}/lines`, 'clerk', {
+    lines: [{ feeHeadId: id.tuition, instalmentNo: 1, amountPaise: 2000000 }],
+  });
+  return made.body.id;
+}
+
+test('putting drafts in force together is an approval too', async () => {
+  const draft = await pricedDraft('Bulk - clerk tries');
+  const { status } = await post('fees/structures/activate', 'clerk', { ids: [draft] });
+  assert.equal(status, 403);
+  const { body } = await get(`fees/structures/${draft}`, 'clerk');
+  assert.equal(body.status, 'draft');
+});
+
+test('the drafts that can go, go; the rest are named with the reason', async () => {
+  const first = await pricedDraft('Bulk - first');
+  const second = await pricedDraft('Bulk - second');
+  const empty = await post('fees/structures', 'clerk', {
+    branchId: id.branch,
+    academicYear: '2028-29',
+    name: 'Bulk - empty',
+  });
+  const missing = randomUUID();
+
+  const { status, body } = await post('fees/structures/activate', 'head', {
+    ids: [first, empty.body.id, second, missing],
+  });
+  assert.equal(status, 200);
+  assert.deepEqual(body.activated.map((s) => s.id), [first, second]);
+  assert.deepEqual(body.skipped.map((s) => s.id), [empty.body.id, missing]);
+  assert.match(body.skipped[0].reason, /bill nothing/);
+  assert.equal(body.skipped[1].name, null);
+
+  for (const structureId of [first, second]) {
+    assert.equal((await get(`fees/structures/${structureId}`, 'clerk')).body.status, 'active');
+  }
+  assert.equal((await get(`fees/structures/${empty.body.id}`, 'clerk')).body.status, 'draft');
+
+  // One decision per structure in the trail, the same as pressing it on each.
+  const { rows } = await owner.query(
+    `SELECT entity_id FROM audit_event
+      WHERE action = 'fee.structure_active' AND entity_id = ANY($1::uuid[])`,
+    [[first, second, empty.body.id]],
+  );
+  assert.deepEqual(rows.map((r) => r.entity_id).sort(), [first, second].sort());
+});
+
+test('a structure already in force is not a draft, and when nothing can go nothing does', async () => {
+  const live = await pricedDraft('Bulk - already live');
+  await post(`fees/structures/${live}/status`, 'head', { status: 'active' });
+  const empty = await post('fees/structures', 'clerk', {
+    branchId: id.branch,
+    academicYear: '2028-29',
+    name: 'Bulk - still empty',
+  });
+
+  const { status, body } = await post('fees/structures/activate', 'head', {
+    ids: [live, empty.body.id],
+  });
+  assert.equal(status, 422);
+  assert.match(body.message, /already in force/);
+  assert.match(body.message, /bill nothing/);
+  assert.equal((await get(`fees/structures/${empty.body.id}`, 'clerk')).body.status, 'draft');
+});
+
+test("another school's draft is not found, and stays a draft", async () => {
+  const other = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('other-fee-school', 'Other') RETURNING id",
+  );
+  const branch = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [other.rows[0].id],
+  );
+  const theirs = await owner.query(
+    `INSERT INTO fee_structure (tenant_id, branch_id, academic_year, name)
+     VALUES ($1, $2, '2028-29', 'Theirs') RETURNING id`,
+    [other.rows[0].id, branch.rows[0].id],
+  );
+  const ours = await pricedDraft('Bulk - ours');
+
+  const { status, body } = await post('fees/structures/activate', 'head', {
+    ids: [ours, theirs.rows[0].id],
+  });
+  assert.equal(status, 200);
+  assert.deepEqual(body.skipped, [{ id: theirs.rows[0].id, name: null, reason: 'No such fee structure.' }]);
+  const { rows } = await owner.query('SELECT status FROM fee_structure WHERE id = $1', [theirs.rows[0].id]);
+  assert.equal(rows[0].status, 'draft');
+});
+
+test('an empty list, a repeated id or a non-id is refused before the database sees it', async () => {
+  const draft = await pricedDraft('Bulk - validation');
+  for (const ids of [[], [draft, draft], ['not-an-id']]) {
+    const { status } = await post('fees/structures/activate', 'head', { ids });
+    assert.equal(status, 400, JSON.stringify(ids));
+  }
+});

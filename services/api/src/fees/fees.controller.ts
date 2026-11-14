@@ -24,6 +24,7 @@ import { RequirePermission } from '../authz/permission.decorator';
 import { FeesService } from './fees.service';
 import { FeeSchemesService } from './fees.extra';
 import {
+  ActivateStructures,
   ConcessionScheme,
   CreateFeeHead,
   DuplicateStructure,
@@ -36,6 +37,7 @@ import {
   FeeStructureQuery,
   PriceableClass,
   SetLines,
+  StructuresActivated,
 } from './fees.dto';
 
 /**
@@ -167,6 +169,25 @@ export class FeesController {
     @Body() body: SetLines,
   ): Promise<FeeStructureDetail> {
     return this.fees.setLines(id, body);
+  }
+
+  @Post('structures/activate')
+  @HttpCode(200)
+  @RequirePermission({ module: 'fee_structure', level: 'A' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'activateFeeStructures',
+    summary: 'Put several drafts in force at once',
+    description:
+      'The same approval as activating one, for a school that has just priced every ' +
+      'class. Each structure is checked and audited on its own; drafts that cannot go ' +
+      '(nothing priced, not a draft, not found) are listed in `skipped` and the rest go ' +
+      'anyway. Refused with 422 when none can.',
+  })
+  @ApiOkResponse({ type: StructuresActivated })
+  @ApiUnprocessableEntityResponse({ description: 'None of them could be put in force.' })
+  activateMany(@Body() body: ActivateStructures): Promise<StructuresActivated> {
+    return this.fees.activateMany(body);
   }
 
   @Post('structures/:id/status')

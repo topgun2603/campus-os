@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 397 items, 744.1 engineer-days
+Weeks 15-22 - 398 items, 744.6 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -761,6 +761,7 @@ Weeks 15-22 - 397 items, 744.1 engineer-days
 | `S4-API-101` | API | 1 | A student carries the date they were admitted, so a fee can tell a new admission from a returning pupil | S2-API-03 |
 | `S4-API-102` | API | 2 | A fee structure can apply to chosen sections (a stream) and to new admissions only | S4-API-101 |
 | `S4-API-103` | API | 1.5 | Transport fares: what each stop costs for the year, by instalment, billed to pupils who hold a seat | S4-API-102 |
+| `S4-API-104` | API | 0.5 | Put several fee structure drafts in force at once, each checked and audited on its own | - |
 | `S4-WEB-98` | WEB | 1.5 | Fee structure screen: choose sections for a stream structure and mark one for new admissions; the student form and import take the admission date | S4-API-102 |
 | `S4-WEB-99` | WEB | 1 | Transport fares on the routes screen: a fare per stop or per route, by term | S4-API-103 |
 | `S4-WEB-100` | WEB | 1.5 | Issue invoices from the fee structure screen: pick a class (or all) and an instalment, preview, issue | S3-API-59 |

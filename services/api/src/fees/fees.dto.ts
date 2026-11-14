@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsIn,
   IsInt,
@@ -268,6 +270,51 @@ export class FeeStructureDecision {
   })
   @IsIn(['active', 'archived', 'draft'])
   status!: string;
+}
+
+/** Drafts to put in force together (S4-API-104). */
+export class ActivateStructures {
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    description: 'The drafts to put in force. At most 200 - more classes than any one campus has.',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  ids!: string[];
+}
+
+export class ActivatedStructure {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'Class 6 - standard' })
+  name!: string;
+}
+
+export class SkippedStructure {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ nullable: true, type: String, description: 'Null when no such structure was found.' })
+  name!: string | null;
+
+  @ApiProperty({ example: 'This structure has no amounts on it yet, so activating it would bill nothing.' })
+  reason!: string;
+}
+
+export class StructuresActivated {
+  @ApiProperty({ type: [ActivatedStructure] })
+  activated!: ActivatedStructure[];
+
+  @ApiProperty({
+    type: [SkippedStructure],
+    description: 'What could not go, and why. The rest went regardless.',
+  })
+  skipped!: SkippedStructure[];
 }
 
 /**

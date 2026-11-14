@@ -6,7 +6,10 @@ import {
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
+import type { PoolClient } from 'pg';
 import type {
+  ActivateStructures,
+  ActivatedStructure,
   CreateFeeHead,
   DuplicateStructure,
   CreateFeeStructure,
@@ -17,6 +20,8 @@ import type {
   FeeStructureQuery,
   PriceableClass,
   SetLines,
+  SkippedStructure,
+  StructuresActivated,
 } from './fees.dto';
 
 /**
@@ -319,11 +324,6 @@ export class FeesService {
   async decide(id: string, decision: FeeStructureDecision): Promise<FeeStructureDetail> {
     const structure = await this.get(id);
 
-    if (decision.status === 'active' && structure.lines.length === 0) {
-      throw new UnprocessableEntityException(
-        'This structure has no amounts on it yet, so activating it would bill nothing.',
-      );
-    }
     if (decision.status === 'archived' && structure.status === 'draft') {
       throw new UnprocessableEntityException(
         'A draft has never been billed from, so there is nothing to archive. Delete it, ' +
@@ -332,6 +332,10 @@ export class FeesService {
     }
 
     await this.db.mutate(async (client, audit) => {
+      if (decision.status === 'active') {
+        const refusal = await this.whyNotInForce(client, id);
+        if (refusal) throw new UnprocessableEntityException(refusal);
+      }
       await client.query('UPDATE fee_structure SET status = $2 WHERE id = $1', [
         id,
         decision.status,
@@ -347,6 +351,95 @@ export class FeesService {
     });
 
     return this.get(id);
+  }
+
+  /**
+   * Puts several drafts in force at once.
+   *
+   * A school prices every class in an afternoon and then has fourteen
+   * structures to open and press one button on each. This is that button
+   * pressed fourteen times, by the same person, in one transaction: each
+   * structure is still its own decision with its own audit event, and each
+   * goes through the same check a single activation does, so a rule about
+   * what may be in force lives in one place.
+   *
+   * Only drafts. Bringing back an archived structure is a different decision
+   * and stays one at a time. What cannot go is reported rather than failing
+   * the rest, and if nothing can go the whole request is refused.
+   */
+  async activateMany(body: ActivateStructures): Promise<StructuresActivated> {
+    return this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{
+        id: string;
+        name: string;
+        status: string;
+        branch_id: string;
+        class_name: string | null;
+      }>(
+        `SELECT s.id, s.name, s.status, s.branch_id, c.name AS class_name
+           FROM fee_structure s
+           LEFT JOIN class c ON c.id = s.class_id
+          WHERE s.id = ANY($1::uuid[])
+          FOR UPDATE OF s`,
+        [body.ids],
+      );
+      const found = new Map(rows.map((r) => [r.id, r]));
+
+      const activated: ActivatedStructure[] = [];
+      const skipped: SkippedStructure[] = [];
+      for (const id of body.ids) {
+        const row = found.get(id);
+        if (!row) {
+          skipped.push({ id, name: null, reason: 'No such fee structure.' });
+          continue;
+        }
+        const name = row.class_name ? `${row.class_name} - ${row.name}` : row.name;
+        if (row.status !== 'draft') {
+          skipped.push({ id, name, reason: `It is ${row.status === 'active' ? 'already in force' : row.status}, not a draft.` });
+          continue;
+        }
+        const refusal = await this.whyNotInForce(client, id);
+        if (refusal) {
+          skipped.push({ id, name, reason: refusal });
+          continue;
+        }
+        await client.query(`UPDATE fee_structure SET status = 'active' WHERE id = $1`, [id]);
+        audit({
+          action: 'fee.structure_active',
+          entityType: 'fee_structure',
+          entityId: id,
+          branchId: row.branch_id,
+          summary: `${row.name}: draft → active`,
+          before: { status: 'draft' },
+          after: { status: 'active' },
+        });
+        activated.push({ id, name });
+      }
+
+      if (activated.length === 0) {
+        throw new UnprocessableEntityException(
+          `None of these could be put in force. ${skipped.map((s) => `${s.name ?? s.id}: ${s.reason}`).join(' ')}`,
+        );
+      }
+      return { activated, skipped };
+    });
+  }
+
+  /**
+   * Why a structure may not be put in force, or null if it may.
+   *
+   * The one place that rule lives: a single activation and a bulk one both
+   * ask here, inside their own transaction.
+   */
+  private async whyNotInForce(client: PoolClient, id: string): Promise<string | null> {
+    const { rows } = await client.query<{ lines: string }>(
+      'SELECT count(*)::text AS lines FROM fee_structure_line WHERE structure_id = $1',
+      [id],
+    );
+    if (Number(rows[0]?.lines ?? 0) === 0) {
+      return 'This structure has no amounts on it yet, so activating it would bill nothing.';
+    }
+    return null;
   }
 
   /**

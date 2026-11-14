@@ -313,6 +313,42 @@
         ],
         "type": "object"
       },
+      "ActivateStructures": {
+        "properties": {
+          "ids": {
+            "description": "The drafts to put in force. At most 200 - more classes than any one campus has.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "ActivatedStructure": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Class 6 - standard",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "AddBeds": {
         "properties": {
           "beds": {
@@ -46305,6 +46341,29 @@
         ],
         "type": "object"
       },
+      "SkippedStructure": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Null when no such structure was found.",
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "example": "This structure has no amounts on it yet, so activating it would bill nothing.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "reason"
+        ],
+        "type": "object"
+      },
       "SkuImage": {
         "properties": {
           "altText": {
@@ -48013,6 +48072,28 @@
           "totalPaise",
           "lines",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "StructuresActivated": {
+        "properties": {
+          "activated": {
+            "items": {
+              "$ref": "#/components/schemas/ActivatedStructure"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "What could not go, and why. The rest went regardless.",
+            "items": {
+              "$ref": "#/components/schemas/SkippedStructure"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "activated",
+          "skipped"
         ],
         "type": "object"
       },
@@ -68134,6 +68215,47 @@
           }
         ],
         "summary": "Start a structure for a class and a year",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/v1/fees/structures/activate": {
+      "post": {
+        "description": "The same approval as activating one, for a school that has just priced every class. Each structure is checked and audited on its own; drafts that cannot go (nothing priced, not a draft, not found) are listed in `skipped` and the rest go anyway. Refused with 422 when none can.",
+        "operationId": "activateFeeStructures",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateStructures"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructuresActivated"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "None of them could be put in force."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put several drafts in force at once",
         "tags": [
           "fees"
         ]
