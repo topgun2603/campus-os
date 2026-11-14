@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 386 items, 729.35 engineer-days
+Weeks 15-22 - 388 items, 732.35 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -752,4 +752,6 @@ Weeks 15-22 - 386 items, 729.35 engineer-days
 | `S4-API-99` | API | 0.5 | Library loans can be read for one pupil | S1-API-14 |
 | `S4-WEB-94` | WEB | 3 | The student profile: a header with photo, class and the numbers that matter, and a tab for each part of the child's school life | S4-API-97, S4-API-99, S1-WEB-06 |
 | `S4-WEB-95` | WEB | 1 | The profile's Awards tab: the child's awards by year, and Add award in a dialog | S4-API-98, S4-WEB-94 |
-| `S4-AI-11` | AI | 3 | An AI reading of a pupil: strengths, concerns with the evidence for each, and next steps, for a teacher to read and act on | S4-AI-01, S4-WEB-94, S4-API-98 |
+| `S4-AI-11` | AI | 3 | An AI reading of each pupil, refreshed overnight only for pupils with something new: strengths, concerns with the evidence for each, and next steps | S4-AI-01, S4-WEB-94, S4-API-98 |
+| `S4-WEB-96` | WEB | 1.5 | Teachers approve AI readings before parents see them: last night's readings for my classes, approve, change or drop, a class at once | S4-AI-11, S4-AI-02 |
+| `S4-MOB-30` | MOB | 1.5 | Parents see the teacher-approved AI reading of their child in the parent app | S4-WEB-96 |

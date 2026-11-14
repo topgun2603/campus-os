@@ -7862,13 +7862,36 @@
       "slice": 4,
       "area": "AI",
       "days": 3,
-      "title": "An AI reading of a pupil: strengths, concerns with the evidence for each, and next steps, for a teacher to read and act on",
+      "title": "An AI reading of each pupil, refreshed overnight only for pupils with something new: strengths, concerns with the evidence for each, and next steps",
       "deps": [
         "S4-AI-01",
         "S4-WEB-94",
         "S4-API-98"
       ],
-      "notes": "Owner, 2026-11-14: \"for student records, on click of view profile we should see the details of the students, all kind of details\"; then chose every group of new fields (address and contact, health basics, government IDs, background) and added \"marks, exams, awards etc., then we should utilise AI to analyse the students efficiency and performance\". The trained risk model (S4-AI-03) needs years of history the pilot does not have, so this comes first: Claude reads one pupil's attendance, marks beside the class, homework, practice, streak and awards, and returns strengths, concerns (each citing the figures it rests on), and suggested next steps. Read only: it writes an ai_proposal and nothing else, never marks or records (non-negotiable 2). Needs the pupil's consent under a new purpose, ai_performance_analysis (ADR-0018: purpose by purpose), and the school's Claude add-on; counted in Claude usage. Shown on the profile as an AI card, marked as AI, with the date it was read and Read again. Open for the owner: who may ask for one (assumed: anyone who may read the pupil's marks), and whether parents ever see it (assumed: no). S4-AI-03 and S4-WEB-01 stay for the trained model once there is data."
+      "notes": "Owner, 2026-11-14: \"for student records, on click of view profile we should see the details of the students, all kind of details\", then \"marks, exams, awards etc., then we should utilise AI to analyse the students efficiency and performance\"; then \"parents also see it in their parents app; the AI reading will be updated when a new record is placed against them, it should run every day at night\", \"the scheduler should run only if a change is done\", and chose that a teacher approves a reading before parents see it. The trained risk model (S4-AI-03) needs years of history the pilot does not have, so this comes first. Claude reads one pupil's attendance, marks beside the class, homework, practice, streak and awards, and returns strengths, concerns (each citing the figures it rests on) and suggested next steps. When: a nightly job (Temporal schedule, after the day's registers close) picks only pupils with a new or changed record since their last reading - an attendance mark, a published result, homework marked, an award, a practice attempt - found from the change feed or audit_event since the reading's as-of time; a pupil with nothing new is not sent and costs nothing. The night's pupils go in one Message Batches request at half the price (as S4-AI-10). Read only: each reading is an ai_proposal and nothing else, never marks or records (non-negotiable 2). It lands as a draft for staff; parents see it only after a teacher approves it (S4-WEB-96, S4-MOB-30). Needs the pupil's consent under a new purpose, ai_performance_analysis (ADR-0018), and the school's Claude add-on; counted in Claude usage, with a per-school nightly cap. Staff see it on the profile (S4-WEB-94) as an AI card, marked AI, with its as-of date; Read again asks for one pupil at once. Who may ask: anyone who may read the pupil's marks (assumed). S4-AI-03 and S4-WEB-01 stay for the trained model once there is data. Tests: a pupil with no change is skipped, consent withdrawn means no reading, cap honoured, cross-tenant zero rows."
+    },
+    {
+      "id": "S4-WEB-96",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Teachers approve AI readings before parents see them: last night's readings for my classes, approve, change or drop, a class at once",
+      "deps": [
+        "S4-AI-11",
+        "S4-AI-02"
+      ],
+      "notes": "Owner, 2026-11-14: chose \"teacher approves first\" so AI text never reaches a family unread (AI proposes, a human commits). A queue in the console for the class teacher (reach by class): each new reading with what changed since the last, Approve, Edit then approve (the edited text is what parents see; the AI draft stays on the audit trail), or Drop with a reason; Approve all for a class after reading. Approving is the human commit through the S4-AI-02 path and writes audit_event. Unapproved readings never leave the staff side. Five screen states, English and Hindi."
+    },
+    {
+      "id": "S4-MOB-30",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1.5,
+      "title": "Parents see the teacher-approved AI reading of their child in the parent app",
+      "deps": [
+        "S4-WEB-96"
+      ],
+      "notes": "Owner, 2026-11-14: \"parents also see it in their parents app\". Only readings a teacher approved (S4-WEB-96), the newest first, marked as written with AI and checked by the class teacher, with its date; strengths and next steps lead. A /me/children/:id route that returns approved readings only. Works offline from the last sync. Flutter, English and Hindi; golden tests."
     }
   ]
 }
