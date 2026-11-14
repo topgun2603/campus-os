@@ -20,6 +20,14 @@ const {
   RunUnopened,
   monthOf,
   registerStatus,
+  registerQuery,
+  registerFiltered,
+  withRegisterFilter,
+  withRegisterSort,
+  withRegisterPageSize,
+  clearRegisterFilters,
+  FRESH_REGISTER,
+  REGISTER_SORTABLE,
   panelStatus,
   writeRefusal,
 } = await import('../dist-test/staff/StaffScreen.js');
@@ -452,4 +460,108 @@ test('while the register loads the stat cards are skeletons, not "Unavailable"',
   const html = renderToStaticMarkup(h(TenantProvider, { value: tenant() }, h(StaffScreen, { source })));
   assert.equal((html.match(/data-skeleton="stat-card"/g) ?? []).length, 4);
   assert.ok(!/Unavailable/.test(html), 'a loading card says it is unavailable');
+});
+
+// ----------------------------------------------- the register's filters and order
+
+test('every filter and the order reach the source as the API’s own params', () => {
+  let view = FRESH_REGISTER;
+  view = withRegisterFilter(view, { q: 'asha', status: 'on_leave', category: 'teaching', department: 'Science', designation: 'Teacher', login: 'no' });
+  view = withRegisterSort(view, 'joinedOn', true);
+  assert.deepEqual(registerQuery('b1', view), {
+    branchId: 'b1',
+    status: 'on_leave',
+    q: 'asha',
+    category: 'teaching',
+    department: 'Science',
+    designation: 'Teacher',
+    hasLogin: false,
+    sort: 'joinedOn',
+    desc: true,
+    page: 1,
+    pageSize: 25,
+  });
+  assert.equal(registerQuery('b1', withRegisterFilter(FRESH_REGISTER, { login: 'yes' })).hasLogin, true);
+});
+
+test('nothing set means nothing sent: the server’s own order and no filters', () => {
+  const q = registerQuery(undefined, FRESH_REGISTER);
+  for (const key of ['status', 'q', 'category', 'department', 'designation', 'hasLogin', 'sort', 'desc']) {
+    assert.equal(q[key], undefined, key);
+  }
+});
+
+test('changing a filter, the order or the page size goes back to page one', () => {
+  const onPageFour = { ...FRESH_REGISTER, page: 4 };
+  assert.equal(withRegisterFilter(onPageFour, { status: 'left' }).page, 1);
+  assert.equal(withRegisterFilter(onPageFour, { q: 'x' }).page, 1);
+  assert.equal(withRegisterSort(onPageFour, 'name', true).page, 1);
+  assert.equal(withRegisterPageSize(onPageFour, 50).page, 1);
+  assert.equal(withRegisterPageSize(onPageFour, 50).pageSize, 50);
+});
+
+test('only the columns the API can order by are sortable, and anything else is ignored', () => {
+  assert.deepEqual([...REGISTER_SORTABLE].sort(), ['category', 'department', 'designation', 'joinedOn', 'name', 'status']);
+  assert.equal(withRegisterSort(FRESH_REGISTER, 'login', false).sort.by, null);
+});
+
+test('empty because of the filters offers to clear them, and clearing keeps the order', () => {
+  const view = withRegisterSort(withRegisterFilter(FRESH_REGISTER, { category: 'support' }), 'name', true);
+  assert.equal(registerFiltered(view), true);
+  const cleared = clearRegisterFilters({ ...view, pageSize: 50 });
+  assert.equal(registerFiltered(cleared), false);
+  assert.deepEqual(cleared.sort, { by: 'name', descending: true });
+  assert.equal(cleared.pageSize, 50);
+  let cleared_by = 0;
+  const s = registerStatus({
+    t,
+    listed: { items: [], page: 1, pageSize: 25, total: 0 },
+    failure: null,
+    filtered: true,
+    roles: ['hod'],
+    onRetry: noop,
+    onClear: () => (cleared_by += 1),
+  });
+  assert.equal(s.kind, 'empty');
+  assert.equal(s.action, t.hr.clear);
+  s.onAction();
+  assert.equal(cleared_by, 1);
+});
+
+test('a register that failed to load is an error with a retry, not an empty list', () => {
+  const s = registerStatus({ t, listed: null, failure: 500, filtered: true, roles: ['hod'], onRetry: noop, onClear: noop });
+  assert.equal(s.kind, 'error');
+});
+
+test('the register source sends the filters and order to GET /v1/staff, and a refusal is a StaffError', async () => {
+  let sent = null;
+  const client = {
+    GET: (path, options) => {
+      sent = { path, query: options.params.query };
+      return Promise.resolve({ data: { items: [], page: 1, pageSize: 25, total: 0 }, response: { ok: true, status: 200 } });
+    },
+  };
+  await apiStaffSource(client).register(
+    registerQuery('b1', withRegisterSort(withRegisterFilter(FRESH_REGISTER, { category: 'transport', designation: 'Driver', login: 'yes' }), 'department', true)),
+  );
+  assert.equal(sent.path, '/v1/staff');
+  assert.deepEqual(sent.query, {
+    branchId: 'b1',
+    category: 'transport',
+    designation: 'Driver',
+    hasLogin: true,
+    sort: 'department',
+    desc: true,
+    page: 1,
+    pageSize: 25,
+  });
+  const failing = { GET: () => Promise.resolve({ data: undefined, response: { ok: false, status: 500 } }) };
+  await assert.rejects(apiStaffSource(failing).register({}), StaffError);
+});
+
+test('the register loads as a table skeleton, with the columns it will have', () => {
+  const pending = () => new Promise(() => undefined);
+  const source = { register: pending, leave: pending, runs: pending };
+  const html = renderToStaticMarkup(h(TenantProvider, { value: tenant() }, h(StaffScreen, { source })));
+  assert.match(html, new RegExp(t.hr.colDesignation));
 });

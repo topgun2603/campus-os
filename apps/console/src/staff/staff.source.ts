@@ -45,9 +45,23 @@ export interface StaffQuery {
   branchId?: string | undefined;
   status?: StaffStatus | undefined;
   q?: string | undefined;
+  /** teaching, administration, support or transport. */
+  category?: string | undefined;
+  department?: string | undefined;
+  designation?: string | undefined;
+  /** true: only people who can sign in; false: only those who cannot. */
+  hasLogin?: boolean | undefined;
+  /** One of the columns the API orders by; name when left out. */
+  sort?: StaffSort | undefined;
+  desc?: boolean | undefined;
   page?: number | undefined;
   pageSize?: number | undefined;
 }
+
+/** The columns the register can be ordered by, taken from the contract. */
+export type StaffSort = NonNullable<
+  NonNullable<NonNullable<paths['/v1/staff']['get']['parameters']>['query']>['sort']
+>;
 
 export type RunVerdict = 'approved' | 'paid' | 'cancelled';
 export type LeaveVerdict = 'approved' | 'rejected';
@@ -121,13 +135,19 @@ export function apiStaffSource(client: ApiClient): StaffSource {
   };
 
   return {
-    async register({ branchId, status, q, page, pageSize }) {
+    async register({ branchId, status, q, category, department, designation, hasLogin, sort, desc, page, pageSize }) {
       const r = await client.GET('/v1/staff', {
         params: {
           query: {
             ...(branchId ? { branchId } : {}),
             ...(status ? { status } : {}),
             ...(q ? { q } : {}),
+            ...(category ? { category } : {}),
+            ...(department ? { department } : {}),
+            ...(designation ? { designation } : {}),
+            ...(hasLogin !== undefined ? { hasLogin } : {}),
+            ...(sort ? { sort } : {}),
+            ...(desc ? { desc } : {}),
             ...(page ? { page } : {}),
             ...(pageSize ? { pageSize } : {}),
           },

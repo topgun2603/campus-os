@@ -1229,6 +1229,14 @@ export interface Strings {
     fldEmail: string;
     fldJoined: string;
     colDepartment: string;
+    colDesignation: string;
+    colCategory: string;
+    colActions: string;
+    anyOption: string;
+    categoryFilter: string;
+    departmentFilter: string;
+    designationFilter: string;
+    loginFilter: string;
     categories: Record<string, string>;
     save: string;
     saving: string;
@@ -7121,6 +7129,14 @@ const en: Strings = {
     fldEmail: 'Email',
     fldJoined: 'Joined on',
     colDepartment: 'Department',
+    colDesignation: 'Designation',
+    colCategory: 'Category',
+    colActions: 'Actions',
+    anyOption: 'Any',
+    categoryFilter: 'Category',
+    departmentFilter: 'Department',
+    designationFilter: 'Designation',
+    loginFilter: 'App login',
     categories: { teaching: 'Teaching', administration: 'Administration', support: 'Support', transport: 'Transport' },
     save: 'Save',
     saving: 'Saving…',
@@ -14006,6 +14022,14 @@ const hi: Strings = {
     fldEmail: 'ईमेल',
     fldJoined: 'जुड़ने की तिथि',
     colDepartment: 'विभाग',
+    colDesignation: 'पद',
+    colCategory: 'श्रेणी',
+    colActions: 'कार्रवाई',
+    anyOption: 'कोई भी',
+    categoryFilter: 'श्रेणी',
+    departmentFilter: 'विभाग',
+    designationFilter: 'पद',
+    loginFilter: 'ऐप लॉगिन',
     categories: { teaching: 'शिक्षण', administration: 'प्रशासन', support: 'सहायक', transport: 'परिवहन' },
     save: 'सहेजें',
     saving: 'सहेज रहे हैं…',

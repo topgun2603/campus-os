@@ -16,8 +16,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Skeleton as LegacySkeleton, Screen, SkeletonTable } from '../components/index.js';
-import type { ScreenStatus } from '../components/index.js';
+import { DataTable, Skeleton as LegacySkeleton, Screen, SkeletonTable } from '../components/index.js';
+import type { Column, ScreenStatus } from '../components/index.js';
 import {
   Avatar,
   Badge,
@@ -75,6 +75,8 @@ import type {
   SalaryComponent,
   StaffMember,
   StaffPage,
+  StaffQuery,
+  StaffSort,
   StaffSource,
   StaffStatus,
 } from './staff.source.js';
@@ -335,6 +337,108 @@ function roleOf(m: StaffMember, t: Strings): { label: string; recorded: boolean 
 
 // ----------------------------------------------------------- the register
 
+/*
+ * What the register is showing: the filters, the order and the page.
+ *
+ * One value rather than six states, so that "any change to the filters or the
+ * order goes back to page one" is a rule in one place rather than six
+ * setState calls that each have to remember it. Staying on page four of a
+ * list that has just been re-cut shows an arbitrary slice of the school.
+ */
+export type LoginFilter = 'any' | 'yes' | 'no';
+
+export interface RegisterView {
+  q: string;
+  status: StaffStatus | null;
+  category: string | null;
+  department: string | null;
+  designation: string | null;
+  login: LoginFilter;
+  sort: { by: StaffSort | null; descending: boolean };
+  page: number;
+  pageSize: number;
+}
+
+export const REGISTER_PAGE_SIZES = [10, 25, 50, 100] as const;
+
+export const FRESH_REGISTER: RegisterView = {
+  q: '',
+  status: null,
+  category: null,
+  department: null,
+  designation: null,
+  login: 'any',
+  sort: { by: null, descending: false },
+  page: 1,
+  pageSize: 25,
+};
+
+/** The columns the API can order by. A header that sorts nothing is a caret that lies. */
+export const REGISTER_SORTABLE: readonly StaffSort[] = [
+  'name',
+  'designation',
+  'department',
+  'category',
+  'status',
+  'joinedOn',
+];
+
+export type RegisterFilters = Pick<
+  RegisterView,
+  'q' | 'status' | 'category' | 'department' | 'designation' | 'login'
+>;
+
+/** A filter changed: the page goes back to the first. */
+export function withRegisterFilter(view: RegisterView, change: Partial<RegisterFilters>): RegisterView {
+  return { ...view, ...change, page: 1 };
+}
+
+/** The order changed: the page goes back to the first. */
+export function withRegisterSort(view: RegisterView, by: string, descending: boolean): RegisterView {
+  const known = REGISTER_SORTABLE.find((k) => k === by);
+  return { ...view, sort: { by: known ?? null, descending }, page: 1 };
+}
+
+/** Rows per page changed: the page goes back to the first. */
+export function withRegisterPageSize(view: RegisterView, pageSize: number): RegisterView {
+  return { ...view, pageSize, page: 1 };
+}
+
+export function registerFiltered(view: RegisterView): boolean {
+  return (
+    view.q !== '' ||
+    view.status !== null ||
+    view.category !== null ||
+    view.department !== null ||
+    view.designation !== null ||
+    view.login !== 'any'
+  );
+}
+
+/** Clearing leaves the order and the page size, which are not filters. */
+export function clearRegisterFilters(view: RegisterView): RegisterView {
+  return { ...FRESH_REGISTER, sort: view.sort, pageSize: view.pageSize };
+}
+
+/** What the screen asks the source for. Only what is set is sent. */
+export function registerQuery(branchId: string | undefined, view: RegisterView): StaffQuery {
+  return {
+    branchId,
+    status: view.status ?? undefined,
+    q: view.q || undefined,
+    category: view.category ?? undefined,
+    department: view.department ?? undefined,
+    designation: view.designation ?? undefined,
+    hasLogin: view.login === 'any' ? undefined : view.login === 'yes',
+    sort: view.sort.by ?? undefined,
+    desc: view.sort.descending || undefined,
+    page: view.page,
+    pageSize: view.pageSize,
+  };
+}
+
+const CATEGORIES = ['teaching', 'administration', 'support', 'transport'] as const;
+
 function Register({
   source,
   addSignal,
@@ -353,11 +457,13 @@ function Register({
   const canWrite =
     !modules || modules.modules.some((m) => m.key === 'staff_hr_payroll' && (m.level === 'W' || m.level === 'A'));
   const [text, setText] = useState('');
-  const [q, setQ] = useState('');
-  const [status, setStatus] = useState<StaffStatus | null>(null);
-  const [page, setPage] = useState(1);
+  const [view, setView] = useState<RegisterView>(FRESH_REGISTER);
   const [listed, setListed] = useState<StaffPage | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
+  const [options, setOptions] = useState<{ departments: string[]; designations: string[] }>({
+    departments: [],
+    designations: [],
+  });
   /** Whose app login phone is open, if anybody's. */
   const [phoneFor, setPhoneFor] = useState<StaffMember | null>(null);
   const [editing, setEditing] = useState<StaffMember | null>(null);
@@ -369,26 +475,41 @@ function Register({
     if (addSignal > 0) setAdding(true);
   }, [addSignal]);
 
+  // Typing is not a request per keystroke.
   useEffect(() => {
     const timer = setTimeout(() => {
-      setQ(text.trim());
-      setPage(1);
+      const next = text.trim();
+      setView((v) => (v.q === next ? v : withRegisterFilter(v, { q: next })));
     }, 250);
     return () => clearTimeout(timer);
   }, [text]);
+
+  // The lists the filters offer are the school's own Settings lists. A school
+  // that cannot read them still has the search and the other filters.
+  useEffect(() => {
+    let live = true;
+    if (typeof source.formOptions !== 'function') return undefined;
+    source
+      .formOptions()
+      .then((o) => {
+        if (live)
+          setOptions({
+            departments: o.departments.map((d) => d.label),
+            designations: o.designations.map((d) => d.label),
+          });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [source]);
 
   const token = useRef(0);
   const load = useCallback(() => {
     const mine = ++token.current;
     setFailure(null);
     source
-      .register({
-        branchId: branch?.id,
-        status: status ?? undefined,
-        q: q || undefined,
-        page,
-        pageSize: PAGE_SIZE,
-      })
+      .register(registerQuery(branch?.id, view))
       .then((result) => {
         if (mine === token.current) setListed(result);
       })
@@ -397,7 +518,7 @@ function Register({
         setListed(null);
         setFailure(error instanceof StaffError ? error.status : 0);
       });
-  }, [source, branch, status, q, page]);
+  }, [source, branch, view]);
 
   useEffect(load, [load]);
 
@@ -407,7 +528,11 @@ function Register({
   };
 
   const total = listed?.total ?? 0;
-  const filtered = status !== null || q !== '';
+  const filtered = registerFiltered(view);
+  const clearFilters = () => {
+    setText('');
+    setView(clearRegisterFilters);
+  };
   const screenStatus = registerStatus({
     t,
     listed,
@@ -415,14 +540,138 @@ function Register({
     filtered,
     roles: user.roles,
     onRetry: load,
-    onClear: () => {
-      setStatus(null);
-      setText('');
-      setQ('');
-      setPage(1);
-    },
+    onClear: clearFilters,
   });
-  const columns = [t.hr.colPerson, t.hr.colRole, t.hr.colDepartment, t.hr.colStatus, t.hr.colJoined, t.hr.colLogin, ''];
+
+  const pager = useMemo(
+    () => ({
+      kind: 'pages' as const,
+      page: view.page,
+      pageSize: view.pageSize,
+      total,
+      onPage: (page: number) => setView((v) => ({ ...v, page })),
+      onPageSize: (size: number) => setView((v) => withRegisterPageSize(v, size)),
+      sizes: REGISTER_PAGE_SIZES,
+    }),
+    [view.page, view.pageSize, total],
+  );
+
+  const columns = useMemo<Column<StaffMember>[]>(
+    () => [
+      {
+        id: 'name',
+        header: t.hr.colPerson,
+        cell: ({ row }) => {
+          const m = row.original;
+          return (
+            <span className="flex items-center gap-3">
+              <StudentPhoto
+                name={m.fullName}
+                {...(m.hasPhoto ? { url: source.photoPath(m.id, m.photoUpdatedAt) } : {})}
+              />
+              <span className="flex min-w-0 flex-col">
+                <span className="cos-type-row-title">{m.fullName}</span>
+                <span className="cos-type-meta text-muted-foreground">{m.employeeNo}</span>
+              </span>
+            </span>
+          );
+        },
+      },
+      {
+        id: 'designation',
+        header: t.hr.colDesignation,
+        cell: ({ row }) =>
+          row.original.designation ? (
+            <Badge tone="selected">{row.original.designation}</Badge>
+          ) : (
+            <span className="cos-type-meta text-muted-foreground">{t.hr.notRecorded}</span>
+          ),
+      },
+      {
+        id: 'department',
+        header: t.hr.colDepartment,
+        cell: ({ row }) => <span className="cos-type-body">{row.original.department ?? '—'}</span>,
+      },
+      {
+        id: 'category',
+        header: t.hr.colCategory,
+        cell: ({ row }) => (
+          <span className="cos-type-body">
+            {row.original.category ? (t.hr.categories[row.original.category] ?? row.original.category) : '—'}
+          </span>
+        ),
+      },
+      {
+        id: 'status',
+        header: t.hr.colStatus,
+        cell: ({ row }) => <StaffStatusBadge status={row.original.status} t={t} />,
+      },
+      {
+        // Not sortable: whether somebody can sign in is a filter, not an order.
+        id: 'login',
+        header: t.hr.colLogin,
+        cell: ({ row }) => {
+          const m = row.original;
+          // Said plainly rather than implied: most support staff have no
+          // account. The phone is the teacher app's sign-in, so a click
+          // sets it (S3-API-13).
+          return (
+            <button
+              type="button"
+              className="cursor-pointer border-0 bg-transparent p-0"
+              onClick={() => setPhoneFor(m)}
+              title={t.appAccess.staffTitle}
+            >
+              <Badge tone={m.hasLogin ? 'read' : 'skipped'} className="gap-1.5">
+                {m.hasLogin ? (
+                  <Smartphone className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <KeyRound className="size-3.5" aria-hidden="true" />
+                )}
+                {m.loginPhone ?? (m.hasLogin ? t.hr.hasLogin : t.hr.noLogin)}
+              </Badge>
+            </button>
+          );
+        },
+      },
+      {
+        id: 'joinedOn',
+        header: t.hr.colJoined,
+        cell: ({ row }) => <span className="cos-type-body whitespace-nowrap">{row.original.joinedOn}</span>,
+      },
+      {
+        id: 'actions',
+        header: t.hr.colActions,
+        cell: ({ row }) => {
+          const m = row.original;
+          return (
+            <div className="text-right">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label={t.hr.rowActions(m.fullName)}>
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onSelect={() => setEditing(m)}>
+                    <Pencil /> {t.hr.editStaff}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setMarking(m)}>
+                    <UserMinus /> {t.hr.markStatus}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem destructive onSelect={() => setDeleting(m)}>
+                    <Trash2 /> {t.hr.deleteStaff}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          );
+        },
+      },
+    ],
+    [t, source],
+  );
 
   const empty =
     screenStatus.kind === 'empty' && !filtered ? (
@@ -435,11 +684,29 @@ function Register({
       />
     ) : null;
 
+  const choose = (
+    label: string,
+    value: string | null,
+    values: readonly { value: string; label: string }[],
+    set: (v: string | null) => void,
+  ) => (
+    <div className="w-44">
+      <Select
+        label={label}
+        value={value ?? ''}
+        onChange={(next) => set(next ? next : null)}
+        clearable
+        placeholder={t.hr.anyOption}
+        options={[...values]}
+      />
+    </div>
+  );
+
   return (
     <section aria-label={t.hr.tabRegister} className="flex flex-col gap-[var(--cos-space-base)]">
       {empty ?? (
         <Card className="flex flex-col gap-[var(--cos-space-base)]">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-end gap-2">
             <label className="min-w-56 flex-1">
               <span className="sr-only">{t.hr.search}</span>
               <Input
@@ -449,115 +716,68 @@ function Register({
                 placeholder={t.hr.search}
               />
             </label>
-            <div className="w-48">
-              <Select
-                label={t.hr.statusFilter}
-                value={status ?? ''}
-                onChange={(next) => {
-                  setStatus(next ? (next as StaffStatus) : null);
-                  setPage(1);
-                }}
-                clearable
-                placeholder={t.hr.everybody}
-                options={STAFF_STATUSES.map((value) => ({ value, label: t.hr.staffStatus[value] ?? value }))}
-              />
-            </div>
+            {choose(
+              t.hr.statusFilter,
+              view.status,
+              STAFF_STATUSES.map((value) => ({ value, label: t.hr.staffStatus[value] ?? value })),
+              (v) => setView((c) => withRegisterFilter(c, { status: v as StaffStatus | null })),
+            )}
+            {choose(
+              t.hr.categoryFilter,
+              view.category,
+              CATEGORIES.map((value) => ({ value, label: t.hr.categories[value] ?? value })),
+              (v) => setView((c) => withRegisterFilter(c, { category: v })),
+            )}
+            {options.departments.length > 0
+              ? choose(
+                  t.hr.departmentFilter,
+                  view.department,
+                  options.departments.map((d) => ({ value: d, label: d })),
+                  (v) => setView((c) => withRegisterFilter(c, { department: v })),
+                )
+              : null}
+            {options.designations.length > 0
+              ? choose(
+                  t.hr.designationFilter,
+                  view.designation,
+                  options.designations.map((d) => ({ value: d, label: d })),
+                  (v) => setView((c) => withRegisterFilter(c, { designation: v })),
+                )
+              : null}
+            {choose(
+              t.hr.loginFilter,
+              view.login === 'any' ? null : view.login,
+              [
+                { value: 'yes', label: t.hr.loginYes },
+                { value: 'no', label: t.hr.loginNo },
+              ],
+              (v) => setView((c) => withRegisterFilter(c, { login: v === 'yes' || v === 'no' ? v : 'any' })),
+            )}
+            {filtered ? (
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
+                {t.hr.clear}
+              </Button>
+            ) : null}
           </div>
 
           <Screen
             status={screenStatus}
-            skeleton={<SkeletonTable columns={columns} rows={PAGE_SIZE} />}
+            skeleton={
+              <SkeletonTable columns={columns.map((c) => String(c.header))} rows={Math.min(view.pageSize, 10)} />
+            }
           >
-            <div className="overflow-x-auto rounded-inner border border-border">
-              <Table aria-label={t.hr.tabRegister}>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    {columns.map((c, i) => (
-                      <TableHead key={i}>{c || <span className="sr-only">{t.hr.rowActions('')}</span>}</TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(listed?.items ?? []).map((m) => {
-                    const role = roleOf(m, t);
-                    return (
-                      <TableRow key={m.id}>
-                        <TableCell>
-                          <span className="flex items-center gap-3">
-                            <StudentPhoto
-                              name={m.fullName}
-                              {...(m.hasPhoto ? { url: source.photoPath(m.id, m.photoUpdatedAt) } : {})}
-                            />
-                            <span className="flex min-w-0 flex-col">
-                              <span className="cos-type-row-title">{m.fullName}</span>
-                              <span className="cos-type-meta text-muted-foreground">{m.employeeNo}</span>
-                            </span>
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          {role.recorded ? (
-                            <Badge tone="selected">{role.label}</Badge>
-                          ) : (
-                            <span className="cos-type-meta text-muted-foreground">{role.label}</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <span className="cos-type-body">{m.department ?? '—'}</span>
-                        </TableCell>
-                        <TableCell>
-                          <StaffStatusBadge status={m.status} t={t} />
-                        </TableCell>
-                        <TableCell>
-                          <span className="cos-type-body whitespace-nowrap">{m.joinedOn}</span>
-                        </TableCell>
-                        <TableCell>
-                          {/* Said plainly rather than implied: most support staff have no
-                              account. The phone is the teacher app's sign-in, so a click
-                              sets it (S3-API-13). */}
-                          <button
-                            type="button"
-                            className="cursor-pointer border-0 bg-transparent p-0"
-                            onClick={() => setPhoneFor(m)}
-                            title={t.appAccess.staffTitle}
-                          >
-                            <Badge tone={m.hasLogin ? 'read' : 'skipped'} className="gap-1.5">
-                              {m.hasLogin ? (
-                                <Smartphone className="size-3.5" aria-hidden="true" />
-                              ) : (
-                                <KeyRound className="size-3.5" aria-hidden="true" />
-                              )}
-                              {m.loginPhone ?? (m.hasLogin ? t.hr.hasLogin : t.hr.noLogin)}
-                            </Badge>
-                          </button>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" aria-label={t.hr.rowActions(m.fullName)}>
-                                <MoreHorizontal />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                              <DropdownMenuItem onSelect={() => setEditing(m)}>
-                                <Pencil /> {t.hr.editStaff}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onSelect={() => setMarking(m)}>
-                                <UserMinus /> {t.hr.markStatus}
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem destructive onSelect={() => setDeleting(m)}>
-                                <Trash2 /> {t.hr.deleteStaff}
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-            <Pager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
+            <DataTable
+              label={t.hr.tabRegister}
+              columns={columns}
+              data={listed?.items ?? []}
+              pager={pager}
+              sort={{
+                by: view.sort.by,
+                descending: view.sort.descending,
+                sortable: REGISTER_SORTABLE,
+                onSort: (by, descending) => setView((v) => withRegisterSort(v, by, descending)),
+              }}
+            />
           </Screen>
         </Card>
       )}
@@ -586,39 +806,6 @@ function Register({
         />
       ) : null}
     </section>
-  );
-}
-
-/** Previous and next, with where you are. Absent when everything fits on one page. */
-function Pager({
-  page,
-  pageSize,
-  total,
-  onPage,
-}: {
-  page: number;
-  pageSize: number;
-  total: number;
-  onPage: (next: number) => void;
-}) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  if (pages <= 1) return null;
-  const from = (page - 1) * pageSize + 1;
-  const to = Math.min(total, page * pageSize);
-  return (
-    <div className="flex items-center justify-between gap-2 pt-1">
-      <span className="cos-type-meta text-muted-foreground">
-        {from}–{to} / {total}
-      </span>
-      <span className="flex gap-2">
-        <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-          ‹
-        </Button>
-        <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
-          ›
-        </Button>
-      </span>
-    </div>
   );
 }
 

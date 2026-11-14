@@ -7729,6 +7729,18 @@
         "S2-API-03"
       ],
       "notes": "Owner, 2026-11-14: \"add tanstack table with filters and sorting with pagination\" for the staff list, which held 101 people at Sairam after the staff seed. GET /v1/staff took q, status and campus only, ordered by name, and accepted any pageSize. Now: category, department and designation (exact, case aside), hasLogin, sort over a closed list (name, employeeNo, designation, department, category, joinedOn, status) with desc, each ending in name and id so pages never overlap; q also matches phone and email and its % and _ are characters, not wildcards; pageSize is capped at 200. Tests: services/api/test/staff-register-api.test.mjs (filters, both directions, refused sort and size, another school never in a filtered list)."
+    },
+    {
+      "id": "S4-WEB-91",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "The staff register is the shared TanStack table: search, filters, sortable headers and pages",
+      "deps": [
+        "S4-API-94",
+        "S4-API-77"
+      ],
+      "notes": "Owner, 2026-11-14: \"add tanstack table with filters and sorting with pagination\" for the staff list. The Register tab drew its own table and pager while 25 other lists use ui/data-table.tsx. It now uses DataTable: server pages of 25 with 10/25/50/100 to choose, headers that ask the server to sort (name, designation, department, category, status, joined), a debounced search, and filters for status, category, department, designation (the school's own Settings lists, by label) and login. Any change to a filter, the sort or the page size goes back to page 1, in one place (RegisterView and the with* helpers). Empty because of filters offers Clear, which keeps the sort and page size. Filters live in component state, as on the students list. The old Role column is split into Designation and Category. Tests: apps/console/test/hr.test.mjs."
     }
   ]
 }
