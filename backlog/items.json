@@ -4615,11 +4615,12 @@
       "slice": 3,
       "area": "API",
       "days": 3,
-      "title": "Issue invoices from an active fee structure, per class and instalment",
+      "title": "Issue invoices for an instalment: each pupil's class or stream fees, their admission fee if new, and their bus fare, on one bill",
       "deps": [
-        "S3-DAT-07"
+        "S4-API-102",
+        "S4-API-103"
       ],
-      "notes": "Found by S3-DAT-07 (the sandbox year seed), opening each module as its role. Nothing in the product creates an invoice: fees has structures, finance reads invoices, and the only INSERT INTO invoice outside tests is the S3-DAT-07 seed and the load seed. A school can price a class and then cannot bill it. Add POST /v1/fees/structures/{id}/invoices (instalment, optional section, issue date): one invoice per enrolled child, numbered from the campus series with invoice_next_number, lines copied from the structure, concessions applied from fee_concession_scheme, idempotent on (student, year, instalment) so a second call issues nothing. Under invoicing_payments A (the principal approves money), audited per invoice in the same transaction, supplier GSTIN and place of supply from the campus. Then the seed in seed-year.ts can call it instead of writing SQL. Tests: second call issues zero, a child already billed is skipped, cross-tenant zero rows, a draft structure is refused."
+      "notes": "Found by S3-DAT-07 (the sandbox year seed), opening each module as its role. Nothing in the product creates an invoice: fees has structures, finance reads invoices, and the only INSERT INTO invoice outside tests is the S3-DAT-07 seed and the load seed. A school can price a class and then cannot bill it. Add POST /v1/fees/structures/{id}/invoices (instalment, optional section, issue date): one invoice per enrolled child, numbered from the campus series with invoice_next_number, lines copied from the structure, concessions applied from fee_concession_scheme, idempotent on (student, year, instalment) so a second call issues nothing. Under invoicing_payments A (the principal approves money), audited per invoice in the same transaction, supplier GSTIN and place of supply from the campus. Then the seed in seed-year.ts can call it instead of writing SQL. Tests: second call issues zero, a child already billed is skipped, cross-tenant zero rows, a draft structure is refused. RE-SCOPED by META-120 (owner, 2026-11-14): one invoice per pupil per instalment (invoice_one_per_instalment allows no other) composed from the structure that applies to them (stream over class-wide, S4-API-102), the new-admission structure if they were admitted that year, and their transport fare if they hold a seat on the due date (S4-API-103). Dry run returns the counts and totals without writing. Concession schemes are not attached to pupils in the data, so concessions stay per invoice as today; noted, not invented. S3-DAT-07 removed as a dependency: the year seed shipped as a1ebb40b (#200) without its Item trailer, so status still reads it as todo - the dependency is met in fact."
     },
     {
       "id": "S3-API-60",
@@ -7915,6 +7916,72 @@
         "S4-API-97"
       ],
       "notes": "Owner, 2026-11-14: chose \"full number, encrypted\". S4-API-97 stores the whole number (UDISE+ needs it) in plain text, while staff records keep only the last four (0278, citing the Aadhaar Act). Encrypt student.aadhaar at rest with a key held outside the database (AWS KMS in the pilot, an env key locally), keep a last-four column for the mask and for matching, and decrypt only in the API for readers the field mask allows; nothing else in the code reads the column. No encryption exists in the codebase yet, so this item sets the pattern (envelope encryption, key rotation noted). Existing plain rows are encrypted by the migration. Tests: the stored value is not the number, masked and unmasked reads as before, cross-tenant zero rows, export and audit never carry the plain number."
+    },
+    {
+      "id": "S4-API-101",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A student carries the date they were admitted, so a fee can tell a new admission from a returning pupil",
+      "deps": [
+        "S2-API-03"
+      ],
+      "notes": "Owner, 2026-11-14: \"Include the Not Included Fee wherever the place is necessary\" - after Sairam's 14 class structures were set up, admission fees, transport fees and stream-wise fees for Std 11/12 had nowhere to go, and nothing in the product issues a fee invoice at all. Owner chose to build it properly (META-120). student.admitted_on (date, nullable: unknown is never \"new\"), migration 0292. Set on create, amend and the import (an Admission date column, read day first like date of birth), and by converting an accepted application. A pupil is a new admission for academic year Y when admitted_on falls in Y (1 April to 31 March, as academicYearNow). Imported rosters do not become new because they were created today: created_at is never used. Tests: set, amended, imported, cross-tenant zero rows, audit."
+    },
+    {
+      "id": "S4-API-102",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "A fee structure can apply to chosen sections (a stream) and to new admissions only",
+      "deps": [
+        "S4-API-101"
+      ],
+      "notes": "Owner, 2026-11-14: \"Include the Not Included Fee wherever the place is necessary\" - after Sairam's 14 class structures were set up, admission fees, transport fees and stream-wise fees for Std 11/12 had nowhere to go, and nothing in the product issues a fee invoice at all. Owner chose to build it properly (META-120). Migration 0293: fee_structure_section (structure, section) - empty means the whole class; fee_structure.audience 'all' | 'new_admissions'. Std 11 Biology and Std 11 Commerce become two structures on one class, each for its sections; the admission fee is a structure for new admissions only, class-wide or campus-wide. Activation refuses two active 'all' structures that would both bill one section in one year (a pupil billed twice for tuition), naming the clash; new-admission structures may stack on top. The API answers which structure, if any, applies to a given pupil, which the issue run (S3-API-59) uses. Tests: sections must belong to the class, the clash is refused, a pupil resolves to the stream structure over the class-wide one, new_admissions resolves only for pupils admitted that year."
+    },
+    {
+      "id": "S4-API-103",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Transport fares: what each stop costs for the year, by instalment, billed to pupils who hold a seat",
+      "deps": [
+        "S4-API-102"
+      ],
+      "notes": "Owner, 2026-11-14: \"Include the Not Included Fee wherever the place is necessary\" - after Sairam's 14 class structures were set up, admission fees, transport fees and stream-wise fees for Std 11/12 had nowhere to go, and nothing in the product issues a fee invoice at all. Owner chose to build it properly (META-120). Migration 0294: transport_fare (route, stop or the whole route, academic year, instalment, amount_paise, due_on) on a Transport fee head the school picks. A pupil's fare is their assignment's stop, else the route's flat fare. Only pupils with a transport_assignment active on the instalment's due date are billed. CRUD under transport W; reading under fee R. Tests: stop over route, no seat no fare, cross-tenant zero rows, audit."
+    },
+    {
+      "id": "S4-WEB-98",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Fee structure screen: choose sections for a stream structure and mark one for new admissions; the student form and import take the admission date",
+      "deps": [
+        "S4-API-102"
+      ],
+      "notes": "Owner, 2026-11-14: \"Include the Not Included Fee wherever the place is necessary\" - after Sairam's 14 class structures were set up, admission fees, transport fees and stream-wise fees for Std 11/12 had nowhere to go, and nothing in the product issues a fee invoice at all. Owner chose to build it properly (META-120). The create and edit dialogs gain Sections (empty = whole class) and Who pays (everyone in the class / new admissions only); the list shows both and the activation clash in words. The student dialog and the import template gain Admission date. Five states, en and hi."
+    },
+    {
+      "id": "S4-WEB-99",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Transport fares on the routes screen: a fare per stop or per route, by term",
+      "deps": [
+        "S4-API-103"
+      ],
+      "notes": "Owner, 2026-11-14: \"Include the Not Included Fee wherever the place is necessary\" - after Sairam's 14 class structures were set up, admission fees, transport fees and stream-wise fees for Std 11/12 had nowhere to go, and nothing in the product issues a fee invoice at all. Owner chose to build it properly (META-120). On Transport, each route gains Fares: a flat route fare and per-stop overrides for each instalment, in a dialog. Five states, en and hi."
+    },
+    {
+      "id": "S4-WEB-100",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Issue invoices from the fee structure screen: pick a class (or all) and an instalment, preview, issue",
+      "deps": [
+        "S3-API-59"
+      ],
+      "notes": "Owner, 2026-11-14: \"Include the Not Included Fee wherever the place is necessary\" - after Sairam's 14 class structures were set up, admission fees, transport fees and stream-wise fees for Std 11/12 had nowhere to go, and nothing in the product issues a fee invoice at all. Owner chose to build it properly (META-120). A dry run shows how many pupils will be billed and for how much, who is already billed and who has no structure; issuing is a second press. Principal only (invoicing_payments A). Five states, en and hi."
     }
   ]
 }

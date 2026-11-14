@@ -353,7 +353,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 | `S3-API-57` | API | 1 | Any platform operator decides a refund dispute (owner decision G2) | S3-API-51, S3-API-56 |
 | `S3-API-58` | API | 0.5 | The chat push test fails by chance: it takes a random recipient row and searches random ids for "38" | S3-MOB-10 |
 | `S3-DAT-07` | DAT | 5 | The sandbox school lives a real year: every module seeded and every role able to sign in | S1-DAT-06 |
-| `S3-API-59` | API | 3 | Issue invoices from an active fee structure, per class and instalment | S3-DAT-07 |
+| `S3-API-59` | API | 3 | Issue invoices for an instalment: each pupil's class or stream fees, their admission fee if new, and their bus fare, on one bill | S4-API-102, S4-API-103 |
 | `S3-API-60` | API | 2 | Record a payment taken at the school counter: cash, cheque, a receipt number from a gapless series | S3-API-59 |
 | `S3-API-61` | API | 2 | Staff register: edit a record, mark someone left or on leave, and delete a mistaken entry | S3-DAT-07 |
 | `S3-API-62` | API | 1.5 | Salary components and leave types: install the defaults and let a school edit them | S3-DAT-07 |
@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 390 items, 735.35 engineer-days
+Weeks 15-22 - 396 items, 743.85 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -757,3 +757,9 @@ Weeks 15-22 - 390 items, 735.35 engineer-days
 | `S4-MOB-30` | MOB | 1.5 | Parents see the teacher-approved AI reading of their child in the parent app | S4-WEB-96 |
 | `S4-WEB-97` | WEB | 1.5 | Payroll without typing every payslip: a Salary section on each staff record, and Put everyone on the run | S4-API-96, S4-WEB-92 |
 | `S4-API-100` | API | 1.5 | A pupil's Aadhaar is encrypted in the database: readable only through the API, never from a copy or a backup | S4-API-97 |
+| `S4-API-101` | API | 1 | A student carries the date they were admitted, so a fee can tell a new admission from a returning pupil | S2-API-03 |
+| `S4-API-102` | API | 2 | A fee structure can apply to chosen sections (a stream) and to new admissions only | S4-API-101 |
+| `S4-API-103` | API | 1.5 | Transport fares: what each stop costs for the year, by instalment, billed to pupils who hold a seat | S4-API-102 |
+| `S4-WEB-98` | WEB | 1.5 | Fee structure screen: choose sections for a stream structure and mark one for new admissions; the student form and import take the admission date | S4-API-102 |
+| `S4-WEB-99` | WEB | 1 | Transport fares on the routes screen: a fare per stop or per route, by term | S4-API-103 |
+| `S4-WEB-100` | WEB | 1.5 | Issue invoices from the fee structure screen: pick a class (or all) and an instalment, preview, issue | S3-API-59 |
