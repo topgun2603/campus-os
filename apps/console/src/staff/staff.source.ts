@@ -16,6 +16,9 @@ export type Payslip = components['schemas']['Payslip'];
 export type LeaveRequest = components['schemas']['LeaveRequest'];
 export type LeaveType = components['schemas']['LeaveType'];
 export type SalaryComponent = components['schemas']['SalaryComponent'];
+export type SalaryComponentView = components['schemas']['SalaryComponentView'];
+export type NewSalaryComponent = components['schemas']['AddSalaryComponent'];
+export type SalaryComponentChange = components['schemas']['AmendSalaryComponent'];
 export type StaffLogin = components['schemas']['StaffLogin'];
 export type CreateStaff = components['schemas']['CreateStaff'];
 export type UpdateStaff = components['schemas']['UpdateStaff'];
@@ -107,6 +110,19 @@ export interface StaffSource {
   leave(status?: LeaveStatus): Promise<LeaveRequest[]>;
   decideLeave(id: string, status: LeaveVerdict, note?: string): Promise<LeaveRequest>;
   components(): Promise<SalaryComponent[]>;
+  /**
+   * The salary structure as Settings shapes it (S4-API-95): retired ones too,
+   * and whether each is in use. Admin on payroll; every write answers with the
+   * whole list, so the screen never assembles it.
+   */
+  manageComponents(): Promise<SalaryComponentView[]>;
+  addComponent(body: NewSalaryComponent): Promise<SalaryComponentView[]>;
+  /** The usual Indian set, only the ones the school lacks. */
+  addUsualComponents(): Promise<SalaryComponentView[]>;
+  amendComponent(id: string, body: SalaryComponentChange): Promise<SalaryComponentView[]>;
+  orderComponents(ids: string[]): Promise<SalaryComponentView[]>;
+  /** 409 once it is on a payslip or a salary: retire it instead. */
+  deleteComponent(id: string): Promise<void>;
   leaveTypes(): Promise<LeaveType[]>;
   /** Their app login: the phone they sign in to the teacher app with (S3-API-13). */
   login(id: string): Promise<StaffLogin>;
@@ -286,6 +302,40 @@ export function apiStaffSource(client: ApiClient): StaffSource {
     async components() {
       const r = await client.GET('/v1/staff/salary-components', {});
       return ok(r.data, r.response);
+    },
+
+    async manageComponents() {
+      const r = await client.GET('/v1/staff/salary-components/manage', {});
+      return ok(r.data, r.response);
+    },
+
+    async addComponent(body) {
+      const r = await client.POST('/v1/staff/salary-components', { body });
+      if (!r.response.ok || !r.data) throw await refusal(r);
+      return r.data;
+    },
+
+    async addUsualComponents() {
+      const r = await client.POST('/v1/staff/salary-components/usual', {});
+      if (!r.response.ok || !r.data) throw await refusal(r);
+      return r.data;
+    },
+
+    async amendComponent(id, body) {
+      const r = await client.PATCH('/v1/staff/salary-components/{id}', { params: { path: { id } }, body });
+      if (!r.response.ok || !r.data) throw await refusal(r);
+      return r.data;
+    },
+
+    async orderComponents(ids) {
+      const r = await client.PUT('/v1/staff/salary-components/order', { body: { ids } });
+      if (!r.response.ok || !r.data) throw await refusal(r);
+      return r.data;
+    },
+
+    async deleteComponent(id) {
+      const r = await client.DELETE('/v1/staff/salary-components/{id}', { params: { path: { id } } });
+      if (!r.response.ok) throw await refusal(r);
     },
 
     async leaveTypes() {

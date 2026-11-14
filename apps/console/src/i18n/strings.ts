@@ -1237,6 +1237,43 @@ export interface Strings {
     departmentFilter: string;
     designationFilter: string;
     loginFilter: string;
+    tabComponents: string;
+    sc: {
+      lead: string;
+      earnings: string;
+      deductions: string;
+      add: string;
+      addTitle: string;
+      editTitle: (name: string) => string;
+      name: string;
+      nameNeeded: string;
+      kind: string;
+      earning: string;
+      deduction: string;
+      statutory: string;
+      fixedNote: string;
+      save: string;
+      saving: string;
+      usual: string;
+      usualLead: string;
+      none: string;
+      noneOfKind: string;
+      failed: string;
+      writeFailed: string;
+      edit: string;
+      retire: string;
+      restore: string;
+      del: string;
+      up: (name: string) => string;
+      down: (name: string) => string;
+      actions: (name: string) => string;
+      statutoryBadge: string;
+      inUseBadge: string;
+      retiredBadge: string;
+      deleteTitle: (name: string) => string;
+      deleteBody: string;
+      typePrompt: string;
+    };
     categories: Record<string, string>;
     save: string;
     saving: string;
@@ -7096,7 +7133,7 @@ const en: Strings = {
     addSomebody: 'Add somebody to this run',
     whoToAdd: 'Who',
     chooseSomebody: 'Choose a member of staff',
-    noComponents: 'This school has no salary components set up, so nobody can be paid yet.',
+    noComponents: 'This school has no salary components set up, so nobody can be paid yet. Add them on the Salary components tab.',
     deduction: 'deduction',
     statutory: 'statutory',
     lopDays: 'Days of loss of pay',
@@ -7153,6 +7190,43 @@ const en: Strings = {
     departmentFilter: 'Department',
     designationFilter: 'Designation',
     loginFilter: 'App login',
+    tabComponents: 'Salary components',
+    sc: {
+      lead: 'What a payslip is made of. Earnings add to pay, deductions come out of it; statutory deductions are the ones the law requires: PF, ESI, professional tax, TDS.',
+      earnings: 'Earnings',
+      deductions: 'Deductions',
+      add: 'Add a component',
+      addTitle: 'Add a salary component',
+      editTitle: (name: string) => `Edit ${name}`,
+      name: 'Name',
+      nameNeeded: 'Give the component a name.',
+      kind: 'Adds or deducts',
+      earning: 'Earning: adds to pay',
+      deduction: 'Deduction: comes out of pay',
+      statutory: 'Statutory deduction (PF, ESI, professional tax, TDS)',
+      fixedNote: 'This is already on a payslip or a salary, so whether it adds or deducts, and whether it is statutory, cannot change: paid payslips were added up that way. Retire it and add a new one instead.',
+      save: 'Save',
+      saving: 'Saving…',
+      usual: 'Start with the usual set',
+      usualLead: 'Basic, HRA, DA, conveyance and special allowance; PF, ESI, professional tax and TDS. Only the ones you do not have are added.',
+      none: 'No salary components yet, so nobody can be paid.',
+      noneOfKind: 'None yet.',
+      failed: 'the salary components',
+      writeFailed: 'That did not save. Try again.',
+      edit: 'Edit',
+      retire: 'Retire',
+      restore: 'Restore',
+      del: 'Delete',
+      up: (name: string) => `Move ${name} up`,
+      down: (name: string) => `Move ${name} down`,
+      actions: (name: string) => `Actions for ${name}`,
+      statutoryBadge: 'Statutory',
+      inUseBadge: 'In use',
+      retiredBadge: 'Retired',
+      deleteTitle: (name: string) => `Delete ${name}?`,
+      deleteBody: 'Nothing uses it yet, so it can be removed for good.',
+      typePrompt: 'Type its name to confirm',
+    },
     categories: { teaching: 'Teaching', administration: 'Administration', support: 'Support', transport: 'Transport' },
     save: 'Save',
     saving: 'Saving…',
@@ -14004,7 +14078,7 @@ const hi: Strings = {
     addSomebody: 'इस चक्र में किसी को जोड़ें',
     whoToAdd: 'कौन',
     chooseSomebody: 'कोई कर्मचारी चुनें',
-    noComponents: 'इस स्कूल में वेतन के घटक तय नहीं हैं, इसलिए किसी को भुगतान नहीं हो सकता।',
+    noComponents: 'इस स्कूल में वेतन के घटक तय नहीं हैं, इसलिए किसी को भुगतान नहीं हो सकता। उन्हें वेतन घटक टैब पर जोड़ें।',
     deduction: 'कटौती',
     statutory: 'वैधानिक',
     lopDays: 'बिना वेतन के दिन',
@@ -14061,6 +14135,43 @@ const hi: Strings = {
     departmentFilter: 'विभाग',
     designationFilter: 'पद',
     loginFilter: 'ऐप लॉगिन',
+    tabComponents: 'वेतन घटक',
+    sc: {
+      lead: 'वेतन पर्ची किससे बनती है। आय वेतन में जुड़ती है, कटौती उसमें से घटती है; वैधानिक कटौतियाँ वे हैं जो कानून माँगता है: पीएफ, ईएसआई, व्यवसाय कर, टीडीएस।',
+      earnings: 'आय',
+      deductions: 'कटौतियाँ',
+      add: 'घटक जोड़ें',
+      addTitle: 'वेतन घटक जोड़ें',
+      editTitle: (name: string) => `${name} बदलें`,
+      name: 'नाम',
+      nameNeeded: 'घटक का नाम दें।',
+      kind: 'जोड़ता है या घटाता है',
+      earning: 'आय: वेतन में जुड़ता है',
+      deduction: 'कटौती: वेतन से घटता है',
+      statutory: 'वैधानिक कटौती (पीएफ, ईएसआई, व्यवसाय कर, टीडीएस)',
+      fixedNote: 'यह पहले से किसी वेतन पर्ची या वेतन पर है, इसलिए यह जोड़ता है या घटाता है, और वैधानिक है या नहीं, बदला नहीं जा सकता: चुकाई गई पर्चियाँ इसी तरह जोड़ी गई थीं। इसे सेवानिवृत्त करें और नया घटक जोड़ें।',
+      save: 'सहेजें',
+      saving: 'सहेजा जा रहा है…',
+      usual: 'सामान्य घटकों से शुरू करें',
+      usualLead: 'बेसिक, एचआरए, डीए, वाहन और विशेष भत्ता; पीएफ, ईएसआई, व्यवसाय कर और टीडीएस। केवल वे जोड़े जाते हैं जो आपके पास नहीं हैं।',
+      none: 'अभी कोई वेतन घटक नहीं है, इसलिए किसी को वेतन नहीं दिया जा सकता।',
+      noneOfKind: 'अभी कोई नहीं।',
+      failed: 'वेतन घटक',
+      writeFailed: 'यह सहेजा नहीं गया। फिर से कोशिश करें।',
+      edit: 'बदलें',
+      retire: 'सेवानिवृत्त करें',
+      restore: 'वापस लाएँ',
+      del: 'हटाएँ',
+      up: (name: string) => `${name} ऊपर ले जाएँ`,
+      down: (name: string) => `${name} नीचे ले जाएँ`,
+      actions: (name: string) => `${name} के लिए कार्रवाई`,
+      statutoryBadge: 'वैधानिक',
+      inUseBadge: 'उपयोग में',
+      retiredBadge: 'सेवानिवृत्त',
+      deleteTitle: (name: string) => `${name} हटाएँ?`,
+      deleteBody: 'अभी इसका कोई उपयोग नहीं है, इसलिए इसे हमेशा के लिए हटाया जा सकता है।',
+      typePrompt: 'पुष्टि के लिए इसका नाम लिखें',
+    },
     categories: { teaching: 'शिक्षण', administration: 'प्रशासन', support: 'सहायक', transport: 'परिवहन' },
     save: 'सहेजें',
     saving: 'सहेज रहे हैं…',

@@ -56,6 +56,7 @@ import {
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
+import { SalaryComponents } from './SalaryComponents.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { rupees } from '../money.js';
@@ -108,7 +109,7 @@ const PAGE_SIZE = 10;
 const STAFF_STATUSES: StaffStatus[] = ['active', 'on_leave', 'suspended', 'left'];
 const LEAVE_STATUSES: LeaveStatus[] = ['pending', 'approved', 'rejected'];
 
-export type StaffTab = 'register' | 'payroll' | 'leave';
+export type StaffTab = 'register' | 'payroll' | 'leave' | 'components';
 
 export interface StaffScreenProps {
   source: StaffSource;
@@ -177,6 +178,12 @@ export function StaffScreen({ source }: StaffScreenProps) {
   // counter changes each press so the same tab can be told twice.
   const [addSignal, setAddSignal] = useState(0);
   const [runSignal, setRunSignal] = useState(0);
+  const [componentSignal, setComponentSignal] = useState(0);
+  // Shaping the salary structure is Admin on payroll (S4-API-95). Unknown
+  // modules show the tab, and the server's 403 is the no-permission state.
+  const modules = useModules();
+  const shapesPay =
+    !modules || modules.modules.some((m) => m.key === 'staff_hr_payroll' && m.level === 'A');
 
   const run = overview.lastRun;
   return (
@@ -192,6 +199,11 @@ export function StaffScreen({ source }: StaffScreenProps) {
           <Button onClick={() => setRunSignal((n) => n + 1)}>
             <Plus aria-hidden="true" />
             {t.hr.openRunTitle}
+          </Button>
+        ) : tab === 'components' ? (
+          <Button onClick={() => setComponentSignal((n) => n + 1)}>
+            <Plus aria-hidden="true" />
+            {t.hr.sc.add}
           </Button>
         ) : null}
       </header>
@@ -241,6 +253,7 @@ export function StaffScreen({ source }: StaffScreenProps) {
         onTab={setTab}
         t={t}
         counts={{ payroll: overview.runsNeedingAction ?? 0, leave: overview.leaveWaiting ?? 0 }}
+        shapesPay={shapesPay}
       />
 
       {tab === 'register' ? (
@@ -248,6 +261,7 @@ export function StaffScreen({ source }: StaffScreenProps) {
       ) : null}
       {tab === 'payroll' ? <Payroll source={source} runSignal={runSignal} onChanged={refresh} /> : null}
       {tab === 'leave' ? <Leave source={source} onChanged={refresh} /> : null}
+      {tab === 'components' && shapesPay ? <SalaryComponents source={source} addSignal={componentSignal} /> : null}
     </div>
   );
 }
@@ -265,16 +279,19 @@ function Tabs({
   onTab,
   t,
   counts,
+  shapesPay,
 }: {
   tab: StaffTab;
   onTab: (next: StaffTab) => void;
   t: Strings;
   counts: { payroll: number; leave: number };
+  shapesPay: boolean;
 }) {
   const tabs: { value: StaffTab; label: string; count: number }[] = [
     { value: 'register', label: t.hr.tabRegister, count: 0 },
     { value: 'payroll', label: t.hr.tabPayroll, count: counts.payroll },
     { value: 'leave', label: t.hr.tabLeave, count: counts.leave },
+    ...(shapesPay ? [{ value: 'components' as const, label: t.hr.tabComponents, count: 0 }] : []),
   ];
 
   return (

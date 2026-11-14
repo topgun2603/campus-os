@@ -565,3 +565,136 @@ test('the register loads as a table skeleton, with the columns it will have', ()
   const html = renderToStaticMarkup(h(TenantProvider, { value: tenant() }, h(StaffScreen, { source })));
   assert.match(html, new RegExp(t.hr.colDesignation));
 });
+
+// ------------------------------------------- salary components (S4-WEB-92)
+
+const { SalaryComponents, groupComponents, movedOrder, lacksUsual, componentsStatus } = await import(
+  '../dist-test/staff/SalaryComponents.js'
+);
+
+const comp = (id, kind, ordinal, extra = {}) => ({
+  id,
+  key: id,
+  name: id.toUpperCase(),
+  kind,
+  statutory: false,
+  active: true,
+  inUse: false,
+  ordinal,
+  ...extra,
+});
+const structure = [
+  comp('pf', 'deduction', 0, { statutory: true }),
+  comp('basic', 'earning', 1),
+  comp('hra', 'earning', 2),
+  comp('pt', 'deduction', 3, { statutory: true }),
+];
+
+test('components group as a payslip reads: earnings first, each in the school’s order', () => {
+  const g = groupComponents(structure);
+  assert.deepEqual(g.earning.map((c) => c.id), ['basic', 'hra']);
+  assert.deepEqual(g.deduction.map((c) => c.id), ['pf', 'pt']);
+});
+
+test('moving a component moves it within its group and sends every id once', () => {
+  assert.deepEqual(movedOrder(structure, 'hra', -1), ['hra', 'basic', 'pf', 'pt']);
+  assert.deepEqual(movedOrder(structure, 'pf', 1), ['basic', 'hra', 'pt', 'pf']);
+  // Already at the end of its group: nothing to send.
+  assert.equal(movedOrder(structure, 'basic', -1), null);
+  assert.equal(movedOrder(structure, 'pt', 1), null);
+  assert.equal(movedOrder(structure, 'nobody', 1), null);
+});
+
+test('the usual set is offered only while something in it is missing', () => {
+  assert.equal(lacksUsual(structure), true);
+  const full = ['basic', 'hra', 'da', 'conveyance', 'special', 'pf', 'esi', 'pt', 'tds'].map((k, i) =>
+    comp(k, i < 5 ? 'earning' : 'deduction', i),
+  );
+  assert.equal(lacksUsual(full), false);
+});
+
+test('the five states: a 403 asks for the role, a failure retries, none offers the usual set', () => {
+  const base = { t, roles: ['accounts'], onRetry: noop, onUsual: noop };
+  assert.equal(componentsStatus({ ...base, list: null, failure: 403 }).kind, 'noPermission');
+  const failed = componentsStatus({ ...base, list: null, failure: 500 });
+  assert.equal(failed.kind, 'error');
+  assert.equal(failed.onRetry, noop);
+  assert.equal(componentsStatus({ ...base, list: null, failure: null }).kind, 'loading');
+  let usual = 0;
+  const empty = componentsStatus({ ...base, list: [], failure: null, onUsual: () => usual++ });
+  assert.equal(empty.kind, 'empty');
+  assert.equal(empty.action, t.hr.sc.usual);
+  empty.onAction();
+  assert.equal(usual, 1);
+  assert.equal(componentsStatus({ ...base, list: structure, failure: null }).kind, 'ready');
+});
+
+test('the tab loads as a skeleton, inside its own labelled region', () => {
+  const source = { manageComponents: () => new Promise(() => undefined) };
+  const html = renderToStaticMarkup(h(TenantProvider, { value: tenant() }, h(SalaryComponents, { source, addSignal: 0 })));
+  assert.match(html, /data-part="salary-components"/);
+  assert.match(html, /aria-label="Salary components"/);
+  assert.match(html, /What a payslip is made of/);
+});
+
+test('the source reads and shapes components at their own paths, and a refusal carries the server’s sentence', async () => {
+  const calls = [];
+  const answer = [comp('basic', 'earning', 0)];
+  const client = {
+    GET: (path) => {
+      calls.push(['GET', path]);
+      return Promise.resolve({ data: answer, response: { ok: true, status: 200 } });
+    },
+    POST: (path, options) => {
+      calls.push(['POST', path, options.body]);
+      if (options.body?.name === 'Basic') {
+        return Promise.resolve({
+          error: { message: 'There is already a component called Basic.' },
+          response: { ok: false, status: 409 },
+        });
+      }
+      return Promise.resolve({ data: answer, response: { ok: true, status: 200 } });
+    },
+    PATCH: (path, options) => {
+      calls.push(['PATCH', path, options.params.path.id, options.body]);
+      return Promise.resolve({ data: answer, response: { ok: true, status: 200 } });
+    },
+    PUT: (path, options) => {
+      calls.push(['PUT', path, options.body]);
+      return Promise.resolve({ data: answer, response: { ok: true, status: 200 } });
+    },
+    DELETE: (path, options) => {
+      calls.push(['DELETE', path, options.params.path.id]);
+      return Promise.resolve({
+        error: { message: 'BASIC is on a payslip or a salary, so it stays for the record.' },
+        response: { ok: false, status: 409 },
+      });
+    },
+  };
+  const source = apiStaffSource(client);
+  assert.deepEqual(await source.manageComponents(), answer);
+  await source.addUsualComponents();
+  await source.amendComponent('c1', { active: false });
+  await source.orderComponents(['b', 'a']);
+  await assert.rejects(source.addComponent({ name: 'Basic', kind: 'earning', statutory: false }), (e) => {
+    assert.ok(e instanceof StaffError);
+    assert.equal(e.status, 409);
+    assert.match(e.message, /already a component called Basic/);
+    return true;
+  });
+  await assert.rejects(source.deleteComponent('c1'), (e) => e instanceof StaffError && e.status === 409);
+  assert.deepEqual(calls, [
+    ['GET', '/v1/staff/salary-components/manage'],
+    ['POST', '/v1/staff/salary-components/usual', undefined],
+    ['PATCH', '/v1/staff/salary-components/{id}', 'c1', { active: false }],
+    ['PUT', '/v1/staff/salary-components/order', { ids: ['b', 'a'] }],
+    ['POST', '/v1/staff/salary-components', { name: 'Basic', kind: 'earning', statutory: false }],
+    ['DELETE', '/v1/staff/salary-components/{id}', 'c1'],
+  ]);
+});
+
+test('Hindi carries every salary component string English has', () => {
+  const hi = stringsFor('hi');
+  assert.deepEqual(Object.keys(hi.hr.sc).sort(), Object.keys(t.hr.sc).sort());
+  assert.notEqual(hi.hr.tabComponents, t.hr.tabComponents);
+});
