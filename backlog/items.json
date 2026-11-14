@@ -8013,6 +8013,17 @@
         "S4-API-104"
       ],
       "notes": "Owner, 2026-11-14 (see S4-PLT-72): Sairam's 14 priced class drafts had to be put in force one at a time. On the Classes tab, someone holding fee_structure A sees \"Put drafts in force (N)\"; it opens a dialog (package dialog layout: header, list scrolling inside, fixed footer) listing each draft with class, name and year total - priced ones ticked, ones with nothing priced shown and not tickable - and \"Put N in force\". Afterwards the page says how many went and names any skipped with the server's reason; a refusal stays in the dialog. Hidden for W-only and when nothing is a draft, disabled offline. English and Hindi."
+    },
+    {
+      "id": "S4-MOB-31",
+      "slice": 4,
+      "area": "MOB",
+      "days": 0.5,
+      "title": "The Dart client compiles again: the generated serializers import dart:typed_data for the upload models",
+      "deps": [
+        "S4-MOB-26"
+      ],
+      "notes": "Found building S4-MOB-30 (2026-11-14): after a fresh pnpm mobile:client, contracts/dart/lib/src/serializers.g.dart refers to Uint8List without importing dart:typed_data, so no Flutter test can load (kit_items included). It comes from the support-ticket upload models, not from S4-MOB-30. The agent added the import by hand to the gitignored generated file only to run its tests. Fix it where the client is generated (scripts/dart-client.mjs or the generator config), the way S4-MOB-26 fixed the build field, and check CI's Dart client job. Also seen: parent_home_test \"a refresh that fails offline keeps the figures\" fails on a 9:00 AM time-format match on this laptop, with or without S4-MOB-30."
     }
   ]
 }
