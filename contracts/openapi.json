@@ -3117,6 +3117,68 @@
         ],
         "type": "object"
       },
+      "ApproveClassReadings": {
+        "properties": {
+          "readingIds": {
+            "description": "The drafts the teacher read on the screen. Only those are approved - a draft that arrived since waits for its own reading - and only those still drafts, in this class, in the caller’s reach.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "readingIds"
+        ],
+        "type": "object"
+      },
+      "ApproveEditedReading": {
+        "properties": {
+          "concerns": {
+            "items": {
+              "$ref": "#/components/schemas/EditedReadingPoint"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "nextSteps": {
+            "items": {
+              "$ref": "#/components/schemas/EditedReadingStep"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "note": {
+            "description": "Optional, kept with the decision.",
+            "example": "Checked against the register.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "strengths": {
+            "items": {
+              "$ref": "#/components/schemas/EditedReadingPoint"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "summary": {
+            "description": "The summary as the teacher words it.",
+            "maxLength": 2000,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "strengths",
+          "concerns",
+          "nextSteps"
+        ],
+        "type": "object"
+      },
       "ApproveForSchool": {
         "properties": {
           "reason": {
@@ -3135,6 +3197,17 @@
         ],
         "type": "object"
       },
+      "ApproveReading": {
+        "properties": {
+          "note": {
+            "description": "Optional, kept with the decision.",
+            "example": "Checked against the register.",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApproveStopChange": {
         "properties": {
           "reason": {
@@ -3142,6 +3215,156 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ApprovedPupilReading": {
+        "properties": {
+          "approvedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "approvedBy": {
+            "description": "The teacher who approved it, by name.",
+            "type": "string"
+          },
+          "asOf": {
+            "description": "When the figures it was written from were read.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "checkedByTeacher": {
+            "description": "Always true: a teacher read and approved it.",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "concerns": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingPointView"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The reading (the ai_proposal) this approves.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "nextSteps": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingStepView"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "approved",
+              "edited_and_approved"
+            ],
+            "type": "string"
+          },
+          "strengths": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingPointView"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "writtenWithAi": {
+            "description": "Always true: written with AI, and shown as such.",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "status",
+          "writtenWithAi",
+          "checkedByTeacher",
+          "asOf",
+          "summary",
+          "strengths",
+          "concerns",
+          "nextSteps",
+          "approvedBy",
+          "approvedAt"
+        ],
+        "type": "object"
+      },
+      "ApprovedPupilReadings": {
+        "properties": {
+          "items": {
+            "description": "Newest approval first.",
+            "items": {
+              "$ref": "#/components/schemas/ApprovedPupilReading"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ApprovedReadingText": {
+        "properties": {
+          "approvedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "approvedBy": {
+            "description": "Who approved it, by name.",
+            "type": "string"
+          },
+          "concerns": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingPointView"
+            },
+            "type": "array"
+          },
+          "edited": {
+            "description": "True when the teacher changed the wording before approving.",
+            "type": "boolean"
+          },
+          "nextSteps": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingStepView"
+            },
+            "type": "array"
+          },
+          "strengths": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingPointView"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "edited",
+          "summary",
+          "strengths",
+          "concerns",
+          "nextSteps",
+          "approvedBy",
+          "approvedAt"
+        ],
         "type": "object"
       },
       "AskDoubtDto": {
@@ -8810,6 +9033,36 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "ClassReadingsApproved": {
+        "properties": {
+          "approved": {
+            "description": "Approved now, in one transaction.",
+            "type": "number"
+          },
+          "approvedIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "skipped": {
+            "description": "Sent but not approved: decided already, another class, or out of reach.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sectionId",
+          "approved",
+          "skipped",
+          "approvedIds"
         ],
         "type": "object"
       },
@@ -18072,6 +18325,22 @@
         ],
         "type": "object"
       },
+      "DropReading": {
+        "properties": {
+          "reason": {
+            "description": "Required.",
+            "example": "The attendance figure is wrong: she was on a school trip.",
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "DunningBoard": {
         "properties": {
           "items": {
@@ -18213,6 +18482,43 @@
         },
         "required": [
           "body"
+        ],
+        "type": "object"
+      },
+      "EditedReadingPoint": {
+        "properties": {
+          "figureKeys": {
+            "description": "Keys of the figures this point cites - only from those the model was given.",
+            "items": {
+              "maxLength": 60,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "point": {
+            "example": "Mathematics is well above the class average.",
+            "maxLength": 500,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "point"
+        ],
+        "type": "object"
+      },
+      "EditedReadingStep": {
+        "properties": {
+          "step": {
+            "example": "Agree a homework routine at home.",
+            "maxLength": 500,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step"
         ],
         "type": "object"
       },
@@ -38255,6 +38561,16 @@
       },
       "PupilReadingView": {
         "properties": {
+          "approved": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApprovedReadingText"
+              }
+            ],
+            "description": "Once approved: the text a family reads - the model’s as written, or the teacher’s edit.",
+            "nullable": true,
+            "type": "object"
+          },
           "asOf": {
             "description": "When the figures it was written from were read.",
             "format": "date-time",
@@ -38360,7 +38676,8 @@
           "model",
           "decidedBy",
           "decidedAt",
-          "decisionReason"
+          "decisionReason",
+          "approved"
         ],
         "type": "object"
       },
@@ -38368,6 +38685,10 @@
         "properties": {
           "addon": {
             "$ref": "#/components/schemas/ReadingAddonState"
+          },
+          "canDecide": {
+            "description": "Whether this person may approve, edit or drop this pupil’s draft: exams_grading W with the pupil in that grant’s reach as staff (S4-WEB-96).",
+            "type": "boolean"
           },
           "canRead": {
             "description": "Whether Read again would be taken now: consent in force and the add-on on.",
@@ -38399,6 +38720,7 @@
           "consent",
           "addon",
           "canRead",
+          "canDecide",
           "items"
         ],
         "type": "object"
@@ -39056,6 +39378,55 @@
         ],
         "type": "object"
       },
+      "ReadingFigureChange": {
+        "properties": {
+          "area": {
+            "enum": [
+              "attendance",
+              "results",
+              "homework",
+              "practice",
+              "learning",
+              "awards"
+            ],
+            "type": "string"
+          },
+          "change": {
+            "enum": [
+              "changed",
+              "new",
+              "gone"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "example": "attendance_30d",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "now": {
+            "description": "In this reading.",
+            "nullable": true,
+            "type": "string"
+          },
+          "was": {
+            "description": "At the previous reading.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "area",
+          "label",
+          "change",
+          "was",
+          "now"
+        ],
+        "type": "object"
+      },
       "ReadingFigureView": {
         "properties": {
           "area": {
@@ -39107,6 +39478,108 @@
         "required": [
           "point",
           "figures"
+        ],
+        "type": "object"
+      },
+      "ReadingReviewItem": {
+        "properties": {
+          "admissionNo": {
+            "type": "string"
+          },
+          "changes": {
+            "description": "Empty for a first reading, or when nothing moved.",
+            "items": {
+              "$ref": "#/components/schemas/ReadingFigureChange"
+            },
+            "type": "array"
+          },
+          "className": {
+            "example": "Grade 8",
+            "nullable": true,
+            "type": "string"
+          },
+          "previousAsOf": {
+            "description": "The as-of of the pupil’s previous decided reading; null for a first reading.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/PupilReadingView"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "sectionName": {
+            "example": "A",
+            "nullable": true,
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reading",
+          "studentName",
+          "admissionNo",
+          "sectionId",
+          "className",
+          "sectionName",
+          "previousAsOf",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "ReadingReviewQueue": {
+        "properties": {
+          "items": {
+            "description": "Drafts in my reach, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/ReadingReviewItem"
+            },
+            "type": "array"
+          },
+          "sections": {
+            "description": "The classes those drafts are in.",
+            "items": {
+              "$ref": "#/components/schemas/ReadingReviewSection"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "ReadingReviewSection": {
+        "properties": {
+          "className": {
+            "example": "Grade 8",
+            "type": "string"
+          },
+          "drafts": {
+            "description": "Drafts waiting in this class.",
+            "type": "number"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionName": {
+            "example": "A",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "className",
+          "sectionName",
+          "drafts"
         ],
         "type": "object"
       },
@@ -56688,6 +57161,271 @@
         "summary": "Move an application to another stage",
         "tags": [
           "admissions"
+        ]
+      }
+    },
+    "/v1/ai-readings/review": {
+      "get": {
+        "description": "Each draft with the pupil, their class, and what changed in its figures since the pupil’s previous decided reading; and the classes the drafts are in, for approving a class at once.",
+        "operationId": "listAiReadingsToReview",
+        "parameters": [
+          {
+            "description": "One class (section) only.",
+            "in": "query",
+            "name": "sectionId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingReviewQueue"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to marks (exams_grading W) - which includes a pupil’s family - or a support session, which decides nothing."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "AI readings waiting for a teacher: the drafts for the classes in my reach, newest first",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/ai-readings/sections/{sectionId}/approve-all": {
+      "post": {
+        "description": "Only the drafts sent - the ones the teacher was shown - still drafts, in this class, in the caller’s reach. Each goes through the confirm path and is audited; all in one transaction, or none.",
+        "operationId": "approveClassAiReadings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveClassReadings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassReadingsApproved"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to marks (exams_grading W) - which includes a pupil’s family - or a support session, which decides nothing. Or a class outside the caller’s reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve a class’s AI readings at once, after reading them",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/ai-readings/{id}/approve": {
+      "post": {
+        "description": "The human decision on the proposal, through the confirm path (S4-AI-02): accepted, naming the teacher, and the text written for families - audited in the same transaction.",
+        "operationId": "approveAiReading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveReading"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilReadingView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to marks (exams_grading W) - which includes a pupil’s family - or a support session, which decides nothing."
+          },
+          "404": {
+            "description": "No such reading, or one about a pupil outside the reach of the caller’s exams_grading W grants - a teacher of another section, a reading at another school."
+          },
+          "409": {
+            "description": "Already approved or dropped, or replaced by a newer reading before anybody decided it."
+          },
+          "410": {
+            "description": "Older than a reading may wait (30 days). Drop it; a new one comes overnight."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve an AI reading as written: families see it from now",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/ai-readings/{id}/approve-edited": {
+      "post": {
+        "description": "The teacher’s wording is stored beside the proposal; the AI draft is kept unchanged for the audit trail. A point may cite only figures the reading was written from.",
+        "operationId": "approveEditedAiReading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveEditedReading"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilReadingView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to marks (exams_grading W) - which includes a pupil’s family - or a support session, which decides nothing."
+          },
+          "404": {
+            "description": "No such reading, or one about a pupil outside the reach of the caller’s exams_grading W grants - a teacher of another section, a reading at another school."
+          },
+          "409": {
+            "description": "Already approved or dropped, or replaced by a newer reading before anybody decided it."
+          },
+          "422": {
+            "description": "A point cites a figure the reading was not written from."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Edit an AI reading, then approve it: families see the teacher’s words",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/ai-readings/{id}/drop": {
+      "post": {
+        "operationId": "dropAiReading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DropReading"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilReadingView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to marks (exams_grading W) - which includes a pupil’s family - or a support session, which decides nothing."
+          },
+          "404": {
+            "description": "No such reading, or one about a pupil outside the reach of the caller’s exams_grading W grants - a teacher of another section, a reading at another school."
+          },
+          "409": {
+            "description": "Already approved or dropped, or replaced by a newer reading before anybody decided it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Drop an AI reading, saying why: no family sees it",
+        "tags": [
+          "students"
         ]
       }
     },
@@ -95933,6 +96671,57 @@
           }
         ],
         "summary": "Read again: an AI reading of this pupil now",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/students/{id}/ai-readings/approved": {
+      "get": {
+        "description": "Newest approval first. Each is the model’s words as a teacher approved them, or the teacher’s own edit - nothing else. Whoever reads the pupil’s marks may read these, the pupil’s family included: approving is what makes a reading theirs (S4-WEB-96). The parent app’s route returns the same shape.",
+        "operationId": "listApprovedPupilAiReadings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 20,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovedPupilReadings"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to marks, or a pupil outside this person’s reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The approved AI readings of a pupil: the text a teacher approved, never a draft",
         "tags": [
           "students"
         ]

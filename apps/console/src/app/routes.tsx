@@ -81,6 +81,8 @@ import { StudentProfileScreen } from '../students/profile/StudentProfileScreen.j
 import { apiProfileSource } from '../students/profile/profile.source.js';
 import { apiAiReadingSource } from '../students/profile/ai-reading.source.js';
 import { AiReadingCard } from '../students/profile/AiReadingCard.js';
+import { ReadingReviewScreen } from '../readings/ReadingReviewScreen.js';
+import { apiReadingReviewSource } from '../readings/reading-review.source.js';
 import { isTab } from '../students/profile/ProfileTabs.js';
 import type { ProfileTab } from '../students/profile/ProfileTabs.js';
 import { TransportScreen } from '../transport/TransportScreen.js';
@@ -488,6 +490,8 @@ const profileSource = apiProfileSource(api, {
 
 /** The AI reading under the profile's header (S4-AI-11). */
 const aiReadingSource = apiAiReadingSource(api);
+/** AI readings to review (S4-WEB-96): exams_grading W approves, edits or drops a draft before a family sees it. */
+const readingReviewSource = apiReadingReviewSource(api);
 
 const certificatesRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -714,6 +718,16 @@ const careersRoute = createRoute({
   component: () => (
     <Gated path="/careers">
       <CareersScreen source={inlineCareersSource} />
+    </Gated>
+  ),
+});
+
+const readingReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/ai-readings',
+  component: () => (
+    <Gated path="/ai-readings">
+      <ReadingReviewScreen source={readingReviewSource} />
     </Gated>
   ),
 });
@@ -1865,6 +1879,7 @@ export const routeTree = rootRoute.addChildren([
   transportLiveRoute,
   consentRoute,
   feeRiskRoute,
+  readingReviewRoute,
   promoteRoute,
   careersRoute,
   groupBenchmarkRoute,

@@ -11,12 +11,28 @@ import {
 import type { PoolClient } from 'pg';
 import { AiGatewayClient, ReadingRefused } from '../ai/ai-gateway.client';
 import type { GatewayProposal, ReadingPupil } from '../ai/ai-gateway.client';
+import { PermissionService } from '../authz/permission.service';
 import { ScopeService } from '../authz/scope.service';
 import { PupilConsentService } from '../consent/consent.service';
 import { DatabaseService } from '../database/database.service';
 import { changedPupils, gatherFacts } from './pupil-facts';
 import type { Figure } from './pupil-facts';
-import type { PupilReadingView, PupilReadings, ReadingStatus } from './pupil-readings.dto';
+import type {
+  ApprovedPupilReading,
+  ApprovedReadingText,
+  PupilReadingView,
+  PupilReadings,
+  ReadingStatus,
+} from './pupil-readings.dto';
+
+/**
+ * Who decides a reading (S4-WEB-96): write on the pupil's marks. A reading is
+ * about results and attendance and goes to the family as the school's word
+ * on them, so it is decided by whoever may write the marks - the class
+ * teacher's preset holds it, scoped to their own sections, and a school can
+ * grant it to anybody else, narrowed as it likes. A role_grant, never a name.
+ */
+export const DECIDE_READINGS = { module: 'exams_grading', level: 'W' } as const;
 
 /** Pupils read in one school's night when the school has set no cap of its own (0297). */
 export const DEFAULT_NIGHTLY_CAP = 200;
@@ -28,7 +44,7 @@ const STAFF_ONLY =
   'AI readings are for the school’s staff until a teacher approves them. A family sees a reading ' +
   'once it has been approved, in the parent app.';
 
-interface ReadingRow {
+export interface ReadingRow {
   id: string;
   entity_id: string;
   status: string;
@@ -40,7 +56,23 @@ interface ReadingRow {
   rejected_by_label: string | null;
   rejected_at: Date | null;
   decision_reason: string | null;
+  a_edited?: boolean | null;
+  a_summary?: string | null;
+  a_strengths?: PupilReadingView['strengths'] | null;
+  a_concerns?: PupilReadingView['concerns'] | null;
+  a_next_steps?: PupilReadingView['nextSteps'] | null;
+  a_by?: string | null;
+  a_at?: Date | null;
 }
+
+/** A reading with its approved text, when it has one. `p` is the proposal, `a` the approval. */
+export const READING_SELECT = `
+  SELECT p.id, p.entity_id, p.status, p.payload, p.model, p.created_at, p.confirmed_by_label, p.confirmed_at,
+         p.rejected_by_label, p.rejected_at, p.decision_reason,
+         a.edited AS a_edited, a.summary AS a_summary, a.strengths AS a_strengths, a.concerns AS a_concerns,
+         a.next_steps AS a_next_steps, a.approved_by_label AS a_by, a.approved_at AS a_at
+    FROM ai_proposal p
+    LEFT JOIN pupil_reading_approval a ON a.tenant_id = p.tenant_id AND a.proposal_id = p.id`;
 
 /** One pupil of a night's batch, as pupil_reading_batch.items holds them until the batch ends. */
 interface BatchItem extends ReadingPupil {
@@ -82,22 +114,22 @@ export class PupilReadingsService {
     private readonly scope: ScopeService,
     private readonly consent: PupilConsentService,
     private readonly gateway: AiGatewayClient,
+    private readonly permissions: PermissionService,
   ) {}
 
   // ------------------------------------------------------------ staff reads
 
   async list(tenantId: string, userId: string, studentId: string, limit = 5): Promise<PupilReadings> {
     await this.reachesAsStaff(tenantId, userId, studentId);
+    const canDecide = await this.mayDecide(tenantId, userId, studentId);
     return this.db.withTenant(tenantId, async (client) => {
       const consent = await this.consent.stateOf(client, studentId, PURPOSE);
       const addon = await addonState(client);
       const { rows } = await client.query<ReadingRow>(
-        `SELECT id, entity_id, status, payload, model, created_at, confirmed_by_label, confirmed_at,
-                rejected_by_label, rejected_at, decision_reason
-           FROM ai_proposal
-          WHERE kind = 'reading' AND entity_type = 'student' AND entity_id = $1
-            AND status <> 'superseded'
-          ORDER BY created_at DESC, id DESC
+        `${READING_SELECT}
+          WHERE p.kind = 'reading' AND p.entity_type = 'student' AND p.entity_id = $1
+            AND p.status <> 'superseded'
+          ORDER BY p.created_at DESC, p.id DESC
           LIMIT $2`,
         [studentId, limit],
       );
@@ -106,9 +138,54 @@ export class PupilReadingsService {
         consent,
         addon,
         canRead: consent === 'granted' && addon.enabled && !addon.capReached,
+        canDecide,
         items: rows.map(toView),
       };
     });
+  }
+
+  /** One reading as staff read it, with its approved text: what a decision route answers with. */
+  async one(tenantId: string, readingId: string): Promise<PupilReadingView> {
+    const { rows } = await this.db.withTenant(tenantId, (client) =>
+      client.query<ReadingRow>(`${READING_SELECT} WHERE p.id = $1 AND p.kind = 'reading'`, [readingId]),
+    );
+    if (!rows[0]) throw new ForbiddenException(STAFF_ONLY);
+    return toView(rows[0]);
+  }
+
+  /**
+   * The approved readings of a pupil, newest approval first: the approved
+   * text only, never a draft (S4-WEB-96). Whoever may read the pupil's marks
+   * may read these - a family included, since approving is what makes a
+   * reading theirs. S4-MOB-30's /me/children route answers with the same
+   * shape, through approvedReadings().
+   */
+  async approved(tenantId: string, studentId: string, limit = 5): Promise<ApprovedPupilReading[]> {
+    return this.db.withTenant(tenantId, (client) => approvedReadings(client, studentId, limit));
+  }
+
+  /**
+   * Whether this person may approve, edit or drop this pupil's readings:
+   * exams_grading W, and the pupil in the reach of a grant that carries it,
+   * as staff - a school, a campus or sections. Never as the pupil's family:
+   * a guardian approving their own child's reading is no teacher's check.
+   */
+  async mayDecide(tenantId: string, userId: string, studentId: string): Promise<boolean> {
+    if (!(await this.permissions.isAllowed({ tenantId, userId, ...DECIDE_READINGS }))) return false;
+    const scope = await this.scope.studentScope(tenantId, userId, DECIDE_READINGS);
+    if (scope.everyone) return true;
+    const { rows } = await this.db.withTenant(tenantId, (client) =>
+      client.query<{ branch_id: string; section_id: string | null }>(
+        'SELECT branch_id, section_id FROM student WHERE id = $1',
+        [studentId],
+      ),
+    );
+    const pupil = rows[0];
+    return (
+      !!pupil &&
+      (scope.branchIds.includes(pupil.branch_id) ||
+        (pupil.section_id !== null && scope.sectionIds.includes(pupil.section_id)))
+    );
   }
 
   /**
@@ -393,7 +470,50 @@ const STATUS: Record<string, ReadingStatus> = {
   rejected: 'dropped',
 };
 
-function toView(row: ReadingRow): PupilReadingView {
+/** A pupil's approved readings, newest approval first: the approved text only. */
+export async function approvedReadings(
+  client: PoolClient,
+  studentId: string,
+  limit: number,
+): Promise<ApprovedPupilReading[]> {
+  const { rows } = await client.query<{
+    proposal_id: string;
+    student_id: string;
+    edited: boolean;
+    summary: string;
+    strengths: ApprovedPupilReading['strengths'];
+    concerns: ApprovedPupilReading['concerns'];
+    next_steps: ApprovedPupilReading['nextSteps'];
+    as_of: Date;
+    approved_by_label: string;
+    approved_at: Date;
+  }>(
+    `SELECT a.proposal_id, a.student_id, a.edited, a.summary, a.strengths, a.concerns, a.next_steps,
+            a.as_of, a.approved_by_label, a.approved_at
+       FROM pupil_reading_approval a
+       JOIN ai_proposal p ON p.tenant_id = a.tenant_id AND p.id = a.proposal_id
+      WHERE a.student_id = $1 AND p.status = 'accepted'
+      ORDER BY a.approved_at DESC, a.id DESC
+      LIMIT $2`,
+    [studentId, limit],
+  );
+  return rows.map((r) => ({
+    id: r.proposal_id,
+    studentId: r.student_id,
+    status: r.edited ? 'edited_and_approved' : 'approved',
+    writtenWithAi: true,
+    checkedByTeacher: true,
+    asOf: r.as_of.toISOString(),
+    summary: r.summary,
+    strengths: r.strengths,
+    concerns: r.concerns,
+    nextSteps: r.next_steps,
+    approvedBy: r.approved_by_label,
+    approvedAt: r.approved_at.toISOString(),
+  }));
+}
+
+export function toView(row: ReadingRow): PupilReadingView {
   const p = row.payload as {
     asOf?: string;
     mode?: 'nightly' | 'on_demand';
@@ -406,8 +526,8 @@ function toView(row: ReadingRow): PupilReadingView {
   return {
     id: row.id,
     studentId: row.entity_id,
-    // edited_and_approved is S4-WEB-96's: the teacher's words will be a row of theirs beside this one.
-    status: STATUS[row.status] ?? 'draft',
+    // Edited and approved: the teacher's words are a row of theirs beside this one (0300).
+    status: row.status === 'accepted' && row.a_edited ? 'edited_and_approved' : (STATUS[row.status] ?? 'draft'),
     writtenWithAi: true,
     asOf: p.asOf ? new Date(p.asOf).toISOString() : row.created_at.toISOString(),
     createdAt: row.created_at.toISOString(),
@@ -421,6 +541,20 @@ function toView(row: ReadingRow): PupilReadingView {
     decidedBy: row.confirmed_by_label ?? row.rejected_by_label,
     decidedAt: (row.confirmed_at ?? row.rejected_at)?.toISOString() ?? null,
     decisionReason: row.decision_reason,
+    approved: approvedText(row),
+  };
+}
+
+function approvedText(row: ReadingRow): ApprovedReadingText | null {
+  if (row.status !== 'accepted' || row.a_summary == null || !row.a_at) return null;
+  return {
+    edited: row.a_edited === true,
+    summary: row.a_summary,
+    strengths: row.a_strengths ?? [],
+    concerns: row.a_concerns ?? [],
+    nextSteps: row.a_next_steps ?? [],
+    approvedBy: row.a_by ?? '',
+    approvedAt: row.a_at.toISOString(),
   };
 }
 

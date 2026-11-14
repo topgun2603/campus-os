@@ -4,6 +4,7 @@ import { Lock, RotateCw, Sparkles, WifiOff } from 'lucide-react';
 import { Badge, Button, Card, Skeleton } from '../../ui/index.js';
 import { useLanguage, useStrings } from '../../i18n/context.js';
 import { statusOf } from './profile.source.js';
+import { ReadingActions } from '../../readings/ReadingDecisions.js';
 import type { AiReadingSource, PupilReadingView, PupilReadings } from './ai-reading.source.js';
 
 /**
@@ -19,6 +20,12 @@ import type { AiReadingSource, PupilReadingView, PupilReadings } from './ai-read
  * calm ones for a pupil with no consent on record (or consent withdrawn) and
  * a school without the Claude add-on: not errors, just why there is none.
  * Read again appears only when the server says it would be taken.
+ *
+ * S4-WEB-96: the status is the teacher's decision - draft, approved, edited
+ * and approved, or dropped - with who decided and when. Edited, the card
+ * shows what the family sees beside the AI draft. To a person the server says
+ * may decide (`canDecide`), a draft carries Approve, Edit then approve and
+ * Drop, the same as the review queue.
  */
 type State =
   | { kind: 'loading' }
@@ -145,7 +152,25 @@ export function AiReadingCard({ studentId, source }: { studentId: string; source
           ) : state.value.items.length === 0 ? (
             <p className="m-0 text-body text-muted-foreground">{c.none}</p>
           ) : null}
-          {state.value.items[0] ? <Reading reading={state.value.items[0]} when={when} /> : null}
+          {state.value.items[0] ? (
+            <Reading
+              reading={state.value.items[0]}
+              when={when}
+              decide={
+                state.value.canDecide && state.value.items[0].status === 'draft'
+                  ? {
+                      source,
+                      onDecided: (next) =>
+                        setState({
+                          kind: 'ready',
+                          value: { ...state.value, items: state.value.items.map((r) => (r.id === next.id ? next : r)) },
+                        }),
+                      onStale: () => setAttempt((n) => n + 1),
+                    }
+                  : null
+              }
+            />
+          ) : null}
         </>
       )}
 
@@ -167,8 +192,18 @@ function calm(value: PupilReadings): 'noConsent' | 'consentWithdrawn' | 'addonOf
   return null;
 }
 
-function Reading({ reading, when }: { reading: PupilReadingView; when: (iso: string) => string }) {
-  const c = useStrings().profile.aiReading;
+function Reading({
+  reading,
+  when,
+  decide,
+}: {
+  reading: PupilReadingView;
+  when: (iso: string) => string;
+  decide: { source: AiReadingSource; onDecided: (next: PupilReadingView) => void; onStale: () => void } | null;
+}) {
+  const t = useStrings();
+  const c = t.profile.aiReading;
+  const r = t.readingReview;
   const tone = reading.status === 'draft' ? 'pending' : reading.status === 'dropped' ? 'skipped' : 'paid';
   return (
     <motion.div
@@ -187,6 +222,39 @@ function Reading({ reading, when }: { reading: PupilReadingView; when: (iso: str
         </Badge>
       </p>
       {reading.status === 'draft' ? <p className="m-0 text-meta text-muted-foreground">{c.draftNote}</p> : null}
+      {reading.decidedBy && reading.decidedAt ? (
+        <p className="m-0 text-meta text-muted-foreground" data-part="decided-by">
+          {r.decidedBy(reading.decidedBy, when(reading.decidedAt))}
+        </p>
+      ) : null}
+      {reading.status === 'dropped' && reading.decisionReason ? (
+        <p className="m-0 text-meta text-muted-foreground" data-part="dropped-because">
+          {r.droppedBecause(reading.decisionReason)}
+        </p>
+      ) : null}
+      {reading.approved?.edited ? (
+        <section className="flex flex-col gap-2 rounded-card bg-muted p-3" data-part="family-sees">
+          <h3 className="m-0 text-body font-semibold">{r.familiesSee}</h3>
+          <p className="m-0 text-meta text-muted-foreground">{r.editedNote}</p>
+          <p className="m-0 text-body text-foreground" data-part="approved-summary">
+            {reading.approved.summary}
+          </p>
+          <Points id="approved-strengths" title={c.strengths} points={reading.approved.strengths} />
+          <Points id="approved-concerns" title={c.concerns} points={reading.approved.concerns} />
+          {reading.approved.nextSteps.length ? (
+            <section className="flex flex-col gap-1" data-part="approved-next-steps">
+              <h3 className="m-0 text-body font-semibold">{c.nextSteps}</h3>
+              <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+                {reading.approved.nextSteps.map((s, i) => (
+                  <li key={i} className="text-body">
+                    {s.step}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </section>
+      ) : null}
       <p className="m-0 text-body text-foreground" data-part="summary">
         {reading.summary}
       </p>
@@ -203,6 +271,15 @@ function Reading({ reading, when }: { reading: PupilReadingView; when: (iso: str
             ))}
           </ul>
         </section>
+      ) : null}
+      {decide ? (
+        <ReadingActions
+          reading={reading}
+          name={c.thisPupil}
+          decider={decide.source}
+          onDecided={decide.onDecided}
+          onStale={decide.onStale}
+        />
       ) : null}
     </motion.div>
   );

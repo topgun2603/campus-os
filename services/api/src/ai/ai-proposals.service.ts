@@ -7,6 +7,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
+import type { AuditRecorder } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { PermissionService } from '../authz/permission.service';
@@ -53,6 +54,8 @@ export interface DecideOptions {
    * committed (the default) or with a 409. Either way nothing is written twice.
    */
   readonly replay?: boolean;
+  /** The person's own wording, for a kind whose applier is `revisable` (S4-WEB-96). */
+  readonly revision?: Readonly<Record<string, unknown>>;
 }
 
 /** Thrown inside the transaction to say "already confirmed by you"; caught outside it. */
@@ -126,82 +129,129 @@ export class AiProposalsService {
   ): Promise<AiProposalDecision> {
     refuseSupport();
     try {
-      return await this.db.mutate(async (client, audit) => {
-        const row = await this.lock(client, proposalId, options.kind);
-        const applier = await this.decider(tenantId, userId, row);
-        const correcting = body.corrections !== undefined || body.total !== undefined;
-        const context: DecisionContext = {
-          tenantId,
-          userId,
-          proposal: locked(row),
-          ...(body.corrections !== undefined
-            ? { corrections: body.corrections.map((c) => ({ question: c.question, marks: c.marks })) }
-            : {}),
-          ...(body.total !== undefined ? { total: body.total } : {}),
-        };
-        await applier.reach(client, context);
-
-        if (row.status === 'accepted' && row.confirmed_by === userId && options.replay !== false) {
-          throw new Replay(view(row, true));
-        }
-        if (row.status !== 'proposed') {
-          throw new ConflictException(
-            `This proposal is already ${row.status}. A decision is final; ask the model again for a new one.`,
-          );
-        }
-        if (row.expired) {
-          throw new GoneException(
-            `This proposal expired on ${row.expires_at.toISOString()} without a decision. ` +
-              'Ask the model again, or reject it.',
-          );
-        }
-        if (correcting && !applier.correctable) {
-          throw new UnprocessableEntityException(
-            `A ${row.kind} proposal is confirmed as proposed or not at all; it takes no corrections. ` +
-              'Reject it and write your own instead.',
-          );
-        }
-        const stale = await applier.stale(client, context);
-        if (stale) {
-          throw new ConflictException(`${stale} Ask the model again rather than overwrite it.`);
-        }
-
-        const note = body.note?.trim() || null;
-        await client.query(
-          `UPDATE ai_proposal
-              SET status = 'accepted', confirmed_by = $2, confirmed_by_label = $3,
-                  confirmed_at = now(), decision_reason = $4
-            WHERE id = $1`,
-          [row.id, userId, label(), note],
-        );
-
-        const applied = await applier.apply(client, audit, context);
-
-        await client.query('UPDATE ai_proposal SET applied = $2 WHERE id = $1', [
-          row.id,
-          JSON.stringify(applied),
-        ]);
-        audit({
-          action: 'ai_proposal.accepted',
-          entityType: 'ai_proposal',
-          entityId: row.id,
-          branchId: row.branch_id ?? undefined,
-          summary: `${row.kind} proposal confirmed: ${applied.summary}`,
-          ...(note ? { reason: note } : {}),
-          before: { status: 'proposed' },
-          after: {
-            status: 'accepted',
-            model: row.model,
-            applied: { entityType: applied.entityType, entityId: applied.entityId },
-          },
-        });
-
-        return view(await this.lock(client, row.id), false);
-      });
+      return await this.db.mutate((client, audit) =>
+        this.confirmLocked(client, audit, tenantId, userId, proposalId, body, options),
+      );
     } catch (error) {
       if (error instanceof Replay) return error.decision;
       throw error;
     }
+  }
+
+  /**
+   * The confirm, inside a transaction the caller holds: for a module that
+   * decides several proposals as one act (S4-WEB-96's "approve all for a
+   * class", where every pupil's approval commits or none does). The same
+   * checks, the same write and the same audit as a confirm on its own; a
+   * replay is refused (409) here rather than answered, since the caller's
+   * transaction is not this one's to end.
+   */
+  async confirmWithin(
+    client: PoolClient,
+    audit: AuditRecorder,
+    tenantId: string,
+    userId: string,
+    proposalId: string,
+    body: ConfirmAiProposal,
+    options: DecideOptions = {},
+  ): Promise<AiProposalDecision> {
+    refuseSupport();
+    try {
+      return await this.confirmLocked(client, audit, tenantId, userId, proposalId, body, options);
+    } catch (error) {
+      if (error instanceof Replay) {
+        throw new ConflictException('This proposal is already accepted. A decision is final.');
+      }
+      throw error;
+    }
+  }
+
+  private async confirmLocked(
+    client: PoolClient,
+    audit: AuditRecorder,
+    tenantId: string,
+    userId: string,
+    proposalId: string,
+    body: ConfirmAiProposal,
+    options: DecideOptions,
+  ): Promise<AiProposalDecision> {
+    const row = await this.lock(client, proposalId, options.kind);
+    const applier = await this.decider(tenantId, userId, row);
+    const correcting = body.corrections !== undefined || body.total !== undefined;
+    const context: DecisionContext = {
+      tenantId,
+      userId,
+      proposal: locked(row),
+      ...(body.corrections !== undefined
+        ? { corrections: body.corrections.map((c) => ({ question: c.question, marks: c.marks })) }
+        : {}),
+      ...(body.total !== undefined ? { total: body.total } : {}),
+      ...(options.revision !== undefined ? { revision: options.revision } : {}),
+    };
+    await applier.reach(client, context);
+
+    if (row.status === 'accepted' && row.confirmed_by === userId && options.replay !== false) {
+      throw new Replay(view(row, true));
+    }
+    if (row.status !== 'proposed') {
+      throw new ConflictException(
+        `This proposal is already ${row.status}. A decision is final; ask the model again for a new one.`,
+      );
+    }
+    if (row.expired) {
+      throw new GoneException(
+        `This proposal expired on ${row.expires_at.toISOString()} without a decision. ` +
+          'Ask the model again, or reject it.',
+      );
+    }
+    if (correcting && !applier.correctable) {
+      throw new UnprocessableEntityException(
+        `A ${row.kind} proposal is confirmed as proposed or not at all; it takes no corrections. ` +
+          'Reject it and write your own instead.',
+      );
+    }
+    if (options.revision !== undefined && !applier.revisable) {
+      throw new UnprocessableEntityException(
+        `A ${row.kind} proposal is confirmed as proposed or not at all; it cannot be reworded. ` +
+          'Reject it and write your own instead.',
+      );
+    }
+    const stale = await applier.stale(client, context);
+    if (stale) {
+      throw new ConflictException(`${stale} Ask the model again rather than overwrite it.`);
+    }
+
+    const note = body.note?.trim() || null;
+    await client.query(
+      `UPDATE ai_proposal
+          SET status = 'accepted', confirmed_by = $2, confirmed_by_label = $3,
+              confirmed_at = now(), decision_reason = $4
+        WHERE id = $1`,
+      [row.id, userId, label(), note],
+    );
+
+    const applied = await applier.apply(client, audit, context);
+
+    await client.query('UPDATE ai_proposal SET applied = $2 WHERE id = $1', [
+      row.id,
+      JSON.stringify(applied),
+    ]);
+    audit({
+      action: 'ai_proposal.accepted',
+      entityType: 'ai_proposal',
+      entityId: row.id,
+      branchId: row.branch_id ?? undefined,
+      summary: `${row.kind} proposal confirmed: ${applied.summary}`,
+      ...(note ? { reason: note } : {}),
+      before: { status: 'proposed' },
+      after: {
+        status: 'accepted',
+        model: row.model,
+        applied: { entityType: applied.entityType, entityId: applied.entityId },
+      },
+    });
+
+    return view(await this.lock(client, row.id), false);
   }
 
   async reject(

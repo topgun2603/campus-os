@@ -184,6 +184,23 @@ export const NAV: readonly NavGroup[] = [
     items: [
       { label: 'Attendance', to: '/attendance', module: 'attendance', icon: 'attendance', hue: 'green' },
       /*
+       * Last night's AI readings of my pupils, to approve before a family
+       * sees one (S4-WEB-96). Beside Attendance because both are the
+       * teacher's first look of the morning. exams_grading, the cell that
+       * decides a reading, and only its write: a reader of marks has nothing
+       * to do here. Each draft is a decision waiting on a human, so it can
+       * carry a badge - though no count is fed to the rail yet (routes.tsx,
+       * S4-WEB-20), so it shows none.
+       */
+      {
+        label: 'AI readings to review',
+        to: '/ai-readings',
+        module: 'exams_grading',
+        icon: 'sparkle', hue: 'purple',
+        canAwait: true,
+        writes: true,
+      },
+      /*
        * The school calendar: holidays, closures, exam days and events on one
        * page (S4-WEB-90). Events (S4-WEB-05) and the school calendar
        * (S3-WEB-11) were two pages drawing the same holidays on the same grid.

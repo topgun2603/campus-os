@@ -244,6 +244,7 @@ export interface ProfileStrings {
     denied: string;
     offline: string;
     failed: string;
+    thisPupil: string;
   };
 }
 
@@ -531,6 +532,7 @@ export const profileEn: ProfileStrings = {
     denied: 'AI readings are for staff who read this pupil’s marks.',
     offline: 'You are offline, so the AI reading could not be loaded.',
     failed: 'The AI reading could not be loaded.',
+    thisPupil: 'this pupil',
   },
 };
 
@@ -818,5 +820,6 @@ export const profileHi: ProfileStrings = {
     denied: 'AI आकलन उन स्टाफ़ के लिए है जो इस विद्यार्थी के अंक देख सकते हैं।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए AI आकलन लोड नहीं हो सका।',
     failed: 'AI आकलन लोड नहीं हो सका।',
+    thisPupil: 'इस विद्यार्थी',
   },
 };

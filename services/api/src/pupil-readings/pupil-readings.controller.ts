@@ -23,7 +23,7 @@ import type { Request } from 'express';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { currentContext } from '../database/tenant-context';
-import { PupilReadingQuery, PupilReadingView, PupilReadings } from './pupil-readings.dto';
+import { ApprovedPupilReadings, PupilReadingQuery, PupilReadingView, PupilReadings } from './pupil-readings.dto';
 import { PupilReadingsService } from './pupil-readings.service';
 
 /**
@@ -83,6 +83,27 @@ export class PupilReadingsController {
   ): Promise<PupilReadings> {
     const { tenantId, userId } = caller(request);
     return this.readings.list(tenantId, userId, id, query.limit ?? 5);
+  }
+
+  @Get(':id/ai-readings/approved')
+  @RequirePermission(MARKS_OF_THE_PUPIL)
+  @ApiOperation({
+    operationId: 'listApprovedPupilAiReadings',
+    summary: 'The approved AI readings of a pupil: the text a teacher approved, never a draft',
+    description:
+      'Newest approval first. Each is the model’s words as a teacher approved them, or the teacher’s own ' +
+      'edit - nothing else. Whoever reads the pupil’s marks may read these, the pupil’s family included: ' +
+      'approving is what makes a reading theirs (S4-WEB-96). The parent app’s route returns the same shape.',
+  })
+  @ApiOkResponse({ type: ApprovedPupilReadings })
+  @ApiForbiddenResponse({ description: 'No read access to marks, or a pupil outside this person’s reach.' })
+  async approved(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: PupilReadingQuery,
+    @Req() request: Request,
+  ): Promise<ApprovedPupilReadings> {
+    const { tenantId } = caller(request);
+    return { studentId: id, items: await this.readings.approved(tenantId, id, query.limit ?? 5) };
   }
 
   @Post(':id/ai-readings')

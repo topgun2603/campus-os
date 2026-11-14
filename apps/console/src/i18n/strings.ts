@@ -514,6 +514,7 @@ export interface ModuleUsageStrings {
 import { vendorReviewEn, vendorReviewHi, type VendorReviewStrings } from './vendor-review.strings.js';
 import { promoteEn, promoteHi, type PromoteStrings } from './promote.strings.js';
 import { kitsEn, kitsHi, type KitStrings } from './kits.strings.js';
+import { readingReviewEn, readingReviewHi, type ReadingReviewStrings } from './readings.strings.js';
 import { handoutEn, handoutHi, type HandoutStrings } from './handout.strings.js';
 import { profileEn, profileHi, type ProfileStrings } from './profile.strings.js';
 import { careersEn, careersHi, type CareersStrings } from './careers.strings.js';
@@ -558,6 +559,7 @@ export interface Strings {
   vendorReview: VendorReviewStrings;
   promote: PromoteStrings;
   kits: KitStrings;
+  readingReview: ReadingReviewStrings;
   handout: HandoutStrings;
   profile: ProfileStrings;
   careers: CareersStrings;
@@ -6500,6 +6502,7 @@ const en: Strings = {
   vendorReview: vendorReviewEn,
   promote: promoteEn,
   kits: kitsEn,
+  readingReview: readingReviewEn,
   handout: handoutEn,
   profile: profileEn,
   careers: careersEn,
@@ -6689,6 +6692,7 @@ const en: Strings = {
       Dashboard: 'Dashboard',
       Students: 'Students',
       Attendance: 'Attendance',
+      'AI readings to review': 'AI readings to review',
       Exams: 'Exams',
       Learning: 'Learning',
       'Doubts & groups': 'Doubts & groups',
@@ -13494,6 +13498,7 @@ const hi: Strings = {
   vendorReview: vendorReviewHi,
   promote: promoteHi,
   kits: kitsHi,
+  readingReview: readingReviewHi,
   handout: handoutHi,
   profile: profileHi,
   careers: careersHi,
@@ -13699,6 +13704,7 @@ const hi: Strings = {
       Dashboard: 'डैशबोर्ड',
       Students: 'विद्यार्थी',
       Attendance: 'उपस्थिति',
+      'AI readings to review': 'जाँच के लिए AI आकलन',
       Exams: 'परीक्षाएँ',
       Learning: 'अध्ययन',
       'Doubts & groups': 'शंकाएँ और समूह',

@@ -1,5 +1,6 @@
 import type { ApiClient, components } from '@campus-os/api-client';
 import { ProfileError } from './profile.source.js';
+import { apiReadingDecider, type ReadingDecider } from '../../readings/reading-review.source.js';
 
 /**
  * The AI reading of a pupil (S4-AI-11), as the profile's card reads it.
@@ -11,7 +12,11 @@ import { ProfileError } from './profile.source.js';
 export type PupilReadings = components['schemas']['PupilReadings'];
 export type PupilReadingView = components['schemas']['PupilReadingView'];
 
-export interface AiReadingSource {
+/**
+ * With the three decisions on a draft (S4-WEB-96) - approve, edit then
+ * approve, drop - for a person the server says may decide (`canDecide`).
+ */
+export interface AiReadingSource extends ReadingDecider {
   /** The latest readings, drafts included, with the consent and add-on as they stand. */
   list(studentId: string): Promise<PupilReadings>;
   /** Read again: one reading now, filed as a draft. */
@@ -34,6 +39,7 @@ async function read<T>(call: () => Promise<Answer<T>>): Promise<T> {
 export function apiAiReadingSource(client: ApiClient): AiReadingSource {
   const at = (id: string) => ({ params: { path: { id } } });
   return {
+    ...apiReadingDecider(client),
     list: (id) =>
       read(() => client.GET('/v1/students/{id}/ai-readings', at(id)) as Promise<Answer<PupilReadings>>),
     readNow: (id) =>

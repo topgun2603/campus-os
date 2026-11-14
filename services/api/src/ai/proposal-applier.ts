@@ -35,6 +35,13 @@ export interface DecisionContext {
   readonly corrections?: readonly Correction[];
   /** The total the person confirms, where the kind asks for one. */
   readonly total?: number;
+  /**
+   * The person's own words in place of the model's, for a kind whose applier
+   * is `revisable` (an AI reading of a pupil, S4-WEB-96: "edit then
+   * approve"). The proposal is never edited (0055): the applier commits the
+   * person's text as its own row and the model's stays on the proposal.
+   */
+  readonly revision?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -77,6 +84,13 @@ export interface ProposalApplier {
    * for it is refused.
    */
   readonly correctable?: boolean;
+
+  /**
+   * Whether a confirm may carry a revision: the person's own wording of what
+   * the model wrote, committed instead of it (S4-WEB-96). A kind without it
+   * refuses one.
+   */
+  readonly revisable?: boolean;
 
   /**
    * Throws unless the proposal is about rows the caller reaches through their
