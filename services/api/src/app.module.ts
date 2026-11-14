@@ -24,6 +24,7 @@ import { ChatModule, ChatRoutesModule } from './chat/chat.module';
 import { ClassesModule } from './classes/classes.module';
 import { PromotionsModule } from './promotions/promotions.module';
 import { ConsentModule } from './consent/consent.module';
+import { AwardsModule } from './awards/awards.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { DashModule } from './dash/dash.module';
 import { DatabaseModule } from './database/database.module';
@@ -111,6 +112,8 @@ const SCHOOL_IMPORTS = (lmsMoved: boolean) => [
   PromotionsModule,
   // Consent evidence the school supplies, and the check processing asks of it (S4-API-06).
   ConsentModule,
+  // A pupil's awards and achievements, on their record (S4-API-98).
+  AwardsModule,
   // The opt-in alumni register, campaigns, donations and 80G receipts (S4-API-10).
   AlumniModule,
   DashModule,

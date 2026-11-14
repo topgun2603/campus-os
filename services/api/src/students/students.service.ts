@@ -49,6 +49,7 @@ const STUDENT_HISTORY: ReadonlyArray<readonly [string, string, string]> = [
   ['stock issued', 'inventory_issue', 'student_id'],
   ['hostel stays', 'hostel_allotment', 'student_id'],
   ['consent records', 'pupil_consent', 'student_id'],
+  ['awards', 'student_award', 'student_id'],
   ['alumni records', 'alumnus', 'student_id'],
   ['data requests', 'data_request', 'student_id'],
   ['transport boardings', 'transport_boarding', 'student_id'],

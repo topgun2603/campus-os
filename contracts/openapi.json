@@ -4144,6 +4144,156 @@
         ],
         "type": "object"
       },
+      "AwardCertificate": {
+        "properties": {
+          "bytes": {
+            "example": 182044,
+            "type": "number"
+          },
+          "contentType": {
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "quiz-certificate.pdf",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "contentType",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "AwardList": {
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "items": {
+              "$ref": "#/components/schemas/AwardView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AwardRemoval": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "removed"
+        ],
+        "type": "object"
+      },
+      "AwardView": {
+        "properties": {
+          "academicYear": {
+            "description": "The academic year the day falls in (April to March), for grouping on the profile.",
+            "example": "2026-27",
+            "type": "string"
+          },
+          "awardedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "branchId": {
+            "description": "The pupil’s campus when it was recorded.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "academic",
+              "sports",
+              "arts",
+              "conduct",
+              "other"
+            ],
+            "type": "string"
+          },
+          "certificate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AwardCertificate"
+              }
+            ],
+            "description": "The scanned certificate, if one was attached. Read it from the certificate route.",
+            "nullable": true,
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "class",
+              "school",
+              "district",
+              "state",
+              "national",
+              "international"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedBy": {
+            "description": "Who recorded it.",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "branchId",
+          "title",
+          "category",
+          "level",
+          "awardedOn",
+          "academicYear",
+          "note",
+          "certificate",
+          "recordedBy",
+          "recordedAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "BankChange": {
         "properties": {
           "bankAccountHolder": {
@@ -12836,6 +12986,56 @@
           "fullName",
           "guardianName",
           "guardianPhone"
+        ],
+        "type": "object"
+      },
+      "CreateAward": {
+        "properties": {
+          "awardedOn": {
+            "description": "The day it was awarded. Not in the future.",
+            "example": "2026-08-15",
+            "format": "date",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "academic",
+              "sports",
+              "arts",
+              "conduct",
+              "other"
+            ],
+            "type": "string"
+          },
+          "level": {
+            "description": "How far the competition or recognition reached.",
+            "enum": [
+              "class",
+              "school",
+              "district",
+              "state",
+              "national",
+              "international"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 1000,
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "example": "First place, inter-school science quiz",
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "level",
+          "awardedOn"
         ],
         "type": "object"
       },
@@ -51582,6 +51782,47 @@
           "reason": {
             "example": "Custody order on file.",
             "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateAward": {
+        "properties": {
+          "awardedOn": {
+            "description": "Not in the future.",
+            "format": "date",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "academic",
+              "sports",
+              "arts",
+              "conduct",
+              "other"
+            ],
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "class",
+              "school",
+              "district",
+              "state",
+              "national",
+              "international"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 1000,
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
             "type": "string"
           }
         },
@@ -94488,6 +94729,338 @@
           }
         ],
         "summary": "The application this child came from",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/students/{id}/awards": {
+      "get": {
+        "description": "Each with its category, level, the day and academic year, and whether a certificate is attached.",
+        "operationId": "listStudentAwards",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwardList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to student records at this level, or a student outside this person’s reach - which includes a student at another school and an id that names nobody."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A pupil’s awards and achievements, newest first",
+        "tags": [
+          "students"
+        ]
+      },
+      "post": {
+        "description": "Recorded at the pupil’s campus. A certificate is attached afterwards, with the certificate route.",
+        "operationId": "addStudentAward",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAward"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwardView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to student records at this level, or a student outside this person’s reach - which includes a student at another school and an id that names nobody."
+          },
+          "422": {
+            "description": "A blank title, or a day in the future."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record an award or achievement for a pupil",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/students/{id}/awards/{awardId}": {
+      "delete": {
+        "description": "With its certificate. The audit trail keeps what it said.",
+        "operationId": "removeStudentAward",
+        "parameters": [
+          {
+            "description": "The student.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The award.",
+            "in": "path",
+            "name": "awardId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwardRemoval"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to student records at this level, or a student outside this person’s reach - which includes a student at another school and an id that names nobody."
+          },
+          "404": {
+            "description": "No such award for this pupil."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove an award entered by mistake",
+        "tags": [
+          "students"
+        ]
+      },
+      "patch": {
+        "description": "Any of its fields. `note: null` clears the note. The certificate is changed with its own route.",
+        "operationId": "updateStudentAward",
+        "parameters": [
+          {
+            "description": "The student.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The award.",
+            "in": "path",
+            "name": "awardId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAward"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwardView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to student records at this level, or a student outside this person’s reach - which includes a student at another school and an id that names nobody."
+          },
+          "404": {
+            "description": "No such award for this pupil."
+          },
+          "422": {
+            "description": "A blank title, or a day in the future."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Correct an award",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/students/{id}/awards/{awardId}/certificate": {
+      "get": {
+        "description": "Served through the API rather than as a link to the store, so every request is checked again, reach included.",
+        "operationId": "getStudentAwardCertificate",
+        "parameters": [
+          {
+            "description": "The student.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The award.",
+            "in": "path",
+            "name": "awardId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file, with its own content type."
+          },
+          "403": {
+            "description": "No access to student records at this level, or a student outside this person’s reach - which includes a student at another school and an id that names nobody."
+          },
+          "404": {
+            "description": "No such award for this pupil, or it has no certificate."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The certificate of an award",
+        "tags": [
+          "students"
+        ]
+      },
+      "post": {
+        "description": "A PDF, JPEG, PNG or WebP, up to 5 MB. Replacing one removes the old file.",
+        "operationId": "setStudentAwardCertificate",
+        "parameters": [
+          {
+            "description": "The student.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The award.",
+            "in": "path",
+            "name": "awardId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwardView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to student records at this level, or a student outside this person’s reach - which includes a student at another school and an id that names nobody."
+          },
+          "404": {
+            "description": "No such award for this pupil."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Attach or replace the certificate of an award",
         "tags": [
           "students"
         ]
