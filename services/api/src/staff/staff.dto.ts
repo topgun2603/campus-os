@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsIn,
   IsInt,
@@ -157,6 +158,9 @@ export class SetSalaryLine {
   note?: string;
 }
 
+/** What the register may be ordered by: a closed list, because it reaches an ORDER BY. */
+export const STAFF_SORTS = ['name', 'employeeNo', 'designation', 'department', 'category', 'joinedOn', 'status'] as const;
+
 export class StaffQuery {
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
@@ -168,11 +172,49 @@ export class StaffQuery {
   @IsIn(['active', 'on_leave', 'suspended', 'left'])
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Name or employee number.' })
+  @ApiPropertyOptional({ description: 'Name, employee number, phone or email.' })
   @IsOptional()
   @IsString()
   @MaxLength(80)
   q?: string;
+
+  @ApiPropertyOptional({ example: 'teaching', description: 'teaching, administration, support or transport.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  category?: string;
+
+  @ApiPropertyOptional({ example: 'Science', description: 'As the register holds it; case does not matter.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  department?: string;
+
+  @ApiPropertyOptional({ example: 'Teacher', description: 'As the register holds it; case does not matter.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  designation?: string;
+
+  @ApiPropertyOptional({ description: 'true: only people who can sign in; false: only those who cannot.' })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : value === true || value === 'true'))
+  @IsBoolean()
+  hasLogin?: boolean;
+
+  @ApiPropertyOptional({
+    enum: STAFF_SORTS,
+    description: 'Ordered by the database, so page two follows page one. Name when left out.',
+  })
+  @IsOptional()
+  @IsIn(STAFF_SORTS)
+  sort?: (typeof STAFF_SORTS)[number];
+
+  @ApiPropertyOptional({ description: 'Descending.' })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  desc?: boolean;
 
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()
@@ -181,11 +223,13 @@ export class StaffQuery {
   @Min(1)
   page?: number;
 
-  @ApiPropertyOptional({ default: 25 })
+  @ApiPropertyOptional({ default: 25, maximum: 200 })
   @IsOptional()
   @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
   @IsInt()
   @Min(1)
+  // The caller picks the number; the database pays for it.
+  @Max(200)
   pageSize?: number;
 }
 

@@ -381,6 +381,57 @@ test("another school's staff are invisible and untouchable: zero rows, never the
   assert.equal(row.rows[0].full_name, 'Foreign Person');
 });
 
+// ------------------------------------------------ filters, sort, pages (S4-API-94)
+
+test('the register filters by category, department, designation and login, case aside', async () => {
+  const rows = [
+    ['FLT-1', 'Banu Teacher', 'teaching', 'Science', 'Teacher'],
+    ['FLT-2', 'Arul Teacher', 'teaching', 'Mathematics', 'Teacher'],
+    ['FLT-3', 'Chitra Clerk', 'administration', 'Accounts', 'Clerk'],
+  ];
+  for (const [employeeNo, fullName, category, department, designation] of rows) {
+    const made = await post('staff', 'bursar', { branchId: id.branch, employeeNo, fullName, joinedOn: `2024-06-0${employeeNo.at(-1)}`, category, department, designation });
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+  }
+  const names = async (query) => {
+    const r = await get(`staff?q=FLT-&${query}`, 'bursar');
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    return r.body.items.map((s) => s.employeeNo);
+  };
+  assert.deepEqual(await names('category=teaching'), ['FLT-2', 'FLT-1']);
+  assert.deepEqual(await names('department=SCIENCE'), ['FLT-1']);
+  assert.deepEqual(await names('designation=clerk'), ['FLT-3']);
+  assert.deepEqual(await names('hasLogin=true'), []);
+  assert.deepEqual(await names('hasLogin=false'), ['FLT-2', 'FLT-1', 'FLT-3']);
+  // A wildcard typed into the search is a character, not a match-all.
+  assert.deepEqual((await get('staff?q=%25', 'bursar')).body.items, []);
+});
+
+test('the register sorts in the database, either way, and refuses a sort it does not offer', async () => {
+  const order = async (query) => (await get(`staff?q=FLT-&${query}`, 'bursar')).body.items.map((s) => s.employeeNo);
+  assert.deepEqual(await order('sort=employeeNo'), ['FLT-1', 'FLT-2', 'FLT-3']);
+  assert.deepEqual(await order('sort=employeeNo&desc=true'), ['FLT-3', 'FLT-2', 'FLT-1']);
+  assert.deepEqual(await order('sort=joinedOn&desc=true'), ['FLT-3', 'FLT-2', 'FLT-1']);
+  assert.deepEqual(await order('sort=department'), ['FLT-3', 'FLT-2', 'FLT-1']);
+  assert.equal((await get('staff?sort=pan', 'bursar')).status, 400);
+  assert.equal((await get('staff?sort=full_name;drop table staff', 'bursar')).status, 400);
+});
+
+test('pages hold the total that matched, and a page size past 200 is refused', async () => {
+  const one = await get('staff?q=FLT-&sort=employeeNo&pageSize=2&page=2', 'bursar');
+  assert.equal(one.status, 200);
+  assert.equal(one.body.total, 3);
+  assert.deepEqual(one.body.items.map((s) => s.employeeNo), ['FLT-3']);
+  assert.equal((await get('staff?pageSize=201', 'bursar')).status, 400);
+});
+
+test("a filter never reaches another school's staff", async () => {
+  await owner.query("UPDATE staff SET category = 'teaching', department = 'Science' WHERE id = $1", [id.foreign]);
+  const r = await get('staff?category=teaching&department=Science&pageSize=200', 'bursar');
+  assert.equal(r.status, 200);
+  assert.ok(!r.body.items.some((s) => s.id === id.foreign));
+});
+
 test('every kind of mutation wrote an audit event', async () => {
   const { rows } = await owner.query(
     "SELECT action FROM audit_event WHERE tenant_id = $1 AND action LIKE 'staff.%'",

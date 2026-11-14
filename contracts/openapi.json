@@ -91494,13 +91494,82 @@
             }
           },
           {
-            "description": "Name or employee number.",
+            "description": "Name, employee number, phone or email.",
             "in": "query",
             "name": "q",
             "required": false,
             "schema": {
               "maxLength": 80,
               "type": "string"
+            }
+          },
+          {
+            "description": "teaching, administration, support or transport.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "example": "teaching",
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "description": "As the register holds it; case does not matter.",
+            "in": "query",
+            "name": "department",
+            "required": false,
+            "schema": {
+              "example": "Science",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "As the register holds it; case does not matter.",
+            "in": "query",
+            "name": "designation",
+            "required": false,
+            "schema": {
+              "example": "Teacher",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: only people who can sign in; false: only those who cannot.",
+            "in": "query",
+            "name": "hasLogin",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Ordered by the database, so page two follows page one. Name when left out.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name",
+                "employeeNo",
+                "designation",
+                "department",
+                "category",
+                "joinedOn",
+                "status"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Descending.",
+            "in": "query",
+            "name": "desc",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -91519,6 +91588,7 @@
             "required": false,
             "schema": {
               "default": 25,
+              "maximum": 200,
               "minimum": 1,
               "type": "number"
             }
@@ -91816,13 +91886,82 @@
             }
           },
           {
-            "description": "Name or employee number.",
+            "description": "Name, employee number, phone or email.",
             "in": "query",
             "name": "q",
             "required": false,
             "schema": {
               "maxLength": 80,
               "type": "string"
+            }
+          },
+          {
+            "description": "teaching, administration, support or transport.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "example": "teaching",
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "description": "As the register holds it; case does not matter.",
+            "in": "query",
+            "name": "department",
+            "required": false,
+            "schema": {
+              "example": "Science",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "As the register holds it; case does not matter.",
+            "in": "query",
+            "name": "designation",
+            "required": false,
+            "schema": {
+              "example": "Teacher",
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: only people who can sign in; false: only those who cannot.",
+            "in": "query",
+            "name": "hasLogin",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Ordered by the database, so page two follows page one. Name when left out.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name",
+                "employeeNo",
+                "designation",
+                "department",
+                "category",
+                "joinedOn",
+                "status"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Descending.",
+            "in": "query",
+            "name": "desc",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -91841,6 +91980,7 @@
             "required": false,
             "schema": {
               "default": 25,
+              "maximum": 200,
               "minimum": 1,
               "type": "number"
             }

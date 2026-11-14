@@ -159,6 +159,21 @@ export async function fromList(
   return by === 'label' ? hit.label : hit.value;
 }
 
+/**
+ * How each sort key becomes an ORDER BY, and nothing else does: the DTO checks
+ * the key against the same list, and this is the second lock. Each ends in the
+ * name and `s.id`, so two people who sort the same never straddle a page.
+ */
+const STAFF_ORDER: Record<string, (d: string) => string> = {
+  name: (d) => `s.full_name ${d}, s.id`,
+  employeeNo: (d) => `s.employee_no ${d}, s.id`,
+  designation: (d) => `s.designation ${d} NULLS LAST, s.full_name, s.id`,
+  department: (d) => `s.department ${d} NULLS LAST, s.full_name, s.id`,
+  category: (d) => `s.category ${d} NULLS LAST, s.full_name, s.id`,
+  joinedOn: (d) => `s.joined_on ${d}, s.full_name, s.id`,
+  status: (d) => `s.status ${d}, s.full_name, s.id`,
+};
+
 const STAFF_SELECT = `SELECT s.id, s.employee_no, s.full_name, s.category, s.designation, s.status,
        s.joined_on::text, s.left_on::text, s.department, s.phone, s.email, s.status_note,
        s.branch_id, s.user_id, (s.user_id IS NOT NULL) AS has_login, u.phone AS login_phone,
@@ -272,17 +287,34 @@ export class StaffService {
       clauses.push(`s.status = $${params.length}`);
     }
     if (query.q) {
-      params.push(`%${query.q}%`);
-      clauses.push(`(s.full_name ILIKE $${params.length} OR s.employee_no ILIKE $${params.length})`);
+      // Escaped: a search for "50%" means the characters, not a wildcard.
+      params.push(`%${query.q.replace(/[\\%_]/g, '\\$&')}%`);
+      const p = `$${params.length}`;
+      clauses.push(`(s.full_name ILIKE ${p} OR s.employee_no ILIKE ${p} OR s.phone ILIKE ${p} OR s.email ILIKE ${p})`);
+    }
+    for (const [column, value] of [
+      ['category', query.category],
+      ['department', query.department],
+      ['designation', query.designation],
+    ] as const) {
+      if (value) {
+        params.push(value.trim());
+        clauses.push(`lower(s.${column}) = lower($${params.length})`);
+      }
+    }
+    if (query.hasLogin !== undefined) {
+      clauses.push(query.hasLogin ? 's.user_id IS NOT NULL' : 's.user_id IS NULL');
     }
 
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const direction = query.desc ? 'DESC' : 'ASC';
+    const orderBy = (STAFF_ORDER[query.sort ?? 'name'] ?? STAFF_ORDER['name']!)(direction);
 
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<StaffRow & { total: string }>(
         `${STAFF_SELECT.replace('SELECT ', 'SELECT count(*) OVER () AS total, ')}
            ${where}
-          ORDER BY s.full_name, s.id
+          ORDER BY ${orderBy}
           LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
         params,
       );

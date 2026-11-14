@@ -7718,6 +7718,17 @@
         "S4-PLT-29"
       ],
       "notes": "Owner, 2026-11-14: the import centre refused a 2140-pupil file (students_2026-27.csv) with \"request entity too large\" before a row was read. Express refuses a JSON body over 100 KB and the file was about 280 KB. Now only POST /v1/students/import and POST /v1/platform/schools/:id/imports take up to 8 MB (services/api/src/common/import-body.ts, mounted before Nest's parser); every other route keeps 100 KB, so no endpoint can be made to buffer megabytes. The school's own student import capped rows at 2000 while the import centre took 5000; it now takes 5000 too, so a school of 2140 can import itself. Tests: services/api/test/students.test.mjs (2140-row dry run reaches the import; a large PATCH is still 413), shown to fail with the parser removed."
+    },
+    {
+      "id": "S4-API-94",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "The staff register filters by category, department, designation and login, sorts in the database, and caps its page size",
+      "deps": [
+        "S2-API-03"
+      ],
+      "notes": "Owner, 2026-11-14: \"add tanstack table with filters and sorting with pagination\" for the staff list, which held 101 people at Sairam after the staff seed. GET /v1/staff took q, status and campus only, ordered by name, and accepted any pageSize. Now: category, department and designation (exact, case aside), hasLogin, sort over a closed list (name, employeeNo, designation, department, category, joinedOn, status) with desc, each ending in name and id so pages never overlap; q also matches phone and email and its % and _ are characters, not wildcards; pageSize is capped at 200. Tests: services/api/test/staff-register-api.test.mjs (filters, both directions, refused sort and size, another school never in a filtered list)."
     }
   ]
 }
