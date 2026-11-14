@@ -8,8 +8,10 @@ import type { GuardianSource } from '../guardians.source.js';
 import type { StudentSource } from '../students.source.js';
 import { ItemsHeld } from '../../inventory/ItemsHeld.js';
 import type { KitSource } from '../../inventory/kits.source.js';
-import { Line, Part, Row, Rows } from './Part.js';
-import type { AwardView, ExamResult, ProfileSource, StudentRecord } from './profile.source.js';
+import { Line, Part, Row, Rows, useDay } from './Part.js';
+import type { ExamResult, ProfileSource, StudentRecord } from './profile.source.js';
+
+export { AwardsTab, awardsByYear } from './Awards.js';
 
 /**
  * The tabs of the student profile (S4-WEB-94).
@@ -40,21 +42,6 @@ export function isTab(value: unknown): value is ProfileTab {
 export interface TabProps {
   studentId: string;
   source: ProfileSource;
-}
-
-function useDay(): (iso: string | null | undefined) => string {
-  const locale = useLanguage()?.locale ?? 'en';
-  return (iso) => {
-    if (!iso) return '';
-    // A bare day is a calendar day, not midnight somewhere; read it in UTC.
-    const when = iso.length === 10 ? new Date(`${iso}T00:00:00Z`) : new Date(iso);
-    return when.toLocaleDateString(locale, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      ...(iso.length === 10 ? { timeZone: 'UTC' } : {}),
-    });
-  };
 }
 
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? '—' : `${Math.round(n)}%`);
@@ -446,50 +433,6 @@ export function AcademicsTab({ studentId, source }: TabProps) {
         </Part>
       </div>
     </div>
-  );
-}
-
-// -------------------------------------------------------------------- awards
-
-/** Newest first, grouped by academic year, the latest year first. */
-export function awardsByYear(awards: readonly AwardView[]): { year: string; items: AwardView[] }[] {
-  const sorted = [...awards].sort((a, b) => b.awardedOn.localeCompare(a.awardedOn));
-  const years = new Map<string, AwardView[]>();
-  for (const a of sorted) years.set(a.academicYear, [...(years.get(a.academicYear) ?? []), a]);
-  return [...years.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([year, items]) => ({ year, items }));
-}
-
-/**
- * Read only for now: S4-WEB-95 adds recording and correcting awards in this
- * same slot.
- */
-export function AwardsTab({ studentId, source }: TabProps) {
-  const t = useStrings();
-  const day = useDay();
-  const c = t.profile.awards;
-  return (
-    <Part id="awards" title={c.title} readKey="awards" load={() => source.awards(studentId)} isEmpty={(l) => l.length === 0} empty={c.none}>
-      {(list) => (
-        <div className="flex flex-col gap-4">
-          {awardsByYear(list).map(({ year, items }) => (
-            <section key={year} data-year={year} className="flex flex-col gap-1">
-              <h3 className="m-0 text-body font-bold">{c.year(year)}</h3>
-              <Rows>
-                {items.map((a) => (
-                  <Row
-                    key={a.id}
-                    data-award={a.id}
-                    main={a.title}
-                    sub={[c.category[a.category], day(a.awardedOn), a.note, a.certificate ? c.certificate : null].filter(Boolean).join(' · ')}
-                    end={<Badge tone="selected">{c.level[a.level]}</Badge>}
-                  />
-                ))}
-              </Rows>
-            </section>
-          ))}
-        </div>
-      )}
-    </Part>
   );
 }
 

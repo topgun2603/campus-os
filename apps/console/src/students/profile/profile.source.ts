@@ -26,6 +26,8 @@ export type HomeworkForStudent = components['schemas']['HomeworkForStudent'];
 export type LearningStreak = components['schemas']['LearningStreak'];
 export type PracticeSummary = components['schemas']['PracticeSummary'];
 export type AwardView = components['schemas']['AwardView'];
+export type CreateAward = components['schemas']['CreateAward'];
+export type UpdateAward = components['schemas']['UpdateAward'];
 export type PupilTransport = components['schemas']['PupilTransport'];
 export type RidingRequests = components['schemas']['RidingRequests'];
 export type LoanView = components['schemas']['LoanView'];
@@ -48,6 +50,14 @@ export interface ProfileSource {
   streak(id: string): Promise<LearningStreak>;
   practice(id: string): Promise<PracticeSummary>;
   awards(id: string): Promise<AwardView[]>;
+  /** Writes to a pupil's awards (S4-WEB-95); each throws AwardWriteError with the API's sentence. */
+  addAward(id: string, body: CreateAward): Promise<AwardView>;
+  updateAward(id: string, awardId: string, body: UpdateAward): Promise<AwardView>;
+  removeAward(id: string, awardId: string): Promise<void>;
+  /** Multipart, field `file`: the API checks type and size again. */
+  setAwardCertificate(id: string, awardId: string, file: File): Promise<AwardView>;
+  /** The certificate's bytes, fetched with the session's token for the preview. */
+  awardCertificate(id: string, awardId: string): Promise<Blob>;
   transport(id: string): Promise<PupilTransport>;
   riding(id: string): Promise<RidingRequests>;
   consent(id: string): Promise<PupilConsent>;
@@ -78,6 +88,42 @@ export function statusOf(error: unknown): number {
   return error instanceof TypeError ? 0 : 500;
 }
 
+/**
+ * A write the server refused or never received, with its own words.
+ *
+ * The message is the API's sentence when it sent one ("An award cannot be
+ * dated in the future."), and empty when it did not - the dialog then says
+ * something general rather than inventing a reason. 0 is never reached it.
+ */
+export class AwardWriteError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'AwardWriteError';
+  }
+}
+
+function sentence(body: unknown): string {
+  const message = (body as { message?: unknown } | null | undefined)?.message;
+  if (Array.isArray(message)) return message.filter((m) => typeof m === 'string').join('. ');
+  return typeof message === 'string' ? message : '';
+}
+
+type Written<T> = { data?: T; error?: unknown; response: Response };
+
+async function write<T>(call: () => Promise<Written<T>>): Promise<T> {
+  let answer: Written<T>;
+  try {
+    answer = await call();
+  } catch {
+    throw new AwardWriteError(0, '');
+  }
+  if (!answer.response.ok || answer.data === undefined) throw new AwardWriteError(answer.response.status, sentence(answer.error));
+  return answer.data;
+}
+
 type Answer<T> = { data?: T; response: Response };
 
 async function read<T>(call: () => Promise<Answer<T>>): Promise<T> {
@@ -93,8 +139,15 @@ async function read<T>(call: () => Promise<Answer<T>>): Promise<T> {
 
 export function apiProfileSource(
   client: ApiClient,
-  reuse: { consent: ConsentSource; certificates: CertificateSource; photoUrl: (id: string) => string },
+  reuse: {
+    consent: ConsentSource;
+    certificates: CertificateSource;
+    photoUrl: (id: string) => string;
+    /** The session's own fetch, for the multipart upload and the file read. */
+    fetch: (path: string, init?: RequestInit) => Promise<Response>;
+  },
 ): ProfileSource {
+  const award = (id: string, awardId: string) => ({ params: { path: { id, awardId } } });
   const q = (studentId: string) => ({ params: { query: { studentId } } });
   return {
     student: (id) => read(() => client.GET('/v1/students/{id}', { params: { path: { id } } }) as Promise<Answer<StudentRecord>>),
@@ -119,6 +172,36 @@ export function apiProfileSource(
             >,
         )
       ).items,
+    addAward: (id, body) =>
+      write(() => client.POST('/v1/students/{id}/awards', { params: { path: { id } }, body }) as Promise<Written<AwardView>>),
+    updateAward: (id, awardId, body) =>
+      write(() => client.PATCH('/v1/students/{id}/awards/{awardId}', { ...award(id, awardId), body }) as Promise<Written<AwardView>>),
+    removeAward: async (id, awardId) => {
+      await write(
+        () =>
+          client.DELETE('/v1/students/{id}/awards/{awardId}', award(id, awardId)) as Promise<
+            Written<components['schemas']['AwardRemoval']>
+          >,
+      );
+    },
+    setAwardCertificate: async (id, awardId, file) => {
+      const form = new FormData();
+      form.append('file', file);
+      let response: Response;
+      try {
+        response = await reuse.fetch(`/v1/students/${id}/awards/${awardId}/certificate`, { method: 'POST', body: form });
+      } catch {
+        throw new AwardWriteError(0, '');
+      }
+      const body: unknown = await response.json().catch(() => null);
+      if (!response.ok || !body) throw new AwardWriteError(response.status, sentence(body));
+      return body as AwardView;
+    },
+    awardCertificate: async (id, awardId) => {
+      const response = await reuse.fetch(`/v1/students/${id}/awards/${awardId}/certificate`);
+      if (!response.ok) throw new ProfileError(response.status);
+      return response.blob();
+    },
     transport: (studentId) =>
       read(
         () =>

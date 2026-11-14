@@ -140,6 +140,46 @@ export interface ProfileStrings {
     level: Record<'class' | 'school' | 'district' | 'state' | 'national' | 'international', string>;
     category: Record<'academic' | 'sports' | 'arts' | 'conduct' | 'other', string>;
     certificate: string;
+    /** Opens the scanned certificate through the API. */
+    openCertificate: string;
+    add: string;
+    change: string;
+    remove: string;
+    addTitle: string;
+    changeTitle: (title: string) => string;
+    formDescription: string;
+    fields: {
+      title: string;
+      category: string;
+      level: string;
+      awardedOn: string;
+      note: string;
+      certificate: string;
+      certificateHint: string;
+      certificateOnFile: (name: string) => string;
+    };
+    save: string;
+    saving: string;
+    cancel: string;
+    removeTitle: (title: string) => string;
+    removeBody: string;
+    keep: string;
+    removing: string;
+    refused: {
+      title: string;
+      day: string;
+      future: string;
+      fileType: string;
+      fileSize: string;
+      nothing: string;
+      failed: string;
+      offline: string;
+    };
+    /** The award was saved and its certificate was not. */
+    certificateFailed: (why: string) => string;
+    added: (title: string) => string;
+    changed: (title: string) => string;
+    removed: (title: string) => string;
   };
   transport: {
     route: string;
@@ -362,6 +402,44 @@ export const profileEn: ProfileStrings = {
     },
     category: { academic: 'Academic', sports: 'Sports', arts: 'Arts', conduct: 'Conduct', other: 'Other' },
     certificate: 'Certificate on file',
+    openCertificate: 'Certificate',
+    add: 'Add award',
+    change: 'Change',
+    remove: 'Remove',
+    addTitle: 'Add an award',
+    changeTitle: (t) => `Change “${t}”`,
+    formDescription: 'What the child won, when, and how far it reached. A scanned certificate can go with it.',
+    fields: {
+      title: 'Title',
+      category: 'Category',
+      level: 'Level',
+      awardedOn: 'Awarded on',
+      note: 'Note',
+      certificate: 'Certificate',
+      certificateHint: 'A PDF, JPEG, PNG or WebP, up to 5 MB.',
+      certificateOnFile: (n) => `On file: ${n}. Choose a file to replace it.`,
+    },
+    save: 'Save',
+    saving: 'Saving…',
+    cancel: 'Cancel',
+    removeTitle: (t) => `Remove “${t}”?`,
+    removeBody: 'For an award entered by mistake. Its certificate goes with it; the audit trail keeps what it said.',
+    keep: 'Keep',
+    removing: 'Removing…',
+    refused: {
+      title: 'An award needs a title.',
+      day: 'Give the day it was awarded.',
+      future: 'An award cannot be dated in the future.',
+      fileType: 'A certificate must be a PDF, JPEG, PNG or WebP.',
+      fileSize: 'A certificate can be up to 5 MB.',
+      nothing: 'Nothing has changed.',
+      failed: 'This could not be saved. Nothing was changed.',
+      offline: 'You are offline. Nothing was saved.',
+    },
+    certificateFailed: (why) => `The award was saved, but the certificate was not: ${why}`,
+    added: (t) => `Added “${t}”.`,
+    changed: (t) => `Changed “${t}”.`,
+    removed: (t) => `Removed “${t}”.`,
   },
   transport: {
     route: 'Route and stop',
@@ -584,6 +662,44 @@ export const profileHi: ProfileStrings = {
     },
     category: { academic: 'शैक्षिक', sports: 'खेल', arts: 'कला', conduct: 'आचरण', other: 'अन्य' },
     certificate: 'प्रमाणपत्र दर्ज है',
+    openCertificate: 'प्रमाणपत्र',
+    add: 'पुरस्कार जोड़ें',
+    change: 'बदलें',
+    remove: 'हटाएँ',
+    addTitle: 'पुरस्कार जोड़ें',
+    changeTitle: (t) => `“${t}” बदलें`,
+    formDescription: 'बच्चे ने क्या जीता, कब, और वह कितने बड़े स्तर का था। साथ में स्कैन किया हुआ प्रमाणपत्र भी लगाया जा सकता है।',
+    fields: {
+      title: 'शीर्षक',
+      category: 'श्रेणी',
+      level: 'स्तर',
+      awardedOn: 'पुरस्कार की तारीख',
+      note: 'टिप्पणी',
+      certificate: 'प्रमाणपत्र',
+      certificateHint: 'PDF, JPEG, PNG या WebP, 5 MB तक।',
+      certificateOnFile: (n) => `दर्ज है: ${n}। बदलने के लिए नई फ़ाइल चुनें।`,
+    },
+    save: 'सहेजें',
+    saving: 'सहेजा जा रहा है…',
+    cancel: 'रद्द करें',
+    removeTitle: (t) => `“${t}” हटाएँ?`,
+    removeBody: 'गलती से दर्ज पुरस्कार के लिए। इसका प्रमाणपत्र भी हट जाएगा; ऑडिट रिकॉर्ड में इसका विवरण बना रहेगा।',
+    keep: 'रहने दें',
+    removing: 'हटाया जा रहा है…',
+    refused: {
+      title: 'पुरस्कार का शीर्षक ज़रूरी है।',
+      day: 'पुरस्कार मिलने की तारीख दें।',
+      future: 'पुरस्कार की तारीख भविष्य की नहीं हो सकती।',
+      fileType: 'प्रमाणपत्र PDF, JPEG, PNG या WebP होना चाहिए।',
+      fileSize: 'प्रमाणपत्र 5 MB तक का हो सकता है।',
+      nothing: 'कुछ भी नहीं बदला है।',
+      failed: 'यह सहेजा नहीं जा सका। कुछ नहीं बदला।',
+      offline: 'आप ऑफ़लाइन हैं। कुछ भी सहेजा नहीं गया।',
+    },
+    certificateFailed: (why) => `पुरस्कार सहेजा गया, पर प्रमाणपत्र नहीं: ${why}`,
+    added: (t) => `“${t}” जोड़ा गया।`,
+    changed: (t) => `“${t}” बदला गया।`,
+    removed: (t) => `“${t}” हटाया गया।`,
   },
   transport: {
     route: 'रूट और स्टॉप',

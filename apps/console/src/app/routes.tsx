@@ -480,6 +480,7 @@ const profileSource = apiProfileSource(api, {
   consent: inlineConsentSource,
   certificates,
   photoUrl: (id) => source.photoUrl(id),
+  fetch: (path, init) => authedFetch(path, init),
 });
 
 const certificatesRoute = createRoute({

@@ -419,7 +419,7 @@ test('opened at ?tab=awards: the awards, newest first, grouped by year, level as
   const order = m.$$('[data-award]').map((a) => a.dataset.award);
   assert.deepEqual(order, ['aw-new', 'aw-1', 'aw-old']);
   assert.match(m.$('[data-award="aw-new"]').textContent, /State/);
-  assert.equal(m.$('[data-award]').querySelector('button'), null, 'read only: no add or edit here yet');
+  // Writing awards is held in student-awards.test.mjs (S4-WEB-95).
   await m.unmount();
 });
 
@@ -465,7 +465,7 @@ test('Hindi: the profile is in Hindi and every key has both', async () => {
 });
 
 test('the profile files carry no role names and no hand-rolled transitions', () => {
-  for (const file of ['StudentProfileScreen.tsx', 'ProfileTabs.tsx', 'Part.tsx', 'profile.source.ts']) {
+  for (const file of ['StudentProfileScreen.tsx', 'ProfileTabs.tsx', 'Part.tsx', 'profile.source.ts', 'Awards.tsx']) {
     const src = readFileSync(join(HERE, '..', 'src', 'students', 'profile', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/role\s*===|roles\.(includes|some)|\.roles\[|'(teacher|principal|accountant|parent|admin)'/.test(src), file);
     assert.ok(!/transition-|animate-|@keyframes/.test(src), file);

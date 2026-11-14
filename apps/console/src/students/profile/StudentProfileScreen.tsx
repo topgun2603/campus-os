@@ -262,7 +262,7 @@ function Profile({
                 ) : key === 'academics' ? (
                   <AcademicsTab studentId={studentId} source={source} />
                 ) : key === 'awards' ? (
-                  <AwardsTab studentId={studentId} source={source} />
+                  <AwardsTab studentId={studentId} source={source} mayWrite={mayWrite} />
                 ) : key === 'transport' ? (
                   <TransportTab studentId={studentId} source={source} />
                 ) : key === 'consent' ? (

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Lock, RotateCw, WifiOff } from 'lucide-react';
 import { Button, Card, Skeleton } from '../../ui/index.js';
-import { useStrings } from '../../i18n/context.js';
+import { useLanguage, useStrings } from '../../i18n/context.js';
 import { statusOf } from './profile.source.js';
 
 /**
@@ -185,4 +185,19 @@ export function Row({
 
 export function Rows({ children }: { children: ReactNode }) {
   return <ul className="m-0 flex list-none flex-col p-0">{children}</ul>;
+}
+
+/** A day in the reader's language; a bare ISO day is a calendar day, read in UTC. */
+export function useDay(): (iso: string | null | undefined) => string {
+  const locale = useLanguage()?.locale ?? 'en';
+  return (iso) => {
+    if (!iso) return '';
+    const when = iso.length === 10 ? new Date(`${iso}T00:00:00Z`) : new Date(iso);
+    return when.toLocaleDateString(locale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      ...(iso.length === 10 ? { timeZone: 'UTC' } : {}),
+    });
+  };
 }
