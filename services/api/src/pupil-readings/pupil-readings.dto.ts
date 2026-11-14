@@ -303,3 +303,22 @@ export class ClassReadingsApproved {
   skipped!: number;
   @ApiProperty({ type: [String], format: 'uuid' }) approvedIds!: string[];
 }
+
+// ------------------------------------------------------------ S4-MOB-30
+
+/** A guardian's own child's approved readings, for the parent app. */
+export class MyChildAiReadings {
+  @ApiProperty({ format: 'uuid' }) studentId!: string;
+  @ApiProperty({
+    enum: ['granted', 'withdrawn', 'none'],
+    description:
+      'The pupil’s ai_performance_analysis consent as it stands. Unless granted, items is empty: a family ' +
+      'sees no reading once consent is withdrawn, even one approved before.',
+  })
+  consent!: 'granted' | 'withdrawn' | 'none';
+  @ApiProperty({
+    type: [ApprovedPupilReading],
+    description: 'Newest approval first, at most 10: the approved text only, never a draft or a dropped reading.',
+  })
+  items!: ApprovedPupilReading[];
+}

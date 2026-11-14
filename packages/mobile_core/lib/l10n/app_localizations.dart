@@ -10521,6 +10521,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Overdue'**
   String get kitOverdueShort;
+
+  /// No description provided for @readingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI reading'**
+  String get readingTitle;
+
+  /// No description provided for @readingRowSub.
+  ///
+  /// In en, this message translates to:
+  /// **'How they are doing, checked by the class teacher'**
+  String get readingRowSub;
+
+  /// No description provided for @readingCheckedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Written with AI, checked by {teacher} on {date}'**
+  String readingCheckedBy(String teacher, String date);
+
+  /// No description provided for @readingStrengths.
+  ///
+  /// In en, this message translates to:
+  /// **'Going well'**
+  String get readingStrengths;
+
+  /// No description provided for @readingNextSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Next steps'**
+  String get readingNextSteps;
+
+  /// No description provided for @readingConcerns.
+  ///
+  /// In en, this message translates to:
+  /// **'To work on'**
+  String get readingConcerns;
+
+  /// No description provided for @readingEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier readings'**
+  String get readingEarlier;
+
+  /// No description provided for @readingNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No reading yet'**
+  String get readingNoneTitle;
+
+  /// No description provided for @readingNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A reading appears here after the class teacher has checked it.'**
+  String get readingNoneBody;
+
+  /// No description provided for @readingConsentOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI readings are off'**
+  String get readingConsentOffTitle;
+
+  /// No description provided for @readingConsentOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent to AI reading of your child’s progress is not in force, so no reading is shown. The school office can record it.'**
+  String get readingConsentOffBody;
+
+  /// No description provided for @readingNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'The school has not shared AI readings with this login.'**
+  String get readingNotShared;
 }
 
 class _AppLocalizationsDelegate

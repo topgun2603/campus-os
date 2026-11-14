@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../ai_readings/ai_readings_screen.dart';
 import '../kit_items/kit_items_screen.dart';
 import 'attendance_screen.dart';
 import 'fees_tab.dart';
@@ -18,6 +19,9 @@ abstract final class ParentPaths {
 
   /// A child's books and kit (S4-MOB-29).
   static String childKit(String studentId) => '/parent/kit/$studentId';
+
+  /// A child's AI reading, as their teacher checked it (S4-MOB-30).
+  static String childReading(String studentId) => '/parent/reading/$studentId';
 }
 
 /// The parent app's own routes, spread into the parent flavour's table by
@@ -52,5 +56,10 @@ List<RouteBase> parentRoutes() => [
     path: '/parent/kit/:studentId',
     builder: (context, state) =>
         KitItemsScreen(studentId: state.pathParameters['studentId']!),
+  ),
+  GoRoute(
+    path: '/parent/reading/:studentId',
+    builder: (context, state) =>
+        AiReadingsScreen(studentId: state.pathParameters['studentId']!),
   ),
 ];

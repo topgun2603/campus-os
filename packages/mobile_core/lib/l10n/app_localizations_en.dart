@@ -6738,4 +6738,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kitOverdueShort => 'Overdue';
+
+  @override
+  String get readingTitle => 'AI reading';
+
+  @override
+  String get readingRowSub =>
+      'How they are doing, checked by the class teacher';
+
+  @override
+  String readingCheckedBy(String teacher, String date) {
+    return 'Written with AI, checked by $teacher on $date';
+  }
+
+  @override
+  String get readingStrengths => 'Going well';
+
+  @override
+  String get readingNextSteps => 'Next steps';
+
+  @override
+  String get readingConcerns => 'To work on';
+
+  @override
+  String get readingEarlier => 'Earlier readings';
+
+  @override
+  String get readingNoneTitle => 'No reading yet';
+
+  @override
+  String get readingNoneBody =>
+      'A reading appears here after the class teacher has checked it.';
+
+  @override
+  String get readingConsentOffTitle => 'AI readings are off';
+
+  @override
+  String get readingConsentOffBody =>
+      'Consent to AI reading of your child’s progress is not in force, so no reading is shown. The school office can record it.';
+
+  @override
+  String get readingNotShared =>
+      'The school has not shared AI readings with this login.';
 }

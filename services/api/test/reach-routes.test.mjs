@@ -124,6 +124,11 @@ const ALLOWED = new Map([
   // student_guardian row, and any other id is not found (KitSelfService.child,
   // S4-MOB-29).
   ['GET /v1/me/children/{studentId}/kit-items', 'only a guardian of the child, checked in the service'],
+  // Not a gap. A parent reads their own child's approved AI readings with no
+  // exams_grading cell: the service finds the child only through the caller's
+  // own student_guardian row, and any other id is not found
+  // (ReadingSelfService.child, S4-MOB-30).
+  ['GET /v1/me/children/{studentId}/ai-readings', 'only a guardian of the child, checked in the service'],
 ]);
 
 /**

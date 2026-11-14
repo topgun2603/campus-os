@@ -699,6 +699,13 @@ class _ChildLinks extends ConsumerWidget {
             subtitle: l.kitRowSub,
             onTap: () => context.push(ParentPaths.childKit(child.id)),
           ),
+          CosListRow(
+            key: const Key('open-reading'),
+            leading: mark(Icons.auto_awesome_rounded, CosHue.exams),
+            title: l.readingTitle,
+            subtitle: l.readingRowSub,
+            onTap: () => context.push(ParentPaths.childReading(child.id)),
+          ),
           if (!homework && holds(held, ParentCardModules.homework))
             CosListRow(
               key: const Key('homework-coming'),

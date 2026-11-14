@@ -6692,4 +6692,46 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get kitOverdueShort => 'देरी';
+
+  @override
+  String get readingTitle => 'AI आकलन';
+
+  @override
+  String get readingRowSub =>
+      'बच्चा कैसा कर रहा है, कक्षा अध्यापक द्वारा जाँचा गया';
+
+  @override
+  String readingCheckedBy(String teacher, String date) {
+    return 'AI से लिखा गया, $teacher ने $date को जाँचा';
+  }
+
+  @override
+  String get readingStrengths => 'अच्छा चल रहा है';
+
+  @override
+  String get readingNextSteps => 'अगले कदम';
+
+  @override
+  String get readingConcerns => 'इन पर काम करना है';
+
+  @override
+  String get readingEarlier => 'पहले के आकलन';
+
+  @override
+  String get readingNoneTitle => 'अभी कोई आकलन नहीं';
+
+  @override
+  String get readingNoneBody =>
+      'कक्षा अध्यापक के जाँचने के बाद आकलन यहाँ दिखेगा।';
+
+  @override
+  String get readingConsentOffTitle => 'AI आकलन बंद है';
+
+  @override
+  String get readingConsentOffBody =>
+      'आपके बच्चे की प्रगति के AI आकलन की सहमति लागू नहीं है, इसलिए कोई आकलन नहीं दिखाया जाता। स्कूल ऑफ़िस इसे दर्ज कर सकता है।';
+
+  @override
+  String get readingNotShared =>
+      'स्कूल ने इस लॉगिन के साथ AI आकलन साझा नहीं किया है।';
 }

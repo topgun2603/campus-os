@@ -29568,6 +29568,36 @@
         ],
         "type": "object"
       },
+      "MyChildAiReadings": {
+        "properties": {
+          "consent": {
+            "description": "The pupil’s ai_performance_analysis consent as it stands. Unless granted, items is empty: a family sees no reading once consent is withdrawn, even one approved before.",
+            "enum": [
+              "granted",
+              "withdrawn",
+              "none"
+            ],
+            "type": "string"
+          },
+          "items": {
+            "description": "Newest approval first, at most 10: the approved text only, never a draft or a dropped reading.",
+            "items": {
+              "$ref": "#/components/schemas/ApprovedPupilReading"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "consent",
+          "items"
+        ],
+        "type": "object"
+      },
       "MyCover": {
         "properties": {
           "absentName": {
@@ -79059,6 +79089,46 @@
           }
         ],
         "summary": "The children the caller is a guardian of",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/children/{studentId}/ai-readings": {
+      "get": {
+        "description": "For a guardian: up to 10 readings a teacher approved, newest approval first - the model’s words as approved, or the teacher’s own edit. Never a draft or a dropped reading. Each is marked written with AI and checked by the teacher named, with the date. Empty unless the pupil’s ai_performance_analysis consent is in force. Current pupils only, as /v1/me/children.",
+        "operationId": "getMyChildAiReadings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyChildAiReadings"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "A child the caller is not a guardian of - the same answer for another family’s child, another school’s, an id that names nobody and a pupil who has left."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "My child’s AI readings, as their teacher checked them: approved text only, newest first",
         "tags": [
           "me"
         ]

@@ -2180,5 +2180,18 @@
   "kitPriceEach": "{price} each",
   "@kitPriceEach": { "placeholders": { "price": { "type": "String" } }},
   "kitOpenFees": "See fees",
-  "kitOverdueShort": "Overdue"
+  "kitOverdueShort": "Overdue",
+  "readingTitle": "AI reading",
+  "readingRowSub": "How they are doing, checked by the class teacher",
+  "readingCheckedBy": "Written with AI, checked by {teacher} on {date}",
+  "@readingCheckedBy": { "placeholders": { "teacher": { "type": "String" }, "date": { "type": "String" } }},
+  "readingStrengths": "Going well",
+  "readingNextSteps": "Next steps",
+  "readingConcerns": "To work on",
+  "readingEarlier": "Earlier readings",
+  "readingNoneTitle": "No reading yet",
+  "readingNoneBody": "A reading appears here after the class teacher has checked it.",
+  "readingConsentOffTitle": "AI readings are off",
+  "readingConsentOffBody": "Consent to AI reading of your child’s progress is not in force, so no reading is shown. The school office can record it.",
+  "readingNotShared": "The school has not shared AI readings with this login."
 }
