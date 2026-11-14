@@ -7658,6 +7658,31 @@
         "S4-WEB-11"
       ],
       "notes": "Owner, 2026-11-13 (see S4-API-91). Replaces the gap list with the register: purpose tabs, counts per state as filter chips, a class list with each class's gaps, search by name or admission number, pages of 50. A pupil opens in a dialog (standing per purpose, history, record a grant or a withdrawal) rather than a side panel, so the forms are dialogs as the owner's rule asks. Tick pupils, or the whole page, and record one set of evidence for all of them; the result names who was skipped and why. All five screen states."
+    },
+    {
+      "id": "S4-API-92",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Approval chains: a school sets which requests need more than one signature, in what order, and above what amount",
+      "deps": [
+        "S2-API-05",
+        "S2-DAT-06"
+      ],
+      "notes": "Owner, 2026-11-14, after asking whether S2-WEB-05 covered the Roles & audit note \"Approval chains are not built yet\". It did not: S2-WEB-05 is the approvals queue, and approval_request (0017) records one decision by anybody holding A on the request's module - the migration leaves chains out on purpose. A chain is school-authored rows, never role names in code: per module and request kind, optional amount bands (for example a concession above Rs 10,000), an ordered list of steps, each step a role and a scope (class, branch, school). A request walks its steps; each step is its own final decision with a reason and its own audit_event in the same transaction; a rejection at any step ends it; nobody signs two steps of one request. A request with no matching chain keeps today's single decision. Open questions for the owner before starting: which request kinds need chains first (fee concessions, refunds, payroll runs, payout account changes); whether a step may be any one of several roles; what happens to requests in flight when a chain is edited (assumed: they keep the chain they started with). Tests: ordering, the same person refused twice, a rejection ends it, amount bands, cross-tenant zero rows."
+    },
+    {
+      "id": "S4-WEB-87",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Approval chains in Roles & audit, and the queue shows which step a request is waiting on",
+      "deps": [
+        "S4-API-92",
+        "S2-WEB-05",
+        "S1-WEB-12"
+      ],
+      "notes": "Owner, 2026-11-14 (see S4-API-92). In Roles & audit: the chains a school has, add or edit one in a dialog (module, request kind, amount band, ordered steps by role and scope). In the approvals queue: the step a request is on, who signed earlier steps and why, and only the people the current step names may decide. All five screen states."
     }
   ]
 }
