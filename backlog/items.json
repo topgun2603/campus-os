@@ -7683,6 +7683,17 @@
         "S1-WEB-12"
       ],
       "notes": "Owner, 2026-11-14 (see S4-API-92). In Roles & audit: the chains a school has, add or edit one in a dialog (module, request kind, amount band, ordered steps by role and scope). In the approvals queue: the step a request is on, who signed earlier steps and why, and only the people the current step names may decide. All five screen states."
+    },
+    {
+      "id": "S4-WEB-88",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Roles & audit says plainly how approvals work today, instead of pointing at the shipped approvals queue as unbuilt",
+      "deps": [
+        "S1-WEB-08"
+      ],
+      "notes": "Owner, 2026-11-14: the note read \"Approval chains (S2-WEB-05) are not built yet\", and S2-WEB-05 (the approvals queue) shipped long ago. The note now says each approval is one decision by anyone allowed to approve in that module, and that chains of signatures are planned (S4-API-92, S4-WEB-87). The role editor link stays."
     }
   ]
 }

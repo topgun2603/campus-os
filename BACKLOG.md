@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 370 items, 708.35 engineer-days
+Weeks 15-22 - 371 items, 708.85 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -737,3 +737,4 @@ Weeks 15-22 - 370 items, 708.35 engineer-days
 | `S4-WEB-86` | WEB | 1 | Consent register in the console: search, class and state filters, pages, a pupil in a dialog, and record a class at once | S4-API-91, S4-WEB-11 |
 | `S4-API-92` | API | 3 | Approval chains: a school sets which requests need more than one signature, in what order, and above what amount | S2-API-05, S2-DAT-06 |
 | `S4-WEB-87` | WEB | 2 | Approval chains in Roles & audit, and the queue shows which step a request is waiting on | S4-API-92, S2-WEB-05, S1-WEB-12 |
+| `S4-WEB-88` | WEB | 0.5 | Roles & audit says plainly how approvals work today, instead of pointing at the shipped approvals queue as unbuilt | S1-WEB-08 |

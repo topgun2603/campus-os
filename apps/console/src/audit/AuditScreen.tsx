@@ -500,19 +500,20 @@ function beginDownload(): void {
 }
 
 /**
- * The two halves of this screen that have nothing behind them.
+ * Where the roles live, and how far approvals go today.
  *
  * Said once, at the top, rather than drawn as empty panels further down. A
- * matrix rendered from a fixture nobody could save would look finished and
- * teach a school to expect something we cannot store.
+ * chain editor rendered from a fixture nobody could save would look finished
+ * and teach a school to expect something we cannot store. Chains are
+ * S4-API-92 and S4-WEB-87; until then one person with approve rights decides.
  */
 function NotYet() {
   return (
     <div className="rounded-inner border border-dashed border-border-strong px-[var(--cos-space-base)] py-[var(--cos-space-tight)]">
       <p className="m-0 text-meta font-medium text-muted-foreground">
-        <GoLink to="/governance/roles">Edit what each role may open</GoLink>. Approval chains
-        (<code className="font-mono text-[var(--cos-color-text-secondary)]">S2-WEB-05</code>) are
-        not built yet.
+        <GoLink to="/governance/roles">Edit what each role may open</GoLink>. Each approval is one
+        decision, by anyone allowed to approve in that module; chains of signatures, such as a
+        second approver above an amount, are planned.
       </p>
     </div>
   );

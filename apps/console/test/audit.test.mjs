@@ -85,11 +85,14 @@ test('the screen says what it is before it says anything else', async () => {
 
 test('the designer is linked, and the half still missing is named', async () => {
   // The permission designer landed with S1-WEB-12, so the trail links to it
-  // rather than apologising for it. Approval chains still have no approvals.
+  // rather than apologising for it. Chains are not built (S4-API-92), and the
+  // note once blamed S2-WEB-05, the approvals queue that had long shipped.
   const html = screen();
   assert.match(html, /href="\/governance\/roles"/);
   assert.match(html, /Edit what each role may open/);
-  assert.match(html, /S2-WEB-05/);
+  assert.match(html, /Each approval is one\s+decision/);
+  assert.match(html, /chains of signatures/);
+  assert.ok(!html.includes('S2-WEB-05'));
 });
 
 test('the loading state is rows, not a spinner', async () => {
