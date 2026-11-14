@@ -14,6 +14,7 @@ import { recordDiscussionSeats } from '../chat/course-discussion';
 import { classNumber, readDate } from './import-reading';
 import {
   DETAIL_FIELDS,
+  detailColumn,
   type DetailColumn,
   type DetailKey,
   bloodKey,
@@ -850,7 +851,8 @@ export class StudentsService {
       const detailParams = DETAIL_FIELDS.flatMap(({ key }) => [body[key] !== undefined, body[key] ?? null]);
       const detailSet = DETAIL_FIELDS.map(
         ({ column }, i) =>
-          `${column} = CASE WHEN $${9 + i * 2}::boolean THEN $${10 + i * 2}::text ELSE ${column} END`,
+          // The admission date is the one detail that is not text (S4-API-101).
+          `${column} = CASE WHEN $${9 + i * 2}::boolean THEN $${10 + i * 2}::${column === 'admitted_on' ? 'date' : 'text'} ELSE ${column} END`,
       ).join(',\n                ');
 
       const { rowCount } = await client.query(
@@ -1128,9 +1130,10 @@ export class StudentsService {
                 s.medical_notes, s.counsellor_notes, s.photo_updated_at, '1' AS total,
                 s.branch_id, b.name AS campus_name,
                 s.date_of_birth::text AS date_of_birth, s.gender,
-                -- The school's calendar day, not the server's.
-                (s.created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS enrolled_on,
-                ${DETAIL_FIELDS.map(({ column }) => `s.${column}`).join(', ')}
+                -- The admission date when the school gave one (S4-API-101), else
+                -- the day the record was made, on the school's calendar.
+                coalesce(s.admitted_on, (s.created_at AT TIME ZONE 'Asia/Kolkata')::date)::text AS enrolled_on,
+                ${DETAIL_FIELDS.map(({ column }) => detailColumn(column)).join(', ')}
            FROM student s
            JOIN branch b ON b.id = s.branch_id
            LEFT JOIN section sec ON sec.id = s.section_id

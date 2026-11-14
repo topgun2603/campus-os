@@ -14768,6 +14768,13 @@
             "maxLength": 40,
             "type": "string"
           },
+          "admittedOn": {
+            "description": "The day they were admitted (S4-API-101). Decides whether a fee for new admissions applies to them; null is never a new admission.",
+            "example": "2024-06-12",
+            "nullable": true,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
           "allergies": {
             "description": "Masked with medicalNotes.",
             "example": "Peanuts; carries an EpiPen",
@@ -23064,6 +23071,12 @@
           },
           "admissionNo": {
             "example": "ADM-0042",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "admittedOn": {
+            "description": "Day first or ISO, like the date of birth. S4-API-101.",
+            "example": "12-06-2024",
             "maxLength": 40,
             "type": "string"
           },
@@ -48490,6 +48503,11 @@
             "example": "ADM-0042",
             "type": "string"
           },
+          "admittedOn": {
+            "description": "The day they were admitted; null when the school has not said.",
+            "nullable": true,
+            "type": "string"
+          },
           "allergies": {
             "description": "Absent when withheld, as medicalNotes is.",
             "nullable": true,
@@ -48673,7 +48691,8 @@
           "socialCategory",
           "motherTongue",
           "nationality",
-          "previousSchool"
+          "previousSchool",
+          "admittedOn"
         ],
         "type": "object"
       },
@@ -52550,6 +52569,13 @@
             "example": "14, 2nd Cross Street, Anna Nagar",
             "maxLength": 300,
             "nullable": true,
+            "type": "string"
+          },
+          "admittedOn": {
+            "description": "The day they were admitted (S4-API-101). Decides whether a fee for new admissions applies to them; null is never a new admission.",
+            "example": "2024-06-12",
+            "nullable": true,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
           "allergies": {

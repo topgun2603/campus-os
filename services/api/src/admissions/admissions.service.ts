@@ -409,9 +409,11 @@ export class AdmissionsService {
       let created: { id: string } | undefined;
       try {
         const insert = await client.query<{ id: string }>(
+          // Admitted today, on the school's calendar (S4-API-101): this is the
+          // day the application became a child on the roll.
           `INSERT INTO student
-             (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender, section_id)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
+             (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender, section_id, admitted_on)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, (now() AT TIME ZONE 'Asia/Kolkata')::date)
            RETURNING id`,
           [
             application.branch_id,

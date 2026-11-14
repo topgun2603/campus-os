@@ -278,6 +278,12 @@ export class ImportStudentRow {
   @MaxLength(600)
   nationality?: string;
 
+  @ApiPropertyOptional({ example: '12-06-2024', description: 'Day first or ISO, like the date of birth. S4-API-101.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  admittedOn?: string;
+
   @ApiPropertyOptional({ example: 'St. Mary’s Primary School, Madurai' })
   @IsOptional()
   @IsString()
@@ -566,6 +572,20 @@ export class StudentDetailFields {
   @IsString()
   @MaxLength(160)
   previousSchool?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '2024-06-12',
+    description:
+      'The day they were admitted (S4-API-101). Decides whether a fee for new admissions applies to them; ' +
+      'null is never a new admission.',
+  })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: DETAIL_MESSAGES.admittedOn })
+  @IsISO8601({ strict: true }, { message: DETAIL_MESSAGES.admittedOn })
+  admittedOn?: string | null;
 }
 
 /**
@@ -835,6 +855,9 @@ export class StudentRecord extends StudentSummary {
 
   @ApiProperty({ type: String, nullable: true })
   previousSchool!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'The day they were admitted; null when the school has not said.' })
+  admittedOn!: string | null;
 }
 
 /**

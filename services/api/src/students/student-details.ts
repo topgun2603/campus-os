@@ -7,6 +7,8 @@
  * saved and then not shown.
  */
 
+import { readDate } from './import-reading';
+
 /** The body's name and the column, in the order the profile shows them. */
 export const DETAIL_FIELDS = [
   { key: 'addressLine', column: 'address_line' },
@@ -26,7 +28,16 @@ export const DETAIL_FIELDS = [
   { key: 'motherTongue', column: 'mother_tongue' },
   { key: 'nationality', column: 'nationality' },
   { key: 'previousSchool', column: 'previous_school' },
+  // S4-API-101: the day they were admitted, which tells a new admission's fee
+  // from a returning pupil's. A date, so it is read back as text (see
+  // detailColumn) and read day first from a file, as a date of birth is.
+  { key: 'admittedOn', column: 'admitted_on' },
 ] as const;
+
+/** A detail column as the SELECT reads it: a date as its ISO day, not a timestamp. */
+export function detailColumn(column: DetailColumn, alias = 's'): string {
+  return column === 'admitted_on' ? `${alias}.admitted_on::text AS admitted_on` : `${alias}.${column}`;
+}
 
 export type DetailKey = (typeof DETAIL_FIELDS)[number]['key'];
 export type DetailColumn = (typeof DETAIL_FIELDS)[number]['column'];
@@ -124,6 +135,7 @@ export const DETAIL_MESSAGES = {
     'That is not an Aadhaar number: it is twelve digits, and the last is a check digit this one does not match. Copy it from the card again.',
   apaarId: 'An APAAR ID is twelve digits.',
   socialCategory: `A social category is one of ${SOCIAL_CATEGORIES.join(', ')}.`,
+  admittedOn: 'Give the admission date as a day that exists: 12-06-2024, 12/06/2024 or 2024-06-12.',
 } as const;
 
 /** The longest each free-text detail may be, as the DTO's MaxLength holds it. */
@@ -161,6 +173,7 @@ const SPOKEN: Record<DetailKey, string> = {
   motherTongue: 'The mother tongue',
   nationality: 'The nationality',
   previousSchool: 'The previous school',
+  admittedOn: 'The admission date',
 };
 
 /**
@@ -196,6 +209,10 @@ export function readDetail(
     case 'apaarId': {
       const value = digitsOnly(text);
       return /^[0-9]{12}$/.test(value) ? { value } : { problem: DETAIL_MESSAGES.apaarId };
+    }
+    case 'admittedOn': {
+      const value = readDate(text);
+      return value ? { value } : { problem: `${DETAIL_MESSAGES.admittedOn} This row has "${text}".` };
     }
     case 'socialCategory': {
       const value = SOCIAL_CATEGORIES.find((c) => c.toLocaleLowerCase() === text.toLocaleLowerCase());

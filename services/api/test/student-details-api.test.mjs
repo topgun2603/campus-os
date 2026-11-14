@@ -638,3 +638,66 @@ test("another school's child is not there to read, by the API or by the database
     await client.end();
   }
 });
+
+// --------------------------------------------- the admission date (S4-API-101)
+
+test('an admission date is given on the form, read back as a day, and is what enrolledOn says', async () => {
+  const { status, body } = await send('principal', 'POST', '', {
+    branchId: school.branchId,
+    sectionId: school.sectionId,
+    admissionNo: 'ADM-DATE-1',
+    fullName: 'Anu Prakash',
+    admittedOn: '2019-06-03',
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.admittedOn, '2019-06-03');
+  assert.equal(body.enrolledOn, '2019-06-03');
+
+  const fixed = await send('principal', 'PATCH', `/${body.id}`, { admittedOn: '2019-06-10' });
+  assert.equal(fixed.status, 200, JSON.stringify(fixed.body));
+  assert.equal(fixed.body.admittedOn, '2019-06-10');
+  const cleared = await send('principal', 'PATCH', `/${body.id}`, { admittedOn: null });
+  assert.equal(cleared.body.admittedOn, null);
+  // Without one, enrolledOn falls back to the day the record was made.
+  assert.match(cleared.body.enrolledOn, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('a day that does not exist, or a date in words, is refused on the form', async () => {
+  for (const admittedOn of ['2019-02-30', '03-06-2019', 'June 2019']) {
+    const { status, body } = await send('principal', 'POST', '', {
+      branchId: school.branchId,
+      admissionNo: `ADM-BAD-${admittedOn}`,
+      fullName: 'Nobody',
+      admittedOn,
+    });
+    assert.equal(status, 400, `${admittedOn}: ${JSON.stringify(body)}`);
+    assert.match(JSON.stringify(body.message), /admission date/);
+  }
+});
+
+test('an import reads the admission date day first, and a row without one is never a new admission', async () => {
+  const { status, body } = await importRows('principal', [
+    { line: 2, admissionNo: 'IMP-ADM-1', fullName: 'Ravi S', admittedOn: '12-06-2018' },
+    { line: 3, admissionNo: 'IMP-ADM-2', fullName: 'Ruth S' },
+  ]);
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.committed, true, JSON.stringify(body.problems));
+  const { rows } = await owner.query(
+    "SELECT admission_no, admitted_on::text FROM student WHERE admission_no LIKE 'IMP-ADM-%' ORDER BY admission_no",
+  );
+  assert.deepEqual(rows.map((r) => [r.admission_no, r.admitted_on]), [['IMP-ADM-1', '2018-06-12'], ['IMP-ADM-2', null]]);
+
+  const bad = await importRows('principal', [{ line: 2, admissionNo: 'IMP-ADM-3', fullName: 'X', admittedOn: '31-02-2018' }]);
+  assert.equal(bad.body.committed, false);
+  assert.equal(bad.body.problems[0].line, 2);
+  assert.match(bad.body.problems[0].message, /admission date/);
+});
+
+test("another school's child keeps its admission date to itself", async () => {
+  await owner.query("UPDATE student SET admitted_on = DATE '2020-06-01' WHERE tenant_id = $1", [rival.tenantId]);
+  const { rows } = await owner.query('SELECT id FROM student WHERE tenant_id = $1 LIMIT 1', [rival.tenantId]);
+  const r = await send('principal', 'PATCH', `/${rows[0].id}`, { admittedOn: '2021-01-01' });
+  assert.ok([403, 404].includes(r.status), String(r.status));
+  const after = await owner.query('SELECT admitted_on::text FROM student WHERE id = $1', [rows[0].id]);
+  assert.equal(after.rows[0].admitted_on, '2020-06-01');
+});

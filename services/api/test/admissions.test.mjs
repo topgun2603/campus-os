@@ -567,6 +567,13 @@ test('enrolling creates the student and moves the application', async () => {
   );
   assert.equal(after.rowCount, 1);
   assert.equal(after.rows[0].id, body.studentId);
+  // Admitted today, on the school's calendar (S4-API-101), so a fee for new
+  // admissions applies to this child and to nobody imported years ago.
+  const admitted = await owner.query(
+    "SELECT admitted_on = (now() AT TIME ZONE 'Asia/Kolkata')::date AS today FROM student WHERE id = $1",
+    [body.studentId],
+  );
+  assert.equal(admitted.rows[0].today, true);
   // Carried across rather than retyped: the application already knew all of it.
   assert.equal(after.rows[0].full_name, body.fullName);
   assert.equal(after.rows[0].section_id, id.section);
