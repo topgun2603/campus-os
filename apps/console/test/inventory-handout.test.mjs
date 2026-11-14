@@ -580,8 +580,11 @@ test('Items held on a pupil profile: what was received, undone ones left out; a 
   assert.equal(denied.container.querySelector('[data-section="items-held"]').dataset.state, 'denied');
   assert.match(denied.container.textContent, new RegExp(t.handout.held.denied));
   await denied.done();
+  // On the profile's Kit & library tab since S4-WEB-94, fed the route's kit source.
+  const tabs = readFileSync(join(HERE, '..', 'src', 'students', 'profile', 'ProfileTabs.tsx'), 'utf8');
+  assert.match(tabs, /<ItemsHeld source=\{kits\} studentId=\{studentId\} \/>/);
   const routes = readFileSync(join(HERE, '..', 'src', 'app', 'routes.tsx'), 'utf8');
-  assert.match(routes, /<ItemsHeld source=\{inlineKitSource\} studentId=\{studentId\} \/>/);
+  assert.match(routes, /kits=\{inlineKitSource\}/);
 });
 
 // ------------------------------------------------------------ language

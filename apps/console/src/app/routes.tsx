@@ -3,8 +3,6 @@ import { AppShell } from '../shell/AppShell.js';
 import { NAV, reachableNav } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
-import { CameFrom } from '../students/CameFrom.js';
-import { ParentAccess } from '../students/ParentAccess.js';
 import { apiGuardianSource } from '../students/guardians.source.js';
 import { FeeStructureScreen } from '../fees/FeeStructureScreen.js';
 import { apiFeesSource } from '../fees/fees.source.js';
@@ -79,7 +77,10 @@ import { apiLibrarySource } from '../library/library.source.js';
 import { InventoryScreen } from '../inventory/InventoryScreen.js';
 import { apiInventorySource } from '../inventory/inventory.source.js';
 import { apiKitSource } from '../inventory/kits.source.js';
-import { ItemsHeld } from '../inventory/ItemsHeld.js';
+import { StudentProfileScreen } from '../students/profile/StudentProfileScreen.js';
+import { apiProfileSource } from '../students/profile/profile.source.js';
+import { isTab } from '../students/profile/ProfileTabs.js';
+import type { ProfileTab } from '../students/profile/ProfileTabs.js';
 import { TransportScreen } from '../transport/TransportScreen.js';
 import { apiTransportSource } from '../transport/transport.source.js';
 import { TransportLiveScreen } from '../transport/TransportLiveScreen.js';
@@ -377,54 +378,42 @@ const studentsRoute = createRoute({
 });
 
 /**
- * A student's profile.
+ * A student's profile (S4-WEB-94).
  *
- * The row click-through has to land somewhere, and the 360° profile is
- * S4-WEB-01 - it needs the risk model that does not exist. So the link is real
- * and the screen says so, rather than the row being un-clickable or the link
- * being a 404 that reads like a bug in the list.
+ * A header and a tab per part of the child's school life, each part reading
+ * its own endpoint and drawing its own states - so the page is the same for
+ * everybody and the server decides how much of it each reader sees. The tab
+ * is in the address, so a reload or the back button lands on the same part.
  */
 const studentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/students/$studentId',
+  validateSearch: (search: Record<string, unknown>): { tab?: ProfileTab } =>
+    isTab(search['tab']) && search['tab'] !== 'overview' ? { tab: search['tab'] } : {},
   component: StudentProfile,
 });
 
 function StudentProfile() {
   const { studentId } = useParams({ from: '/students/$studentId' });
+  const { tab } = studentRoute.useSearch();
+  const navigate = useNavigate();
   return (
-    <div className="notbuilt">
-      <h1 className="cos-type-page-title">Student profile</h1>
-
-      {/*
-        One real thing on a page that is otherwise an apology.
-
-        Where this child came from is the other end of the link an enrolled
-        application points with, and this is where that link lands. It draws
-        nothing for a child who never applied, so the page is unchanged for
-        the roll a school arrived with.
-      */}
-      <CameFrom source={source} studentId={studentId} />
-
-      {/*
-        Who can open this child in the parent app. The section asks the API
-        and draws its own five states, refusal included, so the page stays
-        usable for somebody who may read the record and not its guardians.
-      */}
-      <ParentAccess source={guardians} studentId={studentId} />
-
-      {/* What this child has received from kits (S4-WEB-81); its own states, a 403 included. */}
-      <ItemsHeld source={inlineKitSource} studentId={studentId} />
-
-      <p className="cos-type-body">
-        The 360° profile — risk with its reasons, the mastery heatmap, next actions — is{' '}
-        <code className="notbuilt-item">S4-WEB-01</code>, and it waits on the risk model in{' '}
-        <code className="notbuilt-item">S4-AI-03</code>.
-      </p>
-      <p className="cos-type-meta">
-        Student <code className="notbuilt-item">{studentId}</code>
-      </p>
-    </div>
+    <StudentProfileScreen
+      studentId={studentId}
+      source={profileSource}
+      students={source}
+      guardians={guardians}
+      kits={inlineKitSource}
+      lookups={inlineSettingsSource}
+      tab={tab ?? 'overview'}
+      onTab={(next) =>
+        void navigate({
+          to: '/students/$studentId',
+          params: { studentId },
+          search: next === 'overview' ? {} : { tab: next },
+        })
+      }
+    />
   );
 }
 
@@ -484,6 +473,13 @@ const staffRoute = createRoute({
 const certificates = apiCertificateSource(api, baseUrl(), async () => {
   const session = await ensureSession();
   return session?.accessToken ?? null;
+});
+
+/** The profile's reads; consent and certificates through the sources those screens already use. */
+const profileSource = apiProfileSource(api, {
+  consent: inlineConsentSource,
+  certificates,
+  photoUrl: (id) => source.photoUrl(id),
 });
 
 const certificatesRoute = createRoute({

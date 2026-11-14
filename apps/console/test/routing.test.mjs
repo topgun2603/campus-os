@@ -131,14 +131,22 @@ test('the student list is at /students', async () => {
   assert.match(html, /Search name or admission number/);
 });
 
-test('a student row lands somewhere rather than 404ing', async () => {
-  // The 360° profile is S4-WEB-01 and waits on a risk model. The link is real
-  // anyway: a row that cannot be clicked, or one that 404s, both read as a bug
-  // in the list rather than as a screen that has not been built.
+test('a student row lands on the profile rather than 404ing', async () => {
+  // The profile is S4-WEB-94: rendered on the server it is still reading the
+  // record, so it draws its header skeleton inside the shell.
   const html = await at('/students/student-003');
-  assert.match(html, /Student profile/);
-  assert.match(html, /S4-WEB-01/);
-  assert.match(html, /student-003/);
+  assert.match(html, /data-screen="student-profile"/);
+  assert.match(html, /data-state="loading"/);
+  assert.ok(!html.includes('This screen is not built yet'));
+});
+
+test('the profile tab is in the address, and an unknown one falls back to Overview', async () => {
+  const { routeTree } = await import('../dist-test/app/routes.js');
+  const route = routeTree.children.find((r) => r.options.path === '/students/$studentId');
+  assert.deepEqual(route.options.validateSearch({ tab: 'fees' }), { tab: 'fees' });
+  assert.deepEqual(route.options.validateSearch({ tab: 'overview' }), {});
+  assert.deepEqual(route.options.validateSearch({ tab: 'nonsense' }), {});
+  assert.deepEqual(route.options.validateSearch({}), {});
 });
 
 test('the gallery is reachable but is not a section of the product', async () => {

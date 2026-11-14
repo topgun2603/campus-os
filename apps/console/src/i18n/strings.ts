@@ -515,6 +515,7 @@ import { vendorReviewEn, vendorReviewHi, type VendorReviewStrings } from './vend
 import { promoteEn, promoteHi, type PromoteStrings } from './promote.strings.js';
 import { kitsEn, kitsHi, type KitStrings } from './kits.strings.js';
 import { handoutEn, handoutHi, type HandoutStrings } from './handout.strings.js';
+import { profileEn, profileHi, type ProfileStrings } from './profile.strings.js';
 import { careersEn, careersHi, type CareersStrings } from './careers.strings.js';
 import { careersOversightEn, careersOversightHi, type CareersOversightStrings } from './careers-oversight.strings.js';
 
@@ -558,6 +559,7 @@ export interface Strings {
   promote: PromoteStrings;
   kits: KitStrings;
   handout: HandoutStrings;
+  profile: ProfileStrings;
   careers: CareersStrings;
   careersOversight: CareersOversightStrings;
   signIn: {
@@ -6489,6 +6491,7 @@ const en: Strings = {
   promote: promoteEn,
   kits: kitsEn,
   handout: handoutEn,
+  profile: profileEn,
   careers: careersEn,
   careersOversight: careersOversightEn,
   signIn: {
@@ -13470,6 +13473,7 @@ const hi: Strings = {
   promote: promoteHi,
   kits: kitsHi,
   handout: handoutHi,
+  profile: profileHi,
   careers: careersHi,
   careersOversight: careersOversightHi,
   signIn: {
