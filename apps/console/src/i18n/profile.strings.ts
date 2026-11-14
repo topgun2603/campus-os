@@ -222,6 +222,29 @@ export interface ProfileStrings {
     by: (who: string) => string;
     system: string;
   };
+  /** The AI reading of the pupil, under the header (S4-AI-11). */
+  aiReading: {
+    title: string;
+    writtenWithAi: string;
+    loading: string;
+    asOf: (when: string) => string;
+    status: { draft: string; approved: string; edited_and_approved: string; dropped: string };
+    draftNote: string;
+    strengths: string;
+    concerns: string;
+    nextSteps: string;
+    none: string;
+    readAgain: string;
+    reading: string;
+    readFailed: string;
+    noConsent: string;
+    consentWithdrawn: string;
+    addonOff: string;
+    capReached: string;
+    denied: string;
+    offline: string;
+    failed: string;
+  };
 }
 
 export const profileEn: ProfileStrings = {
@@ -482,6 +505,33 @@ export const profileEn: ProfileStrings = {
     by: (w) => `by ${w}`,
     system: 'the system',
   },
+  aiReading: {
+    title: 'AI reading',
+    writtenWithAi: 'Written with AI',
+    loading: 'Loading the AI reading…',
+    asOf: (w) => `From the figures as of ${w}`,
+    status: {
+      draft: 'Draft',
+      approved: 'Approved by a teacher',
+      edited_and_approved: 'Edited and approved by a teacher',
+      dropped: 'Dropped',
+    },
+    draftNote: 'A draft for staff. Families see a reading only after a teacher approves it.',
+    strengths: 'Strengths',
+    concerns: 'Concerns',
+    nextSteps: 'Next steps',
+    none: 'No AI reading yet. One is written overnight once something new is recorded for this pupil.',
+    readAgain: 'Read again',
+    reading: 'Reading…',
+    readFailed: 'The reading could not be written. Nothing was changed; try again.',
+    noConsent: 'No consent to an AI reading of this pupil’s progress is on record, so none is written.',
+    consentWithdrawn: 'Consent to an AI reading of this pupil’s progress was withdrawn, so none is written.',
+    addonOff: 'The Claude add-on is not switched on for this school, so pupils are not read by AI.',
+    capReached: 'This month’s Claude spend has reached the school’s cap. Readings resume next month.',
+    denied: 'AI readings are for staff who read this pupil’s marks.',
+    offline: 'You are offline, so the AI reading could not be loaded.',
+    failed: 'The AI reading could not be loaded.',
+  },
 };
 
 export const profileHi: ProfileStrings = {
@@ -741,5 +791,32 @@ export const profileHi: ProfileStrings = {
     none: 'अभी तक कुछ नहीं बदला।',
     by: (w) => `${w} द्वारा`,
     system: 'सिस्टम',
+  },
+  aiReading: {
+    title: 'AI आकलन',
+    writtenWithAi: 'AI द्वारा लिखा गया',
+    loading: 'AI आकलन लोड हो रहा है…',
+    asOf: (w) => `${w} तक के आँकड़ों से`,
+    status: {
+      draft: 'मसौदा',
+      approved: 'शिक्षक द्वारा स्वीकृत',
+      edited_and_approved: 'शिक्षक द्वारा संपादित और स्वीकृत',
+      dropped: 'हटाया गया',
+    },
+    draftNote: 'यह स्टाफ़ के लिए मसौदा है। परिवार आकलन तभी देखते हैं जब कोई शिक्षक उसे स्वीकृत करे।',
+    strengths: 'खूबियाँ',
+    concerns: 'चिंताएँ',
+    nextSteps: 'अगले कदम',
+    none: 'अभी कोई AI आकलन नहीं है। इस विद्यार्थी का कुछ नया दर्ज होने पर रात में एक लिखा जाता है।',
+    readAgain: 'फिर से आकलन करें',
+    reading: 'आकलन हो रहा है…',
+    readFailed: 'आकलन नहीं लिखा जा सका। कुछ नहीं बदला; फिर से कोशिश करें।',
+    noConsent: 'इस विद्यार्थी की प्रगति के AI आकलन की सहमति दर्ज नहीं है, इसलिए कोई आकलन नहीं लिखा जाता।',
+    consentWithdrawn: 'इस विद्यार्थी की प्रगति के AI आकलन की सहमति वापस ले ली गई, इसलिए कोई आकलन नहीं लिखा जाता।',
+    addonOff: 'इस स्कूल के लिए Claude ऐड-ऑन चालू नहीं है, इसलिए विद्यार्थियों का AI आकलन नहीं होता।',
+    capReached: 'इस महीने का Claude खर्च स्कूल की सीमा तक पहुँच गया है। आकलन अगले महीने फिर शुरू होंगे।',
+    denied: 'AI आकलन उन स्टाफ़ के लिए है जो इस विद्यार्थी के अंक देख सकते हैं।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए AI आकलन लोड नहीं हो सका।',
+    failed: 'AI आकलन लोड नहीं हो सका।',
   },
 };

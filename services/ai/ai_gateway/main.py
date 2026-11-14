@@ -10,6 +10,13 @@
   POST /v1/lessons/notes-quiz
                             notes and a quiz from a lesson's content (S4-AI-07);
                             filed as two proposals, kinds notes and quiz
+  POST /v1/readings/read    an AI reading of one pupil now (S4-AI-11); filed
+                            as a proposal of kind reading
+  POST /v1/readings/batch   one school's night of pupils, sent in one Message
+                            Batches request; files nothing, answers its id
+  POST /v1/readings/batch/collect
+                            asks after that batch; once ended, files a
+                            reading per pupil read
 
 Run it with:
 
@@ -44,6 +51,11 @@ from .contract import (
     Problem,
     ProposalRequest,
     ProposalResponse,
+    ReadingBatchRequest,
+    ReadingBatchSubmitted,
+    ReadingCollectRequest,
+    ReadingCollectResponse,
+    ReadingRequest,
     SheetReadRequest,
 )
 from .embeddings import DIMENSIONS, Embedder, EmbedderUnavailable, embedder_for
@@ -59,7 +71,8 @@ from .observability import (
     request_id_var,
     tenant_id_var,
 )
-from .papers import PaperError, PaperService, paper_model_for
+from .papers import ModelFailure, PaperError, PaperService, paper_model_for
+from .readings import ReadingError, ReadingService, reading_model_for
 from .sheets import SheetError, SheetService, sheet_model_for
 from .store import PostgresProposalStore, ProposalStore, StoreError
 
@@ -79,6 +92,7 @@ def create_app(
     embedder: Embedder | None = None,
     sheets: SheetService | None = None,
     lessons: LessonService | None = None,
+    readings: ReadingService | None = None,
 ) -> FastAPI:
     """Everything injected, so a test can hand it a store that is not Postgres."""
     log = get_logger()
@@ -330,6 +344,101 @@ def create_app(
         return LessonResponse(notes=notes.proposal, quiz=quiz.proposal)
 
     @app.post(
+        "/v1/readings/read",
+        status_code=201,
+        dependencies=[Depends(authorised)],
+        response_model=ProposalResponse,
+        response_model_by_alias=True,
+    )
+    async def read_pupil(
+        body: ReadingRequest, response: Response
+    ) -> ProposalResponse | JSONResponse:
+        """An AI reading of one pupil, now (S4-AI-11): one proposal of kind reading."""
+        tenant_id_var.set(str(body.tenant_id))
+        rid = request_id_var.get() or accept_request_id(None)
+        if readings is None:
+            return problem(503, "not_configured", "Pupil readings are not configured here.")
+        try:
+            written = await readings.read(body, rid)
+        except (ReadingError, ModelFailure) as e:
+            log.info("Pupil reading refused", extra={"error": e.code})
+            return problem(e.status, e.code, e.message)
+        except StoreError as e:
+            log.info("Proposal refused", extra={"error": e.code, "kind": "reading"})
+            return problem(e.status, e.code, e.message)
+
+        if not written.created:
+            response.status_code = 200
+        log.info(
+            "Pupil read" if written.created else "Pupil reading replayed",
+            extra={
+                "proposalId": str(written.proposal.id),
+                "model": written.proposal.model,
+                "inputTokens": written.proposal.input_tokens,
+                "outputTokens": written.proposal.output_tokens,
+            },
+        )
+        return ProposalResponse(proposal=written.proposal)
+
+    @app.post(
+        "/v1/readings/batch",
+        status_code=202,
+        dependencies=[Depends(authorised)],
+        response_model=ReadingBatchSubmitted,
+        response_model_by_alias=True,
+    )
+    async def submit_readings(body: ReadingBatchRequest) -> ReadingBatchSubmitted | JSONResponse:
+        """One school's night of pupils, in one Message Batches request. Files nothing."""
+        tenant_id_var.set(str(body.tenant_id))
+        if readings is None:
+            return problem(503, "not_configured", "Pupil readings are not configured here.")
+        try:
+            submitted = await readings.submit(body)
+        except ReadingError as e:
+            log.info("Reading batch refused", extra={"error": e.code})
+            return problem(e.status, e.code, e.message)
+        log.info(
+            "Reading batch sent",
+            extra={
+                "batchId": submitted.batch_id,
+                "model": submitted.model,
+                "pupils": submitted.pupils,
+            },
+        )
+        return submitted
+
+    @app.post(
+        "/v1/readings/batch/collect",
+        dependencies=[Depends(authorised)],
+        response_model=ReadingCollectResponse,
+        response_model_by_alias=True,
+    )
+    async def collect_readings(
+        body: ReadingCollectRequest,
+    ) -> ReadingCollectResponse | JSONResponse:
+        """Where a batch stands; once ended, a reading filed per pupil that was read."""
+        tenant_id_var.set(str(body.tenant_id))
+        rid = request_id_var.get() or accept_request_id(None)
+        if readings is None:
+            return problem(503, "not_configured", "Pupil readings are not configured here.")
+        try:
+            collected = await readings.collect(body, rid)
+        except ReadingError as e:
+            log.info("Reading batch not collected", extra={"error": e.code})
+            return problem(e.status, e.code, e.message)
+        filed = sum(1 for o in collected.outcomes if o.proposal_id is not None)
+        log.info(
+            "Reading batch asked after",
+            extra={
+                "batchId": body.batch_id,
+                "state": collected.state,
+                "filed": filed,
+                "failed": len(collected.outcomes) - filed,
+            },
+        )
+        return collected
+
+    @app.post(
         "/v1/embeddings/passages",
         dependencies=[Depends(authorised)],
         response_model=EmbedPassagesResponse,
@@ -388,5 +497,10 @@ def build() -> FastAPI:
             store,
             store,
             lesson_model_for(settings.lesson_model, settings.model_timeout_seconds),
+        ),
+        ReadingService(
+            store,
+            store,
+            reading_model_for(settings.reading_model, settings.model_timeout_seconds),
         ),
     )

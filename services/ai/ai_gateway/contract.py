@@ -62,6 +62,13 @@ class Kind(StrEnum):
     #: questions[{chapter, questionType, difficulty, marks, prompt, options,
     #: answer, explanation}]. Confirmed into the question bank as drafts.
     QUIZ = "quiz"
+    #: An AI reading of one pupil (S4-AI-11, 0297). entity_type 'student',
+    #: entity_id the pupil; payload: studentId, asOf, mode, summary,
+    #: strengths[{point, figures[]}], concerns[{point, figures[]}],
+    #: nextSteps[{step}], facts. Never applied to a record: a teacher approves
+    #: it for parents to read (S4-WEB-96). Filed by POST /v1/readings/read, or
+    #: overnight by POST /v1/readings/batch/collect.
+    READING = "reading"
 
 
 class Status(StrEnum):
@@ -325,6 +332,109 @@ class LessonResponse(Wire):
     quiz: Proposal
     #: Always true, as on ProposalResponse.
     confirm_required: Literal[True] = True
+
+
+# ------------------------------------------------------ a reading of a pupil
+
+#: A figure's key: what a strength or a concern cites.
+FIGURE_KEY = r"^[a-z][a-z0-9_]{0,59}$"
+#: The Message Batches API's custom_id and batch id alphabets.
+BATCH_ID_SHAPE = r"^[A-Za-z0-9_-]{1,200}$"
+#: At most this many pupils in one night's batch for one school.
+READING_BATCH_MAX = 10_000
+
+FigureArea = Literal["attendance", "results", "homework", "practice", "learning", "awards"]
+
+
+class ReadingFigure(Wire):
+    """One figure about the pupil, as the API worked it out. The model cites it by key."""
+
+    key: str = Field(pattern=FIGURE_KEY)
+    area: FigureArea
+    #: "Attendance, last 30 school days". Never the pupil's name.
+    label: str = Field(min_length=1, max_length=200)
+    #: "86% (26 of 30 days); class 91%". Already worded, so nothing is computed here.
+    value: str = Field(min_length=1, max_length=300)
+
+
+class PupilFacts(Wire):
+    """What the model reads about one pupil. No name, no id: figures only."""
+
+    #: "Grade 8", for the model's sense of age. Never the section's roll.
+    class_name: str | None = Field(default=None, max_length=100)
+    academic_year: str | None = Field(default=None, max_length=20)
+    figures: list[ReadingFigure] = Field(min_length=1, max_length=80)
+
+
+class ReadingInput(Wire):
+    """One pupil to read, as the API gathered them (S4-AI-11).
+
+    The API has checked the pupil's ai_performance_analysis consent, the
+    school's add-on and, on demand, the person's permission and reach. The
+    database asks about the consent again when the reading is filed (0297).
+    """
+
+    student_id: UUID
+    branch_id: UUID | None = None
+    #: When the figures were read. The next night compares changes with this.
+    as_of: datetime
+    facts: PupilFacts
+    idempotency_key: str | None = Field(
+        default=None, min_length=1, max_length=200, pattern=KEY_SHAPE
+    )
+    #: The pupil's undecided earlier reading, which this one replaces.
+    supersedes: UUID | None = None
+
+
+class ReadingRequest(ReadingInput):
+    """Read one pupil now: a teacher pressed Read again. Full price, answered at once."""
+
+    tenant_id: UUID
+    requested_by: UUID | None = None
+
+
+class ReadingBatchRequest(Wire):
+    """One school's night: every pupil with something new, in one Message Batches request."""
+
+    tenant_id: UUID
+    pupils: list[ReadingInput] = Field(min_length=1, max_length=READING_BATCH_MAX)
+
+
+class ReadingBatchSubmitted(Wire):
+    #: The provider's batch id; the API keeps it (pupil_reading_batch).
+    batch_id: str = Field(pattern=BATCH_ID_SHAPE)
+    #: The model every pupil in it was sent to.
+    model: str
+    pupils: int
+
+
+class ReadingCollectRequest(Wire):
+    """Ask after a batch, and file what it read. Sent again until it has ended.
+
+    The pupils are sent again because this service keeps nothing between
+    requests: the figures go into each filed reading's payload.
+    """
+
+    tenant_id: UUID
+    batch_id: str = Field(pattern=BATCH_ID_SHAPE)
+    pupils: list[ReadingInput] = Field(min_length=1, max_length=READING_BATCH_MAX)
+
+
+class ReadingOutcome(Wire):
+    student_id: UUID
+    #: The reading filed, or None when this pupil's was not.
+    proposal_id: UUID | None = None
+    #: A stable code when it was not: model_failed, invalid_model_output, refused...
+    error: str | None = None
+    message: str | None = None
+
+
+class ReadingCollectResponse(Wire):
+    #: in_progress: ask again later. ended: every pupil has an outcome.
+    #: failed: the batch itself is gone (expired, cancelled, unknown).
+    state: Literal["in_progress", "ended", "failed"]
+    outcomes: list[ReadingOutcome] = Field(default_factory=list)
+    message: str | None = None
 
 
 class Problem(Wire):

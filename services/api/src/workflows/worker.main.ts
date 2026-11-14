@@ -12,6 +12,10 @@ import { PAYROLL_TASK_QUEUE } from './payroll.shared';
 import { settlementActivities } from './settlement.activities';
 import { SETTLEMENT_TASK_QUEUE } from './settlement.shared';
 import { temporalConfig } from './temporal.config';
+import { PupilReadingsService } from '../pupil-readings/pupil-readings.service';
+import { pupilReadingsActivities } from './pupil-readings.activities';
+import { ensurePupilReadingsSchedule } from './pupil-readings.schedule';
+import { PUPIL_READINGS_TASK_QUEUE } from './pupil-readings.shared';
 
 /**
  * The worker: a second process beside the API, from the same image.
@@ -75,10 +79,21 @@ async function main(): Promise<void> {
     ),
   });
 
+  // The night's AI readings of changed pupils (S4-AI-11), and the schedule that starts them.
+  const readings = await Worker.create({
+    connection,
+    namespace: config.namespace,
+    taskQueue: PUPIL_READINGS_TASK_QUEUE,
+    workflowsPath: join(__dirname, 'pupil-readings.workflow.js'),
+    activities: pupilReadingsActivities(app.get(PupilReadingsService)),
+  });
+  logger.log(`Nightly AI readings schedule: ${await ensurePupilReadingsSchedule(config)}.`);
+
   const shutdown = async (signal: string): Promise<void> => {
-    logger.log(`${signal}: draining both task queues.`);
+    logger.log(`${signal}: draining every task queue.`);
     payroll.shutdown();
     settlement.shutdown();
+    readings.shutdown();
     await app.close();
     await connection.close();
   };
@@ -86,9 +101,9 @@ async function main(): Promise<void> {
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
   logger.log(
-    `Listening on ${PAYROLL_TASK_QUEUE} and ${SETTLEMENT_TASK_QUEUE} at ${config.address}`,
+    `Listening on ${PAYROLL_TASK_QUEUE}, ${SETTLEMENT_TASK_QUEUE} and ${PUPIL_READINGS_TASK_QUEUE} at ${config.address}`,
   );
-  await Promise.all([payroll.run(), settlement.run()]);
+  await Promise.all([payroll.run(), settlement.run(), readings.run()]);
   logger.log('Stopped.');
   await app.close();
 }

@@ -26,6 +26,12 @@ Work               Floor    Why
                             wrong options is generation, for paper's reason.
                             Every question is still a bank draft a teacher
                             approves. (S4-AI-07.)
+``pupil_reading``  Sonnet   Weighing a child's figures against each other and
+                            writing what they mean, for a teacher and then a
+                            family, is judgement and writing, not restating.
+                            Haiku's readings would cost the approving teacher
+                            more rewriting than the saving. Never escalates:
+                            one call, validated. (S4-AI-11.)
 =================  =======  ====================================================
 
 A task starts at its floor. It goes up one rung per *escalation*, and never
@@ -74,7 +80,11 @@ AUTO_FLOOR: Final[dict[str, str]] = {
     "answer_sheet": "haiku",
     "notes": "haiku",
     "quiz": "sonnet",
+    "pupil_reading": "sonnet",
 }
+
+#: The Message Batches API's discount: half the list price (S4-AI-10, S4-AI-11).
+BATCH_DISCOUNT: Final = 0.5
 
 #: List price, US dollars per million tokens (input, output), from the
 #: claude-api reference (2026-10). Haiku's is the under-100K-prompt rate.
@@ -109,3 +119,9 @@ def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float | None:
     if price is None:
         return None
     return round((input_tokens * price[0] + output_tokens * price[1]) / 1_000_000, 6)
+
+
+def batch_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float | None:
+    """What a call through the Message Batches API costs: the list price, halved."""
+    full = cost_usd(model, input_tokens, output_tokens)
+    return None if full is None else round(full * BATCH_DISCOUNT, 6)

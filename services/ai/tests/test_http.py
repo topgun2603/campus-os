@@ -252,6 +252,11 @@ def test_no_route_decides_a_proposal(client: TestClient) -> None:
         # Reads a marked answer sheet and files the read as a proposal; the
         # teacher confirms it through the API (S4-AI-05).
         ("POST", "/v1/sheets/read"),
+        # A reading of a pupil filed as a proposal; the night's pupils sent in
+        # one batch (files nothing) and collected into proposals (S4-AI-11).
+        ("POST", "/v1/readings/read"),
+        ("POST", "/v1/readings/batch"),
+        ("POST", "/v1/readings/batch/collect"),
     }
 
 

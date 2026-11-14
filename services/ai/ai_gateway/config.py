@@ -62,6 +62,9 @@ class Settings:
     #: AI_LESSON_MODEL: who writes a lesson's notes and quiz (S4-AI-07).
     #: "fake" (refused in production) or "anthropic" (needs ANTHROPIC_API_KEY).
     lesson_model: str = FAKE_PROVIDER
+    #: AI_READING_MODEL: who writes an AI reading of a pupil (S4-AI-11).
+    #: "fake" (refused in production) or "anthropic" (needs ANTHROPIC_API_KEY).
+    reading_model: str = FAKE_PROVIDER
     #: AI_MODEL_TIMEOUT_SECONDS: one model call, before the SDK's one retry.
     model_timeout_seconds: float = 60.0
 
@@ -167,6 +170,24 @@ class Settings:
                 "AI_LESSON_MODEL cannot be fake in production: a school would be shown notes "
                 "and questions no real model wrote."
             )
+        reading_model = read("AI_READING_MODEL", FAKE_PROVIDER) or FAKE_PROVIDER
+        if reading_model not in PAPER_MODELS:
+            raise ConfigError(
+                f"AI_READING_MODEL={reading_model!r} is not one this service has. "
+                f"Known: {', '.join(sorted(PAPER_MODELS))}."
+            )
+        if reading_model == ANTHROPIC and not (
+            read("ANTHROPIC_API_KEY") or read("ANTHROPIC_AUTH_TOKEN")
+        ):
+            raise ConfigError(
+                "AI_READING_MODEL=anthropic needs ANTHROPIC_API_KEY. It is a secret: inject it "
+                "the way AI_DATABASE_URL is, never commit it."
+            )
+        if is_production and reading_model == FAKE_PROVIDER:
+            raise ConfigError(
+                "AI_READING_MODEL cannot be fake in production: a teacher would be shown a "
+                "reading of a pupil no real model wrote."
+            )
         embedder = read("AI_EMBEDDER", "fake") or "fake"
         if embedder not in EMBEDDERS:
             raise ConfigError(f"AI_EMBEDDER must be one of {', '.join(sorted(EMBEDDERS))}.")
@@ -195,4 +216,5 @@ class Settings:
             model_timeout_seconds=timeout,
             sheet_model=sheet_model,
             lesson_model=lesson_model,
+            reading_model=reading_model,
         )

@@ -9354,6 +9354,7 @@ const en: Strings = {
       nudge: 'Nudges',
       practice: 'Practice sets',
       route: 'Transport routes',
+      reading: 'Readings of pupils',
     },
     insight: {
       spendUp: (pct, days) => `Spend is up ${pct}% on the ${days} days before.`,
@@ -11828,6 +11829,7 @@ const en: Strings = {
       ai_answer_sheet_reading: 'AI reading of answer sheets',
       classroom_recording: 'Classroom recording',
       photo_publication: 'Photo publication',
+      ai_performance_analysis: 'AI reading of progress',
     },
     purposeTabs: 'Purpose',
     classFilter: 'Class and section',
@@ -16396,6 +16398,7 @@ const hi: Strings = {
       nudge: 'संदेश',
       practice: 'अभ्यास सेट',
       route: 'परिवहन रूट',
+      reading: 'विद्यार्थियों के आकलन',
     },
     insight: {
       spendUp: (pct, days) => `पिछले ${days} दिनों की तुलना में खर्च ${pct}% बढ़ा है।`,
@@ -18868,6 +18871,7 @@ const hi: Strings = {
       ai_answer_sheet_reading: 'उत्तर-पुस्तिकाओं की AI से जाँच',
       classroom_recording: 'कक्षा की रिकॉर्डिंग',
       photo_publication: 'फ़ोटो प्रकाशन',
+      ai_performance_analysis: 'प्रगति का AI आकलन',
     },
     purposeTabs: 'उद्देश्य',
     classFilter: 'कक्षा और अनुभाग',

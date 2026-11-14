@@ -27,6 +27,7 @@ export const PURPOSES: readonly ConsentPurpose[] = [
   'ai_answer_sheet_reading',
   'classroom_recording',
   'photo_publication',
+  'ai_performance_analysis',
 ];
 export const METHODS: readonly ConsentMethod[] = [
   'signed_form',

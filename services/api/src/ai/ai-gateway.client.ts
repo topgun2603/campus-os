@@ -183,6 +183,49 @@ export interface ProposalRequest {
 /** How long to wait for a proposal from a model that needs no network call (the fee-default baseline). */
 const PROPOSE_TIMEOUT_MS = 15_000;
 
+/** One pupil to read (ReadingInput in contract.py). S4-AI-11. */
+export interface ReadingPupil {
+  studentId: string;
+  branchId: string | null;
+  asOf: string;
+  facts: {
+    className: string | null;
+    academicYear: string | null;
+    figures: { key: string; area: string; label: string; value: string }[];
+  };
+  idempotencyKey?: string;
+  supersedes?: string;
+}
+
+/** POST /v1/readings/batch/collect's answer (ReadingCollectResponse in contract.py). */
+export interface ReadingsCollected {
+  state: 'in_progress' | 'ended' | 'failed';
+  outcomes: { studentId: string; proposalId: string | null; error: string | null; message: string | null }[];
+  message: string | null;
+}
+
+/**
+ * The gateway refused a reading, in its words. `code` is its stable error -
+ * addon_disabled, addon_cap_reached, refused (the database: consent),
+ * invalid_model_output, unavailable - so the nightly run can tell "skip this
+ * school tonight" from "the gateway is down, try again".
+ */
+export class ReadingRefused extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ReadingRefused';
+  }
+}
+
+/** One pupil, read at once by the model with the SDK's one retry. */
+const READING_TIMEOUT_MS = 150_000;
+/** Handing a night's batch over: the request is large, the answer is an id. */
+const BATCH_TIMEOUT_MS = 120_000;
+
 @Injectable()
 export class AiGatewayClient {
   private readonly logger = new Logger(AiGatewayClient.name);
@@ -372,6 +415,87 @@ export class AiGatewayClient {
       this.logger.error(`AI gateway answered ${response.status}: ${text.slice(0, 300)}`);
     }
     throw lessonRefusal(response.status, text);
+  }
+
+  /**
+   * The three reading routes (S4-AI-11), through one door. Every refusal is a
+   * ReadingRefused with the gateway's status, code and words; the gateway
+   * down, or our token refused, is 503 'unavailable'.
+   */
+  private async readings<T>(path: string, body: unknown, timeoutMs: number): Promise<{ status: number; body: T }> {
+    const token = process.env['AI_SERVICE_TOKEN'];
+    if (!token) {
+      this.logger.error('AI_SERVICE_TOKEN is not set; the AI gateway cannot be called.');
+      throw new ReadingRefused(503, 'not_configured', 'The AI service is not configured for this deployment.');
+    }
+    const requestId = currentRequestId();
+    let response: Response;
+    try {
+      response = await fetch(`${this.base()}${path}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${token}`,
+          ...(requestId ? { 'x-request-id': requestId } : {}),
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      this.logger.error(`AI gateway unreachable at ${this.base()}: ${(error as Error).message}`);
+      throw new ReadingRefused(503, 'unavailable', 'The AI service could not be reached. Nothing was read.');
+    }
+    const text = await response.text().catch(() => '');
+    if (response.status >= 200 && response.status < 300) {
+      return { status: response.status, body: JSON.parse(text) as T };
+    }
+    let message = '';
+    let code = '';
+    try {
+      const said = JSON.parse(text) as { message?: unknown; error?: unknown };
+      message = typeof said.message === 'string' ? said.message.slice(0, 500) : '';
+      code = typeof said.error === 'string' ? said.error : '';
+    } catch {
+      message = '';
+    }
+    if (response.status === 401 || (response.status >= 500 && response.status !== 502 && response.status !== 504)) {
+      this.logger.error(`AI gateway answered ${response.status} to ${path}`);
+      throw new ReadingRefused(503, 'unavailable', 'The AI service is not answering. Nothing was read.');
+    }
+    throw new ReadingRefused(response.status, code || 'refused', message || 'The AI service refused this reading.');
+  }
+
+  /** POST /v1/readings/read: one pupil now, filed as a proposal of kind 'reading'. */
+  async readPupil(
+    body: ReadingPupil & { tenantId: string; requestedBy: string },
+  ): Promise<{ proposal: GatewayProposal; replayed: boolean }> {
+    const answer = await this.readings<{ proposal: GatewayProposal }>('/v1/readings/read', body, READING_TIMEOUT_MS);
+    return { proposal: answer.body.proposal, replayed: answer.status === 200 };
+  }
+
+  /** POST /v1/readings/batch: a school's night in one Message Batches request. Files nothing. */
+  async submitReadings(
+    tenantId: string,
+    pupils: ReadingPupil[],
+  ): Promise<{ batchId: string; model: string; pupils: number }> {
+    return (
+      await this.readings<{ batchId: string; model: string; pupils: number }>(
+        '/v1/readings/batch',
+        { tenantId, pupils },
+        BATCH_TIMEOUT_MS,
+      )
+    ).body;
+  }
+
+  /** POST /v1/readings/batch/collect: where the batch stands, and the readings filed once it has ended. */
+  async collectReadings(tenantId: string, batchId: string, pupils: ReadingPupil[]): Promise<ReadingsCollected> {
+    return (
+      await this.readings<ReadingsCollected>(
+        '/v1/readings/batch/collect',
+        { tenantId, batchId, pupils },
+        BATCH_TIMEOUT_MS,
+      )
+    ).body;
   }
 
   async draftPaper(body: PaperDraftRequest): Promise<{ proposal: GatewayProposal; replayed: boolean }> {

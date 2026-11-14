@@ -60,6 +60,7 @@ const PURPOSE_WORDS: Record<ConsentPurpose, string> = {
   ai_answer_sheet_reading: 'AI reading of their answer sheets',
   classroom_recording: 'classroom recordings that show them',
   photo_publication: 'publishing their photograph outside the school',
+  ai_performance_analysis: 'an AI reading of their progress',
 };
 
 /**

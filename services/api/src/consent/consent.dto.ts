@@ -27,12 +27,14 @@ const toNumber = ({ value }: { value: unknown }) => (value === undefined ? undef
  *   ai_answer_sheet_reading  a scanned answer sheet read by an outside model (ADR-0017)
  *   classroom_recording      a recording that shows the child, on the video service (ADR-0013)
  *   photo_publication        the child's photograph used outside the school
+ *   ai_performance_analysis  the child's record read by an outside model for an AI reading of their progress (0297)
  */
 export const CONSENT_PURPOSES = [
   'school_administration',
   'ai_answer_sheet_reading',
   'classroom_recording',
   'photo_publication',
+  'ai_performance_analysis',
 ] as const;
 export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
 

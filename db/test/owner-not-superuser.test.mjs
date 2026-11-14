@@ -1089,6 +1089,53 @@ test('an answer-sheet read needs the consent on record in its own school, and a 
   await assert.rejects(read(A, A.student), /withdrawn/);
 });
 
+test('a reading of a pupil needs ai_performance_analysis consent, not the answer-sheet one (0297)', async () => {
+  // The same guard, its own purpose: a school that consented to AI reading of
+  // answer sheets has not consented to an AI reading of the child's progress.
+  const reading = (t, student, entity = student) =>
+    propose(t, {
+      kind: 'reading',
+      entity_type: 'student',
+      entity_id: entity,
+      payload: JSON.stringify({ studentId: student, summary: 'x' }),
+    });
+  const record = async (t, purpose, decision) => {
+    const user = await inTenant(admin, t.id, (db) =>
+      db.query("INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, 'P. Rao', $2) RETURNING id", [
+        t.id,
+        `rao-${randomUUID()}@example.test`,
+      ]),
+    );
+    await inTenant(app, t.id, (db) =>
+      db.query(
+        `INSERT INTO pupil_consent
+           (tenant_id, branch_id, student_id, purpose, decision, given_by_name, given_by_relationship,
+            method, evidence_ref, notice_version, decided_at, recorded_by_user_id, recorded_by_label,
+            idempotency_key)
+         VALUES ($1, $2, $3, $4, $5, 'A guardian', 'Mother', 'signed_form',
+                 'Form 1', '2026-04', now(), $6, 'P. Rao', $7)`,
+        [t.id, t.branch, t.student, purpose, decision, user.rows[0].id, randomUUID()],
+      ),
+    );
+  };
+
+  // The answer-sheet consent from the test above is not this one.
+  await record(A, 'ai_answer_sheet_reading', 'granted');
+  await assert.rejects(reading(A, A.student), /No parental consent to an AI reading of their progress/);
+  await record(A, 'ai_performance_analysis', 'granted');
+  assert.ok(await reading(A, A.student));
+  // A reading names its pupil twice, and the two must agree.
+  await assert.rejects(reading(A, A.student, randomUUID()), /ai_proposal_reading_names_its_pupil/);
+  await assert.rejects(
+    propose(A, { kind: 'reading', entity_type: 'student', entity_id: A.student, payload: '{}' }),
+    /ai_proposal_reading_names_its_pupil|must name the pupil/,
+  );
+  // Another school cannot file a reading of A's child.
+  await assert.rejects(reading(B, A.student), /No parental consent/);
+  await record(A, 'ai_performance_analysis', 'withdrawn');
+  await assert.rejects(reading(A, A.student), /withdrawn/);
+});
+
 // ---------------------------------------- and what the owner gains by it
 
 test('the owner, acting for one school, still sees and writes nothing of another', async () => {

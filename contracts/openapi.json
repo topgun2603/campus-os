@@ -10117,7 +10117,8 @@
               "school_administration",
               "ai_answer_sheet_reading",
               "classroom_recording",
-              "photo_publication"
+              "photo_publication",
+              "ai_performance_analysis"
             ],
             "type": "string"
           },
@@ -10170,7 +10171,8 @@
               "school_administration",
               "ai_answer_sheet_reading",
               "classroom_recording",
-              "photo_publication"
+              "photo_publication",
+              "ai_performance_analysis"
             ],
             "type": "string"
           },
@@ -10249,7 +10251,8 @@
               "school_administration",
               "ai_answer_sheet_reading",
               "classroom_recording",
-              "photo_publication"
+              "photo_publication",
+              "ai_performance_analysis"
             ],
             "type": "string"
           },
@@ -10339,7 +10342,8 @@
               "school_administration",
               "ai_answer_sheet_reading",
               "classroom_recording",
-              "photo_publication"
+              "photo_publication",
+              "ai_performance_analysis"
             ],
             "type": "string"
           },
@@ -38090,6 +38094,156 @@
         ],
         "type": "object"
       },
+      "PupilReadingView": {
+        "properties": {
+          "asOf": {
+            "description": "When the figures it was written from were read.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "concerns": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingPointView"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedBy": {
+            "description": "Who approved or dropped it.",
+            "nullable": true,
+            "type": "string"
+          },
+          "decisionReason": {
+            "description": "Why it was dropped, or the note on approving.",
+            "nullable": true,
+            "type": "string"
+          },
+          "figures": {
+            "description": "Every figure the model was given.",
+            "items": {
+              "$ref": "#/components/schemas/ReadingFigureView"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The ai_proposal this reading is.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "nightly",
+              "on_demand"
+            ],
+            "type": "string"
+          },
+          "model": {
+            "example": "anthropic/claude-sonnet-5-5",
+            "type": "string"
+          },
+          "nextSteps": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingStepView"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "approved",
+              "edited_and_approved",
+              "dropped"
+            ],
+            "type": "string"
+          },
+          "strengths": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingPointView"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "writtenWithAi": {
+            "description": "Always true: written by a model, and shown as such.",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "status",
+          "writtenWithAi",
+          "asOf",
+          "createdAt",
+          "mode",
+          "summary",
+          "strengths",
+          "concerns",
+          "nextSteps",
+          "figures",
+          "model",
+          "decidedBy",
+          "decidedAt",
+          "decisionReason"
+        ],
+        "type": "object"
+      },
+      "PupilReadings": {
+        "properties": {
+          "addon": {
+            "$ref": "#/components/schemas/ReadingAddonState"
+          },
+          "canRead": {
+            "description": "Whether Read again would be taken now: consent in force and the add-on on.",
+            "type": "boolean"
+          },
+          "consent": {
+            "description": "The pupil’s ai_performance_analysis consent as it stands (ADR-0018).",
+            "enum": [
+              "granted",
+              "withdrawn",
+              "none"
+            ],
+            "type": "string"
+          },
+          "items": {
+            "description": "Newest first, drafts included; a reading replaced before anybody decided it is left out.",
+            "items": {
+              "$ref": "#/components/schemas/PupilReadingView"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "consent",
+          "addon",
+          "canRead",
+          "items"
+        ],
+        "type": "object"
+      },
       "PupilStructures": {
         "properties": {
           "academicYear": {
@@ -38726,6 +38880,89 @@
         },
         "type": "object"
       },
+      "ReadingAddonState": {
+        "properties": {
+          "capReached": {
+            "description": "This month’s Claude spend has reached the school’s cap.",
+            "type": "boolean"
+          },
+          "enabled": {
+            "description": "The school’s Claude add-on is switched on now.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "capReached"
+        ],
+        "type": "object"
+      },
+      "ReadingFigureView": {
+        "properties": {
+          "area": {
+            "enum": [
+              "attendance",
+              "results",
+              "homework",
+              "practice",
+              "learning",
+              "awards"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "example": "attendance_30d",
+            "type": "string"
+          },
+          "label": {
+            "example": "Attendance, last 30 days",
+            "type": "string"
+          },
+          "value": {
+            "example": "93% (28 of 30 days marked); class 90%",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "area",
+          "label",
+          "value"
+        ],
+        "type": "object"
+      },
+      "ReadingPointView": {
+        "properties": {
+          "figures": {
+            "description": "The figures it rests on, as the school’s rows gave them.",
+            "items": {
+              "$ref": "#/components/schemas/ReadingFigureView"
+            },
+            "type": "array"
+          },
+          "point": {
+            "example": "Mathematics is well above the class average.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "point",
+          "figures"
+        ],
+        "type": "object"
+      },
+      "ReadingStepView": {
+        "properties": {
+          "step": {
+            "example": "Agree a homework routine at home.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "type": "object"
+      },
       "Reason": {
         "properties": {
           "reason": {
@@ -39196,7 +39433,8 @@
               "school_administration",
               "ai_answer_sheet_reading",
               "classroom_recording",
-              "photo_publication"
+              "photo_publication",
+              "ai_performance_analysis"
             ],
             "type": "string"
           },
@@ -39285,7 +39523,8 @@
               "school_administration",
               "ai_answer_sheet_reading",
               "classroom_recording",
-              "photo_publication"
+              "photo_publication",
+              "ai_performance_analysis"
             ],
             "type": "string"
           },
@@ -39361,7 +39600,8 @@
               "school_administration",
               "ai_answer_sheet_reading",
               "classroom_recording",
-              "photo_publication"
+              "photo_publication",
+              "ai_performance_analysis"
             ],
             "type": "string"
           },
@@ -62642,7 +62882,8 @@
                 "school_administration",
                 "ai_answer_sheet_reading",
                 "classroom_recording",
-                "photo_publication"
+                "photo_publication",
+                "ai_performance_analysis"
               ],
               "type": "string"
             }
@@ -62892,7 +63133,8 @@
                 "school_administration",
                 "ai_answer_sheet_reading",
                 "classroom_recording",
-                "photo_publication"
+                "photo_publication",
+                "ai_performance_analysis"
               ],
               "type": "string"
             }
@@ -95387,6 +95629,101 @@
           }
         ],
         "summary": "The application this child came from",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/students/{id}/ai-readings": {
+      "get": {
+        "description": "Each reading: when its figures were read, a summary, strengths and concerns each with the figures it cites, next steps, and its status - draft until a teacher approves it. With the pupil’s ai_performance_analysis consent and the school’s add-on as they stand, so a screen can say why there is none.",
+        "operationId": "listPupilAiReadings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 20,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilReadings"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to marks, a pupil outside this person’s reach - which includes a pupil at another school and an id that names nobody - or a reach that is only as the pupil’s family: a draft is for staff until a teacher approves it. Also: the Claude add-on is off, or this month’s cap is spent (code addon_disabled, addon_cap_reached)."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The AI readings of a pupil, newest first, drafts included - for staff",
+        "tags": [
+          "students"
+        ]
+      },
+      "post": {
+        "description": "The pupil’s figures as they stand, read by the school’s Claude tier at once (list price; the nightly run reads changed pupils at half the price). Filed as a draft for a teacher to approve, replacing the pupil’s undecided draft. Counted in the school’s Claude usage.",
+        "operationId": "readPupilNow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilReadingView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to marks, a pupil outside this person’s reach - which includes a pupil at another school and an id that names nobody - or a reach that is only as the pupil’s family: a draft is for staff until a teacher approves it. Also: the Claude add-on is off, or this month’s cap is spent (code addon_disabled, addon_cap_reached)."
+          },
+          "422": {
+            "description": "No ai_performance_analysis consent in force for this pupil, or nothing recorded about them yet. Nothing was sent."
+          },
+          "502": {
+            "description": "The model gave no usable reading. Nothing was filed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Read again: an AI reading of this pupil now",
         "tags": [
           "students"
         ]

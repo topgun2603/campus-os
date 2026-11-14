@@ -79,6 +79,8 @@ import { apiInventorySource } from '../inventory/inventory.source.js';
 import { apiKitSource } from '../inventory/kits.source.js';
 import { StudentProfileScreen } from '../students/profile/StudentProfileScreen.js';
 import { apiProfileSource } from '../students/profile/profile.source.js';
+import { apiAiReadingSource } from '../students/profile/ai-reading.source.js';
+import { AiReadingCard } from '../students/profile/AiReadingCard.js';
 import { isTab } from '../students/profile/ProfileTabs.js';
 import type { ProfileTab } from '../students/profile/ProfileTabs.js';
 import { TransportScreen } from '../transport/TransportScreen.js';
@@ -406,6 +408,7 @@ function StudentProfile() {
       kits={inlineKitSource}
       lookups={inlineSettingsSource}
       tab={tab ?? 'overview'}
+      aiReading={<AiReadingCard studentId={studentId} source={aiReadingSource} />}
       onTab={(next) =>
         void navigate({
           to: '/students/$studentId',
@@ -482,6 +485,9 @@ const profileSource = apiProfileSource(api, {
   photoUrl: (id) => source.photoUrl(id),
   fetch: (path, init) => authedFetch(path, init),
 });
+
+/** The AI reading under the profile's header (S4-AI-11). */
+const aiReadingSource = apiAiReadingSource(api);
 
 const certificatesRoute = createRoute({
   getParentRoute: () => rootRoute,
