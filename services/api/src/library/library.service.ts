@@ -297,8 +297,9 @@ export class LibraryService {
                WHEN 'owed' THEN l.fine_state = 'due'
                ELSE true END)
         AND ($6::text IS NULL OR t.title ILIKE $6 OR c.accession_no ILIKE $6
-             OR coalesce(st.full_name, sf.full_name) ILIKE $6)`;
-      const args = [reach.everyone, reach.branchIds, query.branchId ?? null, status, today, like];
+             OR coalesce(st.full_name, sf.full_name) ILIKE $6)
+        AND ($7::uuid IS NULL OR l.student_id = $7)`;
+      const args = [reach.everyone, reach.branchIds, query.branchId ?? null, status, today, like, query.studentId ?? null];
       const { rows: total } = await client.query<{ n: string }>(
         `SELECT count(*) AS n
            FROM library_loan l
@@ -313,7 +314,7 @@ export class LibraryService {
         `${LOAN_SELECT}
           WHERE ${where}
           ORDER BY (l.returned_on IS NULL) DESC, l.due_on ASC, l.id
-          LIMIT $7 OFFSET $8`,
+          LIMIT $8 OFFSET $9`,
         [...args, pageSize, (page - 1) * pageSize],
       );
       return { items: rows.map((r) => loanOf(r, today)), page, pageSize, total: Number(total[0]?.n ?? 0) };

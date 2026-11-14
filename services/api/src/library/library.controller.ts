@@ -110,16 +110,31 @@ export class LibraryController {
   }
 
   @Get('loans')
-  @RequirePermission({ module: 'library', level: 'R' })
+  /*
+   * With `row` on the optional studentId (S4-API-99): a pupil's profile lists
+   * their books, and naming a child is checked against the caller's reach
+   * like every other per-pupil read. Without it the list is campus-scoped as
+   * before.
+   */
+  @RequirePermission({
+    module: 'library',
+    level: 'R',
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
   @ApiOperation({
     operationId: 'listLibraryLoans',
     summary: 'Loans: out now, overdue, returned or fines still owed',
     description:
       'Open loans come first, earliest due first. A loan still out carries the fine it has built ' +
-      'up so far; a closed one carries the fine frozen at its return.',
+      'up so far; a closed one carries the fine frozen at its return. With `studentId`, that ' +
+      'pupil’s loans only.',
   })
   @ApiOkResponse({ type: LoanPage })
-  @ApiForbiddenResponse({ description: 'No read access to the library.' })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to the library, or the named pupil is not one the caller reaches - the same ' +
+      'answer for another section, another school and an id that names nobody.',
+  })
   loans(@Query() query: LoanListQuery, @Req() request: Request): Promise<LoanPage> {
     const { tenantId, userId } = caller(request);
     return this.library.listLoans(tenantId, userId, query);

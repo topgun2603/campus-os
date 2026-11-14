@@ -75131,7 +75131,7 @@
     },
     "/v1/library/loans": {
       "get": {
-        "description": "Open loans come first, earliest due first. A loan still out carries the fine it has built up so far; a closed one carries the fine frozen at its return.",
+        "description": "Open loans come first, earliest due first. A loan still out carries the fine it has built up so far; a closed one carries the fine frozen at its return. With `studentId`, that pupil’s loans only.",
         "operationId": "listLibraryLoans",
         "parameters": [
           {
@@ -75172,6 +75172,16 @@
             }
           },
           {
+            "description": "One pupil’s loans only, for their profile. A pupil outside the caller’s reach is refused - the same answer for another section, another school and an id that names nobody.",
+            "in": "query",
+            "name": "studentId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "page",
             "required": false,
@@ -75207,7 +75217,7 @@
             "description": ""
           },
           "403": {
-            "description": "No read access to the library."
+            "description": "No read access to the library, or the named pupil is not one the caller reaches - the same answer for another section, another school and an id that names nobody."
           }
         },
         "security": [

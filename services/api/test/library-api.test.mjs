@@ -706,6 +706,92 @@ test('row level security, not the service, keeps the tables apart', async () => 
   }
 });
 
+// ------------------------------------------------- one pupil's loans (S4-API-99)
+
+test('studentId lists that pupil’s loans only, open and returned, and refuses a pupil out of reach', async () => {
+  const shelf = (
+    await q(
+      `INSERT INTO library_title (tenant_id, branch_id, title, author, created_by_label)
+       VALUES ($1, $2, 'Malgudi Days', 'R. K. Narayan', 'seed') RETURNING id`,
+      [id.tenant, id.main],
+    )
+  ).id;
+  const copy = async (no, branchId = id.main, titleId = shelf) =>
+    (
+      await q(
+        `INSERT INTO library_copy (tenant_id, branch_id, title_id, accession_no)
+         VALUES ($1, $2, $3, $4) RETURNING id`,
+        [id.tenant, branchId, titleId, no],
+      )
+    ).id;
+  const eastShelf = (
+    await q(
+      `INSERT INTO library_title (tenant_id, branch_id, title, author, created_by_label)
+       VALUES ($1, $2, 'Swami and Friends', 'R. K. Narayan', 'seed') RETURNING id`,
+      [id.tenant, id.east],
+    )
+  ).id;
+  const out = await pastLoan(await copy('PUPIL-1'), id.ishita, 3, -11);
+  const back = await pastLoan(await copy('PUPIL-2'), id.ishita, 30, 16);
+  await q("UPDATE library_loan SET returned_on = $2, outcome = 'returned', fine_paise = 0, returned_by_label = 'seed' WHERE id = $1", [back, daysAgo(17)]);
+  await q("UPDATE library_copy SET status = 'available' WHERE accession_no = 'PUPIL-2'");
+  const rohans = await pastLoan(await copy('PUPIL-3'), id.rohan, 2, -12);
+  await pastLoan(await copy('PUPIL-4', id.east, eastShelf), id.eastKid, 2, -12);
+
+  // Every loan of hers this school holds, by the database's count.
+  const hers = (
+    await owner.query('SELECT id FROM library_loan WHERE tenant_id = $1 AND student_id = $2', [id.tenant, id.ishita])
+  ).rows.map((r) => r.id);
+  assert.ok(hers.includes(out) && hers.includes(back));
+
+  const all = await call('GET', 'library/loans', 'principal', { query: { studentId: id.ishita, status: 'all', pageSize: 100 } });
+  assert.equal(all.status, 200, all.text);
+  assert.deepEqual(all.body.items.map((l) => l.id).sort(), [...hers].sort());
+  assert.ok(all.body.items.every((l) => l.borrower.kind === 'student' && l.borrower.id === id.ishita));
+  assert.equal(all.body.total, hers.length);
+  assert.ok(!all.body.items.some((l) => l.id === rohans));
+
+  // The other filters still narrow inside one pupil.
+  const returned = await call('GET', 'library/loans', 'principal', { query: { studentId: id.ishita, status: 'returned' } });
+  assert.ok(returned.body.items.some((l) => l.id === back));
+  assert.ok(returned.body.items.every((l) => l.returnedOn !== null));
+  const titled = await call('GET', 'library/loans', 'principal', {
+    query: { studentId: id.ishita, status: 'all', query: 'Malgudi' },
+  });
+  assert.deepEqual(titled.body.items.map((l) => l.id).sort(), [out, back].sort());
+
+  // A Main reader reaches Main's pupils, not East's; no library cell reaches nobody.
+  assert.equal((await call('GET', 'library/loans', 'teacher', { query: { studentId: id.ishita } })).status, 200);
+  for (const who of ['librarian', 'teacher']) {
+    const east = await call('GET', 'library/loans', who, { query: { studentId: id.eastKid, status: 'all' } });
+    assert.equal(east.status, 403, `${who}: ${east.text}`);
+  }
+  assert.equal((await call('GET', 'library/loans', 'parent', { query: { studentId: id.ishita } })).status, 403);
+  assert.equal((await call('GET', 'library/loans', 'principal', { query: { studentId: randomUUID() } })).status, 403);
+  assert.equal((await call('GET', 'library/loans', 'principal', { query: { studentId: 'not-a-uuid' } })).status, 400);
+});
+
+test('another school naming one of this school’s pupils is refused, and reads zero of her loans', async () => {
+  const theirs = await call('GET', 'library/loans', 'rival', { query: { studentId: id.ishita, status: 'all' } });
+  assert.equal(theirs.status, 403, theirs.text);
+
+  const pool = new pg.Client({ connectionString: appUrl.toString() });
+  await pool.connect();
+  try {
+    await pool.query('BEGIN');
+    await pool.query("SELECT set_config('app.tenant_id', $1, true)", [id.rival.tenant]);
+    const { rows } = await pool.query('SELECT id FROM library_loan WHERE student_id = $1', [id.ishita]);
+    assert.equal(rows.length, 0);
+    await pool.query('ROLLBACK');
+  } finally {
+    await pool.end();
+  }
+  assert.ok(
+    (await q('SELECT count(*)::int AS n FROM library_loan WHERE student_id = $1', [id.ishita])).n > 0,
+    'she does have loans, at her own school',
+  );
+});
+
 // ------------------------------------------------- staff borrower search (S4-API-02)
 
 test('a librarian holding library W and no HR access finds staff, and only the four issuing fields come back', async () => {

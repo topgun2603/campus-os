@@ -103,6 +103,16 @@ export class LoanListQuery extends LibraryCampusQuery {
   @MaxLength(100)
   query?: string;
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'One pupil’s loans only, for their profile. A pupil outside the caller’s reach is refused - the same ' +
+      'answer for another section, another school and an id that names nobody.',
+  })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
   @ApiPropertyOptional({ example: 1, default: 1 })
   @IsOptional()
   @Transform(toNumber)
