@@ -13,9 +13,13 @@ import {
   Max,
   MaxLength,
   Min,
+  Matches,
   MinLength,
+  ValidateBy,
   ValidateNested,
+  type ValidationOptions,
 } from 'class-validator';
+import { SOCIAL_CATEGORIES, aadhaarValid, digitsOnly, indianPhone } from './student-details';
 
 /**
  * The columns a caller may order by.
@@ -242,6 +246,211 @@ export class StudentImportResult {
   problems!: StudentImportProblem[];
 }
 
+// ------------------------------------------------------- the whole child
+
+/** Trimmed, and a blank is null: an emptied box on a form means "none". */
+const blankIsNull = ({ value }: { value: unknown }): unknown => {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+};
+
+/** As blankIsNull, then with the spaces and hyphens a card is printed with taken out. */
+const blankOrDigits = ({ value }: { value: unknown }): unknown => {
+  const v = blankIsNull({ value });
+  return typeof v === 'string' ? digitsOnly(v) : v;
+};
+
+/** As blankIsNull, then as +91 and ten digits where it is an Indian number. */
+const blankOrPhone = ({ value }: { value: unknown }): unknown => {
+  const v = blankIsNull({ value });
+  return typeof v === 'string' ? indianPhone(v) : v;
+};
+
+/** Twelve digits, not starting 0 or 1, with a Verhoeff check digit. */
+function IsAadhaar(options?: ValidationOptions): PropertyDecorator {
+  return ValidateBy(
+    {
+      name: 'isAadhaar',
+      validator: {
+        validate: (value: unknown) => typeof value === 'string' && aadhaarValid(value),
+        defaultMessage: () =>
+          'That is not an Aadhaar number: it is twelve digits, and the last is a check digit this one does not match. Copy it from the card again.',
+      },
+    },
+    options,
+  );
+}
+
+/**
+ * Everything a student record holds beyond its register line (S4-API-97).
+ *
+ * One class that both the admission and the amendment extend, so the two
+ * cannot drift. Every field optional. On an amendment, absent leaves a field
+ * alone and null - or an empty string - clears it, because "this child no
+ * longer has an allergy" is a correction somebody has to be able to make. On
+ * an admission, null is the same as not saying.
+ *
+ * Masked fields - `bloodGroup`, `allergies`, `aadhaar` - are refused, not
+ * ignored, for a role whose field mask hides them, exactly as `medicalNotes`
+ * is: a curtain on the way out and a lock on the way in.
+ *
+ * The spreadsheet import does not take these yet. It has its own row shape
+ * and its own INSERT (ImportStudentRow), and its columns arrive with the
+ * import screen that offers them, S4-WEB-93.
+ */
+export class StudentDetailFields {
+  @ApiPropertyOptional({ type: String, nullable: true, example: '14, 2nd Cross Street, Anna Nagar' })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(300)
+  addressLine?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Chennai' })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(80)
+  city?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Tamil Nadu' })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(80)
+  state?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '600040',
+    description: 'Six digits, not starting with 0. A space inside, as "600 040", is accepted and removed.',
+  })
+  @IsOptional()
+  @Transform(blankOrDigits)
+  @Matches(/^[1-9][0-9]{5}$/, { message: 'A PIN code is six digits and does not start with 0.' })
+  pinCode?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Lakshmi Menon' })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(120)
+  emergencyContactName?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '+919840012345',
+    description:
+      'An Indian mobile or landline: ten digits, with or without +91 or a leading 0, spaces and ' +
+      'hyphens allowed. Stored and returned as +91 and ten digits.',
+  })
+  @IsOptional()
+  @Transform(blankOrPhone)
+  @Matches(/^\+91[0-9]{10}$/, {
+    message: 'Give the emergency contact as an Indian phone number: ten digits, with or without +91.',
+  })
+  emergencyContactPhone?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: 'o_pos',
+    description: 'A value of the school’s Blood group list, as the staff record holds it. Masked with medicalNotes.',
+  })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(40)
+  bloodGroup?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: 'Peanuts; carries an EpiPen',
+    description: 'Masked with medicalNotes.',
+  })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(500)
+  allergies?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '234123412346',
+    description:
+      'All twelve digits; spaces or hyphens are accepted and removed. Must pass the Verhoeff ' +
+      'check. Refused for a role whose field mask hides it.',
+  })
+  @IsOptional()
+  @Transform(blankOrDigits)
+  @IsAadhaar()
+  aadhaar?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '123456789012', description: 'APAAR ID: twelve digits.' })
+  @IsOptional()
+  @Transform(blankOrDigits)
+  @Matches(/^[0-9]{12}$/, { message: 'An APAAR ID is twelve digits.' })
+  apaarId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '21234567890',
+    description: 'UDISE+ Permanent Education Number, as the portal shows it.',
+  })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(20)
+  pen?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '14' })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(20)
+  rollNumber?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Hindu' })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(60)
+  religion?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, enum: SOCIAL_CATEGORIES, description: 'As UDISE+ records it.' })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsIn(SOCIAL_CATEGORIES)
+  socialCategory?: (typeof SOCIAL_CATEGORIES)[number] | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Tamil' })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(60)
+  motherTongue?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Indian' })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(60)
+  nationality?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'St. Mary’s Primary School, Madurai' })
+  @IsOptional()
+  @Transform(blankIsNull)
+  @IsString()
+  @MaxLength(160)
+  previousSchool?: string | null;
+}
+
 /**
  * A new student.
  *
@@ -255,7 +464,7 @@ export class StudentImportResult {
  * field mask hides them. They are on the create DTO rather than left to a later
  * amend because an admission interview is exactly when a medical note is taken.
  */
-export class CreateStudent {
+export class CreateStudent extends StudentDetailFields {
   @ApiProperty({ format: 'uuid', description: 'The campus this student is admitted to.' })
   @IsUUID()
   branchId!: string;
@@ -319,7 +528,7 @@ export class CreateStudent {
  * withdrawn or alumni and keeps their marks, invoices and attendance; there is
  * no row to remove that would not orphan something or erase a child's history.
  */
-export class UpdateStudent {
+export class UpdateStudent extends StudentDetailFields {
   @ApiPropertyOptional({ example: 'Asha Menon' })
   @IsOptional()
   @IsString()
@@ -402,17 +611,113 @@ export class StudentSummary {
 /**
  * One student, as returned by create, amend and read.
  *
- * A summary plus its own `withheldFields`, rather than a richer shape. The list
- * and the record answer with the same fields masked the same way, so a client
- * cannot learn from the detail view what the list refused to tell it.
+ * A summary plus `withheldFields` and the details of the whole child
+ * (S4-API-97). The list and the record still mask with the same field mask and
+ * the same `withheldFields`, so a client cannot learn from the detail view
+ * what the list refused to tell it; the record simply carries columns a roster
+ * row does not need.
+ *
+ * How a withheld field is withheld:
+ *
+ *   medicalNotes, counsellorNotes, bloodGroup, allergies - absent from the
+ *   body, and named in withheldFields.
+ *
+ *   aadhaar - present as "XXXX-XXXX-1234" (null when none is recorded), and
+ *   named in withheldFields. The one masked field shown rather than removed:
+ *   the last four is what an office needs to match a card to a child, and a
+ *   class teacher who can see that a number is on file need not see the
+ *   number. Its name in withheldFields is what tells a client the value is the
+ *   mask rather than the number, and that the field is not theirs to edit.
  */
 export class StudentRecord extends StudentSummary {
   @ApiProperty({
     type: [String],
-    example: ['medicalNotes'],
-    description: 'Fields this caller’s role withholds. Absent from the body above, named here.',
+    example: ['medicalNotes', 'counsellorNotes', 'bloodGroup', 'allergies', 'aadhaar'],
+    description:
+      'Fields this caller’s role withholds. Absent from the body above and named here - except ' +
+      'aadhaar, which is present as XXXX-XXXX-1234 and named here so a client knows it is masked.',
   })
   withheldFields!: string[];
+
+  @ApiProperty({ type: String, nullable: true, format: 'date', example: '2014-06-12' })
+  dateOfBirth!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'female' })
+  gender!: string | null;
+
+  @ApiProperty({ format: 'uuid', description: 'The campus the student is enrolled at.' })
+  branchId!: string;
+
+  @ApiProperty({ example: 'Anna Nagar Campus', description: 'That campus, by name.' })
+  campusName!: string;
+
+  @ApiProperty({
+    format: 'date',
+    example: '2026-06-03',
+    description:
+      'The day the record was created; there is no separate admission date. For a child ' +
+      'admitted on this product it is the day of admission; for a roll imported when the ' +
+      'school arrived, the day of the import.',
+  })
+  enrolledOn!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  addressLine!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  city!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  state!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: '600040' })
+  pinCode!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  emergencyContactName!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: '+919840012345' })
+  emergencyContactPhone!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Absent when withheld, as medicalNotes is.' })
+  bloodGroup?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Absent when withheld, as medicalNotes is.' })
+  allergies?: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'XXXX-XXXX-2346',
+    description:
+      'All twelve digits for a role that may read it; otherwise XXXX-XXXX and the last four, ' +
+      'with aadhaar named in withheldFields. Null when none is recorded.',
+  })
+  aadhaar!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  apaarId!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  pen!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  rollNumber!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  religion!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, enum: SOCIAL_CATEGORIES })
+  socialCategory!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  motherTongue!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  nationality!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  previousSchool!: string | null;
 }
 
 /**

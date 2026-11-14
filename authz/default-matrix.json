@@ -436,6 +436,12 @@
       "to whoever could already see its neighbours instead of invisible until",
       "every role is updated.",
       "",
+      "blood_group, allergies and aadhaar (S4-API-97, migration 0290) follow the",
+      "medical note: a role that may not read the diagnosis may not read the",
+      "allergy or the child's Aadhaar either. The health fields are removed like",
+      "the note; Aadhaar is shown as XXXX-XXXX-1234 - the last four, enough to",
+      "match a paper form - and named in withheldFields.",
+      "",
       "'withdrawn_body' on smart_lms is the second use of the mechanism, and it",
       "carries the chat retention rule. A withdrawn message is never deleted and",
       "its body is never overwritten - 0035 has no DELETE grant and a trigger",
@@ -455,7 +461,10 @@
       "student_records": {
         "deny": [
           "medical_notes",
-          "counsellor_notes"
+          "counsellor_notes",
+          "blood_group",
+          "allergies",
+          "aadhaar"
         ]
       },
       "smart_lms": {
@@ -468,7 +477,10 @@
       "student_records": {
         "deny": [
           "medical_notes",
-          "counsellor_notes"
+          "counsellor_notes",
+          "blood_group",
+          "allergies",
+          "aadhaar"
         ]
       },
       "smart_lms": {
@@ -481,7 +493,10 @@
       "student_records": {
         "deny": [
           "medical_notes",
-          "counsellor_notes"
+          "counsellor_notes",
+          "blood_group",
+          "allergies",
+          "aadhaar"
         ]
       }
     },
@@ -489,7 +504,10 @@
       "student_records": {
         "deny": [
           "medical_notes",
-          "counsellor_notes"
+          "counsellor_notes",
+          "blood_group",
+          "allergies",
+          "aadhaar"
         ]
       }
     },

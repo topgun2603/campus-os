@@ -14550,15 +14550,54 @@
       },
       "CreateStudent": {
         "properties": {
+          "aadhaar": {
+            "description": "All twelve digits; spaces or hyphens are accepted and removed. Must pass the Verhoeff check. Refused for a role whose field mask hides it.",
+            "example": "234123412346",
+            "nullable": true,
+            "type": "string"
+          },
+          "addressLine": {
+            "example": "14, 2nd Cross Street, Anna Nagar",
+            "maxLength": 300,
+            "nullable": true,
+            "type": "string"
+          },
           "admissionNo": {
             "description": "The school's own number. Unique per school.",
             "example": "ADM-0042",
             "maxLength": 40,
             "type": "string"
           },
+          "allergies": {
+            "description": "Masked with medicalNotes.",
+            "example": "Peanuts; carries an EpiPen",
+            "maxLength": 500,
+            "nullable": true,
+            "type": "string"
+          },
+          "apaarId": {
+            "description": "APAAR ID: twelve digits.",
+            "example": "123456789012",
+            "nullable": true,
+            "pattern": "^[0-9]{12}$",
+            "type": "string"
+          },
+          "bloodGroup": {
+            "description": "A value of the school’s Blood group list, as the staff record holds it. Masked with medicalNotes.",
+            "example": "o_pos",
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
           "branchId": {
             "description": "The campus this student is admitted to.",
             "format": "uuid",
+            "type": "string"
+          },
+          "city": {
+            "example": "Chennai",
+            "maxLength": 80,
+            "nullable": true,
             "type": "string"
           },
           "counsellorNotes": {
@@ -14569,6 +14608,19 @@
           "dateOfBirth": {
             "example": "2014-06-12",
             "format": "date",
+            "type": "string"
+          },
+          "emergencyContactName": {
+            "example": "Lakshmi Menon",
+            "maxLength": 120,
+            "nullable": true,
+            "type": "string"
+          },
+          "emergencyContactPhone": {
+            "description": "An Indian mobile or landline: ten digits, with or without +91 or a leading 0, spaces and hyphens allowed. Stored and returned as +91 and ten digits.",
+            "example": "+919840012345",
+            "nullable": true,
+            "pattern": "^\\+91[0-9]{10}$",
             "type": "string"
           },
           "fullName": {
@@ -14587,9 +14639,71 @@
             "maxLength": 2000,
             "type": "string"
           },
+          "motherTongue": {
+            "example": "Tamil",
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string"
+          },
+          "nationality": {
+            "example": "Indian",
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string"
+          },
+          "pen": {
+            "description": "UDISE+ Permanent Education Number, as the portal shows it.",
+            "example": "21234567890",
+            "maxLength": 20,
+            "nullable": true,
+            "type": "string"
+          },
+          "pinCode": {
+            "description": "Six digits, not starting with 0. A space inside, as \"600 040\", is accepted and removed.",
+            "example": "600040",
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{5}$",
+            "type": "string"
+          },
+          "previousSchool": {
+            "example": "St. Mary’s Primary School, Madurai",
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "religion": {
+            "example": "Hindu",
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string"
+          },
+          "rollNumber": {
+            "example": "14",
+            "maxLength": 20,
+            "nullable": true,
+            "type": "string"
+          },
           "sectionId": {
             "description": "Where they sit. Omitted for a student admitted but not yet placed.",
             "format": "uuid",
+            "type": "string"
+          },
+          "socialCategory": {
+            "description": "As UDISE+ records it.",
+            "enum": [
+              "General",
+              "OBC",
+              "SC",
+              "ST",
+              "EWS"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "example": "Tamil Nadu",
+            "maxLength": 80,
+            "nullable": true,
             "type": "string"
           }
         },
@@ -48070,8 +48184,46 @@
       },
       "StudentRecord": {
         "properties": {
+          "aadhaar": {
+            "description": "All twelve digits for a role that may read it; otherwise XXXX-XXXX and the last four, with aadhaar named in withheldFields. Null when none is recorded.",
+            "example": "XXXX-XXXX-2346",
+            "nullable": true,
+            "type": "string"
+          },
+          "addressLine": {
+            "nullable": true,
+            "type": "string"
+          },
           "admissionNo": {
             "example": "ADM-0042",
+            "type": "string"
+          },
+          "allergies": {
+            "description": "Absent when withheld, as medicalNotes is.",
+            "nullable": true,
+            "type": "string"
+          },
+          "apaarId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bloodGroup": {
+            "description": "Absent when withheld, as medicalNotes is.",
+            "nullable": true,
+            "type": "string"
+          },
+          "branchId": {
+            "description": "The campus the student is enrolled at.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "campusName": {
+            "description": "That campus, by name.",
+            "example": "Anna Nagar Campus",
+            "type": "string"
+          },
+          "city": {
+            "nullable": true,
             "type": "string"
           },
           "className": {
@@ -48085,8 +48237,34 @@
             "nullable": true,
             "type": "string"
           },
+          "dateOfBirth": {
+            "example": "2014-06-12",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "emergencyContactName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "emergencyContactPhone": {
+            "example": "+919840012345",
+            "nullable": true,
+            "type": "string"
+          },
+          "enrolledOn": {
+            "description": "The day the record was created; there is no separate admission date. For a child admitted on this product it is the day of admission; for a roll imported when the school arrived, the day of the import.",
+            "example": "2026-06-03",
+            "format": "date",
+            "type": "string"
+          },
           "fullName": {
             "example": "Asha Menon",
+            "type": "string"
+          },
+          "gender": {
+            "example": "female",
+            "nullable": true,
             "type": "string"
           },
           "id": {
@@ -48098,14 +48276,58 @@
             "nullable": true,
             "type": "string"
           },
+          "motherTongue": {
+            "nullable": true,
+            "type": "string"
+          },
+          "nationality": {
+            "nullable": true,
+            "type": "string"
+          },
+          "pen": {
+            "nullable": true,
+            "type": "string"
+          },
           "photoUpdatedAt": {
             "description": "When the photograph was last set, or null for a student who has none. Given so a client knows whether to ask for the image at all rather than firing a request per row and collecting 404s.",
             "format": "date-time",
             "nullable": true,
             "type": "string"
           },
+          "pinCode": {
+            "example": "600040",
+            "nullable": true,
+            "type": "string"
+          },
+          "previousSchool": {
+            "nullable": true,
+            "type": "string"
+          },
+          "religion": {
+            "nullable": true,
+            "type": "string"
+          },
+          "rollNumber": {
+            "nullable": true,
+            "type": "string"
+          },
           "sectionName": {
             "example": "A",
+            "nullable": true,
+            "type": "string"
+          },
+          "socialCategory": {
+            "enum": [
+              "General",
+              "OBC",
+              "SC",
+              "ST",
+              "EWS"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
             "nullable": true,
             "type": "string"
           },
@@ -48120,9 +48342,13 @@
             "type": "string"
           },
           "withheldFields": {
-            "description": "Fields this caller’s role withholds. Absent from the body above, named here.",
+            "description": "Fields this caller’s role withholds. Absent from the body above and named here - except aadhaar, which is present as XXXX-XXXX-1234 and named here so a client knows it is masked.",
             "example": [
-              "medicalNotes"
+              "medicalNotes",
+              "counsellorNotes",
+              "bloodGroup",
+              "allergies",
+              "aadhaar"
             ],
             "items": {
               "type": "string"
@@ -48135,7 +48361,27 @@
           "admissionNo",
           "fullName",
           "status",
-          "withheldFields"
+          "withheldFields",
+          "dateOfBirth",
+          "gender",
+          "branchId",
+          "campusName",
+          "enrolledOn",
+          "addressLine",
+          "city",
+          "state",
+          "pinCode",
+          "emergencyContactName",
+          "emergencyContactPhone",
+          "aadhaar",
+          "apaarId",
+          "pen",
+          "rollNumber",
+          "religion",
+          "socialCategory",
+          "motherTongue",
+          "nationality",
+          "previousSchool"
         ],
         "type": "object"
       },
@@ -51961,6 +52207,45 @@
       },
       "UpdateStudent": {
         "properties": {
+          "aadhaar": {
+            "description": "All twelve digits; spaces or hyphens are accepted and removed. Must pass the Verhoeff check. Refused for a role whose field mask hides it.",
+            "example": "234123412346",
+            "nullable": true,
+            "type": "string"
+          },
+          "addressLine": {
+            "example": "14, 2nd Cross Street, Anna Nagar",
+            "maxLength": 300,
+            "nullable": true,
+            "type": "string"
+          },
+          "allergies": {
+            "description": "Masked with medicalNotes.",
+            "example": "Peanuts; carries an EpiPen",
+            "maxLength": 500,
+            "nullable": true,
+            "type": "string"
+          },
+          "apaarId": {
+            "description": "APAAR ID: twelve digits.",
+            "example": "123456789012",
+            "nullable": true,
+            "pattern": "^[0-9]{12}$",
+            "type": "string"
+          },
+          "bloodGroup": {
+            "description": "A value of the school’s Blood group list, as the staff record holds it. Masked with medicalNotes.",
+            "example": "o_pos",
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
+          "city": {
+            "example": "Chennai",
+            "maxLength": 80,
+            "nullable": true,
+            "type": "string"
+          },
           "counsellorNotes": {
             "description": "Subject to the same mask as medicalNotes.",
             "maxLength": 2000,
@@ -51969,6 +52254,19 @@
           "dateOfBirth": {
             "example": "2014-06-12",
             "format": "date",
+            "type": "string"
+          },
+          "emergencyContactName": {
+            "example": "Lakshmi Menon",
+            "maxLength": 120,
+            "nullable": true,
+            "type": "string"
+          },
+          "emergencyContactPhone": {
+            "description": "An Indian mobile or landline: ten digits, with or without +91 or a leading 0, spaces and hyphens allowed. Stored and returned as +91 and ten digits.",
+            "example": "+919840012345",
+            "nullable": true,
+            "pattern": "^\\+91[0-9]{10}$",
             "type": "string"
           },
           "fullName": {
@@ -51986,9 +52284,71 @@
             "maxLength": 2000,
             "type": "string"
           },
+          "motherTongue": {
+            "example": "Tamil",
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string"
+          },
+          "nationality": {
+            "example": "Indian",
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string"
+          },
+          "pen": {
+            "description": "UDISE+ Permanent Education Number, as the portal shows it.",
+            "example": "21234567890",
+            "maxLength": 20,
+            "nullable": true,
+            "type": "string"
+          },
+          "pinCode": {
+            "description": "Six digits, not starting with 0. A space inside, as \"600 040\", is accepted and removed.",
+            "example": "600040",
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{5}$",
+            "type": "string"
+          },
+          "previousSchool": {
+            "example": "St. Mary’s Primary School, Madurai",
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "religion": {
+            "example": "Hindu",
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string"
+          },
+          "rollNumber": {
+            "example": "14",
+            "maxLength": 20,
+            "nullable": true,
+            "type": "string"
+          },
           "sectionId": {
             "description": "Moving a student between sections.",
             "format": "uuid",
+            "type": "string"
+          },
+          "socialCategory": {
+            "description": "As UDISE+ records it.",
+            "enum": [
+              "General",
+              "OBC",
+              "SC",
+              "ST",
+              "EWS"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "example": "Tamil Nadu",
+            "maxLength": 80,
+            "nullable": true,
             "type": "string"
           },
           "status": {

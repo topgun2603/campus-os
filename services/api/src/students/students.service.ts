@@ -12,6 +12,7 @@ import { ScopeService, placementWithin } from '../authz/scope.service';
 import { FileStore, type ObjectStream, objectKey, tenantOf } from '../storage/storage.service';
 import { recordDiscussionSeats } from '../chat/course-discussion';
 import { classNumber, readDate } from './import-reading';
+import { DETAIL_FIELDS, type DetailColumn, maskAadhaar } from './student-details';
 import type {
   CreateStudent,
   DeleteStudent,
@@ -108,11 +109,31 @@ const ORDER: Record<string, (direction: string) => string> = {
 /** The school's own order: year group, then section, then name. */
 const DEFAULT_ORDER = 'c.ordinal NULLS LAST, sec.name NULLS LAST, s.full_name, s.id';
 
-/** The columns a field mask can withhold, and what they are called in the API. */
+/**
+ * The columns a field mask can withhold, and what they are called in the API.
+ *
+ * The health fields and Aadhaar joined with S4-API-97; the matrix denies them
+ * to every role it denies the medical note. Aadhaar alone is shown masked
+ * rather than removed - see StudentRecord and `details` below.
+ */
 const MASKABLE = {
   medical_notes: 'medicalNotes',
   counsellor_notes: 'counsellorNotes',
+  blood_group: 'bloodGroup',
+  allergies: 'allergies',
+  aadhaar: 'aadhaar',
 } as const;
+
+/** The masked columns a roster row carries. The rest are on the record only. */
+const SUMMARY_MASKED = ['medical_notes', 'counsellor_notes'] as const;
+
+type DetailRow = Record<DetailColumn, string | null> & {
+  branch_id: string;
+  campus_name: string;
+  date_of_birth: string | null;
+  gender: string | null;
+  enrolled_on: string;
+};
 
 interface Row {
   id: string;
@@ -237,13 +258,39 @@ export class StudentsService {
       photoUpdatedAt: row.photo_updated_at ? row.photo_updated_at.toISOString() : null,
     };
 
-    for (const [column, field] of Object.entries(MASKABLE)) {
-      if (!denied.has(column)) {
-        summary[field] = row[column as 'medical_notes' | 'counsellor_notes'];
-      }
+    for (const column of SUMMARY_MASKED) {
+      if (!denied.has(column)) summary[MASKABLE[column]] = row[column];
     }
 
     return summary;
+  }
+
+  /**
+   * The rest of the child, masked as the notes are (S4-API-97).
+   *
+   * A withheld health field is left out, as a withheld note is. A withheld
+   * Aadhaar is given as its last four - "XXXX-XXXX-1234" - because that is
+   * what matches a card on the desk to a child, and the full number is the
+   * part that needs protecting. Either way the field is named in
+   * withheldFields, which is how a client tells a mask from a value.
+   */
+  private details(row: DetailRow, denied: ReadonlySet<string>) {
+    const out: Record<string, string | null> = {};
+    for (const { key, column } of DETAIL_FIELDS) {
+      if (column === 'aadhaar') {
+        out[key] = denied.has(column) ? maskAadhaar(row.aadhaar) : row.aadhaar;
+      } else if (!denied.has(column)) {
+        out[key] = row[column];
+      }
+    }
+    return {
+      dateOfBirth: row.date_of_birth,
+      gender: row.gender,
+      branchId: row.branch_id,
+      campusName: row.campus_name,
+      enrolledOn: row.enrolled_on,
+      ...out,
+    } as Omit<StudentRecord, keyof StudentSummary | 'withheldFields'>;
   }
 
   /**
@@ -634,12 +681,18 @@ export class StudentsService {
     const denied = await this.writableFields(tenantId, userId);
     this.refuseMasked(body as unknown as Record<string, unknown>, denied);
 
+    // The detail columns, from the constant list - never from the body's keys.
+    const detailValues = DETAIL_FIELDS.map(({ key }) => body[key] ?? null);
+    const given = DETAIL_FIELDS.filter(({ key }) => body[key] != null).map(({ key }) => key);
+
     const id = await this.db.mutate(async (client, audit) => {
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO student
            (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender,
-            section_id, medical_notes, counsellor_notes)
-         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8)
+            section_id, medical_notes, counsellor_notes,
+            ${DETAIL_FIELDS.map(({ column }) => column).join(', ')})
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8,
+            ${DETAIL_FIELDS.map((_, i) => `$${i + 9}`).join(', ')})
          RETURNING id`,
         [
           body.branchId,
@@ -650,6 +703,7 @@ export class StudentsService {
           body.sectionId ?? null,
           body.medicalNotes ?? null,
           body.counsellorNotes ?? null,
+          ...detailValues,
         ],
       );
 
@@ -663,7 +717,13 @@ export class StudentsService {
         // The notes are deliberately not in the audit payload. An audit row is
         // read by more people than the record is, and copying a masked field
         // into it would route around the mask by another door.
-        after: { admissionNo: body.admissionNo, fullName: body.fullName },
+        // The details likewise by name only: an address and an Aadhaar
+        // number are no business of every reader of the trail.
+        after: {
+          admissionNo: body.admissionNo,
+          fullName: body.fullName,
+          ...(given.length ? { details: given } : {}),
+        },
       });
 
       return created.id;
@@ -701,6 +761,20 @@ export class StudentsService {
       // one that does not exist, and those must look identical from outside.
       if (!was) throw new NotFoundException('No such student.');
 
+      /*
+       * The details (S4-API-97) cannot use coalesce: null is how a form says
+       * "clear this", and an allergy that can never be removed is wrong in the
+       * other direction. Each is a pair - was it sent, and to what - and the
+       * SET list is built from the constant field list, never from the body's
+       * keys, so the statement is the same shape whatever arrives.
+       */
+      const changed = DETAIL_FIELDS.filter(({ key }) => body[key] !== undefined).map(({ key }) => key);
+      const detailParams = DETAIL_FIELDS.flatMap(({ key }) => [body[key] !== undefined, body[key] ?? null]);
+      const detailSet = DETAIL_FIELDS.map(
+        ({ column }, i) =>
+          `${column} = CASE WHEN $${9 + i * 2}::boolean THEN $${10 + i * 2}::text ELSE ${column} END`,
+      ).join(',\n                ');
+
       const { rowCount } = await client.query(
         `UPDATE student
             SET full_name        = coalesce($2, full_name),
@@ -709,7 +783,8 @@ export class StudentsService {
                 section_id       = coalesce($5::uuid, section_id),
                 status           = coalesce($6, status),
                 medical_notes    = coalesce($7, medical_notes),
-                counsellor_notes = coalesce($8, counsellor_notes)
+                counsellor_notes = coalesce($8, counsellor_notes),
+                ${detailSet}
           WHERE id = $1`,
         [
           id,
@@ -720,6 +795,7 @@ export class StudentsService {
           body.status ?? null,
           body.medicalNotes ?? null,
           body.counsellorNotes ?? null,
+          ...detailParams,
         ],
       );
       if (!rowCount) throw new NotFoundException('No such student.');
@@ -737,6 +813,8 @@ export class StudentsService {
           // record's business, and the record is masked.
           ...(body.medicalNotes !== undefined ? { medicalNotes: 'changed' } : {}),
           ...(body.counsellorNotes !== undefined ? { counsellorNotes: 'changed' } : {}),
+          // The details the same way: which, never what.
+          ...(changed.length ? { details: changed } : {}),
         },
       });
 
@@ -966,11 +1044,17 @@ export class StudentsService {
     const denied = await this.writableFields(tenantId, userId);
 
     const row = await this.db.withTenant(tenantId, async (client) => {
-      const result = await client.query<Row>(
+      const result = await client.query<Row & DetailRow>(
         `SELECT s.id, s.admission_no, s.full_name, s.status,
                 c.name AS class_name, sec.name AS section_name,
-                s.medical_notes, s.counsellor_notes, s.photo_updated_at, '1' AS total
+                s.medical_notes, s.counsellor_notes, s.photo_updated_at, '1' AS total,
+                s.branch_id, b.name AS campus_name,
+                s.date_of_birth::text AS date_of_birth, s.gender,
+                -- The school's calendar day, not the server's.
+                (s.created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS enrolled_on,
+                ${DETAIL_FIELDS.map(({ column }) => `s.${column}`).join(', ')}
            FROM student s
+           JOIN branch b ON b.id = s.branch_id
            LEFT JOIN section sec ON sec.id = s.section_id
            LEFT JOIN class c ON c.id = sec.class_id
           WHERE s.id = $1`,
@@ -980,7 +1064,11 @@ export class StudentsService {
     });
 
     if (!row) throw new NotFoundException('No such student.');
-    return { ...this.present(row, denied), withheldFields: [...denied].map(apiName) };
+    return {
+      ...this.present(row, denied),
+      ...this.details(row, denied),
+      withheldFields: [...denied].map(apiName),
+    };
   }
 
   /**
