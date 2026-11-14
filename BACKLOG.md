@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 379 items, 716.85 engineer-days
+Weeks 15-22 - 386 items, 729.35 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -746,3 +746,10 @@ Weeks 15-22 - 379 items, 716.85 engineer-days
 | `S4-API-95` | API | 1.5 | A school authors its salary components: add, rename, retire, order, delete when unused, and the usual Indian set in one step | S2-API-03 |
 | `S4-WEB-92` | WEB | 1 | Staff gains a Salary components tab: the school builds its salary structure, starting from the usual Indian set in one click | S4-API-95 |
 | `S4-API-96` | API | 1 | A payroll run is drafted from what people are paid in one request, and a salary line can be ended for a raise | S4-API-95, S2-API-03 |
+| `S4-API-97` | API | 2 | The student record holds the whole child: address and contact, health basics, government IDs and background, with the sensitive ones masked by role | S1-API-14 |
+| `S4-WEB-93` | WEB | 1.5 | Adding or editing a student, and the CSV import, take the new details | S4-API-97 |
+| `S4-API-98` | API | 1.5 | Awards and achievements per pupil: what, when, at what level, with a certificate if there is one | S1-API-14 |
+| `S4-API-99` | API | 0.5 | Library loans can be read for one pupil | S1-API-14 |
+| `S4-WEB-94` | WEB | 3 | The student profile: a header with photo, class and the numbers that matter, and a tab for each part of the child's school life | S4-API-97, S4-API-99, S1-WEB-06 |
+| `S4-WEB-95` | WEB | 1 | The profile's Awards tab: the child's awards by year, and Add award in a dialog | S4-API-98, S4-WEB-94 |
+| `S4-AI-11` | AI | 3 | An AI reading of a pupil: strengths, concerns with the evidence for each, and next steps, for a teacher to read and act on | S4-AI-01, S4-WEB-94, S4-API-98 |

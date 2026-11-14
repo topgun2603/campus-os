@@ -7787,6 +7787,88 @@
         "S2-API-03"
       ],
       "notes": "Owner, 2026-11-14: \"build that\" - every payslip was typed by hand, and the only code that drafted from standing salaries was the Temporal payroll workflow's activity, which nothing in the console starts. POST /v1/staff/payroll/:id/draft (Write, run in reach): one payslip per person on the run's campus roll, from the salary standing on the first of the month, in one transaction; people already on the run are left alone (drafting twice adds only who is missing); nobody is drafted at zero - people with no salary come back in skipped, lines on a retired component (0289) in omitted; only a draft run. StaffService.draftRun is now the one implementation and the workflow's draftRun activity calls it. Fixed on the way: the roll required status <> 'left' AND left_on in the month, but staff_left_has_a_date makes 'left' and left_on go together, so somebody who left during the month was dropped from its payroll although the comment said they are owed it. PATCH /v1/staff/:id/salary/:lineId {effectiveTo} ends a line, so a raise keeps history instead of deleting the old figure; overlap is a 409. Tests: services/api/test/payroll-draft-api.test.mjs (the roll's every case, redraft, approved run 409, Read 403, another school, raise across months, audit failure rolls back)."
+    },
+    {
+      "id": "S4-API-97",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "The student record holds the whole child: address and contact, health basics, government IDs and background, with the sensitive ones masked by role",
+      "deps": [
+        "S1-API-14"
+      ],
+      "notes": "Owner, 2026-11-14: \"for student records, on click of view profile we should see the details of the students, all kind of details\"; then chose every group of new fields (address and contact, health basics, government IDs, background) and added \"marks, exams, awards etc., then we should utilise AI to analyse the students efficiency and performance\". Today the record stores name, date of birth, gender, class and status, and GET /v1/students/:id does not even return date of birth or gender. New columns on student (migration number agreed with the other session first): address line, city, state, PIN, emergency contact name and phone; blood group, allergies; Aadhaar, APAAR ID, PEN, roll number; religion, social category (General, OBC, SC, ST, EWS - UDISE+ and concessions), mother tongue, nationality, previous school. GET returns them with date of birth, gender, campus and enrolment date; POST and PATCH accept them, every change audited in the same transaction. Aadhaar and the health fields join the field masks in authz/default-matrix.json (Aadhaar shown to readers as XXXX-XXXX-1234, whole only to those granted it), so a class teacher sees the child and not the number. Validation: PIN six digits, Aadhaar twelve digits with the Verhoeff check, APAAR twelve digits. Tests: masks per role, cross-tenant zero rows, validation refusals."
+    },
+    {
+      "id": "S4-WEB-93",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Adding or editing a student, and the CSV import, take the new details",
+      "deps": [
+        "S4-API-97"
+      ],
+      "notes": "See S4-API-97. The student dialog gains sections (Personal, Contact, Health, IDs, Background), each optional; the import template gains the columns and reads them as the API checks them, reporting bad rows by line. English and Hindi."
+    },
+    {
+      "id": "S4-API-98",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Awards and achievements per pupil: what, when, at what level, with a certificate if there is one",
+      "deps": [
+        "S1-API-14"
+      ],
+      "notes": "Owner, 2026-11-14: \"for student records, on click of view profile we should see the details of the students, all kind of details\"; then chose every group of new fields (address and contact, health basics, government IDs, background) and added \"marks, exams, awards etc., then we should utilise AI to analyse the students efficiency and performance\". Nothing stores awards today. A student_award table (tenant, branch, student, title, category - academic, sports, arts, conduct, other - level - class, school, district, state, national, international - awarded on, note, optional file), RLS, audited; GET /v1/students/:id/awards (student_records R, row reach), POST/PATCH/DELETE (student_records W). Tests: reach, cross-tenant zero rows, audit rows."
+    },
+    {
+      "id": "S4-API-99",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Library loans can be read for one pupil",
+      "deps": [
+        "S1-API-14"
+      ],
+      "notes": "Found mapping the student profile (S4-WEB-94): GET /v1/library/loans filters by borrower name or title only, so a profile cannot list a child's books. Add studentId to the query, checked against the person's reach like the other per-pupil reads."
+    },
+    {
+      "id": "S4-WEB-94",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "The student profile: a header with photo, class and the numbers that matter, and a tab for each part of the child's school life",
+      "deps": [
+        "S4-API-97",
+        "S4-API-99",
+        "S1-WEB-06"
+      ],
+      "notes": "Owner, 2026-11-14: \"for student records, on click of view profile we should see the details of the students, all kind of details\"; then chose every group of new fields (address and contact, health basics, government IDs, background) and added \"marks, exams, awards etc., then we should utilise AI to analyse the students efficiency and performance\". Today /students/:id is a placeholder (came-from, parent access, kit). Header: photo, name, admission and roll number, class, status, and three figures - attendance rate, fees outstanding, latest result. Tabs, each reading its own existing endpoint and drawing its own five states, a 403 included, so a teacher sees less than the principal and the page never breaks: Overview (personal, contact, health and IDs as masked, guardians and app access, where the child came from); Attendance (/v1/attendance/class-comparison); Fees (invoices, receipts, payments in progress, mandates); Academics (exam results and class comparison, homework, course progress, practice, streak); Awards (S4-WEB-95); Transport (route, stop, days off the bus); Consent and certificates; Kit and library; Timetable; History (/v1/audit for the student, roles_audit R). Edit opens the student dialog. Animation through Framer Motion; English and Hindi."
+    },
+    {
+      "id": "S4-WEB-95",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "The profile's Awards tab: the child's awards by year, and Add award in a dialog",
+      "deps": [
+        "S4-API-98",
+        "S4-WEB-94"
+      ],
+      "notes": "See S4-API-98. Grouped by academic year, newest first, with the level as a badge; Add, change and remove in dialogs for student_records W."
+    },
+    {
+      "id": "S4-AI-11",
+      "slice": 4,
+      "area": "AI",
+      "days": 3,
+      "title": "An AI reading of a pupil: strengths, concerns with the evidence for each, and next steps, for a teacher to read and act on",
+      "deps": [
+        "S4-AI-01",
+        "S4-WEB-94",
+        "S4-API-98"
+      ],
+      "notes": "Owner, 2026-11-14: \"for student records, on click of view profile we should see the details of the students, all kind of details\"; then chose every group of new fields (address and contact, health basics, government IDs, background) and added \"marks, exams, awards etc., then we should utilise AI to analyse the students efficiency and performance\". The trained risk model (S4-AI-03) needs years of history the pilot does not have, so this comes first: Claude reads one pupil's attendance, marks beside the class, homework, practice, streak and awards, and returns strengths, concerns (each citing the figures it rests on), and suggested next steps. Read only: it writes an ai_proposal and nothing else, never marks or records (non-negotiable 2). Needs the pupil's consent under a new purpose, ai_performance_analysis (ADR-0018: purpose by purpose), and the school's Claude add-on; counted in Claude usage. Shown on the profile as an AI card, marked as AI, with the date it was read and Read again. Open for the owner: who may ask for one (assumed: anyone who may read the pupil's marks), and whether parents ever see it (assumed: no). S4-AI-03 and S4-WEB-01 stay for the trained model once there is data."
     }
   ]
 }
