@@ -150,12 +150,13 @@ const SNAP = {
   holidays: [closure, examDay],
   campuses: CAMPUSES,
   classes: CLASSES,
+  eventsAllowed: true,
 };
-const NOTHING = { from: '2026-10-01', to: '2026-10-31', events: [], holidays: [], campuses: [], classes: [] };
+const NOTHING = { from: '2026-10-01', to: '2026-10-31', events: [], holidays: [], campuses: [], classes: [], eventsAllowed: true };
 
 /** A source that remembers what it was asked, and answers from a script. */
 function fakeSource(over = {}) {
-  const calls = { read: [], create: [], update: [], publish: [], cancel: [], holiday: [] };
+  const calls = { read: [], create: [], update: [], publish: [], cancel: [], holiday: [], holidayUpdate: [], holidayRemove: [] };
   const fail = (key) => {
     if (over[key] instanceof Error) throw over[key];
   };
@@ -191,6 +192,15 @@ function fakeSource(over = {}) {
       calls.holiday.push(draft);
       fail('holiday');
       return { ...closure, id: 'h-new', title: draft.title };
+    },
+    async updateHoliday(id, patch) {
+      calls.holidayUpdate.push([id, patch]);
+      fail('holidayUpdate');
+      return { ...closure, id, ...patch };
+    },
+    async removeHoliday(id) {
+      calls.holidayRemove.push(id);
+      fail('holidayRemove');
     },
   };
 }
@@ -423,7 +433,7 @@ test('ready: the month grid with events and days off, the agenda with status and
   assert.equal($('[data-stat="holidays"] [data-part="stat-value"]').textContent, '1', 'only closed days count as days off');
   assert.equal($('[data-holiday="h1"]').textContent.includes(t.events.closedDay), true);
   assert.equal($('[data-holiday="h2"]').textContent.includes(t.events.closedDay), false, 'an exam day is not a day off');
-  assert.equal($('[data-part="calendar-link"]').getAttribute('href'), '/calendar');
+  assert.equal($('[data-part="calendar-link"]'), null, 'this is the calendar now: nowhere else to send people');
   await unmount();
 });
 
@@ -551,16 +561,22 @@ test('the screen carries no role names: permissions are rows', () => {
   assert.ok(!/role\s*===|roles\.(includes|some)|\.roles\[/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')));
 });
 
-test('the route and the rail agree on the events module, and its icon exists', () => {
-  const item = NAV.flatMap((g) => g.items).find((i) => i.to === '/events');
+test('one page in the rail: the school calendar, opened by events or attendance; /events sends people to it', () => {
+  // S4-WEB-90: events and the school calendar were two pages drawing the same
+  // holidays on the same grid. Now one, and either module opens it.
+  const items = NAV.flatMap((g) => g.items);
+  const item = items.find((i) => i.to === '/calendar');
   assert.ok(item, 'in the rail');
+  assert.equal(item.label, 'School calendar');
   assert.equal(item.module, 'events');
+  assert.equal(item.alsoModule, 'attendance');
   assert.ok(ICON_NAMES.includes(item.icon));
+  assert.equal(items.find((i) => i.to === '/events'), undefined, 'not a second page');
   const routes = readFileSync(join(HERE, '..', 'src', 'app', 'routes.tsx'), 'utf8');
-  assert.match(routes, /path: '\/events'/);
-  assert.match(routes, /<Gated path="\/events">/);
-  assert.equal(stringsFor('en').nav.items.Events, 'Events');
-  assert.match(stringsFor('hi').nav.items.Events, /[ऀ-ॿ]/);
+  assert.match(routes, /path: '\/calendar',\s+component: \(\) => \(\s+<Gated path="\/calendar">\s+<EventsScreen/);
+  assert.match(routes, /path: '\/events',\s+beforeLoad[\s\S]*?redirect\(\{ to: '\/calendar' \}\)/);
+  assert.equal(stringsFor('en').nav.items['School calendar'], 'School calendar');
+  assert.match(stringsFor('hi').nav.items['School calendar'], /[ऀ-ॿ]/);
 });
 
 // ------------------------------------------------------------- navigation
@@ -859,31 +875,25 @@ test('cancelling a draft is worded as dropping it, and a refusal is shown', asyn
 
 // -------------------------------------------------------------- holidays
 
-// S4-WEB-38: the form moved into a Radix sheet (S4-WEB-27); this test hangs
-// in jsdom against it and is rewritten there.
-test.skip('a holiday is added to the school calendar, with the same checks, and the grid is read again', async () => {
+// S4-WEB-90: the holiday form is a dialog now (it was a sheet that hung in
+// jsdom), and a holiday can be changed and removed, not only added.
+test('a holiday is added to the school calendar, with the same checks, and the grid is read again', async () => {
   const source = fakeSource();
   const { $, unmount } = await mount(source, { modules: WRITER });
   await click($('[data-action="add-holiday"]'));
-  await settleMotion();
-  assert.ok($('[data-form="holiday"]'));
+  await settle();
+  assert.ok($('[data-form="holiday"]').closest('[role="dialog"]'), 'in a dialog, not under the page');
   await submit($('[data-form="holiday"]'));
   assert.equal($('[data-form="holiday"] [data-part="problem"]').textContent, t.events.problems.title);
   assert.equal(source.calls.holiday.length, 0);
 
   await type($('#holiday-title'), 'Diwali');
-  await pickDay('holiday-starts-on', '2026-11-08');
-  await pickDay('holiday-ends-on', '2026-11-05');
-  await submit($('[data-form="holiday"]'));
-  assert.equal($('[data-form="holiday"] [data-part="problem"]').textContent, t.events.problems.order);
-
-  await pickDay('holiday-ends-on', '2026-11-10');
   await choose($('[data-form="holiday"]'), t.events.holidayForm.kind, t.events.holidayKinds.non_working);
   const reads = source.calls.read.length;
   await submit($('[data-form="holiday"]'));
   await settle();
   assert.deepEqual(source.calls.holiday, [
-    { branchId: 'branch-main', kind: 'non_working', title: 'Diwali', startsOn: '2026-11-08', endsOn: '2026-11-10' },
+    { branchId: 'branch-main', kind: 'non_working', title: 'Diwali', startsOn: TODAY },
   ]);
   assert.equal(source.calls.read.length, reads + 1);
   assert.equal($('[data-part="notice"]').textContent, t.events.holidayForm.added('Diwali'));
@@ -891,17 +901,115 @@ test.skip('a holiday is added to the school calendar, with the same checks, and 
   await unmount();
 });
 
-// S4-WEB-38: the form moved into a Radix sheet (S4-WEB-27); this test hangs
-// in jsdom against it and is rewritten there.
-test.skip('a refused holiday shows the calendar’s sentence', async () => {
+test('the holiday form offers holidays, closures and exam days, and never a new calendar “event”', async () => {
+  const { $, unmount } = await mount(fakeSource(), { modules: WRITER });
+  await click($('[data-action="add-holiday"]'));
+  await settle();
+  assert.deepEqual(await optionsOf($('[data-form="holiday"]'), t.events.holidayForm.kind), [
+    t.events.holidayKinds.holiday,
+    t.events.holidayKinds.non_working,
+    t.events.holidayKinds.exam,
+  ]);
+  await unmount();
+});
+
+test('a refused holiday shows the calendar’s sentence', async () => {
   const source = fakeSource({ holiday: new EventsError(403, 'Not permitted at this campus.') });
   const { $, unmount } = await mount(source, { modules: WRITER });
   await click($('[data-action="add-holiday"]'));
-  await settleMotion();
+  await settle();
   await type($('#holiday-title'), 'Founders day');
   await submit($('[data-form="holiday"]'));
   await settle();
   assert.equal($('[data-form="holiday"] [data-part="form-error"]').textContent, 'Not permitted at this campus.');
+  await unmount();
+});
+
+test('changing a holiday sends that entry’s kind, name and days, and says so', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: WRITER });
+  await click($('[data-holiday="h1"] [data-action="edit-holiday"]'));
+  await settle();
+  assert.ok($('[data-form="holiday"]').closest('[role="dialog"]'));
+  assert.equal($('#holiday-title').value, 'Gandhi Jayanti');
+  assert.equal($('#holiday-campus'), null, 'the campus does not change');
+  await type($('#holiday-title'), 'Gandhi Jayanti holiday');
+  await choose($('[data-form="holiday"]'), t.events.holidayForm.kind, t.events.holidayKinds.exam);
+  await submit($('[data-form="holiday"]'));
+  await settle();
+  assert.deepEqual(source.calls.holidayUpdate, [
+    ['h1', { kind: 'exam', title: 'Gandhi Jayanti holiday', startsOn: '2026-10-02', endsOn: '2026-10-02' }],
+  ]);
+  assert.equal($('[data-part="notice"]').textContent, t.events.holidayForm.saved('Gandhi Jayanti holiday'));
+  await unmount();
+});
+
+test('a legacy calendar “event” is shown, can be changed without losing its kind, and removed', async () => {
+  const legacy = { ...closure, id: 'h9', kind: 'event', title: 'Old sports day', startsOn: '2026-10-09', endsOn: '2026-10-09', schoolClosed: false };
+  const source = fakeSource({ read: { ...SNAP, holidays: [closure, legacy] } });
+  const { $, unmount } = await mount(source, { modules: WRITER });
+  assert.ok($('[data-holiday="h9"]'), 'in the month’s list');
+  await click($('[data-holiday="h9"] [data-action="edit-holiday"]'));
+  await settle();
+  await type($('#holiday-title'), 'Sports day (old)');
+  await submit($('[data-form="holiday"]'));
+  await settle();
+  assert.deepEqual(source.calls.holidayUpdate, [['h9', { title: 'Sports day (old)', startsOn: '2026-10-09', endsOn: '2026-10-09' }]], 'no kind sent');
+  await unmount();
+});
+
+test('removing a holiday asks first, by name; Keep it sends nothing, Remove removes it and reads again', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: WRITER });
+  await click($('[data-holiday="h1"] [data-action="remove-holiday"]'));
+  await settle();
+  assert.ok($('[data-part="remove-ask"]').textContent.includes('Gandhi Jayanti'));
+  await click($('[data-action="keep-holiday"]'));
+  await settleMotion();
+  assert.equal($('[data-part="remove-ask"]'), null);
+  assert.deepEqual(source.calls.holidayRemove, []);
+
+  await click($('[data-holiday="h1"] [data-action="remove-holiday"]'));
+  await settle();
+  const reads = source.calls.read.length;
+  await click($('[data-action="confirm-remove-holiday"]'));
+  await settle();
+  assert.deepEqual(source.calls.holidayRemove, ['h1']);
+  assert.equal(source.calls.read.length, reads + 1);
+  assert.equal($('[data-part="notice"]').textContent, t.events.holidayForm.removed('Gandhi Jayanti'));
+  await unmount();
+});
+
+test('a refused removal stays in the dialog in the API’s words, and the holiday stays', async () => {
+  const source = fakeSource({ holidayRemove: new EventsError(403, 'Not at your campus.') });
+  const { $, unmount } = await mount(source, { modules: WRITER });
+  await click($('[data-holiday="h1"] [data-action="remove-holiday"]'));
+  await settle();
+  await click($('[data-action="confirm-remove-holiday"]'));
+  await settle();
+  assert.equal($('[data-part="remove-error"]').textContent, 'Not at your campus.');
+  assert.ok($('[data-holiday="h1"]'));
+  await unmount();
+});
+
+test('attendance and no events: the holidays are shown and can be written, the events are not offered', async () => {
+  const source = fakeSource({ read: { ...SNAP, events: [], eventsAllowed: false } });
+  const { $, unmount } = await mount(source, { modules: [{ key: 'attendance', level: 'W' }] });
+  assert.equal($('[data-part="events-hidden"]').textContent, t.events.eventsHidden);
+  assert.equal($('[data-action="new-event"]'), null);
+  assert.equal($('[data-part="tally"]'), null, 'event counts would be zeros that mean nothing');
+  assert.ok($('[data-action="add-holiday"]'));
+  assert.ok($('[data-holiday="h1"] [data-action="edit-holiday"]'));
+  assert.equal($('[data-day="2026-10-02"] [data-chip="holiday"]').textContent, 'Gandhi Jayanti');
+  await unmount();
+});
+
+test('events and no attendance: holidays are read, never changed', async () => {
+  const { $, unmount } = await mount(fakeSource(), { modules: EVENTS_ONLY });
+  assert.ok($('[data-holiday="h1"]'));
+  assert.equal($('[data-action="edit-holiday"]'), null);
+  assert.equal($('[data-action="remove-holiday"]'), null);
+  assert.equal($('[data-action="add-holiday"]'), null);
   await unmount();
 });
 
@@ -926,6 +1034,7 @@ test('the API source asks for the right routes, and maps failures to the status 
     GET: async (...a) => (seen.push(['GET', ...a]), next),
     POST: async (...a) => (seen.push(['POST', ...a]), next),
     PATCH: async (...a) => (seen.push(['PATCH', ...a]), next),
+    DELETE: async (...a) => (seen.push(['DELETE', ...a]), next),
   };
   const source = apiEventsSource(client);
   await source.create({ branchId: 'b', title: 'x', startsOn: '2026-11-01' });
@@ -934,6 +1043,8 @@ test('the API source asks for the right routes, and maps failures to the status 
   await source.cancel('e1', '  rain ');
   await source.cancel('e1', '   ');
   await source.addHoliday({ branchId: 'b', kind: 'holiday', title: 'Diwali', startsOn: '2026-11-08' });
+  await source.updateHoliday('h1', { kind: 'exam', title: 'Unit test' });
+  await source.removeHoliday('h1');
   assert.deepEqual(
     seen.map((s) => [s[0], s[1]]),
     [
@@ -943,8 +1054,12 @@ test('the API source asks for the right routes, and maps failures to the status 
       ['POST', '/v1/events/{eventId}/cancel'],
       ['POST', '/v1/events/{eventId}/cancel'],
       ['POST', '/v1/calendar'],
+      ['PATCH', '/v1/calendar/{entryId}'],
+      ['DELETE', '/v1/calendar/{entryId}'],
     ],
   );
+  assert.deepEqual(seen[6][2], { params: { path: { entryId: 'h1' } }, body: { kind: 'exam', title: 'Unit test' } });
+  assert.deepEqual(seen[7][2], { params: { path: { entryId: 'h1' } } });
   assert.deepEqual(seen[3][2].body, { reason: 'rain' }, 'trimmed');
   assert.deepEqual(seen[4][2].body, {}, 'no reason is no field');
   assert.deepEqual(seen[2][2], { params: { path: { eventId: 'e1' } } });
@@ -962,7 +1077,7 @@ test('the API source asks for the right routes, and maps failures to the status 
   await assert.rejects(down.publish('e1'), (e) => e instanceof EventsError && e.status === 0);
 });
 
-test('reading a window asks events, the calendar and the academic structure, and keeps events if the other two fail', async () => {
+test('reading a window asks events, the calendar and the academic structure; either half carries on without the other', async () => {
   const paths = [];
   const calendar = {
     from: '2026-10-01',
@@ -992,7 +1107,8 @@ test('reading a window asks events, the calendar and the academic structure, and
   assert.deepEqual(paths.map((p) => p[0]).sort(), ['/v1/academic', '/v1/calendar', '/v1/events']);
   assert.deepEqual(paths.find((p) => p[0] === '/v1/events')[1], { from: '2026-10-01', to: '2026-10-31' });
   assert.equal(snap.events.length, 1);
-  assert.deepEqual(snap.holidays.map((h) => h.id), ['h1'], 'a legacy calendar “event” is not published to anyone, so it is not drawn as one');
+  assert.deepEqual(snap.holidays.map((h) => h.id), ['h1', 'legacy'], 'a legacy calendar “event” is shown, so it can be removed');
+  assert.equal(snap.eventsAllowed, true);
   assert.deepEqual(snap.campuses.map((c) => c.id), ['branch-main', 'branch-north']);
   assert.deepEqual(snap.classes, [{ id: 'class-8', branchId: 'branch-main', name: 'Grade 8', sections: [{ id: 'sec-8a', name: 'A' }] }], 'only active classes and sections');
 
@@ -1008,12 +1124,29 @@ test('reading a window asks events, the calendar and the academic structure, and
 
   const refused = {
     GET: async (path) => ({
-      data: path === '/v1/events' ? undefined : calendar,
+      data: path === '/v1/events' ? undefined : path === '/v1/calendar' ? calendar : academic,
       error: {},
       response: { ok: path !== '/v1/events', status: path === '/v1/events' ? 403 : 200 },
     }),
   };
-  await assert.rejects(apiEventsSource(refused).read({ from: '2026-10-01', to: '2026-10-31' }), (e) => e.status === 403);
+  // Attendance and no events: the calendar without the events, not a refusal.
+  const calendarOnly = await apiEventsSource(refused).read({ from: '2026-10-01', to: '2026-10-31' });
+  assert.equal(calendarOnly.eventsAllowed, false);
+  assert.deepEqual(calendarOnly.events, []);
+  assert.deepEqual(calendarOnly.holidays.map((h) => h.id), ['h1', 'legacy']);
+  // Refused both: that is the page refused.
+  const neither = {
+    GET: async () => ({ data: undefined, error: {}, response: { ok: false, status: 403 } }),
+  };
+  await assert.rejects(apiEventsSource(neither).read({ from: '2026-10-01', to: '2026-10-31' }), (e) => e.status === 403);
+  const eventsBroken = {
+    GET: async (path) => ({
+      data: path === '/v1/events' ? undefined : path === '/v1/calendar' ? calendar : academic,
+      error: {},
+      response: { ok: path !== '/v1/events', status: path === '/v1/events' ? 500 : 200 },
+    }),
+  };
+  await assert.rejects(apiEventsSource(eventsBroken).read({ from: '2026-10-01', to: '2026-10-31' }), (e) => e.status === 500, 'a broken events read is not hidden as a refusal');
   const offline = { GET: async () => { throw new TypeError('fetch failed'); } };
   await assert.rejects(apiEventsSource(offline).read({ from: '2026-10-01', to: '2026-10-31' }), (e) => e instanceof EventsError && e.status === 0);
 });

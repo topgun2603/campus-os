@@ -184,22 +184,16 @@ export const NAV: readonly NavGroup[] = [
     items: [
       { label: 'Attendance', to: '/attendance', module: 'attendance', icon: 'attendance', hue: 'green' },
       /*
-       * The school calendar (S3-WEB-11): holidays, closures, exam days, events.
-       *
-       * attendance, because the calendar's one effect on anything else is whether
-       * a day's register is owed, and the API files writing under that cell. The
-       * API reads it for anybody on a campus; the rail offers it to whoever holds
-       * the module. No badge: nothing here waits on a human.
+       * The school calendar: holidays, closures, exam days and events on one
+       * page (S4-WEB-90). Events (S4-WEB-05) and the school calendar
+       * (S3-WEB-11) were two pages drawing the same holidays on the same grid.
+       * events R reads the events; attendance is the cell the calendar's
+       * holidays are written under, since they decide whether a register is
+       * owed - either opens the page, and each shows only its own half. /events
+       * still answers and sends people here. No badge: nothing here waits on a
+       * human.
        */
-      { label: 'School calendar', to: '/calendar', module: 'attendance', icon: 'calendar', hue: 'amber' },
-      /*
-       * Events (S4-WEB-05): the handoff's /events, with its own `events` cell
-       * (README row 23) because the matrix has no row for it. R reads, W writes
-       * and publishes to the parent and student apps. Holidays stay on the
-       * school calendar above. No badge: a draft is not a decision waiting on
-       * anyone else.
-       */
-      { label: 'Events', to: '/events', module: 'events', icon: 'events', hue: 'rose' },
+      { label: 'School calendar', to: '/calendar', module: 'events', alsoModule: 'attendance', icon: 'calendar', hue: 'amber' },
       /*
        * The timetable (S3-WEB-01): grid, gaps, covers and re-solve.
        *

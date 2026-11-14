@@ -72,8 +72,6 @@ import { apiPeopleSource, platformSchoolPeopleSource } from '../roles/people.sou
 import { platformSchoolRolesSource } from '../platform/school-roles.source.js';
 import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
-import { CalendarScreen } from '../calendar/CalendarScreen.js';
-import { apiCalendarSource } from '../calendar/calendar.source.js';
 import { EventsScreen } from '../events/EventsScreen.js';
 import { apiEventsSource } from '../events/events.source.js';
 import { LibraryScreen } from '../library/LibraryScreen.js';
@@ -613,29 +611,31 @@ const academicRoute = createRoute({
   ),
 });
 
-/** The school calendar: attendance, as the register it decides is. Everyone on a campus reads it; the API says who writes. */
+/**
+ * The school calendar (S4-WEB-90): events (S4-WEB-05) and the holidays,
+ * closures and exam days that decide attendance (S3-WEB-11), on one page.
+ * `events` R reads the events and W writes and publishes them; the holidays
+ * are written under attendance. Either module opens it.
+ */
 const calendarRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/calendar',
   component: () => (
     <Gated path="/calendar">
-      <CalendarScreen source={apiCalendarSource(api)} />
+      <EventsScreen source={apiEventsSource(api)} />
     </Gated>
   ),
 });
 
-/**
- * Events and the calendar (S4-WEB-05): `events` R reads, W writes and publishes to the apps.
- * Holidays and closures on the same grid are the school calendar's, under attendance.
- */
+/** /events was the events page's own address until the two became one. It goes to the calendar rather than to a 404. */
 const eventsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/events',
-  component: () => (
-    <Gated path="/events">
-      <EventsScreen source={apiEventsSource(api)} />
-    </Gated>
-  ),
+  beforeLoad: () => {
+    // TanStack's redirect is a thrown value by design: the router catches it before anything renders.
+    // eslint-disable-next-line @typescript-eslint/only-throw-error
+    throw redirect({ to: '/calendar' });
+  },
 });
 
 /** Library and inventory (S4-WEB-03): `library` R searches and reads, W issues and returns. */

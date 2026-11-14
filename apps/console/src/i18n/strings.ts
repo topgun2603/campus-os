@@ -4612,7 +4612,8 @@ export interface Strings {
     moreOnDay: (n: number) => string;
     newEvent: string;
     addHoliday: string;
-    manageCalendar: string;
+    /** Somebody with attendance but no events: the holidays are shown, the events are not (S4-WEB-90). */
+    eventsHidden: string;
     tally: { published: string; draft: string; cancelled: string; holidays: string };
     status: { draft: string; published: string; cancelled: string };
     agenda: string;
@@ -4659,6 +4660,21 @@ export interface Strings {
       adding: string;
       added: (title: string) => string;
       failed: string;
+      editTitle: string;
+      editLead: string;
+      save: string;
+      saving: string;
+      saved: (title: string) => string;
+      saveFailed: string;
+      editLabel: (title: string) => string;
+      removeLabel: (title: string) => string;
+      removeTitle: string;
+      removeAsk: (title: string) => string;
+      remove: string;
+      removing: string;
+      removeKeep: string;
+      removed: (title: string) => string;
+      removeFailed: string;
     };
     edit: string;
     publish: string;
@@ -12326,8 +12342,8 @@ const en: Strings = {
     },
   },
   events: {
-    title: 'Events',
-    lead: 'What the school puts on, for a campus, a class or a section. A draft is seen by staff only; publishing sends it to the parent and student apps and tells those it concerns. Holidays and closures are on the same grid, from the school calendar.',
+    title: 'School calendar',
+    lead: 'Holidays, closures, exam days and events for each campus, on one calendar. A holiday or closure makes the day a day off for attendance. An event starts as a draft seen by staff only; publishing sends it to the parent and student apps.',
     module: 'events',
     refresh: 'Refresh',
     offline: 'You are offline, so events could not be loaded. Nothing has been changed.',
@@ -12345,8 +12361,8 @@ const en: Strings = {
     gridLabel: 'Month grid',
     moreOnDay: (n) => `+${n} more`,
     newEvent: 'New event',
-    addHoliday: 'Add a holiday',
-    manageCalendar: 'Edit or remove holidays on the school calendar',
+    addHoliday: 'Add holiday or closure',
+    eventsHidden: 'Holidays, closures and exam days are shown. Events are not: seeing them needs access to events.',
     tally: { published: 'Published', draft: 'Drafts', cancelled: 'Cancelled', holidays: 'Days off' },
     status: { draft: 'Draft', published: 'Published', cancelled: 'Cancelled' },
     agenda: 'In this month',
@@ -12385,14 +12401,29 @@ const en: Strings = {
       saveFailed: 'The event was not saved. Nothing changed.',
     },
     holidayForm: {
-      title: 'Add a holiday',
-      lead: 'Goes on the school calendar, where attendance already reads it. One campus per entry.',
+      title: 'Add a holiday, closure or exam day',
+      lead: 'A holiday or closure makes the day a day off for attendance. One campus per entry: for the whole school, add it to each campus.',
       kind: 'Kind',
       name: 'Title',
       add: 'Add to the calendar',
       adding: 'Adding…',
       added: (title) => `“${title}” is on the school calendar.`,
       failed: 'The holiday was not added. Nothing changed.',
+      editTitle: 'Change this entry',
+      editLead: 'Change the kind, the name or the days. Parents and staff see the change on the calendar.',
+      save: 'Save changes',
+      saving: 'Saving…',
+      saved: (title) => `“${title}” is saved.`,
+      saveFailed: 'The entry was not saved. Nothing changed.',
+      editLabel: (title) => `Change ${title}`,
+      removeLabel: (title) => `Remove ${title}`,
+      removeTitle: 'Remove from the calendar',
+      removeAsk: (title) => `Take “${title}” off the calendar? If it closed the school, those days become school days again.`,
+      remove: 'Remove',
+      removing: 'Removing…',
+      removeKeep: 'Keep it',
+      removed: (title) => `“${title}” is off the calendar.`,
+      removeFailed: 'The entry was not removed. Nothing changed.',
     },
     edit: 'Change',
     publish: 'Publish',
@@ -19221,8 +19252,8 @@ const hi: Strings = {
     },
   },
   events: {
-    title: 'कार्यक्रम',
-    lead: 'विद्यालय जो आयोजित करता है, परिसर, कक्षा या अनुभाग के लिए। मसौदा केवल स्टाफ़ को दिखता है; प्रकाशित करने पर वह अभिभावक और विद्यार्थी ऐप में पहुँचता है और संबंधित लोगों को सूचना जाती है। छुट्टियाँ और बंदी उसी ग्रिड में हैं, विद्यालय कैलेंडर से।',
+    title: 'विद्यालय कैलेंडर',
+    lead: 'हर परिसर की छुट्टियाँ, बंदी, परीक्षा के दिन और कार्यक्रम, एक ही कैलेंडर पर। छुट्टी या बंदी वाला दिन उपस्थिति के लिए अवकाश होता है। कार्यक्रम पहले मसौदा होता है जिसे केवल स्टाफ़ देखता है; प्रकाशित करने पर वह अभिभावक और विद्यार्थी ऐप में पहुँचता है।',
     module: 'कार्यक्रम',
     refresh: 'ताज़ा करें',
     offline: 'आप ऑफ़लाइन हैं, इसलिए कार्यक्रम लोड नहीं हो सके। कुछ भी नहीं बदला।',
@@ -19240,8 +19271,8 @@ const hi: Strings = {
     gridLabel: 'महीने का ग्रिड',
     moreOnDay: (n) => `+${n} और`,
     newEvent: 'नया कार्यक्रम',
-    addHoliday: 'छुट्टी जोड़ें',
-    manageCalendar: 'छुट्टियाँ बदलने या हटाने के लिए विद्यालय कैलेंडर देखें',
+    addHoliday: 'छुट्टी या बंदी जोड़ें',
+    eventsHidden: 'छुट्टियाँ, बंदी और परीक्षा के दिन दिख रहे हैं। कार्यक्रम नहीं: उन्हें देखने के लिए कार्यक्रम की पहुँच चाहिए।',
     tally: { published: 'प्रकाशित', draft: 'मसौदे', cancelled: 'रद्द', holidays: 'अवकाश के दिन' },
     status: { draft: 'मसौदा', published: 'प्रकाशित', cancelled: 'रद्द' },
     agenda: 'इस महीने',
@@ -19280,14 +19311,29 @@ const hi: Strings = {
       saveFailed: 'कार्यक्रम सहेजा नहीं गया। कुछ भी नहीं बदला।',
     },
     holidayForm: {
-      title: 'छुट्टी जोड़ें',
-      lead: 'यह विद्यालय कैलेंडर में जाती है, जहाँ से उपस्थिति पहले से इसे पढ़ती है। हर प्रविष्टि एक परिसर के लिए।',
+      title: 'छुट्टी, बंदी या परीक्षा का दिन जोड़ें',
+      lead: 'छुट्टी या बंदी वाला दिन उपस्थिति के लिए अवकाश होता है। हर प्रविष्टि एक परिसर के लिए: पूरे विद्यालय के लिए हर परिसर में जोड़ें।',
       kind: 'प्रकार',
       name: 'शीर्षक',
       add: 'कैलेंडर में जोड़ें',
       adding: 'जोड़ा जा रहा है…',
       added: (title) => `“${title}” विद्यालय कैलेंडर में है।`,
       failed: 'छुट्टी जोड़ी नहीं गई। कुछ भी नहीं बदला।',
+      editTitle: 'यह प्रविष्टि बदलें',
+      editLead: 'प्रकार, नाम या दिन बदलें। अभिभावक और स्टाफ़ को बदलाव कैलेंडर पर दिखेगा।',
+      save: 'बदलाव सहेजें',
+      saving: 'सहेजा जा रहा है…',
+      saved: (title) => `“${title}” सहेज लिया।`,
+      saveFailed: 'प्रविष्टि सहेजी नहीं गई। कुछ भी नहीं बदला।',
+      editLabel: (title) => `${title} बदलें`,
+      removeLabel: (title) => `${title} हटाएँ`,
+      removeTitle: 'कैलेंडर से हटाएँ',
+      removeAsk: (title) => `“${title}” को कैलेंडर से हटाएँ? अगर इससे विद्यालय बंद था, तो वे दिन फिर से विद्यालय के दिन हो जाएँगे।`,
+      remove: 'हटाएँ',
+      removing: 'हटाया जा रहा है…',
+      removeKeep: 'रहने दें',
+      removed: (title) => `“${title}” कैलेंडर से हट गया।`,
+      removeFailed: 'प्रविष्टि हटाई नहीं गई। कुछ भी नहीं बदला।',
     },
     edit: 'बदलें',
     publish: 'प्रकाशित करें',

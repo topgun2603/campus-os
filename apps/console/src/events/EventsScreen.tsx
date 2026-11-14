@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { CalendarCheck, CalendarDays, CalendarX, FileText, Plus, Sun } from 'lucide-react';
+import { CalendarCheck, CalendarDays, CalendarOff, CalendarX, FileText, GraduationCap, Pencil, Plus, Sun, Trash2 } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -9,6 +9,12 @@ import {
   CardDescription,
   CardTitle,
   DatePicker,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   Input,
   Label,
   Select,
@@ -25,7 +31,6 @@ import type { Tint } from '../ui/index.js';
 import { MonthCalendar } from './MonthCalendar.js';
 import { cn } from '../lib/cn.js';
 import { FormDialog } from '../ui/form-dialog.js';
-import { GoLink } from '../lib/go.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -54,12 +59,14 @@ import {
 } from './events.js';
 import type { EventForm, EventProblem } from './events.js';
 import { EventsError } from './events.source.js';
-import type { AudienceClass, CalendarEntry, EventsSnapshot, EventsSource, SchoolEvent } from './events.source.js';
+import type { AudienceClass, CalendarEntry, EventsSnapshot, EventsSource, HolidayKind, SchoolEvent } from './events.source.js';
 import { TimeInput } from '../ui/index.js';
 
 /**
- * /events: what the school puts on, for a campus, a class or a section, and the
- * holidays beside it (S4-WEB-05). The console's half of S4-API-04.
+ * /calendar: the school calendar - what the school puts on, for a campus, a
+ * class or a section, and the holidays, closures and exam days beside it
+ * (S4-WEB-05; one page since S4-WEB-90, when the school calendar's own screen
+ * was folded in). The console's half of S4-API-04 and S3-API-34.
  *
  * Reading is `events` R and writing is W - a grant, never a role name. The
  * screen offers the controls to W and A and shows whatever the API still
@@ -68,8 +75,9 @@ import { TimeInput } from '../ui/index.js';
  *
  * Publishing is the one act that tells people, so it asks first and says who
  * will be told. Holidays and closures are not events: they are the school
- * calendar's (S3-API-34), which attendance reads for closed days, and are added
- * here to the same calendar rather than to a second list.
+ * calendar's (S3-API-34), which attendance reads for closed days, and are added,
+ * changed and removed here under attendance W. Somebody with attendance and no
+ * events sees the calendar without the events, rather than a refusal.
  */
 const MODULE = 'events';
 /** The calendar's holidays are written under attendance. */
@@ -141,6 +149,13 @@ function useLevel(key: string): string | null | undefined {
 const writes = (level: string | null | undefined): boolean => level === undefined || level === 'W' || level === 'A';
 
 type Editing = { mode: 'new' } | { mode: 'edit'; event: SchoolEvent } | null;
+type HolidayEditing = { mode: 'new' } | { mode: 'edit'; entry: CalendarEntry } | null;
+
+/** The colour and glyph of a calendar entry, the same as its chip on the month. */
+const holidayTint = (h: CalendarEntry): Tint =>
+  h.kind === 'exam' ? 'purple' : h.kind === 'non_working' ? 'rose' : h.kind === 'event' ? 'blue' : 'green';
+const holidayIcon = (h: CalendarEntry): React.ReactNode =>
+  h.kind === 'exam' ? <GraduationCap /> : h.kind === 'non_working' ? <CalendarOff /> : h.kind === 'event' ? <CalendarDays /> : <Sun />;
 
 export function EventsScreen({ source, today }: { source: EventsSource; today?: string }) {
   const t = useStrings();
@@ -158,7 +173,8 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
   const [campusId, setCampusId] = useState('');
   const [editing, setEditing] = useState<Editing>(null);
-  const [holidayOpen, setHolidayOpen] = useState(false);
+  const [holiday, setHoliday] = useState<HolidayEditing>(null);
+  const [removing, setRemoving] = useState<CalendarEntry | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   /** The day whose list the side panel shows. Today when it is in the month shown. */
   const [pickedDay, setPickedDay] = useState<string | null>(null);
@@ -219,7 +235,10 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
   }, [failure, load]);
 
   const status = eventsStatus({ t, snapshot, failure, offline, roles: user.roles, onRetry: load });
-  const write = mayWrite && !offline;
+  /** Events can be written: the grant, online, and the API lets this person see them at all. */
+  const write = mayWrite && !offline && (snapshot?.eventsAllowed ?? true);
+  /** Holidays, closures and exam days can be written: attendance W, online. */
+  const holidayWrite = mayHoliday && !offline;
   /** After a change the server's numbers replace ours, so what is shown is what the apps see. */
   const changed = (message: string): void => {
     setNotice(message);
@@ -254,7 +273,14 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
       >
         {snapshot && shown ? (
           <div className="flex flex-col gap-[var(--cos-space-base)]">
-            {!mayWrite ? (
+            {!snapshot.eventsAllowed ? (
+              <p
+                className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                data-part="events-hidden"
+              >
+                {t.events.eventsHidden}
+              </p>
+            ) : !mayWrite ? (
               <p
                 className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
                 data-part="read-only"
@@ -271,9 +297,9 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
               {notice}
             </p>
 
-            <Tally events={shown.events} holidays={shown.holidays} t={t} />
+            {snapshot.eventsAllowed ? <Tally events={shown.events} holidays={shown.holidays} t={t} /> : null}
 
-            <div className="grid gap-[var(--cos-space-base)] xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="grid items-start gap-[var(--cos-space-base)] xl:grid-cols-[minmax(0,1fr)_24rem]">
               <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="month">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -317,33 +343,31 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
                       />
                     ) : null}
                     {write ? (
-                      <>
-                        <Button
-                          size="sm"
-                          data-action="new-event"
-                          onClick={() => {
-                            setHolidayOpen(false);
-                            setEditing({ mode: 'new' });
-                          }}
-                        >
-                          <Plus aria-hidden="true" />
-                          {t.events.newEvent}
-                        </Button>
-                        {mayHoliday ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            data-action="add-holiday"
-                            onClick={() => {
-                              setEditing(null);
-                              setHolidayOpen(true);
-                            }}
-                          >
-                            <Sun aria-hidden="true" />
-                            {t.events.addHoliday}
-                          </Button>
-                        ) : null}
-                      </>
+                      <Button
+                        size="sm"
+                        data-action="new-event"
+                        onClick={() => {
+                          setHoliday(null);
+                          setEditing({ mode: 'new' });
+                        }}
+                      >
+                        <Plus aria-hidden="true" />
+                        {t.events.newEvent}
+                      </Button>
+                    ) : null}
+                    {holidayWrite ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        data-action="add-holiday"
+                        onClick={() => {
+                          setEditing(null);
+                          setHoliday({ mode: 'new' });
+                        }}
+                      >
+                        <Sun aria-hidden="true" />
+                        {t.events.addHoliday}
+                      </Button>
                     ) : null}
                   </div>
                 </div>
@@ -388,11 +412,15 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
                 onAdd={
                   write
                     ? () => {
-                        setHolidayOpen(false);
+                        setHoliday(null);
                         setEditing({ mode: 'new' });
                       }
-                    : null
+                    : holidayWrite
+                      ? () => setHoliday({ mode: 'new' })
+                      : null
                 }
+                onEditHoliday={holidayWrite ? (entry) => setHoliday({ mode: 'edit', entry }) : null}
+                onRemoveHoliday={holidayWrite ? setRemoving : null}
               />
             </div>
 
@@ -417,32 +445,49 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
                 ) : null}
               </SheetContent>
             </Sheet>
-            <Sheet open={write && mayHoliday && holidayOpen} onOpenChange={(open) => (open ? undefined : setHolidayOpen(false))}>
-              <SheetContent aria-describedby={undefined}>
+            <FormDialog
+              open={holidayWrite && holiday !== null}
+              onClose={() => setHoliday(null)}
+              name="holiday"
+              width={640}
+              title={holiday?.mode === 'edit' ? t.events.holidayForm.editTitle : t.events.holidayForm.title}
+              description={holiday?.mode === 'edit' ? t.events.holidayForm.editLead : t.events.holidayForm.lead}
+            >
+              {holiday ? (
                 <HolidayFormCard
+                  key={holiday.mode === 'edit' ? `edit-${holiday.entry.id}` : 'new'}
+                  entry={holiday.mode === 'edit' ? holiday.entry : null}
                   snapshot={snapshot}
                   defaultCampus={campusId || snapshot.campuses[0]?.id || ''}
                   today={selectedDay ?? now}
                   t={t}
                   locale={locale}
                   source={source}
-                  onClose={() => setHolidayOpen(false)}
-                  onAdded={(entry) => {
-                    setHolidayOpen(false);
-                    changed(t.events.holidayForm.added(entry.title));
+                  onClose={() => setHoliday(null)}
+                  onDone={(said) => {
+                    setHoliday(null);
+                    changed(said);
                   }}
                 />
-              </SheetContent>
-            </Sheet>
+              ) : null}
+            </FormDialog>
+
+            <RemoveHolidayDialog
+              entry={holidayWrite ? removing : null}
+              t={t}
+              onClose={() => setRemoving(null)}
+              onRemove={(entry) =>
+                source.removeHoliday(entry.id).then(() => {
+                  setRemoving(null);
+                  changed(t.events.holidayForm.removed(entry.title));
+                })
+              }
+            />
 
             <Card pad="default" className="flex flex-col gap-3" data-panel="agenda">
               <div>
                 <CardTitle>{t.events.agenda}</CardTitle>
-                <CardDescription>
-                  <GoLink to="/calendar" className="underline" data-part="calendar-link">
-                    {t.events.manageCalendar}
-                  </GoLink>
-                </CardDescription>
+                <CardDescription>{monthLabel(month, locale)}</CardDescription>
               </div>
               {shown.events.length === 0 && shown.holidays.length === 0 ? (
                 <p className="m-0 text-body text-muted-foreground" data-part="none-this-month">
@@ -466,7 +511,7 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
                         write={write}
                         campus={snapshot.campuses.length > 1 ? campusName(event.branchId) : ''}
                         source={source}
-                        onEdit={() => { setHolidayOpen(false); setEditing({ mode: 'edit', event }); }}
+                        onEdit={() => { setHoliday(null); setEditing({ mode: 'edit', event }); }}
                         onChanged={changed}
                       />
                     </motion.li>
@@ -490,6 +535,17 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
                       </span>
                       {h.schoolClosed ? (
                         <span className="text-meta font-semibold text-destructive">{t.events.closedDay}</span>
+                      ) : null}
+                      {holidayWrite ? (
+                        <HolidayActions
+                          entry={h}
+                          t={t}
+                          onEdit={() => {
+                            setEditing(null);
+                            setHoliday({ mode: 'edit', entry: h });
+                          }}
+                          onRemove={() => setRemoving(h)}
+                        />
                       ) : null}
                     </li>
                   ))}
@@ -607,6 +663,8 @@ function DayPanel({
   locale,
   campusName,
   onAdd,
+  onEditHoliday,
+  onRemoveHoliday,
 }: {
   day: string | null;
   events: readonly SchoolEvent[];
@@ -615,6 +673,8 @@ function DayPanel({
   locale: string;
   campusName: (id: string) => string;
   onAdd: (() => void) | null;
+  onEditHoliday: ((entry: CalendarEntry) => void) | null;
+  onRemoveHoliday: ((entry: CalendarEntry) => void) | null;
 }) {
   const on = day ? eventsOn(events, day) : [];
   const off = day ? holidaysOn(holidays, day) : [];
@@ -643,11 +703,18 @@ function DayPanel({
           <DayItem
             key={h.id}
             id={h.id}
-            tint={h.kind === 'exam' ? 'purple' : h.kind === 'non_working' ? 'rose' : 'green'}
-            icon={<Sun />}
+            tint={holidayTint(h)}
+            icon={holidayIcon(h)}
             title={h.title}
             lines={[campusName(h.branchId) || null, h.schoolClosed ? t.events.closedDay : null]}
-            badge={<Badge tone={h.schoolClosed ? 'highRisk' : 'read'}>{t.events.holidayKinds[h.kind]}</Badge>}
+            badge={
+              <span className="flex flex-col items-end gap-1">
+                <Badge tone={h.schoolClosed ? 'highRisk' : 'read'}>{t.events.holidayKinds[h.kind]}</Badge>
+                {onEditHoliday && onRemoveHoliday ? (
+                  <HolidayActions entry={h} t={t} onEdit={() => onEditHoliday(h)} onRemove={() => onRemoveHoliday(h)} />
+                ) : null}
+              </span>
+            }
           />
         ))}
         {on.map((e) => (
@@ -1069,8 +1136,112 @@ function EventFormCard({
   );
 }
 
-/** A holiday or closure goes on the school calendar, which attendance already reads for closed days. */
+/** Change and Remove for one calendar entry, as two small icon buttons. */
+function HolidayActions({
+  entry,
+  t,
+  onEdit,
+  onRemove,
+}: {
+  entry: CalendarEntry;
+  t: Strings;
+  onEdit: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <span className="flex shrink-0 gap-1" data-part="holiday-actions">
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label={t.events.holidayForm.editLabel(entry.title)}
+        title={t.events.edit}
+        data-action="edit-holiday"
+        onClick={onEdit}
+      >
+        <Pencil aria-hidden="true" />
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label={t.events.holidayForm.removeLabel(entry.title)}
+        title={t.events.holidayForm.remove}
+        data-action="remove-holiday"
+        onClick={onRemove}
+      >
+        <Trash2 aria-hidden="true" />
+      </Button>
+    </span>
+  );
+}
+
+/** Asks before an entry leaves the calendar, by name; a refusal stays in the dialog in the API's words. */
+function RemoveHolidayDialog({
+  entry,
+  t,
+  onClose,
+  onRemove,
+}: {
+  entry: CalendarEntry | null;
+  t: Strings;
+  onClose: () => void;
+  onRemove: (entry: CalendarEntry) => Promise<unknown>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => setError(null), [entry]);
+
+  const remove = () => {
+    if (!entry || busy) return;
+    setBusy(true);
+    setError(null);
+    onRemove(entry)
+      .catch((e: unknown) => {
+        if (mounted.current) setError(writeFailure(t, e, t.events.holidayForm.removeFailed));
+      })
+      .finally(() => {
+        if (mounted.current) setBusy(false);
+      });
+  };
+
+  return (
+    <Dialog open={entry !== null} onOpenChange={(open) => (open || busy ? undefined : onClose())}>
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-md" data-dialog="remove-holiday">
+        <DialogHeader>
+          <DialogTitle>{t.events.holidayForm.removeTitle}</DialogTitle>
+          <DialogDescription data-part="remove-ask">{entry ? t.events.holidayForm.removeAsk(entry.title) : ''}</DialogDescription>
+        </DialogHeader>
+        {error ? (
+          <p role="alert" className="m-0 text-body text-destructive" data-part="remove-error">
+            {error}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <Button variant="ghost" disabled={busy} onClick={onClose} data-action="keep-holiday">
+            {t.events.holidayForm.removeKeep}
+          </Button>
+          <Button variant="destructive" disabled={busy} onClick={remove} data-action="confirm-remove-holiday">
+            {busy ? t.events.holidayForm.removing : t.events.holidayForm.remove}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Adds a holiday, closure or exam day to the school calendar, which attendance
+ * already reads for closed days - or changes one. A legacy calendar "event"
+ * keeps its kind when changed; it is never offered for a new entry.
+ */
 function HolidayFormCard({
+  entry,
   snapshot,
   defaultCampus,
   today,
@@ -1078,8 +1249,10 @@ function HolidayFormCard({
   locale,
   source,
   onClose,
-  onAdded,
+  onDone,
 }: {
+  /** The entry being changed, or null for a new one. */
+  entry: CalendarEntry | null;
   snapshot: EventsSnapshot;
   defaultCampus: string;
   today: string;
@@ -1087,13 +1260,15 @@ function HolidayFormCard({
   locale: string;
   source: EventsSource;
   onClose: () => void;
-  onAdded: (entry: CalendarEntry) => void;
+  /** Saved: the sentence the page should say. */
+  onDone: (said: string) => void;
 }) {
-  const [branchId, setBranchId] = useState(defaultCampus);
-  const [kind, setKind] = useState<'holiday' | 'non_working'>('holiday');
-  const [title, setTitle] = useState('');
-  const [startsOn, setStartsOn] = useState(today);
-  const [endsOn, setEndsOn] = useState('');
+  const editing = entry !== null;
+  const [branchId, setBranchId] = useState(entry?.branchId ?? defaultCampus);
+  const [kind, setKind] = useState<CalendarEntry['kind']>(entry?.kind ?? 'holiday');
+  const [title, setTitle] = useState(entry?.title ?? '');
+  const [startsOn, setStartsOn] = useState(entry?.startsOn ?? today);
+  const [endsOn, setEndsOn] = useState(entry && entry.endsOn !== entry.startsOn ? entry.endsOn : '');
   const [problem, setProblem] = useState<EventProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1104,6 +1279,8 @@ function HolidayFormCard({
       mounted.current = false;
     };
   }, []);
+
+  const kinds: CalendarEntry['kind'][] = entry?.kind === 'event' ? ['holiday', 'non_working', 'exam', 'event'] : ['holiday', 'non_working', 'exam'];
 
   const submit = () => {
     if (busy) return;
@@ -1127,11 +1304,28 @@ function HolidayFormCard({
     }
     setBusy(true);
     setError(null);
-    source
-      .addHoliday({ branchId, kind, title: title.trim(), startsOn, ...(endsOn && endsOn !== startsOn ? { endsOn } : {}) })
-      .then(onAdded)
+    const name = title.trim();
+    const saving = entry
+      ? source
+          .updateHoliday(entry.id, {
+            ...(kind !== 'event' ? { kind: kind as HolidayKind } : {}),
+            title: name,
+            startsOn,
+            endsOn: end,
+          })
+          .then(() => onDone(t.events.holidayForm.saved(name)))
+      : source
+          .addHoliday({
+            branchId,
+            kind: kind as HolidayKind,
+            title: name,
+            startsOn,
+            ...(endsOn && endsOn !== startsOn ? { endsOn } : {}),
+          })
+          .then(() => onDone(t.events.holidayForm.added(name)));
+    saving
       .catch((e: unknown) => {
-        if (mounted.current) setError(writeFailure(t, e, t.events.holidayForm.failed));
+        if (mounted.current) setError(writeFailure(t, e, editing ? t.events.holidayForm.saveFailed : t.events.holidayForm.failed));
       })
       .finally(() => {
         if (mounted.current) setBusy(false);
@@ -1139,77 +1333,77 @@ function HolidayFormCard({
   };
 
   return (
-    <div className="flex flex-col gap-3" data-panel="holiday-form">
-      <form
-        className="flex flex-col gap-4"
-        data-form="holiday"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <div>
-          <SheetTitle>{t.events.holidayForm.title}</SheetTitle>
-          <SheetDescription>{t.events.holidayForm.lead}</SheetDescription>
+    <form
+      className="flex flex-col gap-4"
+      data-form="holiday"
+      data-panel="holiday-form"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="holiday-kind">{t.events.holidayForm.kind}</Label>
+          <Select
+            id="holiday-kind"
+            label={t.events.holidayForm.kind}
+            value={kind}
+            onChange={(next) => setKind(next as CalendarEntry['kind'])}
+            options={kinds.map((k) => ({ value: k, label: t.events.holidayKinds[k] }))}
+          />
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
+        {!editing && snapshot.campuses.length > 1 ? (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="holiday-kind">{t.events.holidayForm.kind}</Label>
+            <Label htmlFor="holiday-campus">{t.events.form.campus}</Label>
             <Select
-              label={t.events.holidayForm.kind}
-              value={kind}
-              onChange={(next) => setKind(next as 'holiday' | 'non_working')}
-              options={[
-                { value: 'holiday', label: t.events.holidayKinds.holiday },
-                { value: 'non_working', label: t.events.holidayKinds.non_working },
-              ]}
+              id="holiday-campus"
+              label={t.events.form.campus}
+              value={branchId}
+              onChange={setBranchId}
+              options={snapshot.campuses.map((c) => ({ value: c.id, label: c.name }))}
             />
           </div>
-          {snapshot.campuses.length > 1 ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="holiday-campus">{t.events.form.campus}</Label>
-              <Select
-                label={t.events.form.campus}
-                value={branchId}
-                onChange={setBranchId}
-                options={snapshot.campuses.map((c) => ({ value: c.id, label: c.name }))}
-              />
-            </div>
-          ) : null}
-          <div className="flex flex-col gap-1.5 md:col-span-2">
-            <Label htmlFor="holiday-title">{t.events.holidayForm.name}</Label>
-            <Input id="holiday-title" value={title} maxLength={120} autoComplete="off" onChange={(e) => { setTitle(e.target.value); setProblem(null); }} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="holiday-starts-on">{t.events.form.startsOn}</Label>
-            <DatePicker id="holiday-starts-on" label={t.events.form.startsOn} locale={locale} placeholder={t.calendarsUi.pickDate} value={startsOn} onChange={(day) => { setStartsOn(day); setProblem(null); }} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="holiday-ends-on">{t.events.form.endsOn}</Label>
-            <DatePicker id="holiday-ends-on" label={t.events.form.endsOn} locale={locale} placeholder={t.calendarsUi.pickDate} clearLabel={t.calendarsUi.clearDate} value={endsOn} onChange={(day) => { setEndsOn(day); setProblem(null); }} />
-            <span className="text-meta text-muted-foreground">{t.events.form.endsHint}</span>
-          </div>
-        </div>
-        {problem ? (
-          <p role="alert" className="m-0 text-body text-destructive" data-part="problem">
-            {problemText(t, problem)}
-          </p>
         ) : null}
-        {error ? (
-          <p role="alert" className="m-0 text-body text-destructive" data-part="form-error">
-            {error}
-          </p>
-        ) : null}
-        <div className="flex gap-2">
-          <Button type="submit" size="sm" disabled={busy} data-action="save-holiday">
-            {busy ? t.events.holidayForm.adding : t.events.holidayForm.add}
-          </Button>
-          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onClose} data-action="close-holiday">
-            {t.events.form.cancel}
-          </Button>
+        <div className="flex flex-col gap-1.5 md:col-span-2">
+          <Label htmlFor="holiday-title">{t.events.holidayForm.name}</Label>
+          <Input id="holiday-title" value={title} maxLength={120} autoComplete="off" onChange={(e) => { setTitle(e.target.value); setProblem(null); }} />
         </div>
-      </form>
-    </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="holiday-starts-on">{t.events.form.startsOn}</Label>
+          <DatePicker id="holiday-starts-on" label={t.events.form.startsOn} locale={locale} placeholder={t.calendarsUi.pickDate} value={startsOn} onChange={(day) => { setStartsOn(day); setProblem(null); }} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="holiday-ends-on">{t.events.form.endsOn}</Label>
+          <DatePicker id="holiday-ends-on" label={t.events.form.endsOn} locale={locale} placeholder={t.calendarsUi.pickDate} clearLabel={t.calendarsUi.clearDate} value={endsOn} onChange={(day) => { setEndsOn(day); setProblem(null); }} />
+          <span className="text-meta text-muted-foreground">{t.events.form.endsHint}</span>
+        </div>
+      </div>
+      {problem ? (
+        <p role="alert" className="m-0 text-body text-destructive" data-part="problem">
+          {problemText(t, problem)}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="m-0 text-body text-destructive" data-part="form-error">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <Button type="button" variant="ghost" disabled={busy} onClick={onClose} data-action="close-holiday">
+          {t.events.form.cancel}
+        </Button>
+        <Button type="submit" disabled={busy} data-action="save-holiday">
+          {busy
+            ? editing
+              ? t.events.holidayForm.saving
+              : t.events.holidayForm.adding
+            : editing
+              ? t.events.holidayForm.save
+              : t.events.holidayForm.add}
+        </Button>
+      </div>
+    </form>
   );
 }

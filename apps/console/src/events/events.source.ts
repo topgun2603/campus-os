@@ -37,8 +37,14 @@ export interface EventsSnapshot {
   from: string;
   to: string;
   events: SchoolEvent[];
-  /** Holidays, closures and exam days in the window. Never legacy calendar "events": those are not published to anyone. */
+  /**
+   * Everything on the school calendar in the window: holidays, closures, exam
+   * days, and any legacy calendar "event" from before Events existed, shown so
+   * it can be removed (S4-WEB-90). None of them is published to anyone.
+   */
   holidays: CalendarEntry[];
+  /** False when /v1/events refused this person: the calendar is shown, the events are not. */
+  eventsAllowed: boolean;
   campuses: Campus[];
   classes: AudienceClass[];
 }
@@ -66,11 +72,21 @@ export interface EventPatch {
   audience?: { classId?: string; sectionId?: string };
 }
 
+/** What the calendar form offers. A legacy "event" entry can be changed or removed, never made. */
+export type HolidayKind = 'holiday' | 'non_working' | 'exam';
+
 export interface HolidayDraft {
   branchId: string;
-  kind: 'holiday' | 'non_working';
+  kind: HolidayKind;
   title: string;
   startsOn: string;
+  endsOn?: string;
+}
+
+export interface HolidayPatch {
+  kind?: HolidayKind;
+  title?: string;
+  startsOn?: string;
   endsOn?: string;
 }
 
@@ -83,6 +99,8 @@ export interface EventsSource {
   cancel(eventId: string, reason: string): Promise<SchoolEvent>;
   /** A holiday or closure goes on the school calendar, where attendance already reads it. */
   addHoliday(draft: HolidayDraft): Promise<CalendarEntry>;
+  updateHoliday(entryId: string, patch: HolidayPatch): Promise<CalendarEntry>;
+  removeHoliday(entryId: string): Promise<void>;
 }
 
 /** 0 is "never reached the server"; 403 no grant or no reach; 409 the event is not where it was thought. */
@@ -121,7 +139,12 @@ export function apiEventsSource(client: ApiClient): EventsSource {
         // still offers the whole campus.
         client.GET('/v1/academic', { params: { query: {} } }).catch(() => null),
       ]);
-      if (!events.response.ok || !events.data) throw new EventsError(events.response.status);
+      // One page for both (S4-WEB-90): somebody with attendance and no events is
+      // refused the events and still shown the calendar. Refused both, the page is.
+      const calendarOk = Boolean(calendar?.response.ok && calendar.data);
+      const eventsAllowed = events.response.status !== 403;
+      if (eventsAllowed && (!events.response.ok || !events.data)) throw new EventsError(events.response.status);
+      if (!eventsAllowed && !calendarOk) throw new EventsError(403);
 
       const campuses: Campus[] =
         calendar?.response.ok && calendar.data
@@ -140,12 +163,9 @@ export function apiEventsSource(client: ApiClient): EventsSource {
                 sections: c.sections.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name })),
               }))
           : [];
-      const holidays =
-        calendar?.response.ok && calendar.data
-          ? calendar.data.entries.filter((e) => e.kind !== 'event')
-          : [];
+      const holidays = calendar?.response.ok && calendar.data ? calendar.data.entries : [];
       // An event that names a campus the calendar did not list is still shown by its id.
-      return { from, to, events: events.data.events, holidays, campuses, classes };
+      return { from, to, events: eventsAllowed ? (events.data?.events ?? []) : [], holidays, campuses, classes, eventsAllowed };
     },
     async create(draft) {
       const { data, error, response } = await reach(() => client.POST('/v1/events', { body: draft }));
@@ -180,6 +200,19 @@ export function apiEventsSource(client: ApiClient): EventsSource {
       const { data, error, response } = await reach(() => client.POST('/v1/calendar', { body: draft }));
       if (!response.ok || !data) throw new EventsError(response.status, said(error));
       return data;
+    },
+    async updateHoliday(entryId, patch) {
+      const { data, error, response } = await reach(() =>
+        client.PATCH('/v1/calendar/{entryId}', { params: { path: { entryId } }, body: patch }),
+      );
+      if (!response.ok || !data) throw new EventsError(response.status, said(error));
+      return data;
+    },
+    async removeHoliday(entryId) {
+      const { error, response } = await reach(() =>
+        client.DELETE('/v1/calendar/{entryId}', { params: { path: { entryId } } }),
+      );
+      if (!response.ok) throw new EventsError(response.status, said(error));
     },
   };
 }

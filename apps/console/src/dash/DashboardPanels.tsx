@@ -495,7 +495,7 @@ export function EventsCard({ panels, today, className }: { panels: PanelSource; 
       title={t.dash.eventsTitle}
       icon={<CalendarCheck />}
       className={className}
-      footer={<GoLink to="/events">{t.dash.viewAll}</GoLink>}
+      footer={<GoLink to="/calendar">{t.dash.viewAll}</GoLink>}
     >
       {state.kind === 'failed' ? <Unavailable onRetry={retry} /> : <EventList items={items} />}
     </ListCard>

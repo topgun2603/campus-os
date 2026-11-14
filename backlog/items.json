@@ -7731,6 +7731,18 @@
       "notes": "Owner, 2026-11-14: \"add tanstack table with filters and sorting with pagination\" for the staff list, which held 101 people at Sairam after the staff seed. GET /v1/staff took q, status and campus only, ordered by name, and accepted any pageSize. Now: category, department and designation (exact, case aside), hasLogin, sort over a closed list (name, employeeNo, designation, department, category, joinedOn, status) with desc, each ending in name and id so pages never overlap; q also matches phone and email and its % and _ are characters, not wildcards; pageSize is capped at 200. Tests: services/api/test/staff-register-api.test.mjs (filters, both directions, refused sort and size, another school never in a filtered list)."
     },
     {
+      "id": "S4-WEB-90",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "One school calendar: Events and the school calendar become one page, with the month on the left and the chosen day and the month's entries on the right",
+      "deps": [
+        "S3-WEB-11",
+        "S4-WEB-05"
+      ],
+      "notes": "Owner, 2026-11-14: \"redesign the school calendar page with left and right panel\", then \"what is the difference between the school calendar and events, both look the same\" - and chose to merge them. Two pages showed the same holidays on near-identical grids, and the calendar also had an Event kind, so a sports day could live in either. Now one page at /calendar (label School calendar), opened by events OR attendance (alsoModule); /events sends people there. The month grid (events/MonthCalendar) on the left with a colour key; on the right the chosen day, then the month's events and holidays. New event (events W) and Add holiday / closure / exam day (attendance W), each in a dialog; holidays can now be edited and removed, not only added. Someone with attendance and no events still sees the holidays rather than an error: a refused /v1/events read is not the page failing. Legacy calendar entries of kind event are shown so they can be removed, but no new ones are offered. The old calendar screen goes. Holidays still decide working days; events keep draft, publish and audience. All five screen states, English and Hindi."
+    },
+    {
       "id": "S4-WEB-91",
       "slice": 4,
       "area": "WEB",
