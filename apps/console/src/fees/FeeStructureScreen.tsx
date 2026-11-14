@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Plus, Search } from 'lucide-react';
+import { ArrowLeft, CheckCheck, Plus, Search } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -42,6 +42,7 @@ import type {
   NewStructure,
   PriceableClass,
   StructureStatus,
+  StructuresActivated,
 } from './fees.source.js';
 import {
   FeeStats,
@@ -55,6 +56,7 @@ import {
 } from './FeesParts.js';
 import type { FeesTab } from './FeesParts.js';
 import {
+  ActivateDraftsDialog,
   AddHeadDialog,
   AddStructureDialog,
   DuplicateDialog,
@@ -99,6 +101,7 @@ type Doomed =
 /** Which dialog is open, if any. Only ever one. */
 type Asking =
   | { kind: 'structure' }
+  | { kind: 'activate' }
   | { kind: 'duplicate'; structure: FeeStructure }
   | { kind: 'head' }
   | { kind: 'scheme'; scheme?: ConcessionScheme }
@@ -130,6 +133,8 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
   const [doomed, setDoomed] = useState<Doomed | null>(null);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  /** What the last "put drafts in force" did, shown once on the page. */
+  const [activated, setActivated] = useState<StructuresActivated | null>(null);
 
   /*
    * Whether to draw the controls at all.
@@ -142,6 +147,14 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
   const canWrite =
     !modules ||
     modules.modules.some((m) => m.key === 'fee_structure' && (m.level === 'W' || m.level === 'A'));
+
+  /*
+   * Putting a structure in force is an approval (`A`), not a write: it makes
+   * the amounts binding on every family in a class. The bulk button is only
+   * offered to someone who may do that.
+   */
+  const canApprove =
+    !modules || modules.modules.some((m) => m.key === 'fee_structure' && m.level === 'A');
 
   const load = useCallback(() => {
     setFailure(null);
@@ -221,6 +234,8 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
   // Page four of a list that now has two pages is an empty screen that looks
   // like a failure, so any change to what is being listed returns to the top.
   useEffect(() => setPage(1), [q, status, pageSize]);
+
+  const drafts = useMemo(() => (structures ?? []).filter((s) => s.status === 'draft'), [structures]);
 
   const shown = useMemo(
     () => (pageSize <= 0 ? matching : matching.slice((page - 1) * pageSize, page * pageSize)),
@@ -356,7 +371,38 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
                 label: statusWord(t, s),
               }))}
             />
+            {canApprove && drafts.length > 0 ? (
+              <Button
+                variant="secondary"
+                disabled={offline}
+                data-part="activate-drafts"
+                onClick={() => {
+                  setRefused(null);
+                  setActivated(null);
+                  setAsking({ kind: 'activate' });
+                }}
+              >
+                <CheckCheck />
+                {t.fees.bulkOpen(drafts.length)}
+              </Button>
+            ) : null}
           </div>
+
+          {activated ? (
+            <div className="rounded-lg border border-border bg-card px-4 py-3 text-[12.5px]" role="status" data-part="activated">
+              <p className="m-0 font-semibold">{t.fees.bulkDone(activated.activated.length)}</p>
+              {activated.skipped.length > 0 ? (
+                <>
+                  <p className="m-0 mt-1 text-muted-foreground">{t.fees.bulkSkipped(activated.skipped.length)}</p>
+                  <ul className="m-0 mt-1 list-disc pl-5 text-muted-foreground">
+                    {activated.skipped.map((s) => (
+                      <li key={s.id}>{`${s.name ?? s.id}: ${s.reason}`}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </div>
+          ) : null}
 
           <Screen
             status={plansStatus({
@@ -534,6 +580,26 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
             void after(
               async () => open((await source.duplicate((asking as { structure: FeeStructure }).structure.id, body)).id),
               (e) => (e.status === 409 ? t.fees.nameTaken : t.fees.saveFailed),
+            );
+          }}
+        />
+      ) : null}
+
+      {asking?.kind === 'activate' ? (
+        <ActivateDraftsDialog
+          drafts={drafts}
+          busy={busy}
+          error={refused}
+          onClose={() => {
+            setAsking(null);
+            setRefused(null);
+          }}
+          onSave={(ids) => {
+            void after(
+              async () => setActivated(await source.activateMany(ids)),
+              // 422 is "none of these could go", and the server names each one
+              // and why; anything else is a plain failure.
+              (e) => (e.status === 422 ? t.fees.bulkNoneWent : e.status === 403 ? t.fees.bulkNotAllowed : t.fees.saveFailed),
             );
           }}
         />

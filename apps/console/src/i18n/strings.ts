@@ -2430,6 +2430,16 @@ export interface Strings {
     saving: string;
     activate: string;
     reopen: string;
+    bulkOpen: (drafts: number) => string;
+    bulkTitle: string;
+    bulkLead: string;
+    bulkAll: string;
+    bulkNothingPriced: string;
+    bulkConfirm: (ticked: number) => string;
+    bulkDone: (count: number) => string;
+    bulkSkipped: (count: number) => string;
+    bulkNoneWent: string;
+    bulkNotAllowed: string;
     archive: string;
     frozen: (status: string) => string;
     nothingToSave: string;
@@ -9060,6 +9070,16 @@ const en: Strings = {
     saving: 'Saving…',
     activate: 'Put in force',
     reopen: 'Reopen as draft',
+    bulkOpen: (drafts) => `Put drafts in force (${drafts})`,
+    bulkTitle: 'Put drafts in force',
+    bulkLead: 'Each ticked structure becomes billable to every family in its class - the same as pressing Put in force on each one. Check the totals before you confirm.',
+    bulkAll: 'All priced drafts',
+    bulkNothingPriced: 'Nothing priced yet',
+    bulkConfirm: (ticked) => (ticked === 1 ? 'Put 1 in force' : `Put ${ticked} in force`),
+    bulkDone: (count) => (count === 1 ? '1 fee structure is now in force.' : `${count} fee structures are now in force.`),
+    bulkSkipped: (count) => (count === 1 ? '1 could not go:' : `${count} could not go:`),
+    bulkNoneWent: 'None of these could be put in force. Open each one to see what is missing.',
+    bulkNotAllowed: 'Putting a structure in force needs approval rights on fee structures.',
     archive: 'Retire',
     frozen: (status) => `This structure is ${status.toLowerCase()}, so its amounts are closed.`,
     nothingToSave: 'Enter at least one amount before saving.',
@@ -16076,6 +16096,16 @@ const hi: Strings = {
     saving: 'सहेजा जा रहा है…',
     activate: 'लागू करें',
     reopen: 'मसौदे में वापस लें',
+    bulkOpen: (drafts) => `मसौदे लागू करें (${drafts})`,
+    bulkTitle: 'मसौदे लागू करें',
+    bulkLead: 'हर चुनी गई संरचना अपनी कक्षा के हर परिवार पर लागू हो जाएगी - हर एक पर "लागू करें" दबाने जैसा। पुष्टि से पहले कुल राशि जाँच लें।',
+    bulkAll: 'सभी मूल्य-निर्धारित मसौदे',
+    bulkNothingPriced: 'अभी कोई राशि नहीं',
+    bulkConfirm: (ticked) => `${ticked} लागू करें`,
+    bulkDone: (count) => `${count} शुल्क संरचनाएँ अब लागू हैं।`,
+    bulkSkipped: (count) => `${count} लागू नहीं हो सकीं:`,
+    bulkNoneWent: 'इनमें से कोई भी लागू नहीं हो सकी। क्या कमी है, देखने के लिए हर एक खोलें।',
+    bulkNotAllowed: 'संरचना लागू करने के लिए शुल्क संरचना पर स्वीकृति का अधिकार चाहिए।',
     archive: 'निवृत्त करें',
     frozen: (status) => `यह संरचना ${status} है, इसलिए इसकी राशियाँ बंद हैं।`,
     nothingToSave: 'सहेजने से पहले कम से कम एक राशि भरें।',

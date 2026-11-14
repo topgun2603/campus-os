@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 398 items, 744.6 engineer-days
+Weeks 15-22 - 399 items, 745.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -765,3 +765,4 @@ Weeks 15-22 - 398 items, 744.6 engineer-days
 | `S4-WEB-98` | WEB | 1.5 | Fee structure screen: choose sections for a stream structure and mark one for new admissions; the student form and import take the admission date | S4-API-102 |
 | `S4-WEB-99` | WEB | 1 | Transport fares on the routes screen: a fare per stop or per route, by term | S4-API-103 |
 | `S4-WEB-100` | WEB | 1.5 | Issue invoices from the fee structure screen: pick a class (or all) and an instalment, preview, issue | S3-API-59 |
+| `S4-WEB-101` | WEB | 0.5 | Fee structures: put the drafts in force from one dialog, with each total shown before confirming | S4-API-104 |

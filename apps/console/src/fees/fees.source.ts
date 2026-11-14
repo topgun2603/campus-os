@@ -14,6 +14,7 @@ export type FeeStructureDetail = components['schemas']['FeeStructureDetail'];
 export type FeeStructureLine = components['schemas']['FeeStructureLine'];
 export type ConcessionScheme = components['schemas']['ConcessionScheme'];
 export type PriceableClass = components['schemas']['PriceableClass'];
+export type StructuresActivated = components['schemas']['StructuresActivated'];
 
 export type StructureStatus = 'draft' | 'active' | 'archived';
 
@@ -56,6 +57,8 @@ export interface FeesSource {
   create(body: NewStructure): Promise<FeeStructureDetail>;
   setLines(id: string, lines: GridLine[]): Promise<FeeStructureDetail>;
   decide(id: string, status: StructureStatus): Promise<FeeStructureDetail>;
+  /** Puts several drafts in force at once; what cannot go comes back in `skipped`. */
+  activateMany(ids: readonly string[]): Promise<StructuresActivated>;
   duplicate(
     id: string,
     body: { classId: string; name?: string | undefined; upliftPercent?: number | undefined },
@@ -159,6 +162,13 @@ export function apiFeesSource(client: ApiClient): FeesSource {
       const { data, response } = await client.POST('/v1/fees/structures/{id}/status', {
         params: { path: { id } },
         body: { status },
+      });
+      return ok(data, response);
+    },
+
+    async activateMany(ids) {
+      const { data, response } = await client.POST('/v1/fees/structures/activate', {
+        body: { ids: [...ids] },
       });
       return ok(data, response);
     },

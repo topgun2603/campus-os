@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -288,6 +289,121 @@ export function DuplicateDialog({
             </DialogFooter>
           </form>
         )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ----------------------------------------------------- drafts into force
+
+/**
+ * Put several drafts in force at once (S4-WEB-101).
+ *
+ * A school prices every class in an afternoon and then had to open each one
+ * to press "Put in force". This lists the drafts with what each would bill,
+ * every priced one ticked, so the head reads down the totals they are about
+ * to make binding and confirms once. A draft with nothing priced is shown and
+ * cannot be ticked: it would bill nothing.
+ *
+ * The package dialog's layout: header, a list that scrolls inside, a footer
+ * that stays put with the buttons and any refusal.
+ */
+export function ActivateDraftsDialog({
+  drafts,
+  busy,
+  error,
+  onSave,
+  onClose,
+}: {
+  drafts: readonly FeeStructure[];
+  busy: boolean;
+  error?: string | null | undefined;
+  onSave: (ids: string[]) => void;
+  onClose: () => void;
+}) {
+  const t = useStrings();
+  const priced = drafts.filter((d) => d.totalPaise > 0);
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(priced.map((d) => d.id)));
+  const all = priced.length > 0 && priced.every((d) => ticked.has(d.id));
+
+  const toggle = (id: string, on: boolean) =>
+    setTicked((was) => {
+      const next = new Set(was);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  return (
+    <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
+      <DialogContent
+        className="flex max-h-[min(90vh,760px)] w-[calc(100vw-2rem)] max-w-[620px] flex-col gap-0 overflow-hidden p-0"
+        data-dialog="activate-drafts"
+      >
+        <DialogHeader className="border-b border-border px-6 pb-4 pt-5">
+          <DialogTitle>{t.fees.bulkTitle}</DialogTitle>
+          <DialogDescription>{t.fees.bulkLead}</DialogDescription>
+        </DialogHeader>
+
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-3">
+          <label className="flex items-center gap-3 border-b border-border py-2 text-[12.5px] font-semibold">
+            <Checkbox
+              checked={all}
+              disabled={busy || priced.length === 0}
+              onCheckedChange={(on) => setTicked(on === true ? new Set(priced.map((d) => d.id)) : new Set())}
+              aria-label={t.fees.bulkAll}
+            />
+            {t.fees.bulkAll}
+          </label>
+          <ul className="m-0 list-none p-0">
+            {drafts.map((draft) => {
+              const empty = draft.totalPaise <= 0;
+              return (
+                <li key={draft.id} className="border-b border-border last:border-b-0">
+                  <label
+                    className={`flex items-center gap-3 py-2.5 text-[13px] ${empty ? 'text-muted-foreground' : ''}`}
+                    data-draft={draft.id}
+                  >
+                    <Checkbox
+                      checked={ticked.has(draft.id)}
+                      disabled={busy || empty}
+                      onCheckedChange={(on) => toggle(draft.id, on === true)}
+                      aria-label={draft.className ?? draft.name}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{draft.className ?? t.fees.campusDefault}</span>
+                      <span className="block truncate text-[12px] text-muted-foreground">{draft.name}</span>
+                    </span>
+                    <span className="flex-none tabular-nums">{empty ? t.fees.bulkNothingPriced : draft.total}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-6 py-4">
+          <span className="min-w-0 flex-1">
+            {error ? (
+              <p className="m-0 text-[12.5px] font-medium text-destructive" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </span>
+          <span className="flex gap-2">
+            <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+              {t.fees.cancel}
+            </Button>
+            <Button
+              type="button"
+              disabled={busy || ticked.size === 0}
+              onClick={() => onSave(drafts.filter((d) => ticked.has(d.id)).map((d) => d.id))}
+            >
+              {busy ? <Loader2 className="animate-spin" /> : null}
+              {t.fees.bulkConfirm(ticked.size)}
+            </Button>
+          </span>
+        </footer>
       </DialogContent>
     </Dialog>
   );
