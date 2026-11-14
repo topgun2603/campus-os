@@ -94,7 +94,7 @@ async function kitHead(
 }
 
 /** The campus's exempt fee series for this financial year, carried forward from last year's if need be. */
-async function exemptSeries(client: PoolClient, branchId: string): Promise<string> {
+export async function exemptSeries(client: PoolClient, branchId: string): Promise<string> {
   const find = () =>
     client.query<{ id: string }>(
       `SELECT id FROM invoice_series

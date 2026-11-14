@@ -23963,6 +23963,72 @@
         ],
         "type": "object"
       },
+      "IssueClassTotal": {
+        "properties": {
+          "className": {
+            "nullable": true,
+            "type": "string"
+          },
+          "invoices": {
+            "type": "number"
+          },
+          "total": {
+            "example": "₹12,34,000",
+            "type": "string"
+          },
+          "totalPaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "invoices",
+          "totalPaise",
+          "total"
+        ],
+        "type": "object"
+      },
+      "IssueInvoices": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "description": "Only this class; omitted means the whole campus.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "dryRun": {
+            "default": false,
+            "description": "Compute and write nothing.",
+            "type": "boolean"
+          },
+          "instalmentNo": {
+            "example": 1,
+            "type": "number"
+          },
+          "issuedOn": {
+            "description": "The issue date; today (IST) when omitted.",
+            "example": "2026-06-01",
+            "type": "string"
+          },
+          "sectionId": {
+            "description": "Only this section.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "academicYear",
+          "instalmentNo"
+        ],
+        "type": "object"
+      },
       "IssueLinkCodeDto": {
         "properties": {
           "expiresInHours": {
@@ -24024,6 +24090,99 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "IssuePupil": {
+        "properties": {
+          "admissionNo": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "admissionNo",
+          "fullName"
+        ],
+        "type": "object"
+      },
+      "IssueResult": {
+        "properties": {
+          "alreadyBilled": {
+            "description": "Already had a fees invoice for this instalment; left alone.",
+            "type": "number"
+          },
+          "byClass": {
+            "items": {
+              "$ref": "#/components/schemas/IssueClassTotal"
+            },
+            "type": "array"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "instalmentNo": {
+            "type": "number"
+          },
+          "invoices": {
+            "description": "Invoices issued, or that would be.",
+            "type": "number"
+          },
+          "nothingToBill": {
+            "description": "Pupils with nothing to bill this instalment: no structure covers them, or it charges nothing in it.",
+            "type": "number"
+          },
+          "pupils": {
+            "description": "Enrolled pupils in scope.",
+            "type": "number"
+          },
+          "total": {
+            "type": "string"
+          },
+          "totalPaise": {
+            "type": "number"
+          },
+          "uncovered": {
+            "description": "Up to 50 pupils no structure in force covers, to fix before issuing.",
+            "items": {
+              "$ref": "#/components/schemas/IssuePupil"
+            },
+            "type": "array"
+          },
+          "uncoveredCount": {
+            "description": "How many pupils no structure covers, in all.",
+            "type": "number"
+          },
+          "withAdmission": {
+            "description": "Of the invoices, how many carry an admission fee.",
+            "type": "number"
+          },
+          "withTransport": {
+            "description": "Of the invoices, how many carry a bus fare.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "dryRun",
+          "instalmentNo",
+          "pupils",
+          "invoices",
+          "totalPaise",
+          "total",
+          "alreadyBilled",
+          "nothingToBill",
+          "uncovered",
+          "uncoveredCount",
+          "withAdmission",
+          "withTransport",
+          "byClass"
+        ],
         "type": "object"
       },
       "IssueStock": {
@@ -68497,6 +68656,56 @@
           }
         ],
         "summary": "Add a head",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/v1/fees/invoices/issue": {
+      "post": {
+        "description": "For every enrolled pupil on the campus (or one class or section): the structure in force that covers them, the new-admissions structure if they were admitted that year, and their bus fare if they hold a seat on the due date, on one invoice. dryRun computes the same and writes nothing. Pupils already billed for the instalment are left alone, so issuing twice issues nothing more. Admin on invoicing and payments: this sends money demands to families.",
+        "operationId": "issueFeeInvoices",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueInvoices"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not Admin on invoicing and payments, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such campus at this school."
+          },
+          "409": {
+            "description": "A fee head on the run is taxable, or the campus has no fees invoice series."
+          },
+          "422": {
+            "description": "Nobody to bill: all billed, nothing priced, or no structure in force."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Bill an instalment: one invoice per pupil, from their fees, admission fee and bus fare",
         "tags": [
           "fees"
         ]
