@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 396 items, 743.85 engineer-days
+Weeks 15-22 - 397 items, 744.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -725,6 +725,7 @@ Weeks 15-22 - 396 items, 743.85 engineer-days
 | `S4-PLT-69` | PLT | 1.5 | A school is billed yearly, per term or monthly, in advance, on its own billing year and terms | S4-PLT-21 |
 | `S4-PLT-70` | PLT | 1.5 | Billing runs itself: period invoices when a period starts, and a prorated top-up each month for students added since | S4-PLT-69 |
 | `S4-PLT-71` | PLT | 1 | The platform sets each school's billing cycle, year and terms, and sees period and top-up invoices apart | S4-PLT-69, S4-PLT-70 |
+| `S4-PLT-72` | PLT | 0.25 | Onboarding says a school's fee structures are drafted but not in force, instead of "none published" | S4-PLT-26 |
 | `S4-API-78` | API | 0.25 | Support notices reach a school person who signed in with a temporary password | S4-API-76 |
 | `S4-API-84` | API | 1 | A support message carries up to five images, read only by those who can read the ticket | S4-API-22, S4-API-77 |
 | `S4-WEB-79` | WEB | 1 | Attach screenshots to a support message, see them as thumbnails, open them full size | S4-API-84, S4-PLT-02, S4-WEB-71 |

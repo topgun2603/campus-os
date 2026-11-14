@@ -7546,6 +7546,17 @@
       "notes": "Owner, 2026-11-13: \"I will sell schools per student not per campus\" and \"I need to bill yearly, and allow monthly and per term options also.\" Decided the same day: (1) each school's billing year starts on its own academic-year start and terms are its own term dates, set by the platform at onboarding, three equal terms by default; (2) every cycle bills IN ADVANCE for the enrolled students at the period start, and students added later are billed by an automatic monthly top-up, prorated for the months left in the paid period (200 join in August on a June-May year = 200 x price/12 x 10); (3) no refunds or credits for students who leave mid-period - the next period simply counts fewer. Price stays per student per year (plan per_student_year); campuses are never priced or limited. This item: on the platform school page a Billing card - cycle (Yearly / Per term / Monthly), billing year start, term dates (three equal terms prefilled), the price per student from its plan, and a preview of the next invoice and of a top-up at today's count - opened in a dialog per the forms rule. The billing screen lists invoices with their period and kind (Period / Top-up), filters by kind, and shows students paid for vs enrolled now. The school's own view of its invoices shows the same period and kind. Five states, English and Hindi."
     },
     {
+      "id": "S4-PLT-72",
+      "slice": 4,
+      "area": "PLT",
+      "days": 0.25,
+      "title": "Onboarding says a school's fee structures are drafted but not in force, instead of \"none published\"",
+      "deps": [
+        "S4-PLT-26"
+      ],
+      "notes": "Owner, 2026-11-14: \"I have published the fees structure yet it shows fees is not completed.\" Sairam had 14 priced class structures, all drafts: the fees screen's button is \"Put in force\" and never says publish, while the board said \"No fee structure published\". The step stays done only by a structure in force (only that can bill); app_platform_onboarding() now also counts drafts (migration 0296), and the detail reads \"14 fee structures drafted, none in force yet\" / \"N in force\" / \"No fee structure yet\". The bulk way to put drafts in force is S4-API-104 / S4-WEB-101."
+    },
+    {
       "id": "S4-API-78",
       "slice": 4,
       "area": "API",

@@ -87,6 +87,7 @@ export interface OnboardingRow {
   first_staff_at: Date | null;
   fee_structures: string | number;
   first_fee_at: Date | null;
+  fee_drafts: string | number;
   students_linked: string | number;
   first_link_at: Date | null;
   parents: string | number;
@@ -97,6 +98,21 @@ export interface OnboardingRow {
 const DAY = 86_400_000;
 const istDay = (d: Date) => Math.floor((d.getTime() + 5.5 * 3_600_000) / DAY);
 const pct = (n: number) => `${Math.round(n * 100)}%`;
+
+/**
+ * The fees step in words.
+ *
+ * In force, not "published": the fees screen's button is "Put in force", and a
+ * school that priced every class was told it had published nothing (S4-PLT-72).
+ * Drafts are named because they are the difference between "has not started"
+ * and "one press from done".
+ */
+export function feesDetail(inForce: number, drafts: number): string {
+  const many = (k: number, one: string, more: string) => `${k} ${k === 1 ? one : more}`;
+  if (inForce > 0) return `${many(inForce, 'fee structure', 'fee structures')} in force.`;
+  if (drafts > 0) return `${many(drafts, 'fee structure', 'fee structures')} drafted, none in force yet.`;
+  return 'No fee structure yet.';
+}
 
 /** One school's checklist, from its evidence. Pure, so the rules are tested without a database. */
 export function onboardingFor(row: OnboardingRow, now: Date = new Date()): OnboardingSchool {
@@ -122,7 +138,7 @@ export function onboardingFor(row: OnboardingRow, now: Date = new Date()): Onboa
       done: n(row.fee_structures) > 0,
       at: iso(row.first_fee_at),
       progress: null,
-      detail: n(row.fee_structures) > 0 ? `${n(row.fee_structures)} fee structure(s) published.` : 'No fee structure published.',
+      detail: feesDetail(n(row.fee_structures), n(row.fee_drafts)),
     },
     {
       key: 'parents_linked',

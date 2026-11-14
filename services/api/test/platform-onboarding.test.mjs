@@ -14,7 +14,7 @@ const row = (over = {}) => ({
   classes: 8, sections: 12, first_class_at: day(2),
   students: 100, first_student_at: day(3),
   staff: 10, first_staff_at: day(4),
-  fee_structures: 0, first_fee_at: null,
+  fee_structures: 0, first_fee_at: null, fee_drafts: 0,
   students_linked: 0, first_link_at: null,
   parents: 0, parents_signed_in: 0, first_sign_in_at: null,
   ...over,
@@ -69,4 +69,17 @@ test('the board: stuck first, longest waiting first; then setting up; then live;
 test('opened last night is a day ago, in India', () => {
   const s = onboardingFor(row({ opened_at: new Date('2026-11-01T15:00:00Z') }), new Date('2026-11-02T03:00:00Z'));
   assert.equal(s.daysSinceOpened, 1);
+});
+
+test('fees: drafts are not done, and the board says they are one press from it (S4-PLT-72)', () => {
+  const step = (over) => onboardingFor(row(over), day(9)).steps.find((x) => x.key === 'fees');
+  const drafted = step({ fee_drafts: 14 });
+  assert.equal(drafted.done, false);
+  assert.equal(drafted.detail, '14 fee structures drafted, none in force yet.');
+  assert.equal(step({ fee_drafts: 1 }).detail, '1 fee structure drafted, none in force yet.');
+  assert.equal(step({}).detail, 'No fee structure yet.');
+  const inForce = step({ fee_structures: 1, first_fee_at: day(5), fee_drafts: 13 });
+  assert.equal(inForce.done, true);
+  assert.equal(inForce.detail, '1 fee structure in force.');
+  assert.doesNotMatch(drafted.detail + inForce.detail, /publish/i);
 });
