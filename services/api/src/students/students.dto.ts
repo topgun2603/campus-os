@@ -165,7 +165,7 @@ export class ImportStudentRow {
 export class ImportStudents {
   @ApiProperty({ type: [ImportStudentRow] })
   @IsArray()
-  @ArrayMaxSize(2000, { message: 'Import at most 2000 students at a time.' })
+  @ArrayMaxSize(5000, { message: 'Import at most 5000 students at a time.' })
   @ValidateNested({ each: true })
   @Type(() => ImportStudentRow)
   rows!: ImportStudentRow[];

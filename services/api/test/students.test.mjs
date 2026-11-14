@@ -1239,6 +1239,34 @@ const rollCount = async () => {
   return rows[0].n;
 };
 
+test('a whole school in one file reaches the import, though it is far over 100 KB (S4-API-93)', async () => {
+  const before = await rollCount();
+  // 2140 pupils is the file that was refused as "request entity too large".
+  const rows = Array.from({ length: 2140 }, (_, i) => ({
+    line: i + 2,
+    admissionNo: `BIG-${String(i).padStart(5, '0')}`,
+    fullName: `Pupil Number ${i} With A Long Family Name`,
+    dateOfBirth: '12-06-2014',
+    gender: 'female',
+    className: 'Grade 8',
+    section: 'A',
+  }));
+  assert.ok(JSON.stringify({ rows, dryRun: true }).length > 200_000);
+
+  const { status, body } = await importRows('principal', rows, true);
+
+  assert.equal(status, 201, JSON.stringify(body).slice(0, 500));
+  assert.equal(body.committed, false);
+  assert.equal(body.created, 2140);
+  assert.equal(await rollCount(), before, 'a dry run writes nothing');
+});
+
+test('every other route still refuses a body over 100 KB (S4-API-93)', async () => {
+  const { rows } = await owner.query('SELECT id FROM student LIMIT 1');
+  const { status } = await send('principal', 'PATCH', `/${rows[0].id}`, { fullName: 'x'.repeat(200_000) });
+  assert.equal(status, 413);
+});
+
 test('a clean spreadsheet imports, and names resolve as the school wrote them', async () => {
   const before = await rollCount();
 

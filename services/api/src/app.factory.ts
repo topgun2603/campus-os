@@ -9,6 +9,7 @@ import { createLogger } from './observability/logger';
 import { requestIdMiddleware } from './observability/request-id.middleware';
 import { hopsAreValid, TRUST_PROXY_HOPS } from './observability/trust-proxy';
 import { recordRequest } from './common/request-vitals';
+import { importBodyParser } from './common/import-body';
 
 /**
  * Builds the application without listening.
@@ -95,6 +96,9 @@ export async function createApp(
   });
 
   app.use(helmet());
+
+  // A roster is bigger than Express's 100 KB; only the imports may be (S4-API-93).
+  app.use(importBodyParser());
 
   // URI versioning. The version is visible in the path, which matters when the
   // three mobile apps are updated by users on their own schedule and old

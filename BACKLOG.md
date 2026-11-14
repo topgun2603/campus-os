@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 372 items, 709.35 engineer-days
+Weeks 15-22 - 373 items, 709.85 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -739,3 +739,4 @@ Weeks 15-22 - 372 items, 709.35 engineer-days
 | `S4-WEB-87` | WEB | 2 | Approval chains in Roles & audit, and the queue shows which step a request is waiting on | S4-API-92, S2-WEB-05, S1-WEB-12 |
 | `S4-WEB-88` | WEB | 0.5 | Roles & audit says plainly how approvals work today, instead of pointing at the shipped approvals queue as unbuilt | S1-WEB-08 |
 | `S4-WEB-89` | WEB | 0.5 | Governance menu says what each page is: People & access, Roles & permissions, Audit trail | S4-WEB-88, S4-WEB-61, S1-WEB-12 |
+| `S4-API-93` | API | 0.5 | A whole school imports in one file: the import routes take a body past 100 KB, and the student import 5000 rows | S4-PLT-29 |

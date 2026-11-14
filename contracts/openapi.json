@@ -22656,7 +22656,7 @@
             "items": {
               "$ref": "#/components/schemas/ImportStudentRow"
             },
-            "maxItems": 2000,
+            "maxItems": 5000,
             "type": "array"
           }
         },

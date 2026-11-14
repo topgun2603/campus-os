@@ -7707,6 +7707,17 @@
         "S1-WEB-12"
       ],
       "notes": "Owner, 2026-11-14: \"how to go the roles page? there is no button\". The role editor (/governance/roles) had no menu entry; the only way in was a text link in a note on \"Roles & audit\", a page that by then held only the trail and the export. The Governance tabs become People & access (who holds which role), Roles & permissions (what each role may open) and Audit trail (what happened). The note leaves the trail; the line on how approvals work today (one decision by anyone with Full on the module, chains planned as S4-API-92) moves to the role editor, the one page about approve rights."
+    },
+    {
+      "id": "S4-API-93",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A whole school imports in one file: the import routes take a body past 100 KB, and the student import 5000 rows",
+      "deps": [
+        "S4-PLT-29"
+      ],
+      "notes": "Owner, 2026-11-14: the import centre refused a 2140-pupil file (students_2026-27.csv) with \"request entity too large\" before a row was read. Express refuses a JSON body over 100 KB and the file was about 280 KB. Now only POST /v1/students/import and POST /v1/platform/schools/:id/imports take up to 8 MB (services/api/src/common/import-body.ts, mounted before Nest's parser); every other route keeps 100 KB, so no endpoint can be made to buffer megabytes. The school's own student import capped rows at 2000 while the import centre took 5000; it now takes 5000 too, so a school of 2140 can import itself. Tests: services/api/test/students.test.mjs (2140-row dry run reaches the import; a large PATCH is still 413), shown to fail with the parser removed."
     }
   ]
 }
