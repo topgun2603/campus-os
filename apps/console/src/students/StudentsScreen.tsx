@@ -780,7 +780,12 @@ export function StudentsScreen({
 
       {editing ? (
         <StudentForm
-          {...(editing === 'new' ? {} : { student: editing })}
+          {...(editing === 'new'
+            ? // An admission has no record to carry withheldFields; the
+              // roster's own list is the same mask, so a masked field is not
+              // offered to be refused (S4-WEB-93).
+              { withheld: loaded?.page.withheldFields ?? [] }
+            : { student: editing })}
           classes={classes}
           branches={branches.map((b) => ({ id: b.id, label: b.name }))}
           lookups={lookups}

@@ -13,8 +13,10 @@ import {
 } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import { cn } from '../lib/cn.js';
-import { FIELDS, guessColumns, parseDelimited, templateCsv } from './csv.js';
-import type { Field, Sheet } from './csv.js';
+import { CORE_FIELDS, FIELDS, guessColumns, parseDelimited, templateCsv } from './csv.js';
+import type { CoreField, Field, Sheet } from './csv.js';
+import { DETAIL_KEYS } from './student-details.js';
+import type { Strings } from '../i18n/strings.js';
 import type { ImportOutcome, ImportRow, StudentSource } from './students.source.js';
 
 /**
@@ -124,6 +126,14 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
       ...(cell(row.cells, 'campus') ? { campus: cell(row.cells, 'campus') } : {}),
       ...(cell(row.cells, 'className') ? { className: cell(row.cells, 'className') } : {}),
       ...(cell(row.cells, 'section') ? { section: cell(row.cells, 'section') } : {}),
+      // The details (S4-WEB-93): a blank cell is left out, and the server
+      // checks the rest as it checks an admission, naming the line.
+      ...Object.fromEntries(
+        DETAIL_KEYS.flatMap((key) => {
+          const value = cell(row.cells, key);
+          return value ? [[key, value]] : [];
+        }),
+      ),
     }));
   }, [sheet, columns]);
 
@@ -289,7 +299,7 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
                               ),
                             )
                           }
-                          options={FIELDS.map((f) => ({ value: f, label: t.students.importField[f] }))}
+                          options={FIELDS.map((f) => ({ value: f, label: fieldLabel(t, f) }))}
                         />
                       </td>
                     </tr>
@@ -425,4 +435,11 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
 /** 2014-06-12 as "12 Jun 2014": the month in words, so day and month cannot be mistaken. */
 export function readDay(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** What a field is called on the mapping's dropdown. */
+export function fieldLabel(t: Strings, field: Field): string {
+  return (CORE_FIELDS as readonly string[]).includes(field)
+    ? t.students.importField[field as CoreField]
+    : t.students.detailField[field as Exclude<Field, CoreField>];
 }

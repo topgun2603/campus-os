@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
  * four hundred imported rows to check them.
  */
 const { parseDelimited, guessColumns, templateCsv } = await import('../dist-test/students/csv.js');
+const { DETAIL_KEYS, checkDetail } = await import('../dist-test/students/student-details.js');
 
 test('a quoted comma is part of the value, not a new column', () => {
   // The address column. Split on every comma and one student becomes three.
@@ -100,7 +101,8 @@ test('the usual spellings of a column are recognised', () => {
 });
 
 test('a column nobody recognises is left unmatched rather than guessed at', () => {
-  const guessed = guessColumns(['Admission No', 'Name', 'Blood Group', 'Bus Route']);
+  // Blood group was the example here until S4-WEB-93 made it a field.
+  const guessed = guessColumns(['Admission No', 'Name', 'Hobby', 'Bus Route']);
   assert.equal(guessed[2], null);
   assert.equal(guessed[3], null);
 });
@@ -138,6 +140,8 @@ test('the template we hand out is one this parser reads back', () => {
     'gender',
     'className',
     'section',
+    // The details of the whole child, after the register line (S4-WEB-93).
+    ...DETAIL_KEYS,
   ]);
   assert.equal(sheet.rows.length, 4);
 
@@ -182,4 +186,35 @@ test('a date read by the import is shown with the month in words (S4-WEB-82)', a
   const { readDay } = await import('../dist-test/students/ImportStudents.js');
   assert.equal(readDay('2014-06-12'), '12 Jun 2014');
   assert.equal(readDay('2014-07-06'), '6 Jul 2014');
+});
+
+// ------------------------------------------------- the details (S4-WEB-93)
+
+test('the details are matched however a school heads the column', () => {
+  const guessed = guessColumns([
+    'Adm No', 'Name', 'Residential Address', 'Pincode', 'Aadhar No', 'APAAR', 'Blood Group',
+    'Category', 'Mother Tongue', 'Roll No', 'Emergency Phone', 'Last School Attended',
+  ]);
+  assert.deepEqual(guessed, [
+    'admissionNo', 'fullName', 'addressLine', 'pinCode', 'aadhaar', 'apaarId', 'bloodGroup',
+    'socialCategory', 'motherTongue', 'rollNumber', 'emergencyContactPhone', 'previousSchool',
+  ]);
+});
+
+test('a file whose only number column is Roll No still reads it as the admission number', () => {
+  // As it did before roll numbers were a field of their own.
+  assert.deepEqual(guessColumns(['Roll No', 'Name']), ['admissionNo', 'fullName']);
+});
+
+test('the template’s example details are ones the import accepts', () => {
+  const sheet = parseDelimited(templateCsv([{ className: 'Grade 9', section: 'A' }]));
+  const columns = guessColumns(sheet.headers);
+  const first = sheet.rows[0].cells;
+  for (const key of DETAIL_KEYS) {
+    const value = first[columns.indexOf(key)];
+    assert.ok(value, `${key} has an example`);
+    assert.equal(checkDetail(key, value), null, `${key}: ${value}`);
+  }
+  // The other rows leave the details blank, as a real file does.
+  assert.equal(sheet.rows[1].cells[columns.indexOf('aadhaar')], '');
 });

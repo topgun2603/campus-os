@@ -875,6 +875,26 @@ export interface Strings {
     fieldMedical: string;
     fieldCounsellor: string;
     withheldFromYou: (fields: string) => string;
+    /** The record's sections and the details beyond the register line. S4-WEB-93. */
+    formSectionsLabel: string;
+    formSections: Record<'personal' | 'contact' | 'health' | 'ids' | 'background', string>;
+    sectionHasError: string;
+    detailField: Record<
+      | 'addressLine' | 'city' | 'state' | 'pinCode' | 'emergencyContactName' | 'emergencyContactPhone'
+      | 'bloodGroup' | 'allergies' | 'aadhaar' | 'apaarId' | 'pen' | 'rollNumber'
+      | 'religion' | 'socialCategory' | 'motherTongue' | 'nationality' | 'previousSchool',
+      string
+    >;
+    detailProblem: Record<'pin' | 'phone' | 'aadhaar' | 'apaar' | 'category' | 'tooLong', string>;
+    socialCategories: Record<'General' | 'OBC' | 'SC' | 'ST' | 'EWS', string>;
+    pinHint: string;
+    phoneHint: string;
+    aadhaarHint: string;
+    chooseOne: string;
+    hiddenFromRole: string;
+    aadhaarMaskedNote: string;
+    nameRequired: string;
+    admissionRequired: string;
     statuses: Record<'enrolled' | 'suspended' | 'withdrawn' | 'alumni', string>;
     admit: string;
     save: string;
@@ -6836,6 +6856,51 @@ const en: Strings = {
     fieldMedical: 'Medical notes',
     fieldCounsellor: 'Counsellor notes',
     withheldFromYou: (fields) => `Your role does not include ${fields}, so it is not shown here.`,
+    formSectionsLabel: 'Parts of the record',
+    formSections: {
+      personal: 'Personal',
+      contact: 'Contact',
+      health: 'Health',
+      ids: 'IDs',
+      background: 'Background',
+    },
+    sectionHasError: 'Something here needs correcting',
+    detailField: {
+      addressLine: 'Address',
+      city: 'City or town',
+      state: 'State',
+      pinCode: 'PIN code',
+      emergencyContactName: 'Emergency contact',
+      emergencyContactPhone: 'Emergency contact phone',
+      bloodGroup: 'Blood group',
+      allergies: 'Allergies',
+      aadhaar: 'Aadhaar number',
+      apaarId: 'APAAR ID',
+      pen: 'PEN (UDISE+)',
+      rollNumber: 'Roll number',
+      religion: 'Religion',
+      socialCategory: 'Social category',
+      motherTongue: 'Mother tongue',
+      nationality: 'Nationality',
+      previousSchool: 'Previous school',
+    },
+    detailProblem: {
+      pin: 'A PIN code is six digits and does not start with 0.',
+      phone: 'Give an Indian phone number: ten digits, with or without +91.',
+      aadhaar: 'That is not an Aadhaar number: twelve digits, and the last is a check digit this one does not match. Copy it from the card again.',
+      apaar: 'An APAAR ID is twelve digits.',
+      category: 'Choose General, OBC, SC, ST or EWS.',
+      tooLong: 'That is longer than this field holds.',
+    },
+    socialCategories: { General: 'General', OBC: 'OBC', SC: 'SC', ST: 'ST', EWS: 'EWS' },
+    pinHint: 'Six digits, as 600040.',
+    phoneHint: 'Ten digits; +91 is added for you.',
+    aadhaarHint: 'All twelve digits, from the card.',
+    chooseOne: 'Choose',
+    hiddenFromRole: 'Hidden from your role',
+    aadhaarMaskedNote: 'Only the last four are shown to your role, and you cannot change it.',
+    nameRequired: 'Give the student’s name.',
+    admissionRequired: 'Give the admission number.',
     statuses: {
       enrolled: 'Enrolled',
       suspended: 'Suspended',
@@ -13817,6 +13882,51 @@ const hi: Strings = {
     fieldMedical: 'चिकित्सा टिप्पणियाँ',
     fieldCounsellor: 'परामर्शदाता टिप्पणियाँ',
     withheldFromYou: (fields) => `आपकी भूमिका में ${fields} शामिल नहीं है, इसलिए यहाँ नहीं दिखाया गया।`,
+    formSectionsLabel: 'रिकॉर्ड के भाग',
+    formSections: {
+      personal: 'व्यक्तिगत',
+      contact: 'संपर्क',
+      health: 'स्वास्थ्य',
+      ids: 'पहचान संख्याएँ',
+      background: 'पृष्ठभूमि',
+    },
+    sectionHasError: 'यहाँ कुछ सुधारना है',
+    detailField: {
+      addressLine: 'पता',
+      city: 'शहर या कस्बा',
+      state: 'राज्य',
+      pinCode: 'पिन कोड',
+      emergencyContactName: 'आपातकालीन संपर्क',
+      emergencyContactPhone: 'आपातकालीन संपर्क फ़ोन',
+      bloodGroup: 'रक्त समूह',
+      allergies: 'एलर्जी',
+      aadhaar: 'आधार संख्या',
+      apaarId: 'APAAR आईडी',
+      pen: 'PEN (UDISE+)',
+      rollNumber: 'अनुक्रमांक',
+      religion: 'धर्म',
+      socialCategory: 'सामाजिक वर्ग',
+      motherTongue: 'मातृभाषा',
+      nationality: 'राष्ट्रीयता',
+      previousSchool: 'पिछला विद्यालय',
+    },
+    detailProblem: {
+      pin: 'पिन कोड छह अंकों का होता है और 0 से शुरू नहीं होता।',
+      phone: 'भारतीय फ़ोन नंबर दें: दस अंक, +91 के साथ या बिना।',
+      aadhaar: 'यह आधार संख्या नहीं है: बारह अंक होते हैं, और अंतिम जाँच अंक इससे मेल नहीं खाता। कार्ड से फिर से लिखें।',
+      apaar: 'APAAR आईडी बारह अंकों की होती है।',
+      category: 'सामान्य, OBC, SC, ST या EWS में से चुनें।',
+      tooLong: 'यह इस खाने की सीमा से लंबा है।',
+    },
+    socialCategories: { General: 'सामान्य', OBC: 'OBC', SC: 'SC', ST: 'ST', EWS: 'EWS' },
+    pinHint: 'छह अंक, जैसे 600040।',
+    phoneHint: 'दस अंक; +91 अपने आप जुड़ जाता है।',
+    aadhaarHint: 'कार्ड से पूरे बारह अंक।',
+    chooseOne: 'चुनें',
+    hiddenFromRole: 'आपकी भूमिका से छिपा हुआ',
+    aadhaarMaskedNote: 'आपकी भूमिका को केवल अंतिम चार अंक दिखते हैं, और आप इसे बदल नहीं सकते।',
+    nameRequired: 'विद्यार्थी का नाम दें।',
+    admissionRequired: 'प्रवेश संख्या दें।',
     statuses: {
       enrolled: 'नामांकित',
       suspended: 'निलंबित',

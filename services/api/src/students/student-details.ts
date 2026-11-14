@@ -108,3 +108,116 @@ export function indianPhone(value: string): string {
 export function digitsOnly(value: string): string {
   return value.replace(/[\s-]/g, '');
 }
+
+// ------------------------------------------------------------ one sentence each
+
+/**
+ * What a refused detail is told, once. The DTO's decorators and the
+ * spreadsheet import (S4-WEB-93) read the same sentences, so a PIN refused on
+ * the form and on line 14 of a file is refused in the same words.
+ */
+export const DETAIL_MESSAGES = {
+  pinCode: 'A PIN code is six digits and does not start with 0.',
+  emergencyContactPhone:
+    'Give the emergency contact as an Indian phone number: ten digits, with or without +91.',
+  aadhaar:
+    'That is not an Aadhaar number: it is twelve digits, and the last is a check digit this one does not match. Copy it from the card again.',
+  apaarId: 'An APAAR ID is twelve digits.',
+  socialCategory: `A social category is one of ${SOCIAL_CATEGORIES.join(', ')}.`,
+} as const;
+
+/** The longest each free-text detail may be, as the DTO's MaxLength holds it. */
+export const DETAIL_MAX: Partial<Record<DetailKey, number>> = {
+  addressLine: 300,
+  city: 80,
+  state: 80,
+  emergencyContactName: 120,
+  bloodGroup: 40,
+  allergies: 500,
+  pen: 20,
+  rollNumber: 20,
+  religion: 60,
+  motherTongue: 60,
+  nationality: 60,
+  previousSchool: 160,
+};
+
+/** What a field is called in a sentence about a spreadsheet row. */
+const SPOKEN: Record<DetailKey, string> = {
+  addressLine: 'The address',
+  city: 'The city',
+  state: 'The state',
+  pinCode: 'The PIN code',
+  emergencyContactName: 'The emergency contact',
+  emergencyContactPhone: 'The emergency contact phone',
+  bloodGroup: 'The blood group',
+  allergies: 'The allergies',
+  aadhaar: 'The Aadhaar number',
+  apaarId: 'The APAAR ID',
+  pen: 'The PEN',
+  rollNumber: 'The roll number',
+  religion: 'The religion',
+  socialCategory: 'The social category',
+  motherTongue: 'The mother tongue',
+  nationality: 'The nationality',
+  previousSchool: 'The previous school',
+};
+
+/**
+ * One detail as a spreadsheet cell gives it: normalised as the DTO normalises
+ * it, or the sentence it is refused with.
+ *
+ * Blank is null. The social category is matched without regard to case,
+ * because "obc" in a file is the school's OBC and refusing it would be
+ * pedantry. The blood group is not resolved here - that needs the school's
+ * own list, which the import reads.
+ */
+export function readDetail(
+  key: DetailKey,
+  raw: string | null | undefined,
+): { value: string | null } | { problem: string } {
+  const text = (raw ?? '').trim();
+  if (text === '') return { value: null };
+  switch (key) {
+    case 'pinCode': {
+      const value = digitsOnly(text);
+      return /^[1-9][0-9]{5}$/.test(value) ? { value } : { problem: DETAIL_MESSAGES.pinCode };
+    }
+    case 'emergencyContactPhone': {
+      const value = indianPhone(text);
+      return /^\+91[0-9]{10}$/.test(value)
+        ? { value }
+        : { problem: DETAIL_MESSAGES.emergencyContactPhone };
+    }
+    case 'aadhaar': {
+      const value = digitsOnly(text);
+      return aadhaarValid(value) ? { value } : { problem: DETAIL_MESSAGES.aadhaar };
+    }
+    case 'apaarId': {
+      const value = digitsOnly(text);
+      return /^[0-9]{12}$/.test(value) ? { value } : { problem: DETAIL_MESSAGES.apaarId };
+    }
+    case 'socialCategory': {
+      const value = SOCIAL_CATEGORIES.find((c) => c.toLocaleLowerCase() === text.toLocaleLowerCase());
+      return value
+        ? { value }
+        : { problem: `${DETAIL_MESSAGES.socialCategory} This row has "${text}".` };
+    }
+    default: {
+      const max = DETAIL_MAX[key] ?? 300;
+      return text.length > max
+        ? { problem: `${SPOKEN[key]} is longer than ${max} characters.` }
+        : { value: text };
+    }
+  }
+}
+
+/** A blood group as a school writes it - "O+", "o +ve", "AB−" - for matching against its list. */
+export function bloodKey(value: string): string {
+  return value
+    .toLocaleLowerCase()
+    .replace(/[−–—]/g, '-')
+    .replace(/\s+/g, '')
+    .replace(/(positive|pos|\+ve)$/, '+')
+    .replace(/(negative|neg|-ve)$/, '-');
+}

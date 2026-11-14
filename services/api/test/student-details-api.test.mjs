@@ -479,6 +479,140 @@ test('the database holds the shape even for a writer that skips the API', async 
   );
 });
 
+// ------------------------------------------- the spreadsheet import (S4-WEB-93)
+
+const importRows = (who, rows, dryRun = false) => send(who, 'POST', '/import', { rows, dryRun });
+
+test('an import takes the details as an admission does, normalised, with the blood group from the school’s list', async () => {
+  const list = await owner.query(
+    "INSERT INTO lookup_list (tenant_id, key, name, system) VALUES ($1, 'blood_group', 'Blood group', true) RETURNING id",
+    [school.tenantId],
+  );
+  for (const [i, [value, label]] of [['o_pos', 'O+'], ['ab_neg', 'AB−']].entries()) {
+    await owner.query(
+      'INSERT INTO lookup_option (tenant_id, list_id, value, label, ordinal) VALUES ($1, $2, $3, $4, $5)',
+      [school.tenantId, list.rows[0].id, value, label, i],
+    );
+  }
+
+  const { status, body } = await importRows('principal', [
+    {
+      line: 2,
+      admissionNo: 'IMP-0001',
+      fullName: 'Kavin Raj',
+      className: 'Grade 6',
+      section: 'A',
+      addressLine: '7 Lake View Road',
+      city: 'Chennai',
+      pinCode: '600 040',
+      emergencyContactPhone: '098400-12345',
+      bloodGroup: 'ab-',
+      aadhaar: '2341 2341 2346',
+      apaarId: '1234-5678-9012',
+      socialCategory: 'obc',
+      motherTongue: 'Tamil',
+    },
+    // A row with none of the details is as fine as it ever was.
+    { line: 3, admissionNo: 'IMP-0002', fullName: 'Divya Raj', className: 'Grade 6', section: 'A' },
+  ]);
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.committed, true, JSON.stringify(body.problems));
+  assert.equal(body.created, 2);
+
+  const { rows } = await owner.query(
+    `SELECT id, address_line, city, pin_code, emergency_contact_phone, blood_group, aadhaar, apaar_id,
+            social_category, mother_tongue, previous_school
+       FROM student WHERE admission_no = 'IMP-0001'`,
+  );
+  const row = rows[0];
+  assert.equal(row.pin_code, '600040');
+  assert.equal(row.emergency_contact_phone, '+919840012345');
+  assert.equal(row.blood_group, 'ab_neg', 'stored as the list’s value');
+  assert.equal(row.aadhaar, VALID_AADHAAR);
+  assert.equal(row.apaar_id, '123456789012');
+  assert.equal(row.social_category, 'OBC');
+  assert.equal(row.address_line, '7 Lake View Road');
+  assert.equal(row.previous_school, null);
+
+  // Audited per child, naming the details and copying none of them.
+  const events = await auditFor(row.id);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].action, 'student.created');
+  assert.equal(events[0].after.via, 'import');
+  assert.deepEqual(
+    [...events[0].after.details].sort(),
+    ['aadhaar', 'addressLine', 'apaarId', 'bloodGroup', 'city', 'emergencyContactPhone', 'motherTongue', 'pinCode', 'socialCategory'],
+  );
+  const text = JSON.stringify(events[0]);
+  assert.ok(!text.includes('2346') && !text.includes('Lake View'), 'no values in the trail');
+});
+
+test('a bad detail is a problem on its line, every problem at once, and nothing is written', async () => {
+  const before = await rollCount();
+  const { status, body } = await importRows('principal', [
+    { line: 2, admissionNo: 'IMP-0101', fullName: 'Fine Row', className: 'Grade 6', section: 'A', pinCode: '600040' },
+    { line: 3, admissionNo: 'IMP-0102', fullName: 'Short Pin', className: 'Grade 6', section: 'A', pinCode: '60004' },
+    {
+      line: 4,
+      admissionNo: 'IMP-0103',
+      fullName: 'Two Mistakes',
+      className: 'Grade 6',
+      section: 'A',
+      aadhaar: TRANSPOSED_AADHAAR,
+      emergencyContactPhone: '12345',
+    },
+    { line: 5, admissionNo: 'IMP-0104', fullName: 'Odd Category', className: 'Grade 6', section: 'A', socialCategory: 'Other' },
+    { line: 6, admissionNo: 'IMP-0105', fullName: 'Odd Blood', className: 'Grade 6', section: 'A', bloodGroup: 'Z+' },
+    { line: 7, admissionNo: 'IMP-0106', fullName: 'Long City', className: 'Grade 6', section: 'A', city: 'x'.repeat(81) },
+  ]);
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.committed, false);
+  assert.equal(body.created, 0);
+  assert.deepEqual(body.problems.map((p) => p.line), [3, 4, 5, 6, 7]);
+  const at = (line) => body.problems.find((p) => p.line === line).message;
+  assert.match(at(3), /PIN code is six digits/);
+  assert.match(at(4), /Aadhaar/);
+  assert.match(at(4), /phone/, 'both of a row’s problems, in one line');
+  assert.match(at(5), /General, OBC, SC, ST, EWS.*"Other"/);
+  assert.match(at(6), /blood groups are O\+, AB−; this row has "Z\+"/);
+  assert.match(at(7), /city is longer than 80/);
+  assert.equal(await rollCount(), before, 'one problem anywhere and the file is not imported');
+});
+
+test('a dry run checks the details too, and writes nothing', async () => {
+  const before = await rollCount();
+  const { body } = await importRows(
+    'principal',
+    [{ line: 2, admissionNo: 'IMP-0201', fullName: 'Checked Only', className: 'Grade 6', section: 'A', aadhaar: VALID_AADHAAR }],
+    true,
+  );
+  assert.equal(body.committed, false);
+  assert.equal(body.created, 1);
+  assert.deepEqual(body.problems, []);
+  assert.equal(await rollCount(), before);
+});
+
+test('a writer under the class teacher mask may not import a masked column, but may import the rest', async () => {
+  const before = await rollCount();
+  for (const masked of [{ aadhaar: VALID_AADHAAR }, { bloodGroup: 'O+' }, { allergies: 'Dust' }]) {
+    const { status, body } = await importRows('tutor', [
+      { line: 2, admissionNo: 'IMP-0301', fullName: 'Masked Column', className: 'Grade 6', section: 'A', ...masked },
+    ]);
+    assert.equal(status, 403, JSON.stringify(body));
+    assert.match(body.message, new RegExp(Object.keys(masked)[0]));
+  }
+  assert.equal(await rollCount(), before);
+
+  // A blank masked cell is not writing it.
+  const { status, body } = await importRows('tutor', [
+    { line: 2, admissionNo: 'IMP-0302', fullName: 'Open Columns', className: 'Grade 6', section: 'A', aadhaar: '  ', city: 'Tiruchi' },
+  ]);
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.committed, true, JSON.stringify(body.problems));
+  const { rows } = await owner.query("SELECT city, aadhaar FROM student WHERE admission_no = 'IMP-0302'");
+  assert.deepEqual(rows[0], { city: 'Tiruchi', aadhaar: null });
+});
+
 // ---------------------------------------------------------- another school
 
 test("another school's child is not there to read, by the API or by the database", async () => {

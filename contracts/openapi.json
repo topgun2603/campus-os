@@ -23051,15 +23051,49 @@
       },
       "ImportStudentRow": {
         "properties": {
+          "aadhaar": {
+            "description": "All twelve digits, passing the Verhoeff check. Masked for roles that may not read it.",
+            "example": "2341 2341 2346",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "addressLine": {
+            "example": "14, 2nd Cross Street, Anna Nagar",
+            "maxLength": 600,
+            "type": "string"
+          },
           "admissionNo": {
             "example": "ADM-0042",
             "maxLength": 40,
+            "type": "string"
+          },
+          "allergies": {
+            "description": "Masked with medicalNotes.",
+            "example": "Peanuts",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "apaarId": {
+            "description": "Twelve digits.",
+            "example": "123456789012",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "bloodGroup": {
+            "description": "A value or a label of the school’s Blood group list. Masked with medicalNotes.",
+            "example": "O+",
+            "maxLength": 600,
             "type": "string"
           },
           "campus": {
             "description": "By name. Omitted at a school with one campus, which is most of them.",
             "example": "Anna Nagar Campus",
             "maxLength": 120,
+            "type": "string"
+          },
+          "city": {
+            "example": "Chennai",
+            "maxLength": 600,
             "type": "string"
           },
           "className": {
@@ -23072,6 +23106,17 @@
             "example": "2014-06-12",
             "format": "date",
             "maxLength": 40,
+            "type": "string"
+          },
+          "emergencyContactName": {
+            "example": "Lakshmi Menon",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "emergencyContactPhone": {
+            "description": "An Indian phone number.",
+            "example": "98400 12345",
+            "maxLength": 600,
             "type": "string"
           },
           "fullName": {
@@ -23090,10 +23135,57 @@
             "minimum": 1,
             "type": "number"
           },
+          "motherTongue": {
+            "example": "Tamil",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "nationality": {
+            "example": "Indian",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "pen": {
+            "example": "21234567890",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "pinCode": {
+            "description": "Six digits, not starting with 0.",
+            "example": "600 040",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "previousSchool": {
+            "example": "St. Mary’s Primary School, Madurai",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "religion": {
+            "example": "Hindu",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "rollNumber": {
+            "example": "14",
+            "maxLength": 600,
+            "type": "string"
+          },
           "section": {
             "description": "The section within that class.",
             "example": "B",
             "maxLength": 40,
+            "type": "string"
+          },
+          "socialCategory": {
+            "description": "General, OBC, SC, ST or EWS, in any case.",
+            "example": "OBC",
+            "maxLength": 600,
+            "type": "string"
+          },
+          "state": {
+            "example": "Tamil Nadu",
+            "maxLength": 600,
             "type": "string"
           }
         },

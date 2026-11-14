@@ -12,7 +12,14 @@ import { ScopeService, placementWithin } from '../authz/scope.service';
 import { FileStore, type ObjectStream, objectKey, tenantOf } from '../storage/storage.service';
 import { recordDiscussionSeats } from '../chat/course-discussion';
 import { classNumber, readDate } from './import-reading';
-import { DETAIL_FIELDS, type DetailColumn, maskAadhaar } from './student-details';
+import {
+  DETAIL_FIELDS,
+  type DetailColumn,
+  type DetailKey,
+  bloodKey,
+  maskAadhaar,
+  readDetail,
+} from './student-details';
 import type {
   CreateStudent,
   DeleteStudent,
@@ -362,7 +369,15 @@ export class StudentsService {
      * looks complete and is not.
      */
     const denied = await this.writableFields(tenantId, userId);
-    this.refuseMasked({ fullName: '', admissionNo: '' }, denied);
+    /*
+     * A masked detail anywhere in the file refuses the file (S4-WEB-93), as
+     * it refuses a form: a column this person may not write is not theirs to
+     * write in four hundred rows either. A blank cell is not writing it.
+     */
+    const carried = Object.fromEntries(
+      DETAIL_FIELDS.filter(({ key }) => rows.some((row) => row[key]?.trim())).map(({ key }) => [key, '']),
+    );
+    this.refuseMasked({ fullName: '', admissionNo: '', ...carried }, denied);
 
     /*
      * Nothing to do, and said without opening a transaction.
@@ -433,6 +448,22 @@ export class StudentsService {
               WHERE c.academic_year = (SELECT max(academic_year) FROM class)`,
           )
         ).rows;
+
+        /*
+         * The school's blood groups, so "O+" in a file is stored as the
+         * list's value, as the form and the staff record store it. Read only
+         * when the file has the column.
+         */
+        const bloodGroups = rows.some((row) => row.bloodGroup?.trim())
+          ? (
+              await client.query<{ value: string; label: string }>(
+                `SELECT o.value, o.label
+                   FROM lookup_option o JOIN lookup_list l ON l.id = o.list_id
+                  WHERE l.key = 'blood_group' AND o.active
+                  ORDER BY o.ordinal, o.label`,
+              )
+            ).rows
+          : [];
 
         const norm = (value: string | undefined) => (value ?? '').trim().toLocaleLowerCase();
 
@@ -604,6 +635,36 @@ export class StudentsService {
             }
           }
 
+          /*
+           * The details (S4-WEB-93), each read as an admission reads it. All
+           * of a row's problems in one sentence, so a clerk fixes the line
+           * once rather than meeting its next mistake on the next check.
+           */
+          const detail: Partial<Record<DetailKey, string | null>> = {};
+          const wrong: string[] = [];
+          for (const { key } of DETAIL_FIELDS) {
+            const read = readDetail(key, row[key]);
+            if ('problem' in read) wrong.push(read.problem);
+            else detail[key] = read.value;
+          }
+          if (detail.bloodGroup && bloodGroups.length > 0) {
+            const given = detail.bloodGroup;
+            const found = bloodGroups.find(
+              (b) => norm(b.value) === norm(given) || bloodKey(b.label) === bloodKey(given),
+            );
+            if (found) detail.bloodGroup = found.value;
+            else {
+              wrong.push(
+                `This school's blood groups are ${bloodGroups.map((b) => b.label).join(', ')}; this row has "${given}".`,
+              );
+            }
+          }
+          if (wrong.length > 0) {
+            note(row, wrong.join(' '));
+            continue;
+          }
+          const givenDetails = DETAIL_FIELDS.filter(({ key }) => detail[key] != null).map(({ key }) => key);
+
           try {
             // Taken before every attempt, because a failed INSERT poisons the
             // transaction and the loop has to be able to carry on checking the
@@ -611,10 +672,20 @@ export class StudentsService {
             await client.query('SAVEPOINT row_start');
             const { rows: inserted } = await client.query<{ id: string }>(
               `INSERT INTO student
-                 (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender, section_id)
-               VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
+                 (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender, section_id,
+                  ${DETAIL_FIELDS.map(({ column }) => column).join(', ')})
+               VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6,
+                  ${DETAIL_FIELDS.map((_, i) => `$${i + 7}`).join(', ')})
                RETURNING id`,
-              [branchId, admissionNo, fullName, dateOfBirth, row.gender?.trim() || null, sectionId],
+              [
+                branchId,
+                admissionNo,
+                fullName,
+                dateOfBirth,
+                row.gender?.trim() || null,
+                sectionId,
+                ...DETAIL_FIELDS.map(({ key }) => detail[key] ?? null),
+              ],
             );
 
             const student = inserted[0];
@@ -636,7 +707,13 @@ export class StudentsService {
               action: 'student.created',
               entityType: 'student',
               entityId: student.id,
-              after: { admissionNo, fullName, via: 'import' },
+              // The details by name only, as an admission's are.
+              after: {
+                admissionNo,
+                fullName,
+                via: 'import',
+                ...(givenDetails.length ? { details: givenDetails } : {}),
+              },
             });
           } catch (error) {
             const translated = translateStudent(error);

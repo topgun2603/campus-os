@@ -1,5 +1,6 @@
 import type { ApiClient, components } from '@campus-os/api-client';
 import { authedFetch, baseUrl } from '../auth/session.js';
+import type { DetailKey } from './student-details.js';
 
 /**
  * Where the student list comes from.
@@ -87,7 +88,7 @@ export type StudentAdmission = components['schemas']['StudentAdmission'];
  * create, because the same shape serves both: an amendment sends only what
  * changed, and a field left out is a field left alone rather than blanked.
  */
-export interface StudentDraft {
+export interface StudentDraft extends Partial<Record<DetailKey, string | null>> {
   branchId?: string | undefined;
   admissionNo?: string | undefined;
   fullName?: string | undefined;
@@ -152,7 +153,7 @@ export interface StudentSource {
 }
 
 /** One row of the file, as the columns were matched to fields. */
-export interface ImportRow {
+export interface ImportRow extends Partial<Record<DetailKey, string>> {
   /** The line it came from, header included, so a refusal names something real. */
   line: number;
   admissionNo: string;

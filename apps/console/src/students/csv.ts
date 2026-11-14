@@ -13,6 +13,7 @@
  * address column has commas in it, and a parser that splits on every comma
  * turns one student into three.
  */
+import { DETAIL_KEYS, type DetailKey } from './student-details.js';
 
 /** A row of cells, with the line of the file it came from. */
 export interface RawRow {
@@ -116,8 +117,8 @@ export function parseDelimited(text: string): Sheet {
   };
 }
 
-/** The fields a row can be matched to. `null` is "ignore this column". */
-export type Field =
+/** The register line's fields: the ones the import has always read. */
+export type CoreField =
   | 'admissionNo'
   | 'fullName'
   | 'dateOfBirth'
@@ -126,7 +127,15 @@ export type Field =
   | 'className'
   | 'section';
 
-export const FIELDS: readonly Field[] = [
+/**
+ * The fields a row can be matched to. `null` is "ignore this column".
+ *
+ * The details of the whole child (S4-WEB-93) after the register line, every
+ * one optional, checked by the server as an admission's are.
+ */
+export type Field = CoreField | DetailKey;
+
+export const CORE_FIELDS: readonly CoreField[] = [
   'admissionNo',
   'fullName',
   'dateOfBirth',
@@ -135,6 +144,8 @@ export const FIELDS: readonly Field[] = [
   'className',
   'section',
 ];
+
+export const FIELDS: readonly Field[] = [...CORE_FIELDS, ...DETAIL_KEYS];
 
 /**
  * What each field's column is usually called.
@@ -155,6 +166,29 @@ const ALIASES: Record<Field, readonly string[]> = {
   campus: ['campus', 'branch', 'school', 'centre', 'center'],
   className: ['class', 'classname', 'grade', 'standard', 'std'],
   section: ['section', 'sec', 'division', 'div'],
+  addressLine: ['addressline', 'address', 'residentialaddress', 'homeaddress'],
+  city: ['city', 'town', 'cityortown'],
+  state: ['state'],
+  pinCode: ['pincode', 'pin', 'postalcode', 'postcode', 'zipcode'],
+  emergencyContactName: ['emergencycontactname', 'emergencycontact', 'emergencyname'],
+  emergencyContactPhone: [
+    'emergencycontactphone',
+    'emergencycontactnumber',
+    'emergencyphone',
+    'emergencymobile',
+    'emergencyno',
+  ],
+  bloodGroup: ['bloodgroup', 'bloodtype', 'blood'],
+  allergies: ['allergies', 'allergy'],
+  aadhaar: ['aadhaar', 'aadhaarno', 'aadhaarnumber', 'aadhar', 'aadharno', 'aadharnumber'],
+  apaarId: ['apaarid', 'apaar', 'apaarno'],
+  pen: ['pen', 'penno', 'pennumber', 'permanenteducationnumber'],
+  rollNumber: ['rollnumber', 'rollno', 'roll'],
+  religion: ['religion'],
+  socialCategory: ['socialcategory', 'category', 'castecategory', 'caste'],
+  motherTongue: ['mothertongue', 'homelanguage'],
+  nationality: ['nationality', 'citizenship'],
+  previousSchool: ['previousschool', 'lastschool', 'lastschoolattended', 'schoollastattended'],
 };
 
 const flatten = (header: string) => header.toLocaleLowerCase().replace(/[^a-z0-9]/g, '');
@@ -201,6 +235,52 @@ export function guessColumns(headers: readonly string[]): (Field | null)[] {
   return out;
 }
 
+/** The template's heading for each detail, which guessColumns matches back. */
+const TEMPLATE_HEADERS: Record<DetailKey, string> = {
+  addressLine: 'Address',
+  city: 'City',
+  state: 'State',
+  pinCode: 'PIN Code',
+  emergencyContactName: 'Emergency Contact Name',
+  emergencyContactPhone: 'Emergency Contact Phone',
+  bloodGroup: 'Blood Group',
+  allergies: 'Allergies',
+  aadhaar: 'Aadhaar',
+  apaarId: 'APAAR ID',
+  pen: 'PEN',
+  rollNumber: 'Roll Number',
+  religion: 'Religion',
+  socialCategory: 'Social Category',
+  motherTongue: 'Mother Tongue',
+  nationality: 'Nationality',
+  previousSchool: 'Previous School',
+};
+
+/**
+ * One row's worth of details that the import accepts, so the first try of
+ * the template is not refused by our own example. The Aadhaar passes the
+ * Verhoeff check; the blood group is a label from the default list.
+ */
+const TEMPLATE_EXAMPLE: Record<DetailKey, string> = {
+  addressLine: '14, 2nd Cross Street, Anna Nagar',
+  city: 'Chennai',
+  state: 'Tamil Nadu',
+  pinCode: '600040',
+  emergencyContactName: 'Lakshmi Menon',
+  emergencyContactPhone: '98400 12345',
+  bloodGroup: 'O+',
+  allergies: 'Peanuts',
+  aadhaar: '2341 2341 2346',
+  apaarId: '123456789012',
+  pen: '21234567890',
+  rollNumber: '1',
+  religion: 'Hindu',
+  socialCategory: 'OBC',
+  motherTongue: 'Tamil',
+  nationality: 'Indian',
+  previousSchool: 'St. Mary’s Primary School',
+};
+
 /** The header a person reads for a column nobody matched. */
 export const IGNORED = '—';
 
@@ -224,6 +304,9 @@ function cell(value: string): string {
 export function templateCsv(
   places: readonly { className: string; section: string }[],
 ): string {
+  // The register line first, then the details (S4-WEB-93). Every detail is
+  // optional; a school that has none of them deletes the columns or leaves
+  // them blank.
   const headers = [
     'Admission No',
     'Student Name',
@@ -231,6 +314,7 @@ export function templateCsv(
     'Gender',
     'Class',
     'Section',
+    ...DETAIL_KEYS.map((key) => TEMPLATE_HEADERS[key]),
   ];
 
   const names = [
@@ -251,6 +335,9 @@ export function templateCsv(
       ['Female', 'Male', 'Female', 'Male'][i] ?? '',
       place?.className ?? '',
       place?.section ?? '',
+      // One full example and the rest left blank, which is what a real file
+      // looks like: the details arrive over the first term.
+      ...DETAIL_KEYS.map((key) => (i === 0 ? TEMPLATE_EXAMPLE[key] : '')),
     ].map(cell);
   });
 

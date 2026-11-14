@@ -19,7 +19,7 @@ import {
   ValidateNested,
   type ValidationOptions,
 } from 'class-validator';
-import { SOCIAL_CATEGORIES, aadhaarValid, digitsOnly, indianPhone } from './student-details';
+import { DETAIL_MESSAGES, SOCIAL_CATEGORIES, aadhaarValid, digitsOnly, indianPhone } from './student-details';
 
 /**
  * The columns a caller may order by.
@@ -164,6 +164,125 @@ export class ImportStudentRow {
   @IsString()
   @MaxLength(40)
   section?: string;
+
+  /*
+   * The details of the whole child (S4-WEB-93), every one optional.
+   *
+   * Loose text here, deliberately: a PIN of five digits on line 14 is a
+   * problem on line 14, and a decorator refusing it would refuse the whole
+   * file with a 400 that names an array index. The import checks each with
+   * readDetail, the same rules and the same sentences as an admission, and
+   * resolves the blood group against the school's list by value or label.
+   * A masked field in any row refuses the file, as a masked field on a form
+   * refuses the form.
+   */
+  @ApiPropertyOptional({ example: '14, 2nd Cross Street, Anna Nagar' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  addressLine?: string;
+
+  @ApiPropertyOptional({ example: 'Chennai' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  city?: string;
+
+  @ApiPropertyOptional({ example: 'Tamil Nadu' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  state?: string;
+
+  @ApiPropertyOptional({ example: '600 040', description: 'Six digits, not starting with 0.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  pinCode?: string;
+
+  @ApiPropertyOptional({ example: 'Lakshmi Menon' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  emergencyContactName?: string;
+
+  @ApiPropertyOptional({ example: '98400 12345', description: 'An Indian phone number.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  emergencyContactPhone?: string;
+
+  @ApiPropertyOptional({
+    example: 'O+',
+    description: 'A value or a label of the school’s Blood group list. Masked with medicalNotes.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  bloodGroup?: string;
+
+  @ApiPropertyOptional({ example: 'Peanuts', description: 'Masked with medicalNotes.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  allergies?: string;
+
+  @ApiPropertyOptional({
+    example: '2341 2341 2346',
+    description: 'All twelve digits, passing the Verhoeff check. Masked for roles that may not read it.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  aadhaar?: string;
+
+  @ApiPropertyOptional({ example: '123456789012', description: 'Twelve digits.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  apaarId?: string;
+
+  @ApiPropertyOptional({ example: '21234567890' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  pen?: string;
+
+  @ApiPropertyOptional({ example: '14' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  rollNumber?: string;
+
+  @ApiPropertyOptional({ example: 'Hindu' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  religion?: string;
+
+  @ApiPropertyOptional({ example: 'OBC', description: 'General, OBC, SC, ST or EWS, in any case.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  socialCategory?: string;
+
+  @ApiPropertyOptional({ example: 'Tamil' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  motherTongue?: string;
+
+  @ApiPropertyOptional({ example: 'Indian' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  nationality?: string;
+
+  @ApiPropertyOptional({ example: 'St. Mary’s Primary School, Madurai' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  previousSchool?: string;
 }
 
 export class ImportStudents {
@@ -274,8 +393,7 @@ function IsAadhaar(options?: ValidationOptions): PropertyDecorator {
       name: 'isAadhaar',
       validator: {
         validate: (value: unknown) => typeof value === 'string' && aadhaarValid(value),
-        defaultMessage: () =>
-          'That is not an Aadhaar number: it is twelve digits, and the last is a check digit this one does not match. Copy it from the card again.',
+        defaultMessage: () => DETAIL_MESSAGES.aadhaar,
       },
     },
     options,
@@ -295,9 +413,10 @@ function IsAadhaar(options?: ValidationOptions): PropertyDecorator {
  * ignored, for a role whose field mask hides them, exactly as `medicalNotes`
  * is: a curtain on the way out and a lock on the way in.
  *
- * The spreadsheet import does not take these yet. It has its own row shape
- * and its own INSERT (ImportStudentRow), and its columns arrive with the
- * import screen that offers them, S4-WEB-93.
+ * The spreadsheet import takes them too (S4-WEB-93), on its own row shape:
+ * ImportStudentRow accepts each as loose text and the import checks it with
+ * readDetail, so a bad PIN is a problem on its line rather than a 400 for
+ * the whole file.
  */
 export class StudentDetailFields {
   @ApiPropertyOptional({ type: String, nullable: true, example: '14, 2nd Cross Street, Anna Nagar' })
@@ -329,7 +448,7 @@ export class StudentDetailFields {
   })
   @IsOptional()
   @Transform(blankOrDigits)
-  @Matches(/^[1-9][0-9]{5}$/, { message: 'A PIN code is six digits and does not start with 0.' })
+  @Matches(/^[1-9][0-9]{5}$/, { message: DETAIL_MESSAGES.pinCode })
   pinCode?: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true, example: 'Lakshmi Menon' })
@@ -349,9 +468,7 @@ export class StudentDetailFields {
   })
   @IsOptional()
   @Transform(blankOrPhone)
-  @Matches(/^\+91[0-9]{10}$/, {
-    message: 'Give the emergency contact as an Indian phone number: ten digits, with or without +91.',
-  })
+  @Matches(/^\+91[0-9]{10}$/, { message: DETAIL_MESSAGES.emergencyContactPhone })
   emergencyContactPhone?: string | null;
 
   @ApiPropertyOptional({
@@ -394,7 +511,7 @@ export class StudentDetailFields {
   @ApiPropertyOptional({ type: String, nullable: true, example: '123456789012', description: 'APAAR ID: twelve digits.' })
   @IsOptional()
   @Transform(blankOrDigits)
-  @Matches(/^[0-9]{12}$/, { message: 'An APAAR ID is twelve digits.' })
+  @Matches(/^[0-9]{12}$/, { message: DETAIL_MESSAGES.apaarId })
   apaarId?: string | null;
 
   @ApiPropertyOptional({
