@@ -7904,6 +7904,17 @@
         "S4-WEB-92"
       ],
       "notes": "Owner, 2026-11-14: \"build that\" - after salary components, every payslip was still typed by hand, no screen showed or set a person's standing salary, and the run's person picker loaded only the first 100 active staff (Sairam has 101). Now: the staff dialog gains a Salary section (StaffSalary.tsx) for anybody already saved - current figures with End (last day, defaulting to the end of this month) and Remove (entered by mistake), an add form in rupees from a date (first of next month by default) with a note, earlier figures as history, and the raise rule said on screen; a draft run gains Put everyone on the run (PayrollDraft.tsx, POST /v1/staff/payroll/:id/draft), which says how many were added, who has no salary (named, never drafted at zero) and which lines were left off for a retired component; the picker reads every active person page by page (everyoneActive). Strings en and hi. Tests: apps/console/test/hr.test.mjs (rupees to paise, the day before across years, current vs ended, paging past 100, loading states, source paths and refusals, Hindi keys)."
+    },
+    {
+      "id": "S4-API-100",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "A pupil's Aadhaar is encrypted in the database: readable only through the API, never from a copy or a backup",
+      "deps": [
+        "S4-API-97"
+      ],
+      "notes": "Owner, 2026-11-14: chose \"full number, encrypted\". S4-API-97 stores the whole number (UDISE+ needs it) in plain text, while staff records keep only the last four (0278, citing the Aadhaar Act). Encrypt student.aadhaar at rest with a key held outside the database (AWS KMS in the pilot, an env key locally), keep a last-four column for the mask and for matching, and decrypt only in the API for readers the field mask allows; nothing else in the code reads the column. No encryption exists in the codebase yet, so this item sets the pattern (envelope encryption, key rotation noted). Existing plain rows are encrypted by the migration. Tests: the stored value is not the number, masked and unmasked reads as before, cross-tenant zero rows, export and audit never carry the plain number."
     }
   ]
 }
