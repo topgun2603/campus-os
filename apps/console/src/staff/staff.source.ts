@@ -17,6 +17,9 @@ export type LeaveRequest = components['schemas']['LeaveRequest'];
 export type LeaveType = components['schemas']['LeaveType'];
 export type SalaryComponent = components['schemas']['SalaryComponent'];
 export type SalaryComponentView = components['schemas']['SalaryComponentView'];
+export type SalaryLine = components['schemas']['SalaryLine'];
+export type NewSalaryLine = components['schemas']['SetSalaryLine'];
+export type DraftedPayroll = components['schemas']['DraftedPayroll'];
 export type NewSalaryComponent = components['schemas']['AddSalaryComponent'];
 export type SalaryComponentChange = components['schemas']['AmendSalaryComponent'];
 export type StaffLogin = components['schemas']['StaffLogin'];
@@ -123,6 +126,15 @@ export interface StaffSource {
   orderComponents(ids: string[]): Promise<SalaryComponentView[]>;
   /** 409 once it is on a payslip or a salary: retire it instead. */
   deleteComponent(id: string): Promise<void>;
+  /** What one person is paid, per component: current and ended lines (S4-API-96). */
+  salary(staffId: string): Promise<SalaryLine[]>;
+  addSalary(staffId: string, body: NewSalaryLine): Promise<SalaryLine[]>;
+  /** Ends a line on a day: how a raise keeps the old figure's history. */
+  endSalary(staffId: string, lineId: string, effectiveTo: string): Promise<SalaryLine[]>;
+  /** A line entered by mistake. */
+  removeSalary(staffId: string, lineId: string): Promise<SalaryLine[]>;
+  /** Everyone on the run's campus roll, from what they are paid; who has no salary comes back named. */
+  draftRun(runId: string): Promise<DraftedPayroll>;
   leaveTypes(): Promise<LeaveType[]>;
   /** Their app login: the phone they sign in to the teacher app with (S3-API-13). */
   login(id: string): Promise<StaffLogin>;
@@ -336,6 +348,38 @@ export function apiStaffSource(client: ApiClient): StaffSource {
     async deleteComponent(id) {
       const r = await client.DELETE('/v1/staff/salary-components/{id}', { params: { path: { id } } });
       if (!r.response.ok) throw await refusal(r);
+    },
+
+    async salary(staffId) {
+      const r = await client.GET('/v1/staff/{id}/salary', { params: { path: { id: staffId } } });
+      return ok(r.data, r.response);
+    },
+
+    async addSalary(staffId, body) {
+      const r = await client.POST('/v1/staff/{id}/salary', { params: { path: { id: staffId } }, body });
+      if (!r.response.ok || !r.data) throw await refusal(r);
+      return r.data;
+    },
+
+    async endSalary(staffId, lineId, effectiveTo) {
+      const r = await client.PATCH('/v1/staff/{id}/salary/{lineId}', {
+        params: { path: { id: staffId, lineId } },
+        body: { effectiveTo },
+      });
+      if (!r.response.ok || !r.data) throw await refusal(r);
+      return r.data;
+    },
+
+    async removeSalary(staffId, lineId) {
+      const r = await client.DELETE('/v1/staff/{id}/salary/{lineId}', { params: { path: { id: staffId, lineId } } });
+      if (!r.response.ok || !r.data) throw await refusal(r);
+      return r.data;
+    },
+
+    async draftRun(runId) {
+      const r = await client.POST('/v1/staff/payroll/{id}/draft', { params: { path: { id: runId } } });
+      if (!r.response.ok || !r.data) throw await refusal(r);
+      return r.data;
     },
 
     async leaveTypes() {

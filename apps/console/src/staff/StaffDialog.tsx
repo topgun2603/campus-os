@@ -25,6 +25,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { usePhotoSrc } from '../students/photo-src.js';
 import { readableSize, shrinkPhoto } from '../students/photo.js';
 import { StaffError } from './staff.source.js';
+import { StaffSalary } from './StaffSalary.js';
 import type {
   CreateStaff,
   StaffDocument,
@@ -71,7 +72,7 @@ export function refusalText(t: Strings, error: unknown): string {
   return said || t.hr.decisionFailed;
 }
 
-type Section = 'personal' | 'job' | 'contact' | 'quals' | 'docs';
+type Section = 'personal' | 'job' | 'contact' | 'quals' | 'docs' | 'salary';
 const SECTIONS: Section[] = ['personal', 'job', 'contact', 'quals', 'docs'];
 
 interface FormState {
@@ -575,7 +576,9 @@ function StaffForm({
           aria-label={s.sections}
           className="flex gap-1 overflow-x-auto border-b border-border bg-muted/40 p-2 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r"
         >
-          {SECTIONS.map((x) => (
+          {/* Salary only for somebody already on the register: a salary line
+              belongs to a staff id, and a new person has none until saved. */}
+          {(editing ? [...SECTIONS, 'salary' as const] : SECTIONS).map((x) => (
             <button
               key={x}
               type="button"
@@ -621,7 +624,9 @@ function StaffForm({
             </p>
           ) : null}
 
-          {section !== 'docs' && options.state === 'loading' ? (
+          {section === 'salary' && id ? (
+            <StaffSalary staffId={id} source={source} canWrite={mayWrite} />
+          ) : section !== 'docs' && options.state === 'loading' ? (
             <div className="flex flex-col gap-4" data-part="options-loading" aria-busy="true">
               {Array.from({ length: 5 }, (_, i) => (
                 <Skeleton key={i} height={36} />

@@ -1237,6 +1237,42 @@ export interface Strings {
     departmentFilter: string;
     designationFilter: string;
     loginFilter: string;
+    pay: {
+      lead: string;
+      none: string;
+      noComponents: string;
+      earning: string;
+      deduction: string;
+      since: (from: string) => string;
+      between: (from: string, to: string) => string;
+      end: string;
+      endConfirm: string;
+      lastDay: string;
+      remove: string;
+      removeAsk: string;
+      raiseHow: string;
+      component: string;
+      choose: string;
+      amount: string;
+      from: string;
+      note: string;
+      notePlaceholder: string;
+      add: string;
+      history: string;
+      failed: string;
+      loadFailed: string;
+      noPermission: string;
+      retry: string;
+    };
+    draft: {
+      button: string;
+      drafting: string;
+      lead: string;
+      summary: (added: number, already: number) => string;
+      skipped: (n: number) => string;
+      omitted: string;
+      failed: string;
+    };
     tabComponents: string;
     sc: {
       lead: string;
@@ -1294,7 +1330,7 @@ export interface Strings {
     sd: {
       addTitle: string;
       sections: string;
-      tabs: Record<'personal' | 'job' | 'contact' | 'quals' | 'docs', string>;
+      tabs: Record<'personal' | 'job' | 'contact' | 'quals' | 'docs' | 'salary', string>;
       tabHasError: string;
       choose: string;
       tooBig: string;
@@ -7190,6 +7226,43 @@ const en: Strings = {
     departmentFilter: 'Department',
     designationFilter: 'Designation',
     loginFilter: 'App login',
+    pay: {
+      lead: 'What this person is paid each month, per component. A payroll run is drafted from the figures standing on the 1st of its month.',
+      none: 'No salary yet. Add the components they are paid below, or they will be left out when a run puts everyone on.',
+      noComponents: 'This school has no salary components yet. Add them on Staff → Salary components first.',
+      earning: 'Earning',
+      deduction: 'Deduction',
+      since: (from: string) => `from ${from}`,
+      between: (from: string, to: string) => `${from} to ${to}`,
+      end: 'End',
+      endConfirm: 'End it',
+      lastDay: 'Last day',
+      remove: 'Remove',
+      removeAsk: 'Entered by mistake?',
+      raiseHow: 'A raise: end the old figure the day before, then add the new one from that date. The old figure stays as history.',
+      component: 'Component',
+      choose: 'Choose',
+      amount: 'Amount a month (₹)',
+      from: 'From',
+      note: 'Note',
+      notePlaceholder: 'Annual increment, 10%',
+      add: 'Add to salary',
+      history: 'Earlier figures',
+      failed: 'That did not save. Try again.',
+      loadFailed: 'The salary could not be loaded.',
+      noPermission: 'Your role cannot see salaries. The principal can change that in Roles & permissions.',
+      retry: 'Try again',
+    },
+    draft: {
+      button: 'Put everyone on the run',
+      drafting: 'Adding everyone…',
+      lead: 'From what each person is paid on the 1st of the month. Anyone already on the run is left as they are.',
+      summary: (added: number, already: number) =>
+        `${added} ${added === 1 ? 'payslip' : 'payslips'} added${already ? `; ${already} already on the run` : ''}.`,
+      skipped: (n: number) => `${n} ${n === 1 ? 'person has' : 'people have'} no salary, so nobody drafted them at zero. Add their salary, or put them on by hand:`,
+      omitted: 'Left off because the component is retired:',
+      failed: 'Nobody was added. Try again.',
+    },
     tabComponents: 'Salary components',
     sc: {
       lead: 'What a payslip is made of. Earnings add to pay, deductions come out of it; statutory deductions are the ones the law requires: PF, ESI, professional tax, TDS.',
@@ -7252,6 +7325,7 @@ const en: Strings = {
         contact: 'Contact',
         quals: 'Qualifications & IDs',
         docs: 'Documents',
+        salary: 'Salary',
       },
       tabHasError: 'Something here needs fixing',
       choose: 'Choose',
@@ -14135,6 +14209,42 @@ const hi: Strings = {
     departmentFilter: 'विभाग',
     designationFilter: 'पद',
     loginFilter: 'ऐप लॉगिन',
+    pay: {
+      lead: 'यह व्यक्ति हर महीने किस घटक में कितना पाता है। वेतन चक्र महीने की 1 तारीख़ के आँकड़ों से बनता है।',
+      none: 'अभी कोई वेतन नहीं। नीचे घटक जोड़ें, वरना सबको जोड़ते समय ये छूट जाएँगे।',
+      noComponents: 'इस स्कूल में अभी कोई वेतन घटक नहीं है। पहले स्टाफ़ → वेतन घटक में जोड़ें।',
+      earning: 'आय',
+      deduction: 'कटौती',
+      since: (from: string) => `${from} से`,
+      between: (from: string, to: string) => `${from} से ${to} तक`,
+      end: 'समाप्त करें',
+      endConfirm: 'समाप्त करें',
+      lastDay: 'अंतिम दिन',
+      remove: 'हटाएँ',
+      removeAsk: 'ग़लती से जोड़ा था?',
+      raiseHow: 'वेतन वृद्धि: पुराना आँकड़ा एक दिन पहले समाप्त करें, फिर उस तारीख़ से नया जोड़ें। पुराना आँकड़ा इतिहास में रहता है।',
+      component: 'घटक',
+      choose: 'चुनें',
+      amount: 'मासिक राशि (₹)',
+      from: 'से',
+      note: 'टिप्पणी',
+      notePlaceholder: 'वार्षिक वृद्धि, 10%',
+      add: 'वेतन में जोड़ें',
+      history: 'पहले के आँकड़े',
+      failed: 'यह सहेजा नहीं गया। फिर से कोशिश करें।',
+      loadFailed: 'वेतन लोड नहीं हो सका।',
+      noPermission: 'आपकी भूमिका वेतन नहीं देख सकती। प्रधानाचार्य भूमिकाएँ और अनुमतियाँ में इसे बदल सकते हैं।',
+      retry: 'फिर से कोशिश करें',
+    },
+    draft: {
+      button: 'सबको चक्र में जोड़ें',
+      drafting: 'सबको जोड़ा जा रहा है…',
+      lead: 'हर व्यक्ति को महीने की 1 तारीख़ के वेतन से। जो पहले से चक्र में हैं, वे जैसे हैं वैसे रहते हैं।',
+      summary: (added: number, already: number) => `${added} वेतन पर्चियाँ जोड़ी गईं${already ? `; ${already} पहले से चक्र में` : ''}।`,
+      skipped: (n: number) => `${n} लोगों का कोई वेतन नहीं है, इसलिए उन्हें शून्य पर नहीं जोड़ा गया। उनका वेतन जोड़ें, या हाथ से जोड़ें:`,
+      omitted: 'घटक सेवानिवृत्त होने के कारण छोड़ा गया:',
+      failed: 'किसी को नहीं जोड़ा गया। फिर से कोशिश करें।',
+    },
     tabComponents: 'वेतन घटक',
     sc: {
       lead: 'वेतन पर्ची किससे बनती है। आय वेतन में जुड़ती है, कटौती उसमें से घटती है; वैधानिक कटौतियाँ वे हैं जो कानून माँगता है: पीएफ, ईएसआई, व्यवसाय कर, टीडीएस।',
@@ -14197,6 +14307,7 @@ const hi: Strings = {
         contact: 'संपर्क',
         quals: 'योग्यता और पहचान',
         docs: 'दस्तावेज़',
+        salary: 'वेतन',
       },
       tabHasError: 'यहाँ कुछ ठीक करना है',
       choose: 'चुनें',

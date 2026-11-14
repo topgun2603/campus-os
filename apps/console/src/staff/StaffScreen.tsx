@@ -57,6 +57,7 @@ import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { SalaryComponents } from './SalaryComponents.js';
+import { DraftEveryone } from './PayrollDraft.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { rupees } from '../money.js';
@@ -1192,6 +1193,16 @@ function RunDetail({
           {/* A draft is the only state anybody may be added in. An
               approved run is a set of figures somebody signed. */}
           {run.status === 'draft' ? (
+            <DraftEveryone
+              run={run}
+              source={source}
+              onDrafted={(updated) => {
+                setRun(updated);
+                onChanged();
+              }}
+            />
+          ) : null}
+          {run.status === 'draft' ? (
             <AddToRun
               run={run}
               source={source}
@@ -1234,6 +1245,17 @@ function RunDetail({
  * the component's own `kind`, not a minus sign somebody types - a typed
  * minus in front of a deduction would subtract it twice.
  */
+/** Every active member of staff on a campus, however many pages that takes. */
+export async function everyoneActive(source: Pick<StaffSource, 'register'>, branchId: string | undefined): Promise<StaffMember[]> {
+  const all: StaffMember[] = [];
+  for (let page = 1; page <= 100; page += 1) {
+    const got = await source.register({ branchId, status: 'active', page, pageSize: 200 });
+    all.push(...got.items);
+    if (got.items.length === 0 || all.length >= got.total) break;
+  }
+  return all;
+}
+
 export function AddToRun({
   run,
   source,
@@ -1259,9 +1281,10 @@ export function AddToRun({
       .components()
       .then(setComponents)
       .catch(() => setComponents([]));
-    source
-      .register({ branchId: branch?.id, status: 'active', pageSize: 100 })
-      .then((page) => setPeople(page.items))
+    // Every active person, page by page: a picker that stopped at the first
+    // hundred hid the hundred-and-first from payroll (S4-WEB-97).
+    everyoneActive(source, branch?.id)
+      .then(setPeople)
       .catch(() => setPeople([]));
   }, [open, source, branch]);
 

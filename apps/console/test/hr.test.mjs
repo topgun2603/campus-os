@@ -698,3 +698,109 @@ test('Hindi carries every salary component string English has', () => {
   assert.deepEqual(Object.keys(hi.hr.sc).sort(), Object.keys(t.hr.sc).sort());
   assert.notEqual(hi.hr.tabComponents, t.hr.tabComponents);
 });
+
+// ------------------------------------- salaries and drafting a run (S4-WEB-97)
+
+const { paiseFromRupees, dayBefore, firstOfNextMonth, splitLines, StaffSalary } = await import('../dist-test/staff/StaffSalary.js');
+const { DraftEveryone } = await import('../dist-test/staff/PayrollDraft.js');
+const { everyoneActive } = await import('../dist-test/staff/StaffScreen.js');
+
+test('rupees typed as a school types them become paise, and nothing else does', () => {
+  assert.equal(paiseFromRupees('40000'), 4_000_000);
+  assert.equal(paiseFromRupees('40,000.50'), 4_000_050);
+  assert.equal(paiseFromRupees(' ₹ 1,200 '), 120_000);
+  // A minus is never how a deduction is written: the component's kind is.
+  assert.equal(paiseFromRupees('-500'), null);
+  assert.equal(paiseFromRupees('0'), null);
+  assert.equal(paiseFromRupees('forty'), null);
+  assert.equal(paiseFromRupees(''), null);
+});
+
+test('a raise ends the old figure the day before the new one, across months and years', () => {
+  assert.equal(dayBefore('2026-11-01'), '2026-10-31');
+  assert.equal(dayBefore('2027-01-01'), '2026-12-31');
+  assert.equal(dayBefore('2028-03-01'), '2028-02-29');
+  assert.equal(firstOfNextMonth(new Date(2026, 10, 14)), '2026-12-01');
+  assert.equal(firstOfNextMonth(new Date(2026, 11, 31)), '2027-01-01');
+});
+
+test('a line has ended only once its last day has passed; future figures are current', () => {
+  const line = (id, effectiveFrom, effectiveTo) => ({ id, effectiveFrom, effectiveTo, current: false });
+  const { current, ended } = splitLines(
+    [line('open', '2026-01-01', null), line('old', '2025-01-01', '2025-12-31'), line('today', '2026-01-01', '2026-11-14'), line('next', '2026-12-01', null)],
+    '2026-11-14',
+  );
+  assert.deepEqual(current.map((l) => l.id), ['open', 'today', 'next']);
+  assert.deepEqual(ended.map((l) => l.id), ['old']);
+});
+
+test('the payroll picker reads every active person, page after page, not the first hundred', async () => {
+  const asked = [];
+  const people = Array.from({ length: 250 }, (_, i) => ({ id: `s${i}` }));
+  const source = {
+    register: async (q) => {
+      asked.push(q);
+      const start = (q.page - 1) * q.pageSize;
+      return { items: people.slice(start, start + q.pageSize), total: people.length, page: q.page, pageSize: q.pageSize };
+    },
+  };
+  const all = await everyoneActive(source, 'branch-1');
+  assert.equal(all.length, 250);
+  assert.deepEqual(asked.map((q) => [q.page, q.pageSize, q.status, q.branchId]), [
+    [1, 200, 'active', 'branch-1'],
+    [2, 200, 'active', 'branch-1'],
+  ]);
+});
+
+test('the salary section loads as rows, and a draft run offers to put everyone on it', () => {
+  const pending = () => new Promise(() => undefined);
+  const salary = renderToStaticMarkup(
+    h(TenantProvider, { value: tenant() }, h(StaffSalary, { staffId: 's1', source: { salary: pending, components: pending }, canWrite: true })),
+  );
+  assert.match(salary, /data-part="salary-loading"/);
+  const run = { id: 'r1', status: 'draft', slips: [] };
+  const draft = renderToStaticMarkup(h(TenantProvider, { value: tenant() }, h(DraftEveryone, { run, source: {}, onDrafted: noop })));
+  assert.match(draft, /Put everyone on the run/);
+  assert.match(draft, /already on the run is left as they are/);
+});
+
+test('the source reaches salary lines and the draft at their own paths, and carries refusals', async () => {
+  const calls = [];
+  const lines = [{ id: 'l1' }];
+  const reply = (data) => Promise.resolve({ data, response: { ok: true, status: 200 } });
+  const client = {
+    GET: (path, o) => (calls.push(['GET', path, o.params.path]), reply(lines)),
+    POST: (path, o) => {
+      calls.push(['POST', path, o.params.path, o.body]);
+      if (path === '/v1/staff/payroll/{id}/draft' && o.params.path.id === 'sealed') {
+        return Promise.resolve({ error: { message: 'This run is approved; only a draft run takes payslips.' }, response: { ok: false, status: 409 } });
+      }
+      return reply(path.endsWith('/draft') ? { run: {}, added: 2, alreadyOn: 0, skipped: [], omitted: [] } : lines);
+    },
+    PATCH: (path, o) => (calls.push(['PATCH', path, o.params.path, o.body]), reply(lines)),
+    DELETE: (path, o) => (calls.push(['DELETE', path, o.params.path]), reply(lines)),
+  };
+  const source = apiStaffSource(client);
+  await source.salary('s1');
+  await source.addSalary('s1', { componentId: 'c1', amountPaise: 100, effectiveFrom: '2026-12-01' });
+  await source.endSalary('s1', 'l1', '2026-11-30');
+  await source.removeSalary('s1', 'l1');
+  assert.equal((await source.draftRun('r1')).added, 2);
+  await assert.rejects(source.draftRun('sealed'), (e) => e instanceof StaffError && e.status === 409 && /only a draft run/.test(e.message));
+  assert.deepEqual(calls.slice(0, 5), [
+    ['GET', '/v1/staff/{id}/salary', { id: 's1' }],
+    ['POST', '/v1/staff/{id}/salary', { id: 's1' }, { componentId: 'c1', amountPaise: 100, effectiveFrom: '2026-12-01' }],
+    ['PATCH', '/v1/staff/{id}/salary/{lineId}', { id: 's1', lineId: 'l1' }, { effectiveTo: '2026-11-30' }],
+    ['DELETE', '/v1/staff/{id}/salary/{lineId}', { id: 's1', lineId: 'l1' }],
+    ['POST', '/v1/staff/payroll/{id}/draft', { id: 'r1' }, undefined],
+  ]);
+});
+
+test('Hindi carries every salary and draft string English has', () => {
+  const hi = stringsFor('hi');
+  assert.deepEqual(Object.keys(hi.hr.pay).sort(), Object.keys(t.hr.pay).sort());
+  assert.deepEqual(Object.keys(hi.hr.draft).sort(), Object.keys(t.hr.draft).sort());
+  assert.equal(hi.hr.sd.tabs.salary, 'वेतन');
+  assert.match(t.hr.draft.summary(3, 1), /3 payslips added; 1 already on the run/);
+  assert.match(t.hr.draft.skipped(1), /1 person has no salary/);
+});

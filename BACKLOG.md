@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 388 items, 732.35 engineer-days
+Weeks 15-22 - 389 items, 733.85 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -755,3 +755,4 @@ Weeks 15-22 - 388 items, 732.35 engineer-days
 | `S4-AI-11` | AI | 3 | An AI reading of each pupil, refreshed overnight only for pupils with something new: strengths, concerns with the evidence for each, and next steps | S4-AI-01, S4-WEB-94, S4-API-98 |
 | `S4-WEB-96` | WEB | 1.5 | Teachers approve AI readings before parents see them: last night's readings for my classes, approve, change or drop, a class at once | S4-AI-11, S4-AI-02 |
 | `S4-MOB-30` | MOB | 1.5 | Parents see the teacher-approved AI reading of their child in the parent app | S4-WEB-96 |
+| `S4-WEB-97` | WEB | 1.5 | Payroll without typing every payslip: a Salary section on each staff record, and Put everyone on the run | S4-API-96, S4-WEB-92 |
