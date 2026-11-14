@@ -117,9 +117,32 @@ export class FeeStructureLine {
   dueOn!: string | null;
 }
 
+/** Who a structure bills (S4-API-102). */
+export const AUDIENCES = ['all', 'new_admissions'] as const;
+export type Audience = (typeof AUDIENCES)[number];
+
+export class StructureSection {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ example: 'Biology' }) name!: string;
+}
+
 export class FeeStructure {
   @ApiProperty({ format: 'uuid' })
   id!: string;
+
+  @ApiProperty({
+    enum: AUDIENCES,
+    description:
+      'all: every pupil it covers. new_admissions: only pupils admitted in its academic year, ' +
+      'by student.admittedOn - the admission fee (S4-API-102).',
+  })
+  audience!: Audience;
+
+  @ApiProperty({
+    type: [StructureSection],
+    description: 'The sections of its class it bills; empty means the whole class. A stream is a section.',
+  })
+  sections!: StructureSection[];
 
   @ApiProperty({ format: 'uuid' })
   branchId!: string;
@@ -228,6 +251,71 @@ export class CreateFeeStructure {
   @Min(1)
   @Max(12)
   instalments?: number;
+
+  @ApiPropertyOptional({ enum: AUDIENCES, default: 'all', description: 'new_admissions for an admission fee.' })
+  @IsOptional()
+  @IsIn(AUDIENCES)
+  audience?: Audience;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Sections of classId it bills, e.g. a stream; omitted or empty means the whole class. Needs classId.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  sectionIds?: string[];
+}
+
+/** A draft's name, audience or sections, corrected (S4-API-102). A field left out is left alone. */
+export class AmendFeeStructure {
+  @ApiPropertyOptional({ example: 'Std 11 - Biology' })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name?: string;
+
+  @ApiPropertyOptional({ enum: AUDIENCES })
+  @IsOptional()
+  @IsIn(AUDIENCES)
+  audience?: Audience;
+
+  @ApiPropertyOptional({ type: [String], description: 'Replaces the sections; empty means the whole class.' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  sectionIds?: string[];
+}
+
+/** What one pupil is billed from in a year, and why (S4-API-102). */
+export class PupilStructures {
+  @ApiProperty({ example: '2026-27' }) academicYear!: string;
+  @ApiProperty({ description: 'Admitted in this academic year, by admittedOn. Null admittedOn is never new.' })
+  newAdmission!: boolean;
+  @ApiPropertyOptional({
+    type: FeeStructure,
+    nullable: true,
+    description: 'The structure in force for everyone that covers them: their section, else their class, else the campus default.',
+  })
+  standard!: FeeStructure | null;
+  @ApiPropertyOptional({
+    type: FeeStructure,
+    nullable: true,
+    description: 'The new-admissions structure that applies, only when newAdmission is true.',
+  })
+  admission!: FeeStructure | null;
+}
+
+export class PupilStructuresQuery {
+  @ApiProperty({ example: '2026-27' })
+  @IsString()
+  @Matches(/^\d{4}-\d{2}$/)
+  academicYear!: string;
 }
 
 export class SetLine {

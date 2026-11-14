@@ -10,6 +10,10 @@ import type { PoolClient } from 'pg';
 import type {
   ActivateStructures,
   ActivatedStructure,
+  AmendFeeStructure,
+  Audience,
+  PupilStructures,
+  StructureSection,
   CreateFeeHead,
   DuplicateStructure,
   CreateFeeStructure,
@@ -212,12 +216,19 @@ export class FeesService {
   }
 
   async create(body: CreateFeeStructure): Promise<FeeStructureDetail> {
+    const sectionIds = body.sectionIds ?? [];
+    if (sectionIds.length > 0 && !body.classId) {
+      throw new UnprocessableEntityException(
+        'Sections narrow a class, so a structure with sections needs its class. A campus default covers every class.',
+      );
+    }
+    const audience = body.audience ?? 'all';
     const id = await this.db.mutate(async (client, audit) => {
       try {
         const { rows } = await client.query<{ id: string }>(
           `INSERT INTO fee_structure
-             (tenant_id, branch_id, academic_year, name, class_id, instalments, status)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, 'draft')
+             (tenant_id, branch_id, academic_year, name, class_id, instalments, status, audience)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, 'draft', $6)
            RETURNING id`,
           [
             body.branchId,
@@ -225,10 +236,12 @@ export class FeesService {
             body.name,
             body.classId ?? null,
             body.instalments ?? 1,
+            audience,
           ],
         );
         const created = rows[0];
         if (!created) throw new ConflictException('The structure could not be created.');
+        await setSections(client, created.id, sectionIds);
 
         audit({
           action: 'fee.structure_created',
@@ -236,7 +249,13 @@ export class FeesService {
           entityId: created.id,
           branchId: body.branchId,
           summary: `${body.name}, ${body.academicYear}`,
-          after: { name: body.name, academicYear: body.academicYear, classId: body.classId ?? null },
+          after: {
+            name: body.name,
+            academicYear: body.academicYear,
+            classId: body.classId ?? null,
+            audience,
+            sectionIds,
+          },
         });
         return created.id;
       } catch (error) {
@@ -245,11 +264,75 @@ export class FeesService {
             'That campus already has a structure of this name for that class and year.',
           );
         }
-        throw error;
+        throw translateScope(error);
       }
     });
 
     return this.get(id);
+  }
+
+  /**
+   * Corrects a draft's name, audience or sections (S4-API-102).
+   *
+   * Only a draft, for the reason the amounts are closed once in force: a
+   * structure that has billed somebody must go on explaining that bill. Sent
+   * sections replace the old ones; empty means the whole class.
+   */
+  async amend(id: string, body: AmendFeeStructure): Promise<FeeStructureDetail> {
+    const structure = await this.get(id);
+    if (!structure.editable) {
+      throw new ConflictException(
+        `This structure is ${structure.status}, so who it bills is settled. Put it back to draft first.`,
+      );
+    }
+    if (body.sectionIds && body.sectionIds.length > 0 && !structure.classId) {
+      throw new UnprocessableEntityException(
+        'Sections narrow a class, and this is a campus default with no class.',
+      );
+    }
+    await this.db.mutate(async (client, audit) => {
+      try {
+        await client.query(
+          'UPDATE fee_structure SET name = coalesce($2, name), audience = coalesce($3, audience) WHERE id = $1',
+          [id, body.name ?? null, body.audience ?? null],
+        );
+        if (body.sectionIds) await setSections(client, id, body.sectionIds);
+      } catch (error) {
+        if ((error as { constraint?: string }).constraint === 'fee_structure_unique_per_class') {
+          throw new ConflictException('That class already has a structure of this name for the year.');
+        }
+        throw translateScope(error);
+      }
+      audit({
+        action: 'fee.structure_amended',
+        entityType: 'fee_structure',
+        entityId: id,
+        branchId: structure.branchId,
+        summary: `${structure.name}: ${Object.keys(body).join(', ')}`,
+        before: { name: structure.name, audience: structure.audience, sectionIds: structure.sections.map((s) => s.id) },
+        after: body,
+      });
+    });
+    return this.get(id);
+  }
+
+  /**
+   * The structures one pupil is billed from in a year (S4-API-102), and the
+   * rule the issue run (S3-API-59) uses for every pupil.
+   */
+  async forPupil(studentId: string, academicYear: string): Promise<PupilStructures> {
+    const resolved = await this.db.withCurrentTenant((client) => structuresFor(client, [studentId], academicYear));
+    const one = resolved.get(studentId);
+    if (!one) throw new NotFoundException('No such student at this school.');
+    const load = async (sid: string | null) => (sid ? await this.get(sid) : null);
+    const standard = await load(one.standard);
+    const admission = one.newAdmission ? await load(one.admission) : null;
+    const strip = (d: FeeStructureDetail | null): FeeStructure | null => {
+      if (!d) return null;
+      const { lines: _lines, ...rest } = d;
+      return rest;
+    };
+    return { academicYear, newAdmission: one.newAdmission, standard: strip(standard), admission: strip(admission) };
   }
 
   /**
@@ -439,6 +522,52 @@ export class FeesService {
     if (Number(rows[0]?.lines ?? 0) === 0) {
       return 'This structure has no amounts on it yet, so activating it would bill nothing.';
     }
+
+    /*
+     * Two in force at the same level for the same pupils (S4-API-102).
+     *
+     * A pupil is billed by the most specific structure of each audience, so a
+     * class-wide one and a stream's do not clash - the stream's wins for its
+     * sections. Two of the same level do: two whole-class structures, two
+     * campus defaults, or two that share a section would each claim the same
+     * children, and one of them would bill them twice.
+     */
+    const { rows: clash } = await client.query<{ name: string; class_name: string | null; shared: string[] }>(
+      `WITH me AS (
+         SELECT s.id, s.branch_id, s.academic_year, s.class_id, s.audience,
+                coalesce(array_agg(fs.section_id) FILTER (WHERE fs.section_id IS NOT NULL), '{}') AS sections
+           FROM fee_structure s
+           LEFT JOIN fee_structure_section fs ON fs.structure_id = s.id
+          WHERE s.id = $1
+          GROUP BY s.id
+       ), other AS (
+         SELECT o.id, o.name, c.name AS class_name,
+                coalesce(array_agg(fs.section_id) FILTER (WHERE fs.section_id IS NOT NULL), '{}') AS sections
+           FROM fee_structure o
+           JOIN me ON o.branch_id = me.branch_id AND o.academic_year = me.academic_year
+                  AND o.audience = me.audience AND o.class_id IS NOT DISTINCT FROM me.class_id
+                  AND o.id <> me.id AND o.status = 'active'
+           LEFT JOIN class c ON c.id = o.class_id
+           LEFT JOIN fee_structure_section fs ON fs.structure_id = o.id
+          GROUP BY o.id, c.name
+       )
+       SELECT other.name, other.class_name,
+              ARRAY(SELECT sec.name FROM section sec
+                     WHERE sec.id = ANY(other.sections) AND sec.id = ANY(me.sections) ORDER BY sec.name) AS shared
+         FROM other, me
+        WHERE (cardinality(other.sections) = 0 AND cardinality(me.sections) = 0)
+           OR other.sections && me.sections
+        LIMIT 1`,
+      [id],
+    );
+    const hit = clash[0];
+    if (hit) {
+      const covering = hit.shared.length ? `section ${hit.shared.join(', ')}` : hit.class_name ? `all of ${hit.class_name}` : 'the campus';
+      return (
+        `"${hit.name}" is already in force for ${covering} this year, for the same pupils. Two would bill ` +
+        'them twice. Archive it first, or give this one different sections.'
+      );
+    }
     return null;
   }
 
@@ -462,9 +591,11 @@ export class FeesService {
       let created: string | undefined;
       try {
         const { rows } = await client.query<{ id: string }>(
+          // The audience travels with the amounts; sections do not, because
+          // they belong to the source's class (S4-API-102).
           `INSERT INTO fee_structure
-             (tenant_id, branch_id, academic_year, name, class_id, instalments, status)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, 'draft')
+             (tenant_id, branch_id, academic_year, name, class_id, instalments, status, audience)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, 'draft', $6)
            RETURNING id`,
           [
             source.branchId,
@@ -472,6 +603,7 @@ export class FeesService {
             body.name ?? source.name,
             body.classId,
             source.instalments,
+            source.audience,
           ],
         );
         created = rows[0]?.id;
@@ -581,7 +713,11 @@ export class FeesService {
  */
 const STRUCTURE_SELECT = `
   SELECT s.id, s.branch_id, s.academic_year, s.name, s.class_id, c.name AS class_name,
-         s.instalments, s.status,
+         s.instalments, s.status, s.audience,
+         (SELECT coalesce(json_agg(json_build_object('id', sec.id, 'name', sec.name) ORDER BY sec.name), '[]')
+            FROM fee_structure_section fs
+            JOIN section sec ON sec.id = fs.section_id
+           WHERE fs.structure_id = s.id) AS sections,
          coalesce(sum(l.amount_paise), 0)::text AS total_paise,
          (SELECT coalesce(array_agg(x.name ORDER BY x.ordinal, x.name), '{}')
             FROM (SELECT DISTINCT h.name, h.ordinal
@@ -601,6 +737,8 @@ interface StructureRow {
   class_name: string | null;
   instalments: number;
   status: string;
+  audience: Audience;
+  sections: StructureSection[];
   total_paise: string;
   heads: string[];
 }
@@ -609,6 +747,8 @@ function toStructure(row: StructureRow): FeeStructure {
   const total = Number(row.total_paise);
   return {
     id: row.id,
+    audience: row.audience,
+    sections: row.sections,
     branchId: row.branch_id,
     academicYear: row.academic_year,
     name: row.name,
@@ -645,4 +785,92 @@ function toLine(row: LineRow) {
     amount: rupees(paise),
     dueOn: row.due_on,
   };
+}
+
+/** Replaces a structure's sections; none means its whole class (S4-API-102). */
+async function setSections(client: PoolClient, structureId: string, sectionIds: readonly string[]): Promise<void> {
+  await client.query('DELETE FROM fee_structure_section WHERE structure_id = $1', [structureId]);
+  for (const sectionId of sectionIds) {
+    await client.query(
+      `INSERT INTO fee_structure_section (tenant_id, structure_id, section_id)
+       VALUES (app_current_tenant_id(), $1, $2)`,
+      [structureId, sectionId],
+    );
+  }
+}
+
+/** The database's refusals about sections, in words. */
+function translateScope(error: unknown): unknown {
+  const e = error as { message?: string; constraint?: string };
+  if ((e.message ?? '').includes('fee_structure_section_in_class') || e.constraint === 'fee_structure_section_section_same_tenant') {
+    return new UnprocessableEntityException('Every section must be a section of this structure’s own class.');
+  }
+  return error;
+}
+
+/** Which structures bill one pupil: by id, and whether the admission one applies. */
+export interface PupilStructureIds {
+  standard: string | null;
+  admission: string | null;
+  newAdmission: boolean;
+}
+
+/**
+ * Which structures in force bill each pupil in a year (S4-API-102).
+ *
+ * For each audience, the most specific that covers them: one naming their
+ * section, else their class's whole-class one, else the campus default.
+ * whyNotInForce keeps it to one per level, so "most specific" is never a tie.
+ * A pupil is a new admission when admitted_on falls in the year, 1 April to
+ * 31 March; a null admitted_on never is, so a roster imported without dates
+ * is not billed an admission fee. A pupil with no section is covered only by
+ * the campus default.
+ *
+ * The one statement the issue run (S3-API-59) reads too, so what the screen
+ * shows a pupil is billed from is what they are billed from.
+ */
+export async function structuresFor(
+  client: PoolClient,
+  studentIds: readonly string[],
+  academicYear: string,
+): Promise<Map<string, PupilStructureIds>> {
+  const { rows } = await client.query<{
+    student_id: string;
+    new_admission: boolean;
+    standard: string | null;
+    admission: string | null;
+  }>(
+    `WITH pupil AS (
+       SELECT st.id, st.branch_id, st.section_id, sec.class_id,
+              coalesce(st.admitted_on >= make_date(left($2, 4)::int, 4, 1)
+                       AND st.admitted_on < make_date(left($2, 4)::int + 1, 4, 1), false) AS new_admission
+         FROM student st
+         LEFT JOIN section sec ON sec.id = st.section_id
+        WHERE st.id = ANY($1::uuid[])
+     ), fit AS (
+       SELECT p.id AS student_id, s.id AS structure_id, s.audience,
+              CASE WHEN EXISTS (SELECT 1 FROM fee_structure_section fs WHERE fs.structure_id = s.id) THEN 3
+                   WHEN s.class_id IS NOT NULL THEN 2 ELSE 1 END AS level
+         FROM pupil p
+         JOIN fee_structure s
+           ON s.branch_id = p.branch_id AND s.academic_year = $2 AND s.status = 'active'
+          AND (s.class_id IS NULL OR s.class_id = p.class_id)
+        WHERE NOT EXISTS (SELECT 1 FROM fee_structure_section fs WHERE fs.structure_id = s.id)
+           OR EXISTS (SELECT 1 FROM fee_structure_section fs WHERE fs.structure_id = s.id AND fs.section_id = p.section_id)
+     ), best AS (
+       SELECT DISTINCT ON (student_id, audience) student_id, audience, structure_id
+         FROM fit ORDER BY student_id, audience, level DESC
+     )
+     SELECT p.id AS student_id, p.new_admission,
+            (SELECT structure_id FROM best b WHERE b.student_id = p.id AND b.audience = 'all') AS standard,
+            (SELECT structure_id FROM best b WHERE b.student_id = p.id AND b.audience = 'new_admissions') AS admission
+       FROM pupil p`,
+    [studentIds, academicYear],
+  );
+  return new Map(
+    rows.map((r) => [
+      r.student_id,
+      { standard: r.standard, admission: r.new_admission ? r.admission : null, newAdmission: r.new_admission },
+    ]),
+  );
 }

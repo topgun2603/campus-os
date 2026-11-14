@@ -1268,6 +1268,34 @@
         },
         "type": "object"
       },
+      "AmendFeeStructure": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "all",
+              "new_admissions"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "Std 11 - Biology",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sectionIds": {
+            "description": "Replaces the sections; empty means the whole class.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
       "AmendPeriod": {
         "properties": {
           "endsAt": {
@@ -13741,6 +13769,15 @@
             "minLength": 4,
             "type": "string"
           },
+          "audience": {
+            "default": "all",
+            "description": "new_admissions for an admission fee.",
+            "enum": [
+              "all",
+              "new_admissions"
+            ],
+            "type": "string"
+          },
           "branchId": {
             "format": "uuid",
             "type": "string"
@@ -13761,6 +13798,16 @@
             "maxLength": 120,
             "minLength": 1,
             "type": "string"
+          },
+          "sectionIds": {
+            "description": "Sections of classId it bills, e.g. a stream; omitted or empty means the whole class. Needs classId.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array",
+            "uniqueItems": true
           }
         },
         "required": [
@@ -19696,6 +19743,14 @@
             "example": "2026-27",
             "type": "string"
           },
+          "audience": {
+            "description": "all: every pupil it covers. new_admissions: only pupils admitted in its academic year, by student.admittedOn - the admission fee (S4-API-102).",
+            "enum": [
+              "all",
+              "new_admissions"
+            ],
+            "type": "string"
+          },
           "branchId": {
             "format": "uuid",
             "type": "string"
@@ -19740,6 +19795,13 @@
             "example": "Class 6 - standard",
             "type": "string"
           },
+          "sections": {
+            "description": "The sections of its class it bills; empty means the whole class. A stream is a section.",
+            "items": {
+              "$ref": "#/components/schemas/StructureSection"
+            },
+            "type": "array"
+          },
           "status": {
             "enum": [
               "draft",
@@ -19760,6 +19822,8 @@
         },
         "required": [
           "id",
+          "audience",
+          "sections",
           "branchId",
           "academicYear",
           "name",
@@ -19793,6 +19857,14 @@
         "properties": {
           "academicYear": {
             "example": "2026-27",
+            "type": "string"
+          },
+          "audience": {
+            "description": "all: every pupil it covers. new_admissions: only pupils admitted in its academic year, by student.admittedOn - the admission fee (S4-API-102).",
+            "enum": [
+              "all",
+              "new_admissions"
+            ],
             "type": "string"
           },
           "branchId": {
@@ -19845,6 +19917,13 @@
             "example": "Class 6 - standard",
             "type": "string"
           },
+          "sections": {
+            "description": "The sections of its class it bills; empty means the whole class. A stream is a section.",
+            "items": {
+              "$ref": "#/components/schemas/StructureSection"
+            },
+            "type": "array"
+          },
           "status": {
             "enum": [
               "draft",
@@ -19865,6 +19944,8 @@
         },
         "required": [
           "id",
+          "audience",
+          "sections",
           "branchId",
           "academicYear",
           "name",
@@ -37961,6 +38042,43 @@
         ],
         "type": "object"
       },
+      "PupilStructures": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "admission": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeeStructure"
+              }
+            ],
+            "description": "The new-admissions structure that applies, only when newAdmission is true.",
+            "nullable": true,
+            "type": "object"
+          },
+          "newAdmission": {
+            "description": "Admitted in this academic year, by admittedOn. Null admittedOn is never new.",
+            "type": "boolean"
+          },
+          "standard": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeeStructure"
+              }
+            ],
+            "description": "The structure in force for everyone that covers them: their section, else their class, else the campus default.",
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "academicYear",
+          "newAdmission"
+        ],
+        "type": "object"
+      },
       "PupilTransport": {
         "properties": {
           "assignment": {
@@ -48072,6 +48190,23 @@
           "totalPaise",
           "lines",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "StructureSection": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Biology",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -68329,6 +68464,57 @@
         "tags": [
           "fees"
         ]
+      },
+      "patch": {
+        "description": "Only a draft. Sections narrow its class (a stream, e.g. Std 11 Biology); sent, they replace the old ones, and empty means the whole class. audience new_admissions bills only pupils admitted in its academic year - the admission fee (S4-API-102).",
+        "operationId": "amendFeeStructure",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmendFeeStructure"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeStructureDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "It is in force or archived; or the name is taken."
+          },
+          "422": {
+            "description": "A section of another class, or sections on a campus default."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Correct a draft’s name, audience or sections",
+        "tags": [
+          "fees"
+        ]
       }
     },
     "/v1/fees/structures/{id}/duplicate": {
@@ -68479,6 +68665,56 @@
           }
         ],
         "summary": "Activate, archive, or reopen a structure",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/v1/fees/students/{studentId}/structures": {
+      "get": {
+        "description": "The structure in force for everyone that covers them - their section’s, else their class’s, else the campus default - and, when they were admitted that year, the new-admissions one. The rule the issue run uses, so what this says is what they are billed from.",
+        "operationId": "pupilFeeStructures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academicYear",
+            "required": true,
+            "schema": {
+              "example": "2026-27",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilStructures"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such student at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Which structures one pupil is billed from in a year",
         "tags": [
           "fees"
         ]

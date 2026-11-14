@@ -596,10 +596,18 @@ test('reading what a class pays needs the fee structure module', async () => {
  * its own.
  */
 async function pricedDraft(name) {
+  // A class of its own: since S4-API-102 two campus defaults cannot both be in
+  // force for one year, because each would bill every pupil.
+  const klass = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2028-29', $3, 50) RETURNING id`,
+    [id.tenant, id.branch, name],
+  );
   const made = await post('fees/structures', 'clerk', {
     branchId: id.branch,
     academicYear: '2028-29',
     name,
+    classId: klass.rows[0].id,
   });
   await post(`fees/structures/${made.body.id}/lines`, 'clerk', {
     lines: [{ feeHeadId: id.tuition, instalmentNo: 1, amountPaise: 2000000 }],

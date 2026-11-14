@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Put,
   Query,
@@ -25,6 +26,7 @@ import { FeesService } from './fees.service';
 import { FeeSchemesService } from './fees.extra';
 import {
   ActivateStructures,
+  AmendFeeStructure,
   ConcessionScheme,
   CreateFeeHead,
   DuplicateStructure,
@@ -36,6 +38,8 @@ import {
   FeeStructureDetail,
   FeeStructureQuery,
   PriceableClass,
+  PupilStructures,
+  PupilStructuresQuery,
   SetLines,
   StructuresActivated,
 } from './fees.dto';
@@ -209,6 +213,48 @@ export class FeesController {
     @Body() decision: FeeStructureDecision,
   ): Promise<FeeStructureDetail> {
     return this.fees.decide(id, decision);
+  }
+
+  @Patch('structures/:id')
+  @RequirePermission({ module: 'fee_structure', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'amendFeeStructure',
+    summary: 'Correct a draft’s name, audience or sections',
+    description:
+      'Only a draft. Sections narrow its class (a stream, e.g. Std 11 Biology); sent, they replace the ' +
+      'old ones, and empty means the whole class. audience new_admissions bills only pupils admitted in ' +
+      'its academic year - the admission fee (S4-API-102).',
+  })
+  @ApiOkResponse({ type: FeeStructureDetail })
+  @ApiConflictResponse({ description: 'It is in force or archived; or the name is taken.' })
+  @ApiUnprocessableEntityResponse({ description: 'A section of another class, or sections on a campus default.' })
+  amend(@Param('id', ParseUUIDPipe) id: string, @Body() body: AmendFeeStructure): Promise<FeeStructureDetail> {
+    return this.fees.amend(id, body);
+  }
+
+  @Get('students/:studentId/structures')
+  @RequirePermission({
+    module: 'fee_structure',
+    level: 'R',
+    row: { kind: 'student', from: 'params', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'pupilFeeStructures',
+    summary: 'Which structures one pupil is billed from in a year',
+    description:
+      'The structure in force for everyone that covers them - their section’s, else their class’s, else ' +
+      'the campus default - and, when they were admitted that year, the new-admissions one. The rule the ' +
+      'issue run uses, so what this says is what they are billed from.',
+  })
+  @ApiOkResponse({ type: PupilStructures })
+  @ApiNotFoundResponse({ description: 'No such student at this school.' })
+  forPupil(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: PupilStructuresQuery,
+  ): Promise<PupilStructures> {
+    return this.fees.forPupil(studentId, query.academicYear);
   }
 
   @Post('structures/:id/duplicate')
