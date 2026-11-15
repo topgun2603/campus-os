@@ -1093,13 +1093,13 @@ interface ItemInHand {
   swappedFromBankItemId: string | null;
 }
 
-const EXAM_SELECT = `
+export const EXAM_SELECT = `
   SELECT e.id, e.class_id, c.name AS class_name, c.branch_id, e.academic_year, e.term_label,
          e.name, e.starts_on::text, e.ends_on::text,
-         e.marks_posted_at, e.marks_posted_by_label
+         e.marks_posted_at, e.marks_posted_by_label, e.plan_id, e.kind, e.term_id
     FROM exam e JOIN class c ON c.id = e.class_id`;
 
-interface ExamDbRow {
+export interface ExamDbRow {
   id: string;
   class_id: string;
   class_name: string;
@@ -1111,9 +1111,12 @@ interface ExamDbRow {
   ends_on: string;
   marks_posted_at: Date | null;
   marks_posted_by_label: string | null;
+  plan_id: string | null;
+  kind: string | null;
+  term_id: string | null;
 }
 
-const toExam = (r: ExamDbRow): ExamSummary => ({
+export const toExam = (r: ExamDbRow): ExamSummary => ({
   id: r.id,
   classId: r.class_id,
   className: r.class_name,
@@ -1125,17 +1128,21 @@ const toExam = (r: ExamDbRow): ExamSummary => ({
   endsOn: r.ends_on,
   marksPostedAt: r.marks_posted_at?.toISOString() ?? null,
   marksPostedBy: r.marks_posted_by_label,
+  planId: r.plan_id,
+  kind: r.kind,
+  termId: r.term_id,
 });
 
 const PAPER_COLUMNS = `p.id, p.exam_id, p.subject_id, sub.name AS subject_name, p.set_label, p.version,
          p.supersedes_id, p.status, p.total_marks, p.duration_minutes, p.signed_off_by_label,
-         p.signed_off_at, p.sealed_until::text, ms.status AS marks_status`;
+         p.signed_off_at, p.sealed_until::text, ms.status AS marks_status,
+         p.source, p.sits_on::text, to_char(p.starts_at, 'HH24:MI') AS starts_at, p.pass_marks`;
 const PAPER_FROM = `FROM exam_paper p
     JOIN subject sub ON sub.id = p.subject_id
     LEFT JOIN exam_mark_sheet ms ON ms.paper_id = p.id`;
-const PAPER_SELECT = `SELECT ${PAPER_COLUMNS} ${PAPER_FROM}`;
+export const PAPER_SELECT = `SELECT ${PAPER_COLUMNS} ${PAPER_FROM}`;
 
-interface PaperDbRow {
+export interface PaperDbRow {
   id: string;
   exam_id: string;
   subject_id: string;
@@ -1150,9 +1157,13 @@ interface PaperDbRow {
   signed_off_at: Date | null;
   sealed_until: string | null;
   marks_status: string | null;
+  source: string;
+  sits_on: string | null;
+  starts_at: string | null;
+  pass_marks: number | null;
 }
 
-const toPaper = (r: PaperDbRow): PaperSummary => ({
+export const toPaper = (r: PaperDbRow): PaperSummary => ({
   id: r.id,
   examId: r.exam_id,
   subjectId: r.subject_id,
@@ -1167,6 +1178,10 @@ const toPaper = (r: PaperDbRow): PaperSummary => ({
   signedOffAt: r.signed_off_at?.toISOString() ?? null,
   sealedUntil: r.sealed_until,
   marksStatus: r.marks_status,
+  source: r.source,
+  sitsOn: r.sits_on,
+  startsAt: r.starts_at,
+  passMarks: r.pass_marks,
 });
 
 const BANK_SELECT = `

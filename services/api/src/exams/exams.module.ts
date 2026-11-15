@@ -4,6 +4,8 @@ import { ClassComparisonModule } from '../class-comparison/class-comparison.modu
 import { ConsentModule } from '../consent/consent.module';
 import { AnswerSheetsController } from './answer-sheets.controller';
 import { AnswerSheetsService } from './answer-sheets.service';
+import { ExamPlansController } from './exam-plans.controller';
+import { ExamPlansService } from './exam-plans.service';
 import { ExamsController } from './exams.controller';
 import { PapersController } from './papers.controller';
 import { GradingScalesController } from './grading-scales.controller';
@@ -30,9 +32,16 @@ import { QuestionEmbeddingService } from './question-embedding.service';
   // a drafted paper onto its paper through ExamsService, and a draft asked of the gateway (S4-AI-04).
   // ConsentModule so a read of a pupil's sheet becomes a mark only while consent is in force (S4-API-06).
   imports: [ClassComparisonModule, AiModule, ConsentModule],
-  controllers: [ExamsController, PapersController, GradingScalesController, AnswerSheetsController],
+  controllers: [
+    ExamsController,
+    ExamPlansController,
+    PapersController,
+    GradingScalesController,
+    AnswerSheetsController,
+  ],
   providers: [
     AnswerSheetsService,
+    ExamPlansService,
     ExamsService,
     MarksService,
     GradingScalesService,

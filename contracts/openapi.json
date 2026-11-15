@@ -7090,6 +7090,23 @@
         },
         "type": "object"
       },
+      "ChangeDateSheet": {
+        "properties": {
+          "rows": {
+            "description": "All or nothing.",
+            "items": {
+              "$ref": "#/components/schemas/DateSheetChange"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
       "ChangeIntegration": {
         "properties": {
           "note": {
@@ -14064,6 +14081,89 @@
         ],
         "type": "object"
       },
+      "CreateExamPlan": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "description": "The school’s first campus when left out.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "classIds": {
+            "description": "Classes of the campus and year.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "type": "array"
+          },
+          "durationMinutes": {
+            "description": "Each paper’s length in minutes; 180 when left out.",
+            "example": 180,
+            "maximum": 600,
+            "minimum": 1,
+            "type": "number"
+          },
+          "endsOn": {
+            "example": "2026-09-26",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "unit_test",
+              "periodic_test",
+              "half_yearly",
+              "annual",
+              "pre_board",
+              "other"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "Half-yearly",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "passMarks": {
+            "description": "Each paper’s pass mark; none when left out.",
+            "example": 33,
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "startsOn": {
+            "example": "2026-09-14",
+            "type": "string"
+          },
+          "termId": {
+            "description": "A term of the same campus and year.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "totalMarks": {
+            "description": "Each paper’s maximum; 100 when left out.",
+            "example": 80,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "academicYear",
+          "startsOn",
+          "endsOn",
+          "classIds"
+        ],
+        "type": "object"
+      },
       "CreateFeeHead": {
         "properties": {
           "concessionable": {
@@ -17541,6 +17641,206 @@
         ],
         "type": "object"
       },
+      "DateSheet": {
+        "properties": {
+          "clashes": {
+            "description": "Days with more than one paper for this class, as a warning rather than a refusal.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 9",
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2026-09-26",
+            "type": "string"
+          },
+          "examId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "examName": {
+            "example": "Half-yearly",
+            "type": "string"
+          },
+          "rows": {
+            "description": "In the order the subjects are listed.",
+            "items": {
+              "$ref": "#/components/schemas/DateSheetRow"
+            },
+            "type": "array"
+          },
+          "startsOn": {
+            "example": "2026-09-14",
+            "type": "string"
+          }
+        },
+        "required": [
+          "examId",
+          "examName",
+          "classId",
+          "className",
+          "startsOn",
+          "endsOn",
+          "rows",
+          "clashes"
+        ],
+        "type": "object"
+      },
+      "DateSheetChange": {
+        "properties": {
+          "drop": {
+            "description": "Take a draft marks-only paper off the date sheet: a subject not examined this time.",
+            "type": "boolean"
+          },
+          "durationMinutes": {
+            "description": "Only while the paper is a draft.",
+            "example": 180,
+            "maximum": 600,
+            "minimum": 1,
+            "type": "number"
+          },
+          "paperId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "passMarks": {
+            "description": "Null clears it.",
+            "example": 27,
+            "maximum": 1000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "sitsOn": {
+            "description": "Inside the exam’s window. Null clears it, and the time with it.",
+            "example": "2026-09-14",
+            "nullable": true,
+            "type": "string"
+          },
+          "startsAt": {
+            "example": "09:30",
+            "nullable": true,
+            "type": "string"
+          },
+          "totalMarks": {
+            "description": "Only while the paper is a draft.",
+            "example": 80,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "paperId"
+        ],
+        "type": "object"
+      },
+      "DateSheetRow": {
+        "properties": {
+          "durationMinutes": {
+            "example": 180,
+            "type": "number"
+          },
+          "marksEditable": {
+            "description": "Its maximum and duration may still change: a draft.",
+            "type": "boolean"
+          },
+          "marksStatus": {
+            "enum": [
+              "entering",
+              "submitted",
+              "signed_off",
+              "published"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "paperId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "passMarks": {
+            "example": 27,
+            "nullable": true,
+            "type": "number"
+          },
+          "scheduleEditable": {
+            "description": "Its day, time and pass mark may still change: no sheet submitted.",
+            "type": "boolean"
+          },
+          "setLabel": {
+            "example": "A",
+            "type": "string"
+          },
+          "sitsOn": {
+            "example": "2026-09-14",
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "studio",
+              "marks_only"
+            ],
+            "type": "string"
+          },
+          "startsAt": {
+            "example": "09:30",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "in_review",
+              "signed_off"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectName": {
+            "example": "Mathematics",
+            "type": "string"
+          },
+          "totalMarks": {
+            "example": 80,
+            "type": "number"
+          },
+          "version": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "paperId",
+          "subjectId",
+          "subjectName",
+          "setLabel",
+          "version",
+          "source",
+          "status",
+          "sitsOn",
+          "startsAt",
+          "durationMinutes",
+          "totalMarks",
+          "passMarks",
+          "marksStatus",
+          "marksEditable",
+          "scheduleEditable"
+        ],
+        "type": "object"
+      },
       "DayRegister": {
         "properties": {
           "calendar": {
@@ -19215,6 +19515,18 @@
             "format": "uuid",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "unit_test",
+              "periodic_test",
+              "half_yearly",
+              "annual",
+              "pre_board",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "marksPostedAt": {
             "description": "When marks for this exam were first published, and by whom (below).",
             "nullable": true,
@@ -19234,8 +19546,20 @@
             },
             "type": "array"
           },
+          "planId": {
+            "description": "The exam plan it belongs to (S4-API-105); null for an exam made one class at a time.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
           "startsOn": {
             "example": "2026-09-18",
+            "type": "string"
+          },
+          "termId": {
+            "description": "The academic term, when it names one.",
+            "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "termLabel": {
@@ -19255,7 +19579,139 @@
           "endsOn",
           "marksPostedAt",
           "marksPostedBy",
+          "planId",
+          "kind",
+          "termId",
           "papers"
+        ],
+        "type": "object"
+      },
+      "ExamPlanClass": {
+        "properties": {
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 9",
+            "type": "string"
+          },
+          "dated": {
+            "description": "Of those, how many have a day.",
+            "type": "number"
+          },
+          "examId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "marksEntering": {
+            "description": "Mark sheets still being entered.",
+            "type": "number"
+          },
+          "marksPublished": {
+            "description": "Mark sheets published to families.",
+            "type": "number"
+          },
+          "marksSignedOff": {
+            "description": "Mark sheets signed off, not yet published.",
+            "type": "number"
+          },
+          "marksSubmitted": {
+            "description": "Mark sheets submitted, awaiting sign-off.",
+            "type": "number"
+          },
+          "papers": {
+            "description": "Papers not withdrawn.",
+            "type": "number"
+          },
+          "published": {
+            "description": "Of those, how many are signed off - marks can be entered.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "examId",
+          "classId",
+          "className",
+          "papers",
+          "dated",
+          "published",
+          "marksEntering",
+          "marksSubmitted",
+          "marksSignedOff",
+          "marksPublished"
+        ],
+        "type": "object"
+      },
+      "ExamPlanView": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ExamPlanClass"
+            },
+            "type": "array"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2026-09-26",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "unit_test",
+              "periodic_test",
+              "half_yearly",
+              "annual",
+              "pre_board",
+              "other"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "Half-yearly",
+            "type": "string"
+          },
+          "startsOn": {
+            "example": "2026-09-14",
+            "type": "string"
+          },
+          "termId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "termName": {
+            "example": "Term 1",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "academicYear",
+          "branchId",
+          "termId",
+          "termName",
+          "startsOn",
+          "endsOn",
+          "createdBy",
+          "classes"
         ],
         "type": "object"
       },
@@ -19607,6 +20063,18 @@
             "format": "uuid",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "unit_test",
+              "periodic_test",
+              "half_yearly",
+              "annual",
+              "pre_board",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "marksPostedAt": {
             "description": "When marks for this exam were first published, and by whom (below).",
             "nullable": true,
@@ -19620,8 +20088,20 @@
             "example": "Term 2",
             "type": "string"
           },
+          "planId": {
+            "description": "The exam plan it belongs to (S4-API-105); null for an exam made one class at a time.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
           "startsOn": {
             "example": "2026-09-18",
+            "type": "string"
+          },
+          "termId": {
+            "description": "The academic term, when it names one.",
+            "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "termLabel": {
@@ -19640,7 +20120,10 @@
           "startsOn",
           "endsOn",
           "marksPostedAt",
-          "marksPostedBy"
+          "marksPostedBy",
+          "planId",
+          "kind",
+          "termId"
         ],
         "type": "object"
       },
@@ -32859,6 +33342,11 @@
             "example": 50,
             "type": "number"
           },
+          "passMarks": {
+            "example": 33,
+            "nullable": true,
+            "type": "number"
+          },
           "questionTypes": {
             "items": {
               "enum": [
@@ -32885,6 +33373,26 @@
             "type": "string"
           },
           "signedOffBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sitsOn": {
+            "description": "The day it is sat.",
+            "example": "2026-09-18",
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "description": "studio: its questions are built here. marks_only: set outside the system; marks only.",
+            "enum": [
+              "studio",
+              "marks_only"
+            ],
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its start time, 24-hour.",
+            "example": "09:30",
             "nullable": true,
             "type": "string"
           },
@@ -32934,6 +33442,10 @@
           "signedOffAt",
           "sealedUntil",
           "marksStatus",
+          "source",
+          "sitsOn",
+          "startsAt",
+          "passMarks",
           "easyPct",
           "mediumPct",
           "hardPct",
@@ -33240,6 +33752,11 @@
             "nullable": true,
             "type": "string"
           },
+          "passMarks": {
+            "example": 33,
+            "nullable": true,
+            "type": "number"
+          },
           "sealedUntil": {
             "example": "2026-09-18",
             "nullable": true,
@@ -33254,6 +33771,26 @@
             "type": "string"
           },
           "signedOffBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sitsOn": {
+            "description": "The day it is sat.",
+            "example": "2026-09-18",
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "description": "studio: its questions are built here. marks_only: set outside the system; marks only.",
+            "enum": [
+              "studio",
+              "marks_only"
+            ],
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its start time, 24-hour.",
+            "example": "09:30",
             "nullable": true,
             "type": "string"
           },
@@ -33302,7 +33839,11 @@
           "signedOffBy",
           "signedOffAt",
           "sealedUntil",
-          "marksStatus"
+          "marksStatus",
+          "source",
+          "sitsOn",
+          "startsAt",
+          "passMarks"
         ],
         "type": "object"
       },
@@ -67441,6 +67982,109 @@
         ]
       }
     },
+    "/v1/exam-plans": {
+      "get": {
+        "operationId": "listExamPlans",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "termId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExamPlanView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Exam plans at the campuses the caller works at, each class with its progress",
+        "tags": [
+          "exams"
+        ]
+      },
+      "post": {
+        "description": "Each class gets an exam and a marks-only paper for every subject it takes, at the maximum, duration and pass mark given. Days are set on each class’s date sheet.",
+        "operationId": "createExamPlan",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExamPlan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamPlanView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No A on exams across this campus."
+          },
+          "409": {
+            "description": "A plan, or a class’s exam, of that name exists this year."
+          },
+          "422": {
+            "description": "A class not of this campus and year, a class with no subjects, a bad window or term."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Plan one exam for many classes",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
     "/v1/exams": {
       "get": {
         "operationId": "listExams",
@@ -68929,6 +69573,138 @@
           }
         ],
         "summary": "One exam and its papers",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/{examId}/date-sheet": {
+      "get": {
+        "operationId": "getDateSheet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DateSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "At another campus, or no such exam."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One class’s date sheet: each paper’s day, time, maximum and pass mark",
+        "tags": [
+          "exams"
+        ]
+      },
+      "put": {
+        "description": "Maximum and duration while a paper is a draft; day, time and pass mark until its marks are handed in. `drop` takes a draft marks-only paper off the sheet.",
+        "operationId": "changeDateSheet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeDateSheet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DateSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "A sealed maximum, or a sitting whose marks are handed in."
+          },
+          "422": {
+            "description": "A day outside the exam, or a pass mark above the maximum."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change rows of a date sheet, all or nothing",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/{examId}/date-sheet/publish": {
+      "post": {
+        "operationId": "publishDateSheet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DateSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Nothing waiting to be published."
+          },
+          "422": {
+            "description": "A paper with no day."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Publish the date sheet: sign off its marks-only papers so marks can be entered",
         "tags": [
           "exams"
         ]

@@ -77,6 +77,21 @@ export class ExamSummary {
   })
   marksPostedAt!: string | null;
   @ApiProperty({ type: String, nullable: true }) marksPostedBy!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    format: 'uuid',
+    description: 'The exam plan it belongs to (S4-API-105); null for an exam made one class at a time.',
+  })
+  planId!: string | null;
+  @ApiProperty({
+    enum: ['unit_test', 'periodic_test', 'half_yearly', 'annual', 'pre_board', 'other'],
+    nullable: true,
+    type: String,
+  })
+  kind!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid', description: 'The academic term, when it names one.' })
+  termId!: string | null;
 }
 
 export class PaperSummary {
@@ -100,6 +115,17 @@ export class PaperSummary {
     description: 'Where its marks are. Null until the first mark is entered.',
   })
   marksStatus!: string | null;
+  @ApiProperty({
+    enum: ['studio', 'marks_only'],
+    description: 'studio: its questions are built here. marks_only: set outside the system; marks only.',
+  })
+  source!: string;
+  @ApiProperty({ type: String, nullable: true, example: '2026-09-18', description: 'The day it is sat.' })
+  sitsOn!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '09:30', description: 'Its start time, 24-hour.' })
+  startsAt!: string | null;
+  @ApiProperty({ type: Number, nullable: true, example: 33 })
+  passMarks!: number | null;
 }
 
 export class ExamDetail extends ExamSummary {
