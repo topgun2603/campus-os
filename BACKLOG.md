@@ -768,11 +768,11 @@ Weeks 15-22 - 411 items, 775.6 engineer-days
 | `S4-WEB-101` | WEB | 0.5 | Fee structures: put the drafts in force from one dialog, with each total shown before confirming | S4-API-104 |
 | `S4-MOB-31` | MOB | 0.5 | The Dart client compiles again: the generated serializers import dart:typed_data for the upload models | S4-MOB-26 |
 | `S4-API-105` | API | 3 | Exam planner: an exam plan across many classes, a date sheet per class, and marks-only papers | S3-API-02, S4-API-69, S4-API-90 |
-| `S4-API-106` | API | 1.5 | Marks approval is the school's choice: HOD sign-off, or the teacher submits and one approver publishes | S4-API-105 |
+| `S4-API-106` | API | 1.5 | A teacher publishes their own marks: one step, no HOD sign-off, complete or refused, reopened only with a reason | S4-API-105 |
 | `S4-API-107` | API | 3 | Assessment scheme: what a subject's total is made of, per class and term, with a CBSE 80 + 20 preset | S4-API-105, S3-API-06, S4-PLT-38 |
 | `S4-API-108` | API | 3.5 | Internal assessment: attendance and homework marks calculated, confirmed or overridden by the teacher, and manual components entered | S4-API-107, S4-API-106, S3-API-35, S1-DAT-05 |
 | `S4-WEB-102` | WEB | 3 | Exam planner screen: terms, exams across classes, and each class's date sheet | S4-API-105, S4-API-90 |
-| `S4-WEB-103` | WEB | 3 | Mark entry: a fast grid per section and paper, submit, sign off and publish | S4-API-105, S4-API-106 |
+| `S4-WEB-103` | WEB | 3 | Mark entry: a fast grid per section and paper, and the teacher publishes it to parents | S4-API-105, S4-API-106 |
 | `S4-WEB-104` | WEB | 2.5 | Assessment scheme settings: components per class and term, presets, copy to other classes | S4-API-107 |
 | `S4-WEB-105` | WEB | 3 | Internal assessment screen: calculated marks with their inputs, confirm or override, and manual columns | S4-API-108 |
 | `S4-API-109` | API | 3 | Term result: each pupil's subject totals from the scheme, the grade, and pass or fail, published to families | S4-API-108 |

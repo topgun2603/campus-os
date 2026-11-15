@@ -38,12 +38,20 @@ sitting date, start time and `pass_marks`, and a `source` of `studio` or
 `marks_only`. A marks-only paper has no items and is signed off on its max
 marks and date alone, so marks can be entered on it under the existing trigger.
 
-**2. Approval of marks is the school's setting** (owner: "School chooses").
-`hod` (today's rule: a sheet is submitted, an approver signs it off, then it is
-published) or `direct` (the subject teacher submits; one holder of
-`exams_grading` A signs off and publishes in a single step, and both stamps
-name that person). Small schools have no HODs. The default stays `hod` so no
-existing school changes behaviour.
+**2. A teacher publishes their own marks; there is no HOD sign-off** (owner,
+2026-11-15: "There is not need of HOD signs off", then, asked who releases
+marks to parents: "Teacher publishes"). This replaces the first answer,
+"School chooses". The teacher who reaches every section sitting a paper
+publishes its sheet in one step, and families see it. With no second person
+looking, the checks move to the step itself: every pupil has a mark or is
+marked absent before it publishes, and a published sheet is corrected only by
+reopening it with a reason, audited, the teacher's or an `exams_grading` A
+holder's. The sheet still passes submitted and signed off inside that one
+transaction, so 0038's guard and every reader of those statuses are
+unchanged; each stamp names the teacher. The existing submit, sign-off and
+publish routes stay for the Studio and older clients; the console offers
+"Publish". A Studio *question paper* still goes to review before it is sat -
+that is about the questions, not the marks.
 
 **3. An assessment scheme says what a subject's total is made of**, per class
 and term, with board presets (CBSE 9–10: 80 theory + 20 internal). Each
@@ -62,12 +70,12 @@ component has a label, max marks and a kind:
 of days open, pieces handed in of pieces set), accepts it or overrides it with
 a reason, and confirms. The confirmed value is frozen with those inputs, so a
 late attendance correction never moves a published mark silently; reopening
-the sheet recomputes. Internal sheets use the same entering → submitted →
-signed off → published chain as exam sheets, and the same setting from point 2.
+the sheet recomputes. Internal sheets are published the same way as exam sheets (point 2): by the
+teacher, complete, reopened only with a reason.
 This is arithmetic, not a model: nothing here goes near `ai_proposal`.
 
 **5. Scope, in order** (owner: "Planner + marks + internal" first). Planner and
-date sheet, the approval setting, mark entry, the assessment scheme, internal
+date sheet, teacher publishing, mark entry, the assessment scheme, internal
 assessment. Then the term result (total, grade, pass or fail), the report card
 PDF on the school's letterhead, and the parent app's view of it — registered
 now, built after.
@@ -91,3 +99,9 @@ now, built after.
   throws away attendance and homework the ERP already holds and invites figures
   that disagree with the register.
 - **Always HOD sign-off** (offered to the owner). Blocks schools with no HODs.
+- **The school chooses HOD or direct** (the owner's first answer, then
+  withdrawn the same day): no HOD step for anyone.
+- **The principal publishes what the teacher submits** (offered as the
+  recommendation): one more person sees marks before families. The owner
+  chose the teacher, for speed; completeness at publish and an audited
+  reopen are what stand in for the second look.

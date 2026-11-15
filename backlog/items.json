@@ -8043,11 +8043,11 @@
       "slice": 4,
       "area": "API",
       "days": 1.5,
-      "title": "Marks approval is the school's choice: HOD sign-off, or the teacher submits and one approver publishes",
+      "title": "A teacher publishes their own marks: one step, no HOD sign-off, complete or refused, reopened only with a reason",
       "deps": [
         "S4-API-105"
       ],
-      "notes": "ADR-0034 (owner, 2026-11-15). A school setting marks_approval hod|direct, default hod so nothing changes for existing schools. Under direct, an exams_grading A holder signs off and publishes a submitted sheet in one call; both stamps name them and audit_event records both transitions. Changing the setting is audited and does not touch sheets already submitted. Tests: direct publish in one step, hod still refuses publish before sign-off, the setting read cross-tenant returns nothing."
+      "notes": "ADR-0034 point 2 (owner, 2026-11-15: \"There is not need of HOD signs off\"; asked who releases marks: \"Teacher publishes\"). Replaces the school setting this item first described. POST /v1/exams/papers/:id/marks/publish-own (name to taste) for an exams_grading W holder whose reach covers every section with pupils sitting the paper (paperReach whole, or sections covering them all; otherwise 403 naming that the sheet waits for someone who teaches it all or holds A). Refused 422 while any pupil of the class has neither a mark nor absent, naming how many. Moves the sheet entering -> submitted -> signed_off -> published in one transaction (0038's guard unchanged; no migration expected), every stamp the caller, one audit_event 'marks.published' with counts; families are notified as the existing publish does. Reopen with a required reason by the same teacher or an A holder, audited, families see it withdrawn until republished. The old submit / sign-off / publish routes stay for the Studio and older clients. Tests: publish by the teacher, refused with a pupil unmarked, refused for a teacher of one section of two, reopen without a reason refused, a parent reads it after and not before, cross-tenant 403/404."
     },
     {
       "id": "S4-API-107",
@@ -8074,7 +8074,7 @@
         "S3-API-35",
         "S1-DAT-05"
       ],
-      "notes": "ADR-0034 (owner, 2026-11-15). An internal sheet per section, subject, term and scheme, on the entering -> submitted -> signed_off -> published chain and the S4-API-106 setting. GET returns, per pupil and component, the calculated value with its inputs (days present of days the campus was open in the term, homework handed in of set, or average mark) beside any confirmed value; manual components come back empty. PUT confirms (freezing value + inputs), overrides with a required reason, or enters a manual mark (<= max). Reopening recomputes; a published sheet never changes on a late attendance edit. Arithmetic only - no ai_proposal. exams_grading W within the grant's classes and subjects. Every write audited in the same transaction. Tests: a pupil joining mid-term counts only open days after admission, an override without a reason refused, published value stable after an attendance edit, a section outside the grant 404, cross-tenant zero rows."
+      "notes": "ADR-0034 (owner, 2026-11-15). An internal sheet per section, subject, term and scheme, published by the teacher as S4-API-106 publishes an exam sheet: complete or refused, reopened only with a reason. GET returns, per pupil and component, the calculated value with its inputs (days present of days the campus was open in the term, homework handed in of set, or average mark) beside any confirmed value; manual components come back empty. PUT confirms (freezing value + inputs), overrides with a required reason, or enters a manual mark (<= max). Reopening recomputes; a published sheet never changes on a late attendance edit. Arithmetic only - no ai_proposal. exams_grading W within the grant's classes and subjects. Every write audited in the same transaction. Tests: a pupil joining mid-term counts only open days after admission, an override without a reason refused, published value stable after an attendance edit, a section outside the grant 404, cross-tenant zero rows."
     },
     {
       "id": "S4-WEB-102",
@@ -8093,12 +8093,12 @@
       "slice": 4,
       "area": "WEB",
       "days": 3,
-      "title": "Mark entry: a fast grid per section and paper, submit, sign off and publish",
+      "title": "Mark entry: a fast grid per section and paper, and the teacher publishes it to parents",
       "deps": [
         "S4-API-105",
         "S4-API-106"
       ],
-      "notes": "ADR-0034 (owner, 2026-11-15). From an exam: class -> section -> subject opens a grid of pupils (roll number order) with marks and an absent toggle; Enter moves down, the max is enforced as you type, unsaved rows are marked and saved in batches. Submit, and for approvers a queue of submitted sheets to sign off / publish (or one-step publish under direct) and reopen with a reason. Shows who entered, submitted and signed off. Read-only once submitted. Forms open in dialogs (package dialog layout: header, scrolling body, fixed footer). All five screen states; English and Hindi."
+      "notes": "ADR-0034 (owner, 2026-11-15): no HOD sign-off. From an exam: class -> section -> subject opens a grid of pupils (roll number order) with marks and an absent toggle; Enter moves down, the max is enforced as you type, unsaved rows are marked and saved in batches. \"Publish to parents\" opens a confirm dialog with the counts (marked, absent, still blank - publish disabled while any are blank) and says families will see it now. A published sheet is read-only with who published and when, and \"Reopen\" asks for a reason. No approver queue. Forms open in dialogs (package dialog layout: header, scrolling body, fixed footer). All five screen states; English and Hindi."
     },
     {
       "id": "S4-WEB-104",
@@ -8120,7 +8120,7 @@
       "deps": [
         "S4-API-108"
       ],
-      "notes": "ADR-0034 (owner, 2026-11-15). Section x subject x term grid: calculated columns show the value and, on hover, its inputs (e.g. 172 of 180 days); \"Confirm all calculated\" and per-cell override in a dialog that requires a reason; manual columns typed like mark entry; submit, sign-off and publish as S4-WEB-103. Forms open in dialogs (package dialog layout: header, scrolling body, fixed footer). All five screen states; English and Hindi."
+      "notes": "ADR-0034 (owner, 2026-11-15). Section x subject x term grid: calculated columns show the value and, on hover, its inputs (e.g. 172 of 180 days); \"Confirm all calculated\" and per-cell override in a dialog that requires a reason; manual columns typed like mark entry; publish to parents and reopen as S4-WEB-103. Forms open in dialogs (package dialog layout: header, scrolling body, fixed footer). All five screen states; English and Hindi."
     },
     {
       "id": "S4-API-109",
