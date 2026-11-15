@@ -199,6 +199,13 @@ export function ExamPlannerScreen({ source }: { source: PlannerSource }) {
             <Sparkles aria-hidden="true" className="size-4" />
             {t.studio}
           </GoLink>
+          <GoLink
+            to="/settings/assessment"
+            className="inline-flex h-9 items-center rounded-chip border border-border-strong bg-card px-4 text-body font-medium"
+            data-action="open-assessment-schemes"
+          >
+            {t.assessmentSchemes}
+          </GoLink>
           {canCreate && structure && plans ? (
             <Button size="sm" disabled={offline} onClick={() => setDialog({ kind: 'new' })} data-action="new-exam">
               {t.newExam}

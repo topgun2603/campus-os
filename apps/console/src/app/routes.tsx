@@ -158,6 +158,8 @@ import { ExamPlannerScreen } from '../exams/ExamPlannerScreen.js';
 import { apiPlannerSource } from '../exams/planner.source.js';
 import { MarkEntryScreen } from '../exams/MarkEntryScreen.js';
 import { apiMarkSource } from '../exams/marks.source.js';
+import { AssessmentSchemesScreen } from '../exams/AssessmentSchemesScreen.js';
+import { apiAssessmentSource } from '../exams/assessment.source.js';
 import { AnswerSheetScreen } from '../answer-sheets/AnswerSheetScreen.js';
 import { apiSheetsSource } from '../answer-sheets/sheets.source.js';
 import { PlayerScreen } from '../lms/PlayerScreen.js';
@@ -214,6 +216,7 @@ const MODULE_OF: Record<string, string> = {
   // The AI Studio is reached from the planner rather than the rail, and reads the same module.
   '/exams/studio': 'exams_grading',
   '/exams/marks': 'exams_grading',
+  '/settings/assessment': 'exams_grading',
 };
 
 /** The second module that also opens a path, where there is one (Facilities & hostel). */
@@ -1777,6 +1780,23 @@ function ExamMarks() {
   );
 }
 
+/**
+ * Assessment scheme settings (S4-WEB-104): how a term's marks are put together
+ * per class. Reached from Settings -> Academic and from the exam planner; it
+ * reads the exams_grading module, and only A edits.
+ */
+const assessmentSource = apiAssessmentSource(api);
+
+const assessmentSchemesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/assessment',
+  component: () => (
+    <Gated path="/settings/assessment">
+      <AssessmentSchemesScreen source={assessmentSource} />
+    </Gated>
+  ),
+});
+
 const examStudioRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/exams/studio',
@@ -1943,6 +1963,7 @@ export const routeTree = rootRoute.addChildren([
   answerSheetsRoute,
   examPlannerRoute,
   examMarksRoute,
+  assessmentSchemesRoute,
   examStudioRoute,
   galleryRoute,
 ]);

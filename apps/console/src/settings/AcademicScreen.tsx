@@ -3,6 +3,7 @@ import { Screen } from '../components/index.js';
 import type { ScreenStatus } from '../components/index.js';
 import { ConfirmDelete, StatTile } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
+import { GoLink } from '../lib/go.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { AcademicError } from './academic.source.js';
@@ -220,13 +221,22 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="m-0 text-[25px] font-extrabold leading-tight tracking-[-0.6px]">
-          {t.academic.title}
-        </h1>
-        <p className="m-0 mt-1 max-w-[70ch] text-[12.5px] text-muted-foreground">
-          {t.academic.lead}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <span className="min-w-0">
+          <h1 className="m-0 text-[25px] font-extrabold leading-tight tracking-[-0.6px]">
+            {t.academic.title}
+          </h1>
+          <p className="m-0 mt-1 max-w-[70ch] text-[12.5px] text-muted-foreground">
+            {t.academic.lead}
+          </p>
+        </span>
+        <GoLink
+          to="/settings/assessment"
+          className="inline-flex h-9 items-center rounded-chip border border-border-strong bg-card px-4 text-body font-medium"
+          data-action="open-assessment-schemes"
+        >
+          {t.assessmentSchemes.fromAcademic}
+        </GoLink>
       </header>
 
       <Screen
