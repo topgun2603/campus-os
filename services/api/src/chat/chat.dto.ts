@@ -33,11 +33,14 @@ export const CHANNEL_KINDS = ['direct', 'section', 'group', 'announcement'] as c
 export const PARTY_KINDS = ['staff', 'student', 'guardian'] as const;
 export const MEMBER_ROLES = ['member', 'moderator', 'observer'] as const;
 export const CHANNEL_STATUSES = ['pending_moderator', 'open', 'archived'] as const;
+/** Whose class group a section channel is (0306): its pupils', or their guardians'. */
+export const CHAT_GROUP_AUDIENCES = ['parents', 'pupils'] as const;
 
 export type ChannelKind = (typeof CHANNEL_KINDS)[number];
 export type PartyKind = (typeof PARTY_KINDS)[number];
 export type MemberRole = (typeof MEMBER_ROLES)[number];
 export type ChannelStatus = (typeof CHANNEL_STATUSES)[number];
+export type ChatGroupAudience = (typeof CHAT_GROUP_AUDIENCES)[number];
 
 /** A seat on a channel, as a caller asks for it. */
 export class ChatMemberInput {
@@ -103,6 +106,20 @@ export class CreateChatChannel {
   @IsOptional()
   @IsUUID()
   sectionId?: string;
+
+  @ApiPropertyOptional({
+    enum: CHAT_GROUP_AUDIENCES,
+    default: 'pupils',
+    description:
+      'For kind=section only: whose class group this is. A section has one parents group and ' +
+      'one pupils group; a pupils group seats only that section’s pupils and a parents group ' +
+      'only their guardians (beside staff), whoever writes the seat. Omitted, a section ' +
+      'channel is the pupils group. Ignored for every other kind. ' +
+      'POST /v1/chat/sections/{sectionId}/groups opens either with the roster kept by the register.',
+  })
+  @IsOptional()
+  @IsIn(CHAT_GROUP_AUDIENCES)
+  audience?: ChatGroupAudience;
 
   @ApiProperty({ example: 'Board practice · Class 10' })
   @IsString()
@@ -516,7 +533,23 @@ export class ChatChannelSummary {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: CHANNEL_KINDS }) kind!: ChannelKind;
   @ApiProperty({ format: 'uuid' }) branchId!: string;
-  @ApiPropertyOptional({ format: 'uuid' }) sectionId?: string | null;
+  @ApiPropertyOptional({
+    format: 'uuid',
+    type: String,
+    nullable: true,
+    description: 'The section, for a class group (kind=section); null for every other kind.',
+  })
+  sectionId?: string | null;
+
+  @ApiPropertyOptional({
+    enum: CHAT_GROUP_AUDIENCES,
+    nullable: true,
+    description:
+      'For a class group, whose it is: "parents" (the section’s guardians and its teachers) ' +
+      'or "pupils" (its pupils with a login and its teachers). Null for every other kind.',
+  })
+  audience?: ChatGroupAudience | null;
+
   @ApiProperty() name!: string;
   @ApiPropertyOptional() topic?: string | null;
 

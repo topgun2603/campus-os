@@ -14,6 +14,11 @@ import type { AuditRecorder } from '../database/audit';
  * triggers keep a transaction-local tally, and the handler that caused them
  * reads it here and says, in the same transaction, "and two seats ended".
  *
+ * The class groups of a section (0306) share the tally: their triggers move
+ * seats on the same facts - a child leaving the school, a guardian linked -
+ * and the handlers that already put course seats on the record put theirs
+ * there too.
+ *
  * Reading the tally resets it, so two calls in one transaction never report
  * the same seat twice. Nothing is recorded when nothing moved - which is every
  * course without a discussion.
@@ -25,11 +30,12 @@ export interface DiscussionSeatMoves {
 
 /**
  * What the seats moved because of: a course (an enrolment, a payment, a
- * refund) or a child (leaving the school), which is where a reader of the
- * trail will look for it.
+ * refund), a child (leaving the school) or a section (a new class teacher,
+ * whose class groups follow - 0306), which is where a reader of the trail
+ * will look for it.
  */
 export interface DiscussionSeatCause {
-  readonly entityType: 'course' | 'student';
+  readonly entityType: 'course' | 'student' | 'section';
   readonly entityId: string;
   readonly branchId?: string | undefined;
 }
@@ -53,7 +59,7 @@ export async function recordDiscussionSeats(
       branchId: subject.branchId,
       summary:
         `${moves.seated} seat${moves.seated === 1 ? '' : 's'} taken and ` +
-        `${moves.unseated} ended in course discussions, following ${cause}`,
+        `${moves.unseated} ended in course discussions and class groups, following ${cause}`,
       after: { ...moves, cause },
     });
   }

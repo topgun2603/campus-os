@@ -198,8 +198,10 @@ async function refused(promise, constraint) {
 
 async function channel(ctx, kind, moderator, opts = {}) {
   const { rows } = await app.query(
-    `INSERT INTO chat_channel (tenant_id, branch_id, kind, section_id, name, moderator_user_id, status)
-     VALUES ($1, $2, $3, $4, 'Thread', $5, 'open') RETURNING id`,
+    `INSERT INTO chat_channel (tenant_id, branch_id, kind, section_id, name, moderator_user_id, status,
+                               audience)
+     VALUES ($1, $2, $3, $4, 'Thread', $5, 'open',
+             CASE WHEN $3::text = 'section' THEN 'pupils' END) RETURNING id`,
     [ctx.tenant, ctx.branch, kind, opts.section ?? null, moderator],
   );
   return rows[0].id;

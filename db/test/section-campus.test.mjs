@@ -113,11 +113,18 @@ const lesson = (s, campus, sectionId, client = db) =>
     [s.tenantId, campus.branch, sectionId, campus.period],
   );
 
-/** A section's class group, waiting for a teacher - no moderator needed. */
-const group = (s, branchId, sectionId, name = '8 A', client = db) =>
+/**
+ * A section's class group, waiting for a teacher - no moderator needed. A
+ * section channel names its audience since 0306; a database migrated only as
+ * far as 0036 (`before0306`) has no such column.
+ */
+const group = (s, branchId, sectionId, name = '8 A', client = db, before0306 = false) =>
   client.query(
-    `INSERT INTO chat_channel (tenant_id, branch_id, kind, section_id, name)
-     VALUES ($1, $2, 'section', $3, $4) RETURNING id`,
+    !before0306
+      ? `INSERT INTO chat_channel (tenant_id, branch_id, kind, section_id, audience, name)
+         VALUES ($1, $2, 'section', $3, 'pupils', $4) RETURNING id`
+      : `INSERT INTO chat_channel (tenant_id, branch_id, kind, section_id, name)
+         VALUES ($1, $2, 'section', $3, $4) RETURNING id`,
     [s.tenantId, branchId, sectionId, name],
   );
 
@@ -275,8 +282,8 @@ test('0037 refuses a database with a lesson and a group on the wrong campus, and
     // North's period, south's section: the row 0037 exists to stop.
     const wrongLesson = (await lesson(s, s.north, s.south.section, old)).rows[0].id;
     const rightLesson = (await lesson(s, s.north, s.north.section, old)).rows[0].id;
-    const wrongGroup = (await group(s, s.north.branch, s.south.section, 'WRONG-8A', old)).rows[0].id;
-    const rightGroup = (await group(s, s.north.branch, s.north.section, 'RIGHT-8A', old)).rows[0].id;
+    const wrongGroup = (await group(s, s.north.branch, s.south.section, 'WRONG-8A', old, true)).rows[0].id;
+    const rightGroup = (await group(s, s.north.branch, s.north.section, 'RIGHT-8A', old, true)).rows[0].id;
 
     const snapshot = async () => ({
       lessons: (await old.query('SELECT * FROM timetable_entry ORDER BY id')).rows,

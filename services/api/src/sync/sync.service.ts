@@ -698,7 +698,8 @@ export class SyncService {
                            c.sync_seq::text AS seq, c.id AS k,
                            jsonb_build_object(
                              'id', c.id, 'branchId', c.branch_id, 'kind', c.kind,
-                             'sectionId', c.section_id, 'name', ${CHANNEL_NAME_FOR(me)},
+                             'sectionId', c.section_id, 'audience', c.audience,
+                             'name', ${CHANNEL_NAME_FOR(me)},
                              'topic', c.topic, 'status', c.status,
                              'moderatorUserId', c.moderator_user_id,
                              'memberRole', m.member_role,

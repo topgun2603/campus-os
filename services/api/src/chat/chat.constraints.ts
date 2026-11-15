@@ -115,6 +115,28 @@ const ANSWERS: Record<string, () => HttpException> = {
       'A guardian reads a course discussion and does not post in it: it holds other people’s ' +
         'children. Seat them as an observer. Nothing was changed.',
     ),
+  // 0306: a class group seats its own section's pupils (Pupils) or their
+  // guardians (Parents), beside the staff who teach it.
+  chat_section_seat_fits_audience: () =>
+    new ForbiddenException(
+      'A section’s Pupils group seats its pupils and its Parents group their guardians, beside ' +
+        'the staff who teach it. Neither seats the other’s people. Nothing was changed.',
+    ),
+  chat_section_seat_is_earned: () =>
+    new ForbiddenException(
+      'A class group seats the pupils enrolled in its section, or their guardians. That child ' +
+        'is not a pupil of this section. Nothing was changed.',
+    ),
+  chat_channel_audience_is_fixed: () =>
+    new ConflictException(
+      'A class group stays the parents’ or the pupils’ group it was opened as. Open the ' +
+        'section’s other group instead.',
+    ),
+  chat_channel_one_per_section_audience: () =>
+    new ConflictException(
+      'That section already has this class group. Open it with ' +
+        'POST /v1/chat/sections/{sectionId}/groups, which returns the one there is.',
+    ),
   chat_course_author_still_learns: () =>
     new ForbiddenException(
       'You are no longer on this course - the seat ended with a refund, a withdrawal or ' +
@@ -349,6 +371,8 @@ export const SAFEGUARDING_REFUSALS: ReadonlySet<string> = new Set([
   'chat_channel_moderator_is_staff',
   'chat_course_seat_is_earned',
   'chat_course_guardian_observes',
+  'chat_section_seat_fits_audience',
+  'chat_section_seat_is_earned',
 ]);
 
 /**

@@ -231,6 +231,13 @@ export class ChatChannelSyncRow {
   @ApiProperty({ format: 'uuid' }) branchId!: string;
   @ApiProperty({ example: 'class_group' }) kind!: string;
   @ApiProperty({ format: 'uuid', nullable: true, type: String }) sectionId!: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    enum: ['parents', 'pupils'],
+    description: 'For a class group (kind section), whose it is; null otherwise (0306).',
+  })
+  audience?: string | null;
   @ApiProperty({ description: 'For a direct conversation, the other person’s name.' }) name!: string;
   @ApiProperty({ nullable: true, type: String }) topic!: string | null;
   @ApiProperty({ example: 'active' }) status!: string;

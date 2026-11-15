@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService, placementWithin } from '../authz/scope.service';
+import { recordDiscussionSeats } from '../chat/course-discussion';
 import type {
   AcademicClass,
   AcademicQuery,
@@ -634,6 +635,17 @@ export class AcademicService {
         },
         after: next,
       });
+
+      // A new class teacher takes over the section's class groups, by trigger
+      // (0306); this records the seats that moved beside the change.
+      if (next.classTeacherId !== before.class_teacher_id) {
+        await recordDiscussionSeats(
+          client,
+          audit,
+          { entityType: 'section', entityId: id, branchId: before.branch_id },
+          'a change of class teacher',
+        );
+      }
 
       return before.academic_year;
     });

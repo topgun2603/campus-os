@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 415 items, 781.1 engineer-days
+Weeks 15-22 - 416 items, 783.6 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -778,6 +778,7 @@ Weeks 15-22 - 415 items, 781.1 engineer-days
 | `S4-WEB-105` | WEB | 3 | Internal assessment screen: calculated marks with their inputs, confirm or override, and manual columns | S4-API-108 |
 | `S4-API-109` | API | 3 | Term result: each pupil's subject totals from the scheme, the grade, and pass or fail, published to families | S4-API-108 |
 | `S4-API-110` | API | 2 | Chat is its own module and School ERP includes it: a school without the LMS has teacher and parent chat | S4-API-37 |
+| `S4-API-111` | API | 2.5 | Class groups: each section's Parents and Pupils groups, kept by the register, and a teacher's list of the classes they teach | S4-API-110 |
 | `S4-WEB-106` | WEB | 2.5 | Report card: a term result as a printable PDF on the school's letterhead | S4-API-109, S4-API-73 |
 | `S4-WEB-107` | WEB | 0.5 | Date and time pickers open over a dialog instead of being clipped by its scrolling body | - |
 | `S4-MOB-32` | MOB | 2 | The parent app shows the term result: subject totals, internal marks by component, and the report card | S4-API-109, S3-API-31 |

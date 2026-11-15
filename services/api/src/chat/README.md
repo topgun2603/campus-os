@@ -69,7 +69,7 @@ with "messages after the last id I have": that ordering skips messages.
 
 | Call | Level | Use |
 | --- | --- | --- |
-| `GET /channels?archived=` | R | Your chat list: live seats only, your pinned conversations first, then newest message first. `archived=true` is your archive folder (left out otherwise). Each item: `id, kind, branchId, sectionId, name, topic, status, moderatorUserId, myRole, unreadCount, lastMessageAt, muted, mutedUntil, pinned, archived`. |
+| `GET /channels?archived=` | R | Your chat list: live seats only, your pinned conversations first, then newest message first. `archived=true` is your archive folder (left out otherwise). Each item: `id, kind, branchId, sectionId, audience, name, topic, status, moderatorUserId, myRole, unreadCount, lastMessageAt, muted, mutedUntil, pinned, archived`. |
 | `GET /channels/{id}` | R | Header and roster (`members`: `userId, label, partyKind, memberRole, onBehalfOfStudentId, joinedAt, leftAt`), including ended seats. `myRole: null` when your seat has ended. |
 | `PATCH /channels/{id}/preferences` | R | Your own list only: `{mute?: '8h'\|'1w'\|'always'\|'off', pinned?: bool, archived?: bool}` → `{channelId, mutedUntil, muted, pinned, archived}` (`mutedUntil` is `"infinity"` for always). Live seats only (`404` otherwise). Muting is yours to honour: suppress the notification sound; messages still arrive. |
 | `POST /channels` | W | Staff open a conversation with its roster in one request (see the contract for `CreateChatChannel`). |
@@ -110,6 +110,8 @@ with "messages after the last id I have": that ordering skips messages.
 | Call | Level | Use |
 | --- | --- | --- |
 | `GET /contacts?q=` | R | The new-chat picker (section 8). |
+| `GET /my-classes` | R | A teacher's classes and their two class groups (S4-API-111, last section). |
+| `POST /sections/{sectionId}/groups` `{audience}` | W | Open (or return) a section's Parents or Pupils group (S4-API-111). |
 | `GET /staff-directory?q=&branchId=` | W | Choosing a moderator. |
 | `GET /channels/{id}/unseated` | W | A course discussion's waiting list. |
 
@@ -406,3 +408,103 @@ lists; the parent is not seated as an observer by this route.
 Audit actions: `chat_channel.direct_opened`, `chat_channel.direct_returned`,
 `chat_channel.direct_refused` (`reason: chat_direct_not_offered`, or the
 database constraint that refused a seat).
+
+<!-- ===================================================== S4-API-111 ===== -->
+
+## S4-API-111 — a teacher's classes and their class groups
+
+The owner, 2026-11-15: teachers message the classes they teach individually
+(`POST /v1/chat/direct`, above) and by class groups. Every section has two:
+
+| Group | Name | Who is seated |
+| --- | --- | --- |
+| Parents | `"<section> Parents"` (e.g. `"Grade 9-B Parents"`) | every member of staff who teaches the section, and the guardians of every pupil enrolled in it (enrolled or suspended) |
+| Pupils | `"<section> Pupils"` | every member of staff who teaches the section, and every pupil enrolled in it who has a login of their own |
+
+"Teaches the section" is one rule, the database's (`chat_section_teacher`,
+0306): on the staff register, and the section's class teacher or timetabled in
+it. It is the same rule the one-to-one picker uses. A class group is a
+`kind: "section"` channel; the channel JSON (list, detail, the `chat-channels`
+sync feed) carries `sectionId` and `audience` (`"parents"`/`"pupils"`, null for
+every other kind).
+
+**The roster is the register's.** Nobody sends one. The group seats the class
+when it is opened and from then on the database moves the seats itself: a
+pupil admitted or moved into the section is seated, one who moves out, is
+withdrawn or leaves is unseated (and their guardians leave Parents with them),
+a guardian linked or unlinked follows, a teacher timetabled in or out follows.
+The client simply sees the channel appear in, or leave, `GET /channels` and the
+sync feed.
+
+**Who does what.** The section's class teacher moderates (or, when the section
+has none, the teacher who opened the group; when a class teacher is assigned
+later, moderation moves to them). Other teachers are staff members. Guardians
+in Parents and pupils in Pupils are **members and may post**. The moderator
+keeps every moderation power chat has: take a message down, make a seat an
+observer (it stays an observer through every later re-seat), remove somebody
+(they stay removed until a person adds them back - the register does not
+overrule a moderator). A Pupils group never seats a guardian and a Parents
+group never seats a pupil, whoever writes the seat (`403`).
+
+### `GET /v1/chat/my-classes` (chat R)
+
+The sections the caller teaches, on campuses within their reach; empty for
+anybody who teaches nothing (a parent, a pupil, a principal without a class).
+
+```json
+{ "classes": [ {
+  "sectionId": "uuid", "sectionName": "Grade 9-B", "className": "Grade 9", "branchId": "uuid",
+  "subjects": ["Science"], "isClassTeacher": true,
+  "pupilCount": 38, "guardianCount": 61,
+  "groups": {
+    "parents": { "channelId": "uuid|null", "unreadCount": 0, "lastMessageAt": "iso|null", "lastMessagePreview": "string|null" },
+    "pupils":  { "channelId": "uuid|null", "unreadCount": 0, "lastMessageAt": "iso|null", "lastMessagePreview": "string|null" }
+  } } ] }
+```
+
+- `sectionName` is the class and section together, as `GET /v1/me/timetable`
+  labels a lesson (`class.name + "-" + section.name`).
+- `subjects`: what the timetable has the caller teaching that section, by name;
+  `[]` for a class teacher with no lesson in it.
+- `pupilCount`: pupils placed in the section, enrolled or suspended.
+  `guardianCount`: their distinct guardian logins.
+- `channelId: null` = nobody has opened that group yet; open it with the POST
+  below. `unreadCount`, `lastMessageAt` and `lastMessagePreview` are bounded by
+  the caller's seat exactly as `GET /channels` is (0 / null without a seat).
+- `lastMessagePreview` is the first 140 characters of the last message the
+  caller may read, as they are shown it (its latest edit). It is `null` when
+  that message was withdrawn - **a withdrawn message's text is never
+  previewed, whoever reads** - and when it carried only files.
+
+### `POST /v1/chat/sections/{sectionId}/groups` (chat W)
+
+```json
+{ "audience": "parents" }      // or "pupils"
+```
+
+Always `200`, the same envelope as `POST /v1/chat/direct`:
+
+```json
+{ "created": true, "channel": { …ChatChannelDetail…, "sectionId": "…", "audience": "parents" } }
+```
+
+| What happens | When |
+| --- | --- |
+| a new `section` channel, `open`, everybody seated in the same transaction. `created: true` | the group does not exist yet |
+| the existing channel, the caller made sure of a staff seat. `created: false` | it exists - asking twice, or two teachers at once, never makes two (a transaction lock serialises them) |
+| `403`, nothing written, the attempt recorded | the caller does not teach that section (a principal included), or it is on a campus out of their reach; or they hold chat below W (every parent and pupil) |
+| `404` | no such section in this school (another school's section is not there) |
+| `400` | `audience` is not `parents` or `pupils` |
+
+Safe to queue offline and replay. Then post with
+`POST /v1/chat/channels/{channel.id}/messages` as usual.
+
+Audit actions: `chat_channel.class_group_opened` (`after.seated`: how many
+seats were taken), `chat_channel.class_group_returned`,
+`chat_channel.class_group_refused` (`reason: chat_class_group_not_teacher` or
+`chat_class_group_out_of_reach`). Seats the register moves later are recorded
+by the change that moved them as `course_discussion.seats_followed` where
+that change's handler reports them (a child's details or status, a family
+link, a login, a new class teacher); a timetable change moves them without an
+itemised row of its own.
+

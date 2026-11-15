@@ -7603,6 +7603,15 @@
             "description": "In this reader’s archive rather than their main list.",
             "type": "boolean"
           },
+          "audience": {
+            "description": "For a class group, whose it is: \"parents\" (the section’s guardians and its teachers) or \"pupils\" (its pupils with a login and its teachers). Null for every other kind.",
+            "enum": [
+              "parents",
+              "pupils"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "branchId": {
             "format": "uuid",
             "type": "string"
@@ -7664,6 +7673,7 @@
             "type": "boolean"
           },
           "sectionId": {
+            "description": "The section, for a class group (kind=section); null for every other kind.",
             "format": "uuid",
             "nullable": true,
             "type": "string"
@@ -7716,6 +7726,15 @@
           "archived": {
             "description": "In this reader’s archive rather than their main list.",
             "type": "boolean"
+          },
+          "audience": {
+            "description": "For a class group, whose it is: \"parents\" (the section’s guardians and its teachers) or \"pupils\" (its pupils with a login and its teachers). Null for every other kind.",
+            "enum": [
+              "parents",
+              "pupils"
+            ],
+            "nullable": true,
+            "type": "string"
           },
           "branchId": {
             "format": "uuid",
@@ -7771,6 +7790,7 @@
             "type": "boolean"
           },
           "sectionId": {
+            "description": "The section, for a class group (kind=section); null for every other kind.",
             "format": "uuid",
             "nullable": true,
             "type": "string"
@@ -7863,6 +7883,15 @@
             "nullable": true,
             "type": "string"
           },
+          "audience": {
+            "description": "For a class group (kind section), whose it is; null otherwise (0306).",
+            "enum": [
+              "parents",
+              "pupils"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "branchId": {
             "format": "uuid",
             "type": "string"
@@ -7924,6 +7953,75 @@
           "left",
           "archivedAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ChatClassGroupResult": {
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/ChatChannelDetail"
+          },
+          "created": {
+            "description": "True when this request opened the group; false when it was already open and is returned. Asking twice never makes two.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "created",
+          "channel"
+        ],
+        "type": "object"
+      },
+      "ChatClassGroupState": {
+        "properties": {
+          "channelId": {
+            "description": "The group’s channel, or null while nobody has opened it. Open it with POST /v1/chat/sections/{sectionId}/groups.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastMessageAt": {
+            "description": "When the last message the caller may read landed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastMessagePreview": {
+            "description": "The first 140 characters of that message, as the caller is shown it (its latest edit). Null when there is none, when it carried only files, and when it was withdrawn - a withdrawn message’s text is never previewed, whoever is reading.",
+            "nullable": true,
+            "type": "string"
+          },
+          "unreadCount": {
+            "description": "Messages after the caller’s watermark, counted as the channel list counts them. 0 when the group is not open or the caller has no seat in it.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "unreadCount"
+        ],
+        "type": "object"
+      },
+      "ChatClassGroups": {
+        "properties": {
+          "parents": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatClassGroupState"
+              }
+            ],
+            "description": "\"<section> Parents\": the section’s teachers and the guardians of its pupils."
+          },
+          "pupils": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatClassGroupState"
+              }
+            ],
+            "description": "\"<section> Pupils\": the section’s teachers and its pupils who have a login."
+          }
+        },
+        "required": [
+          "parents",
+          "pupils"
         ],
         "type": "object"
       },
@@ -8583,6 +8681,81 @@
         },
         "required": [
           "at"
+        ],
+        "type": "object"
+      },
+      "ChatMyClass": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 9",
+            "type": "string"
+          },
+          "groups": {
+            "$ref": "#/components/schemas/ChatClassGroups"
+          },
+          "guardianCount": {
+            "description": "Distinct guardian logins of those pupils - who the Parents group seats.",
+            "example": 61,
+            "type": "number"
+          },
+          "isClassTeacher": {
+            "description": "The caller is this section’s class teacher, and so moderates its groups.",
+            "type": "boolean"
+          },
+          "pupilCount": {
+            "description": "Pupils placed in the section, enrolled or suspended.",
+            "example": 38,
+            "type": "number"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionName": {
+            "description": "The class and section together, as the teacher’s timetable (GET /v1/me/timetable) labels it.",
+            "example": "Grade 9-B",
+            "type": "string"
+          },
+          "subjects": {
+            "description": "What the timetable has the caller teaching this section, by name. Empty for a class teacher with no lesson in it.",
+            "example": [
+              "Science"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sectionId",
+          "sectionName",
+          "className",
+          "branchId",
+          "subjects",
+          "isClassTeacher",
+          "pupilCount",
+          "guardianCount",
+          "groups"
+        ],
+        "type": "object"
+      },
+      "ChatMyClasses": {
+        "properties": {
+          "classes": {
+            "description": "Every section the caller teaches - its class teacher, or timetabled in it, while on the staff register (chat_section_teacher, 0306) - on a campus within their reach. Empty for anybody who teaches nothing, a parent and a pupil included.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMyClass"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "classes"
         ],
         "type": "object"
       },
@@ -14026,6 +14199,15 @@
       },
       "CreateChatChannel": {
         "properties": {
+          "audience": {
+            "default": "pupils",
+            "description": "For kind=section only: whose class group this is. A section has one parents group and one pupils group; a pupils group seats only that section’s pupils and a parents group only their guardians (beside staff), whoever writes the seat. Omitted, a section channel is the pupils group. Ignored for every other kind. POST /v1/chat/sections/{sectionId}/groups opens either with the roster kept by the register.",
+            "enum": [
+              "parents",
+              "pupils"
+            ],
+            "type": "string"
+          },
           "branchId": {
             "description": "The campus. A conversation belongs to one, deliberately: a message visible across branches would cross the scope every grant in this system is written in terms of.",
             "format": "uuid",
@@ -33229,6 +33411,22 @@
           "settingUp",
           "stuck",
           "medianDaysToLive"
+        ],
+        "type": "object"
+      },
+      "OpenChatClassGroup": {
+        "properties": {
+          "audience": {
+            "description": "Which of the section’s two groups: its parents’, or its pupils’.",
+            "enum": [
+              "parents",
+              "pupils"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "audience"
         ],
         "type": "object"
       },
@@ -65380,6 +65578,34 @@
         ]
       }
     },
+    "/v1/chat/my-classes": {
+      "get": {
+        "description": "Every section the caller teaches - its class teacher, or timetabled in it, while on the staff register - on a campus within their reach, with what they teach it, how many pupils and guardians it has, and its two class groups: \"<section> Parents\" and \"<section> Pupils\". A group nobody has opened has a null channelId. Unread counts, last message times and previews are bounded by the caller’s seat as the channel list is; a withdrawn message is never previewed. Anybody who teaches nothing gets an empty list.",
+        "operationId": "listMyChatClasses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMyClasses"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The sections I teach, with their parents and pupils groups",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/v1/chat/search": {
       "get": {
         "description": "Within what this person’s seats read and nowhere else: never past the end of a seat, never a withdrawn message, never one still held for quiet hours unless they sent it, and the text matched is the version they are shown. Newest first.",
@@ -65445,6 +65671,59 @@
           }
         ],
         "summary": "Search my conversations",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/sections/{sectionId}/groups": {
+      "post": {
+        "description": "For a teacher of the section only. Opens \"<section> Parents\" - the section’s teachers and the guardians of its pupils - or \"<section> Pupils\" - its teachers and its pupils who have a login - with everybody seated in the same transaction, moderated by the section’s class teacher (or, when it has none, by the caller). Nobody is sent: the database seats the class from the register, and from then on moves the seats itself as pupils join and leave the section, guardians are linked and unlinked, and teachers are timetabled in and out (0306). Guardians and pupils are members and may post; the moderator keeps every moderation power. When the group already exists the caller is made sure of a seat and it is returned - asking twice never makes two. Opened, returned and refused are all recorded.",
+        "operationId": "openChatClassGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenChatClassGroup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatClassGroupResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a teacher of that section, or a section on a campus out of reach; or no chat W."
+          },
+          "404": {
+            "description": "No such section in this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open (or return) a section’s parents or pupils group",
         "tags": [
           "chat"
         ]

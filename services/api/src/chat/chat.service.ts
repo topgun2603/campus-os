@@ -57,6 +57,7 @@ import type {
   ChatSendResult,
   ChatWithdrawnList,
   ChannelKind,
+  ChatGroupAudience,
   CreateChatChannel,
   MemberRole,
   NameChatModerator,
@@ -160,6 +161,7 @@ interface ChannelRow {
   kind: ChannelKind;
   branch_id: string;
   section_id: string | null;
+  audience: ChatGroupAudience | null;
   name: string;
   topic: string | null;
   status: ChatChannelSummary['status'];
@@ -275,7 +277,7 @@ export class ChatService {
     standing: Standing,
   ): Promise<Visible> {
     const { rows } = await client.query<ChannelRow & { seat_exists: boolean }>(
-      `SELECT c.id, c.kind, c.branch_id, c.section_id, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
+      `SELECT c.id, c.kind, c.branch_id, c.section_id, c.audience, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
               c.moderator_user_id,
               m.member_role, m.left_at, m.last_read_message_id,
               (m.user_id IS NOT NULL) AS seat_exists,
@@ -333,7 +335,7 @@ export class ChatService {
      */
     const rows = await this.db.withTenant(tenantId, async (client) => {
       const result = await client.query<ChannelRow>(
-        `SELECT c.id, c.kind, c.branch_id, c.section_id, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
+        `SELECT c.id, c.kind, c.branch_id, c.section_id, c.audience, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
                 c.moderator_user_id, m.member_role, m.left_at, m.last_read_message_id,
                 ${MUTED_UNTIL}, m.list_pinned_at, m.list_archived_at,
                 ${LAST_MESSAGE_AT},
@@ -364,7 +366,7 @@ export class ChatService {
 
     const rows = await this.db.withTenant(tenantId, async (client) => {
       const result = await client.query<ChannelRow>(
-        `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+        `SELECT c.id, c.kind, c.branch_id, c.section_id, c.audience, c.name, c.topic, c.status,
                 c.moderator_user_id,
                 NULL::text AS member_role, NULL::timestamptz AS left_at,
                 NULL::uuid AS last_read_message_id,
@@ -401,7 +403,7 @@ export class ChatService {
       );
 
       const counted = await client.query<ChannelRow>(
-        `SELECT c.id, c.kind, c.branch_id, c.section_id, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
+        `SELECT c.id, c.kind, c.branch_id, c.section_id, c.audience, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
                 c.moderator_user_id, m.member_role, m.left_at, m.last_read_message_id,
                 ${LAST_MESSAGE_AT},
                 ${UNREAD_COUNT}
@@ -441,9 +443,9 @@ export class ChatService {
       return await this.db.mutate(async (client, audit) => {
         const created = await client.query<{ id: string; kind: ChannelKind; status: string }>(
           `INSERT INTO chat_channel
-             (tenant_id, branch_id, kind, section_id, name, topic, moderator_user_id,
+             (tenant_id, branch_id, kind, section_id, audience, name, topic, moderator_user_id,
               status, created_by_user_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7,
+           VALUES ($1, $2, $3, $4, $9, $5, $6, $7,
                    CASE WHEN $7::uuid IS NULL THEN 'pending_moderator' ELSE 'open' END, $8)
            RETURNING id, kind, status`,
           [
@@ -455,6 +457,9 @@ export class ChatService {
             body.topic ?? null,
             body.moderatorUserId ?? null,
             userId,
+            // A section channel names its audience (0306). Sent without one,
+            // it is a pupils' group - what every class channel was before.
+            body.kind === 'section' ? (body.audience ?? 'pupils') : null,
           ],
         );
 
@@ -793,7 +798,9 @@ export class ChatService {
         if (remove.length) {
           const left = await client.query<{ user_id: string }>(
             `UPDATE chat_channel_member
-                SET left_at = now()
+                SET left_at = now(),
+                    -- A person ended it, so the register does not put it back (0306).
+                    kept_by_register = false
               WHERE tenant_id = $1 AND channel_id = $2
                 AND user_id = ANY($3::uuid[])
                 AND left_at IS NULL
@@ -2457,7 +2464,7 @@ export class ChatService {
     standing: Standing,
   ): Promise<Visible> {
     const { rows } = await client.query<ChannelRow>(
-      `SELECT c.id, c.kind, c.branch_id, c.section_id, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
+      `SELECT c.id, c.kind, c.branch_id, c.section_id, c.audience, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
               c.moderator_user_id,
               m.member_role, m.left_at, m.last_read_message_id,
               NULL::timestamptz AS last_message_at, NULL::text AS unread_count
@@ -2528,7 +2535,10 @@ export class ChatService {
           SET member_role = excluded.member_role,
               party_kind = excluded.party_kind,
               on_behalf_of_student_id = excluded.on_behalf_of_student_id,
-              left_at = NULL
+              left_at = NULL,
+              -- A person wrote this seat (0306): a class group's re-seat
+              -- leaves it to them.
+              kept_by_register = false
        RETURNING user_id`,
       [
         tenantId,
@@ -2615,7 +2625,7 @@ export class ChatService {
     channelId: string,
   ): Promise<ChatChannelDetail> {
     const { rows } = await client.query<ChannelRow>(
-      `SELECT c.id, c.kind, c.branch_id, c.section_id, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
+      `SELECT c.id, c.kind, c.branch_id, c.section_id, c.audience, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
               c.moderator_user_id, m.member_role, m.left_at, m.last_read_message_id,
               ${LAST_MESSAGE_AT},
               ${UNREAD_COUNT}
@@ -2712,6 +2722,7 @@ export class ChatService {
       kind: row.kind,
       branchId: row.branch_id,
       sectionId: row.section_id,
+      audience: row.audience ?? null,
       name: row.name,
       topic: row.topic,
       status: row.status,
@@ -2753,7 +2764,7 @@ export class ChatService {
  * after somebody left would tell them the room was still talking. Where the
  * reader has no seat - a review at A - there is no seat to bound it by.
  */
-const UNREAD_COUNT = `(
+export const UNREAD_COUNT = `(
   SELECT count(*) FROM chat_message x
    WHERE x.tenant_id = c.tenant_id
      AND x.channel_id = c.id
@@ -2807,7 +2818,7 @@ export const CHANNEL_NAME_FOR = (viewer: string): string =>
 const MUTED_UNTIL = `CASE WHEN m.muted_until = 'infinity' THEN 'infinity'
   ELSE to_char(m.muted_until AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END AS muted_until`;
 
-const LAST_MESSAGE_AT = `(
+export const LAST_MESSAGE_AT = `(
   SELECT max(x.received_at) FROM chat_message x
    WHERE x.tenant_id = c.tenant_id
      AND x.channel_id = c.id

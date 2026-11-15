@@ -14,6 +14,8 @@ import { ChatDirectController } from './direct.controller';
 import { ChatDirectService } from './direct.service';
 import { DoubtsController } from './doubts.controller';
 import { DoubtsService } from './doubts.service';
+import { ChatClassGroupsController } from './class-groups.controller';
+import { ChatClassGroupsService } from './class-groups.service';
 
 /**
  * Chat and doubts over the channel and message tables, over REST and, since
@@ -28,6 +30,9 @@ import { DoubtsService } from './doubts.service';
  * DoubtsController is a teacher's unanswered doubts (S3-API-37): a query over
  * the same tables under the same read rules, asked once on the server rather
  * than worked out by every client from every channel's feed.
+ *
+ * ChatClassGroupsController is a teacher's classes and their parents and
+ * pupils groups (S4-API-111), whose rosters the database keeps (0306).
  */
 @Module({
   imports: [AuthModule],
@@ -39,6 +44,7 @@ import { DoubtsService } from './doubts.service';
     { provide: UploadScanner, useFactory: () => createScanner() },
     ChatDirectService,
     DoubtsService,
+    ChatClassGroupsService,
     ChatPush,
   ],
   exports: [
@@ -49,6 +55,7 @@ import { DoubtsService } from './doubts.service';
     UploadScanner,
     ChatDirectService,
     DoubtsService,
+    ChatClassGroupsService,
     ChatPush,
     AuthModule,
   ],
@@ -70,6 +77,7 @@ export class ChatModule {}
     ChatMediaController,
     ChatDirectController,
     DoubtsController,
+    ChatClassGroupsController,
   ],
   providers: [ChatGateway],
 })

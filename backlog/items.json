@@ -8156,6 +8156,17 @@
       "notes": "ADR-0035 (owner, 2026-11-15: a school that holds School ERP but not the LMS must have teacher-parent chat). Chat was gated on smart_lms, which only the LMS product opens, so at a school holding School ERP and Transport teachers had no Class tab and parents no Messages tab. A new module key `chat`, owned by school_erp and placed in the Communication plug-in module; the levels mean what they did under smart_lms (R take part, W moderate, A read a conversation one is not in). A migration writes a chat cell, at the same level and field mask, on every role holding smart_lms, so nobody gains or loses chat; the preset matrix holds chat where it held smart_lms. Only chat moves: library, homework, courses, practice, purchases and the rest stay on smart_lms. Console nav (Doubts & groups) and channel moderation, and the mobile Messages and Class tabs, follow. Notices and push (S4-API-43) are not moved by this item."
     },
     {
+      "id": "S4-API-111",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "Class groups: each section's Parents and Pupils groups, kept by the register, and a teacher's list of the classes they teach",
+      "deps": [
+        "S4-API-110"
+      ],
+      "notes": "Owner, 2026-11-15: \"Teachers can send messages to the group of classes they teach, individually and by class groups\"; two groups per section. Migration 0306: chat_channel.audience ('parents'|'pupils') required exactly for kind=section, one of each per section (existing section channels become 'pupils', or 'parents' when they seated only guardians; no roster moved). Rosters follow the register in the database, as course discussions do (0052): triggers on student, student_guardian, timetable_entry, section and staff re-seat; chat_section_teacher (class teacher or timetabled, on the staff register) is the one definition of who teaches a section and chat_teaches now calls it. The class teacher moderates (else the opener); guardians in Parents and pupils in Pupils are members who post. GET /v1/chat/my-classes (chat R) and POST /v1/chat/sections/:id/groups {audience} (chat W, idempotent, audited); channel JSON gains audience. One-to-one (/chat/direct) unchanged. Mobile: S4-MOB-35."
+    },
+    {
       "id": "S4-WEB-106",
       "slice": 4,
       "area": "WEB",

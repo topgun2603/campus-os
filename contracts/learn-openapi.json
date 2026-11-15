@@ -1019,6 +1019,15 @@
             "description": "In this reader’s archive rather than their main list.",
             "type": "boolean"
           },
+          "audience": {
+            "description": "For a class group, whose it is: \"parents\" (the section’s guardians and its teachers) or \"pupils\" (its pupils with a login and its teachers). Null for every other kind.",
+            "enum": [
+              "parents",
+              "pupils"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "branchId": {
             "format": "uuid",
             "type": "string"
@@ -1080,6 +1089,7 @@
             "type": "boolean"
           },
           "sectionId": {
+            "description": "The section, for a class group (kind=section); null for every other kind.",
             "format": "uuid",
             "nullable": true,
             "type": "string"

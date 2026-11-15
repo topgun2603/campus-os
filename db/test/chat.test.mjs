@@ -160,8 +160,10 @@ async function channel(ctx, overrides = {}) {
 
   const { rows } = await db.query(
     `INSERT INTO chat_channel
-       (tenant_id, branch_id, kind, section_id, name, moderator_user_id, status, created_by_user_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $6) RETURNING id`,
+       (tenant_id, branch_id, kind, section_id, name, moderator_user_id, status, created_by_user_id,
+        audience)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $6,
+             CASE WHEN $3::text = 'section' THEN 'pupils' END) RETURNING id`,
     [ctx.tenant, ctx.branch, kind, section, name, moderator, status],
   );
   return rows[0].id;
@@ -833,24 +835,45 @@ test('a section channel points at a section and nothing else does', async () => 
 
   // And the other direction: a section channel with no section.
   await rejects(
-    `INSERT INTO chat_channel (tenant_id, branch_id, kind, name, moderator_user_id, status)
-     VALUES ($1, $2, 'section', 'Nowhere', $3, 'open')`,
+    `INSERT INTO chat_channel (tenant_id, branch_id, kind, audience, name, moderator_user_id, status)
+     VALUES ($1, $2, 'section', 'pupils', 'Nowhere', $3, 'open')`,
     [ctx.tenant, ctx.branch, ctx.teacher],
     'chat_channel_section_matches_kind',
   );
 });
 
-test('one class group per section', async () => {
-  // Two "9-B" channels is how half a class ends up in a thread nobody else can
-  // see, with no way to tell which one is the real one.
+test('one pupils group and one parents group per section (0306)', async () => {
+  // Two "9-B Pupils" channels is how half a class ends up in a thread nobody
+  // else can see, with no way to tell which one is the real one.
   const ctx = await school();
   await channel(ctx, { kind: 'section', section: ctx.section, name: '9-B' });
 
   await rejects(
-    `INSERT INTO chat_channel (tenant_id, branch_id, kind, section_id, name, moderator_user_id, status)
-     VALUES ($1, $2, 'section', $3, '9-B again', $4, 'open')`,
+    `INSERT INTO chat_channel (tenant_id, branch_id, kind, section_id, audience, name, moderator_user_id, status)
+     VALUES ($1, $2, 'section', $3, 'pupils', '9-B again', $4, 'open')`,
     [ctx.tenant, ctx.branch, ctx.section, ctx.teacher],
-    'chat_channel_one_per_section',
+    'chat_channel_one_per_section_audience',
+  );
+
+  // The parents' group is the other one, and there may be one of it.
+  await db.query(
+    `INSERT INTO chat_channel (tenant_id, branch_id, kind, section_id, audience, name, moderator_user_id, status)
+     VALUES ($1, $2, 'section', $3, 'parents', '9-B Parents', $4, 'open')`,
+    [ctx.tenant, ctx.branch, ctx.section, ctx.teacher],
+  );
+
+  // A section channel says whose it is, and nothing else does.
+  await rejects(
+    `INSERT INTO chat_channel (tenant_id, branch_id, kind, section_id, name, moderator_user_id, status)
+     VALUES ($1, $2, 'section', $3, '9-B whose?', $4, 'open')`,
+    [ctx.tenant, ctx.branch, ctx.section, ctx.teacher],
+    'chat_channel_section_has_audience',
+  );
+  await rejects(
+    `INSERT INTO chat_channel (tenant_id, branch_id, kind, audience, name, moderator_user_id, status)
+     VALUES ($1, $2, 'group', 'parents', 'Parents?', $3, 'open')`,
+    [ctx.tenant, ctx.branch, ctx.teacher],
+    'chat_channel_section_has_audience',
   );
 });
 
