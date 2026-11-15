@@ -39,9 +39,9 @@ void main() {
     expect(CosAccents.indigo.dark.ink, CosTokens.dark.colorSurfaceInk);
   });
 
-  test("the phone's register is generated, and larger than the console's", () {
-    expect(CosMobileType.body.fontSize, 15);
-    expect(CosMobileType.body.fontSize, greaterThan(CosType.body.fontSize!));
+  test("the phone's register is generated, and no smaller than the console's", () {
+    expect(CosMobileType.body.fontSize, 14);
+    expect(CosMobileType.body.fontSize, greaterThanOrEqualTo(CosType.body.fontSize!));
     expect(CosMobileLayout.touchTarget, 48);
     expect(CosMobileType.overline.fontFamily, CosFont.mono);
     // Hindi finds its face through the fallback on every style.

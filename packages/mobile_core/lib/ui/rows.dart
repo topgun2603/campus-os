@@ -61,7 +61,7 @@ class CosListRow extends StatelessWidget {
 
     final row = ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: dense ? CosMobileLayout.touchTarget : 60,
+        minHeight: dense ? CosMobileLayout.touchTarget : 56,
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(

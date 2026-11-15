@@ -5699,6 +5699,17 @@
       "notes": "Owner, 2026-11-15: \"Teachers can send messages to the group of classes they teach, individually and by class groups, and give a better, dramatic, creative design for the class section and chat section.\" Chosen: two groups per class (\"9-B Parents\", \"9-B Pupils\") and the Classroom cards look. Teacher Class tab: a gradient hero card per section (hue stable per section id), the section large, subjects, pupil count, today's register as a ring, Message parents / Message pupils with unread counts. Messages: a Class groups strip (teacher: GET /v1/chat/my-classes, unopened groups open via POST /v1/chat/sections/:id/groups; parent and pupil: their section channels), group threads with a class-coloured header and bubbles. Offline: cards render from the mirror, group buttons disabled; 403 or chat not held for writing hides them. S4-API-111 is built in parallel and was not in this registry when the item was written. packages/mobile_core/lib/ui/classroom.dart, apps/mobile/lib/src/chat/class_groups.dart."
     },
     {
+      "id": "S4-MOB-36",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2,
+      "title": "A smaller phone type scale and tighter phone spacing: the school and Learn apps read too large at system font scale 1.0",
+      "deps": [
+        "S4-MOB-35"
+      ],
+      "notes": "Owner, 2026-11-15: \"Reduce the font size and make it look better on the mobile phone.\" On a 1080x2412 / 480dpi phone at font scale 1.0 the apps read too large. packages/tokens/src/tokens.json mobile.type: display 32 to 26, metric 28 to 24, headline 24 to 20, title 18 to 16, subtitle 16 to 15, body 15 to 14, label 14 to 13, caption 13 to 12, overline 11 to 10.5; the 800 weights ease to 700. mobile.layout: gutter 20 to 16, cardPadding 16 to 14, navBar 72 to 64, appBar 56 to 52, avatar 40 to 36, avatarLarge 48 to 44; touchTarget stays 48. Regenerated with build:dart, not hand-edited; the console's CosType is untouched. Row, quick-tile and chat-row minimum heights follow, and the S4-MOB-35 classroom cards use the scale. Linux goldens regenerated."
+    },
+    {
       "id": "S4-WEB-37",
       "slice": 4,
       "area": "WEB",

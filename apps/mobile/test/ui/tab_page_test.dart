@@ -147,7 +147,7 @@ void main() {
       expect(height(), greaterThan(whole - 130), reason: 'mid-way, not done');
       await tester.pumpAndSettle();
       final folded = height();
-      expect(folded, lessThan(whole - 60));
+      expect(folded, lessThan(whole - 40));
 
       await _pump(tester, page());
       await tester.drag(find.byType(ListView), const Offset(0, -1500));

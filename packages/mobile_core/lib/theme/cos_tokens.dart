@@ -837,26 +837,26 @@ abstract final class CosType {
 /// which is the console's: these are read at arm's length. Colour comes
 /// from the theme; the Devanagari fallback travels with every style.
 abstract final class CosMobileType {
-  static const TextStyle display = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 32.0, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.8);
-  static const TextStyle metric = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 28.0, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.6);
-  static const TextStyle headline = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 24.0, fontWeight: FontWeight.w800, height: 1.25, letterSpacing: -0.5);
-  static const TextStyle title = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 18.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.2);
-  static const TextStyle subtitle = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 16.0, fontWeight: FontWeight.w700, height: 1.35, letterSpacing: -0.1);
-  static const TextStyle body = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 15.0, fontWeight: FontWeight.w500, height: 1.5, letterSpacing: 0.0);
-  static const TextStyle label = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 14.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0.0);
-  static const TextStyle caption = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 13.0, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.0);
-  static const TextStyle overline = TextStyle(fontFamily: CosFont.mono, fontFamilyFallback: CosFont.monoFallback, fontSize: 11.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0.88);
+  static const TextStyle display = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 26.0, fontWeight: FontWeight.w700, height: 1.15, letterSpacing: -0.6);
+  static const TextStyle metric = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 24.0, fontWeight: FontWeight.w700, height: 1.1, letterSpacing: -0.5);
+  static const TextStyle headline = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 20.0, fontWeight: FontWeight.w700, height: 1.25, letterSpacing: -0.4);
+  static const TextStyle title = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 16.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.2);
+  static const TextStyle subtitle = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 15.0, fontWeight: FontWeight.w700, height: 1.35, letterSpacing: -0.1);
+  static const TextStyle body = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 14.0, fontWeight: FontWeight.w500, height: 1.5, letterSpacing: 0.0);
+  static const TextStyle label = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 13.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0.0);
+  static const TextStyle caption = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 12.0, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.0);
+  static const TextStyle overline = TextStyle(fontFamily: CosFont.mono, fontFamilyFallback: CosFont.monoFallback, fontSize: 10.5, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0.84);
 }
 
 /// The phone's layout dimensions. `touchTarget` is 48, not the console's 44.
 abstract final class CosMobileLayout {
-  static const double gutter = 20.0;
-  static const double cardPadding = 16.0;
+  static const double gutter = 16.0;
+  static const double cardPadding = 14.0;
   static const double touchTarget = 48.0;
-  static const double navBar = 72.0;
-  static const double appBar = 56.0;
-  static const double avatar = 40.0;
-  static const double avatarLarge = 48.0;
+  static const double navBar = 64.0;
+  static const double appBar = 52.0;
+  static const double avatar = 36.0;
+  static const double avatarLarge = 44.0;
   static const double contentMax = 600.0;
 }
 

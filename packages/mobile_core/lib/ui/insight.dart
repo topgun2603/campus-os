@@ -278,7 +278,7 @@ class QuickTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(CosRadius.card),
       ),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 84),
+        constraints: const BoxConstraints(minHeight: 76),
         padding: const EdgeInsets.symmetric(
           vertical: CosSpace.base,
           horizontal: 6,

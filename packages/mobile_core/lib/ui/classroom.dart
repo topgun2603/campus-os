@@ -194,7 +194,7 @@ class ClassHeroCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: CosMobileType.display.copyWith(
                                   color: _onClass,
-                                  fontSize: 40,
+                                  fontSize: 32,
                                   height: 1.1,
                                 ),
                               ),

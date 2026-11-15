@@ -1616,7 +1616,7 @@ class ChatListRow extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final fresh = unread > 0;
     final previewStyle = CosMobileType.caption.copyWith(
-      fontSize: 14,
+      fontSize: 13,
       color: fresh ? t.colorTextSecondary : t.colorTextMuted,
       fontWeight: fresh ? CosWeight.semibold : CosWeight.medium,
     );
@@ -1670,7 +1670,7 @@ class ChatListRow extends StatelessWidget {
       onLongPress: onLongPress,
       semanticLabel: spoken,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 76),
+        constraints: const BoxConstraints(minHeight: 68),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: CosMobileLayout.gutter,
@@ -1680,7 +1680,7 @@ class ChatListRow extends StatelessWidget {
             children: [
               CosAvatar(
                 name: name,
-                size: 52,
+                size: 46,
                 online: online,
                 icon: group ? Icons.groups_rounded : null,
               ),
