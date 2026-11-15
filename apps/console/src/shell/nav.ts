@@ -221,10 +221,10 @@ export const NAV: readonly NavGroup[] = [
        */
       { label: 'Timetable', to: '/timetable', module: 'student_records', icon: 'timetable', hue: 'teal' },
       /*
-       * The handoff's own address for the studio. /exams still answers, and
-       * sends anybody who types it here.
+       * The exam planner (S4-WEB-102); the AI Studio stays at /exams/studio,
+       * one link away. /exams still answers, and sends anybody who types it here.
        */
-      { label: 'Exams', to: '/exams/studio', module: 'exams_grading', icon: 'exams', hue: 'purple', canAwait: true },
+      { label: 'Exams', to: '/exams/planner', module: 'exams_grading', icon: 'exams', hue: 'purple', canAwait: true },
       { label: 'Learning', to: '/lms', module: 'smart_lms', icon: 'learning', hue: 'blue' },
       /*
        * Doubts and study groups, beside the library they come out of.

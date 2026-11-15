@@ -20,6 +20,7 @@ export function DatePicker({
   placeholder,
   clearLabel,
   min,
+  max,
   disabled = false,
   locale = 'en',
   className,
@@ -32,6 +33,7 @@ export function DatePicker({
   placeholder: string;
   clearLabel?: string;
   min?: string;
+  max?: string;
   disabled?: boolean;
   locale?: string;
   className?: string;
@@ -78,7 +80,9 @@ export function DatePicker({
       <Calendar
         locale={locale}
         {...(selected ? { selected, defaultMonth: selected } : {})}
-        {...(min ? { disabled: { before: dayToDate(min) } } : {})}
+        {...(min || max
+          ? { disabled: [...(min ? [{ before: dayToDate(min) }] : []), ...(max ? [{ after: dayToDate(max) }] : [])] }
+          : {})}
         onSelect={(date) => {
           onChange(date ? dateToDay(date) : '');
           setOpen(false);

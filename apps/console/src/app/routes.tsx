@@ -154,6 +154,8 @@ import { CourseAuthoringScreen } from '../lms/CourseAuthoringScreen.js';
 import { apiAuthoringSource } from '../lms/authoring.source.js';
 import { ExamStudioScreen } from '../exams/ExamStudioScreen.js';
 import { apiExamsSource } from '../exams/exams.source.js';
+import { ExamPlannerScreen } from '../exams/ExamPlannerScreen.js';
+import { apiPlannerSource } from '../exams/planner.source.js';
 import { AnswerSheetScreen } from '../answer-sheets/AnswerSheetScreen.js';
 import { apiSheetsSource } from '../answer-sheets/sheets.source.js';
 import { PlayerScreen } from '../lms/PlayerScreen.js';
@@ -205,9 +207,11 @@ const NOT_BUILT: Record<string, { title: string; item: string }> = {
 export { NAV_PATHS } from '../shell/nav.js';
 
 /** The module each path reads, from the same table the rail is built from. */
-const MODULE_OF: Record<string, string> = Object.fromEntries(
-  NAV.flatMap((g) => g.items.map((i) => [i.to, i.module] as const)),
-);
+const MODULE_OF: Record<string, string> = {
+  ...Object.fromEntries(NAV.flatMap((g) => g.items.map((i) => [i.to, i.module] as const))),
+  // The AI Studio is reached from the planner rather than the rail, and reads the same module.
+  '/exams/studio': 'exams_grading',
+};
 
 /** The second module that also opens a path, where there is one (Facilities & hostel). */
 const ALSO_MODULE_OF: Record<string, string> = Object.fromEntries(
@@ -1726,6 +1730,22 @@ function AuthorCourses() {
  */
 const exams = apiExamsSource(api);
 
+const planner = apiPlannerSource(api);
+
+const examPlannerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/exams/planner',
+  component: ExamPlanner,
+});
+
+function ExamPlanner() {
+  return (
+    <Gated path="/exams/planner">
+      <ExamPlannerScreen source={planner} />
+    </Gated>
+  );
+}
+
 const examStudioRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/exams/studio',
@@ -1765,7 +1785,7 @@ function AnswerSheets() {
 
 /**
  * /exams was the rail's address while the screen was a placeholder, and it is
- * the one somebody types. It goes to the studio rather than to a 404.
+ * the one somebody types. It goes to the planner rather than to a 404.
  */
 const examsRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -1773,7 +1793,7 @@ const examsRoute = createRoute({
   beforeLoad: () => {
     // TanStack's redirect is a thrown value by design: the router catches it before anything renders.
     // eslint-disable-next-line @typescript-eslint/only-throw-error
-    throw redirect({ to: '/exams/studio' });
+    throw redirect({ to: '/exams/planner' });
   },
 });
 
@@ -1890,6 +1910,7 @@ export const routeTree = rootRoute.addChildren([
   timetableCreateRoute,
   examsRoute,
   answerSheetsRoute,
+  examPlannerRoute,
   examStudioRoute,
   galleryRoute,
 ]);

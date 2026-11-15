@@ -99,21 +99,21 @@ test('transport is a screen, not a placeholder', async () => {
   assert.ok(!html.includes('This screen is not built yet'));
 });
 
-test('the exam studio is at the handoff’s address, and /exams goes there', async () => {
-  // The screen map says /exams/studio. The rail points there, and the old
-  // address redirects rather than 404ing for anybody who typed it.
-  const html = await at('/exams/studio');
-  assert.match(html, /data-screen="exam-studio"/);
-  assert.match(html, /AI Exam Studio/);
-  assert.ok(NAV_PATHS.includes('/exams/studio'));
+test('the exam planner is the rail’s Exams, the studio is one link away, and /exams goes to the planner', async () => {
+  const html = await at('/exams/planner');
+  assert.match(html, /data-screen="exam-planner"/);
+  assert.ok(NAV_PATHS.includes('/exams/planner'));
   assert.ok(!NAV_PATHS.includes('/exams'));
+  const studio = await at('/exams/studio');
+  assert.match(studio, /data-screen="exam-studio"/);
+  assert.match(studio, /AI Exam Studio/);
 
   // Asked of the route rather than of a rendered router: in node the router
   // runs as a server and hands a redirect back instead of following it.
   const { routeTree } = await import('../dist-test/app/routes.js');
   const old = routeTree.children.find((r) => r.options.path === '/exams');
   assert.ok(old, '/exams still answers');
-  assert.throws(() => old.options.beforeLoad(), (thrown) => thrown.options?.to === '/exams/studio');
+  assert.throws(() => old.options.beforeLoad(), (thrown) => thrown.options?.to === '/exams/planner');
 });
 
 test('an address nothing answers to says so, inside the shell', async () => {
