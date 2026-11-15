@@ -8024,6 +8024,138 @@
         "S4-MOB-26"
       ],
       "notes": "Found building S4-MOB-30 (2026-11-14): after a fresh pnpm mobile:client, contracts/dart/lib/src/serializers.g.dart refers to Uint8List without importing dart:typed_data, so no Flutter test can load (kit_items included). It comes from the support-ticket upload models, not from S4-MOB-30. The agent added the import by hand to the gitignored generated file only to run its tests. Fix it where the client is generated (scripts/dart-client.mjs or the generator config), the way S4-MOB-26 fixed the build field, and check CI's Dart client job. Also seen: parent_home_test \"a refresh that fails offline keeps the figures\" fails on a 9:00 AM time-format match on this laptop, with or without S4-MOB-30."
+    },
+    {
+      "id": "S4-API-105",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Exam planner: an exam plan across many classes, a date sheet per class, and marks-only papers",
+      "deps": [
+        "S3-API-02",
+        "S4-API-69",
+        "S4-API-90"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). Done when a migration adds exam_plan (tenant, branch, name, kind unit_test|periodic_test|half_yearly|annual|pre_board|other, term_id -> academic_term, window), exam.plan_id, exam.kind and exam.term_id (old rows keep term_label; match a term by name where one exists), and on exam_paper sits_on, starts_at, pass_marks (<= total_marks) and source studio|marks_only, RLS forced. A marks_only paper has no items and is signed off on its max marks and date; the mark trigger accepts it. POST /v1/exams/plans creates the plan and one exam per chosen class, with a marks_only paper per class subject; PUT .../date-sheet edits rows (refused once a sheet on that paper is submitted); GET lists plans by term with each class's progress (papers, sheets entering/submitted/published). exams_grading A plans; W reads its reach. Audited in the same transaction. Tests: a plan over three classes, a date on a submitted paper refused, pass marks above total refused, a cross-tenant plan invisible."
+    },
+    {
+      "id": "S4-API-106",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Marks approval is the school's choice: HOD sign-off, or the teacher submits and one approver publishes",
+      "deps": [
+        "S4-API-105"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). A school setting marks_approval hod|direct, default hod so nothing changes for existing schools. Under direct, an exams_grading A holder signs off and publishes a submitted sheet in one call; both stamps name them and audit_event records both transitions. Changing the setting is audited and does not touch sheets already submitted. Tests: direct publish in one step, hod still refuses publish before sign-off, the setting read cross-tenant returns nothing."
+    },
+    {
+      "id": "S4-API-107",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Assessment scheme: what a subject's total is made of, per class and term, with a CBSE 80 + 20 preset",
+      "deps": [
+        "S4-API-105",
+        "S3-API-06",
+        "S4-PLT-38"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). Migration adds assessment_scheme (class, term, optional subject override) and assessment_component (label, max_marks, kind exam|attendance|homework|manual, position; exam: which exam kind or plan and scaling from the paper total; attendance: ordered percentage bands -> marks; homework: rule completion|average), RLS forced. Endpoints for exams_grading A to write, copy to other classes, and apply a preset (CBSE 9-10: term exam 80, periodic test 5, notebook 5, subject enrichment 5, multiple assessment 5; board templates seed it for new schools). A scheme with any published mark under it is refused for edits (409 naming the sheet). Audited. Tests: overlapping bands refused, components that do not sum to a positive total refused, edit after publish refused, cross-tenant invisible."
+    },
+    {
+      "id": "S4-API-108",
+      "slice": 4,
+      "area": "API",
+      "days": 3.5,
+      "title": "Internal assessment: attendance and homework marks calculated, confirmed or overridden by the teacher, and manual components entered",
+      "deps": [
+        "S4-API-107",
+        "S4-API-106",
+        "S3-API-35",
+        "S1-DAT-05"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). An internal sheet per section, subject, term and scheme, on the entering -> submitted -> signed_off -> published chain and the S4-API-106 setting. GET returns, per pupil and component, the calculated value with its inputs (days present of days the campus was open in the term, homework handed in of set, or average mark) beside any confirmed value; manual components come back empty. PUT confirms (freezing value + inputs), overrides with a required reason, or enters a manual mark (<= max). Reopening recomputes; a published sheet never changes on a late attendance edit. Arithmetic only - no ai_proposal. exams_grading W within the grant's classes and subjects. Every write audited in the same transaction. Tests: a pupil joining mid-term counts only open days after admission, an override without a reason refused, published value stable after an attendance edit, a section outside the grant 404, cross-tenant zero rows."
+    },
+    {
+      "id": "S4-WEB-102",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Exam planner screen: terms, exams across classes, and each class's date sheet",
+      "deps": [
+        "S4-API-105",
+        "S4-API-90"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). Console /exams/planner, first under Exams in the rail (Studio stays at /exams/studio). Pick a term (when the campus has none, the empty state opens an \"Add terms\" dialog on S4-API-90: name and order per year); exams listed with kind, classes and progress. \"New exam\" dialog: kind, name, classes (all of a stage at once), date window. A class's date sheet opens in a dialog: subject rows with date, start time, duration, max and pass marks, a clash warning when one class has two papers on one day, and \"Write the paper in the Studio\" per row. Hidden actions without A; disabled offline. Forms open in dialogs (package dialog layout: header, scrolling body, fixed footer). All five screen states; English and Hindi."
+    },
+    {
+      "id": "S4-WEB-103",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Mark entry: a fast grid per section and paper, submit, sign off and publish",
+      "deps": [
+        "S4-API-105",
+        "S4-API-106"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). From an exam: class -> section -> subject opens a grid of pupils (roll number order) with marks and an absent toggle; Enter moves down, the max is enforced as you type, unsaved rows are marked and saved in batches. Submit, and for approvers a queue of submitted sheets to sign off / publish (or one-step publish under direct) and reopen with a reason. Shows who entered, submitted and signed off. Read-only once submitted. Forms open in dialogs (package dialog layout: header, scrolling body, fixed footer). All five screen states; English and Hindi."
+    },
+    {
+      "id": "S4-WEB-104",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2.5,
+      "title": "Assessment scheme settings: components per class and term, presets, copy to other classes",
+      "deps": [
+        "S4-API-107"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). Under Settings -> Academic. A class's scheme in a dialog: components with kind, label, max marks, attendance bands and homework rule; a running total; \"Apply CBSE 80 + 20\"; \"Copy to classes\". A scheme with published marks shows read-only with the reason. Forms open in dialogs (package dialog layout: header, scrolling body, fixed footer). All five screen states; English and Hindi."
+    },
+    {
+      "id": "S4-WEB-105",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Internal assessment screen: calculated marks with their inputs, confirm or override, and manual columns",
+      "deps": [
+        "S4-API-108"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). Section x subject x term grid: calculated columns show the value and, on hover, its inputs (e.g. 172 of 180 days); \"Confirm all calculated\" and per-cell override in a dialog that requires a reason; manual columns typed like mark entry; submit, sign-off and publish as S4-WEB-103. Forms open in dialogs (package dialog layout: header, scrolling body, fixed footer). All five screen states; English and Hindi."
+    },
+    {
+      "id": "S4-API-109",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Term result: each pupil's subject totals from the scheme, the grade, and pass or fail, published to families",
+      "deps": [
+        "S4-API-108"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). Registered, not started (owner put the report card after planner + marks + internal). Computes per pupil and subject the scheme total from published exam and internal sheets, the percentage, the grade from the grading scale in force, and pass or fail against pass marks; withheld with a reason while any component sheet is unpublished. Publishing a class result is exams_grading A, audited. Extends GET /exams/results; pupil and parent read their own. Tests: a missing component withholds, absent counts as zero only where the scheme says so, cross-tenant zero rows."
+    },
+    {
+      "id": "S4-WEB-106",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2.5,
+      "title": "Report card: a term result as a printable PDF on the school's letterhead",
+      "deps": [
+        "S4-API-109",
+        "S4-API-73"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). Registered, not started. Per pupil and per section in bulk: letterhead, pupil details, subject rows by component, totals, grade, attendance, class teacher's remark, signatures. English and Hindi."
+    },
+    {
+      "id": "S4-MOB-32",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2,
+      "title": "The parent app shows the term result: subject totals, internal marks by component, and the report card",
+      "deps": [
+        "S4-API-109",
+        "S3-API-31"
+      ],
+      "notes": "ADR-0034 (owner, 2026-11-15). Registered, not started. Extends results_screen.dart: a published term result with each subject's components, grade and pass or fail, and the report card PDF when S4-WEB-106 is built. Offline shows the last synced result."
     }
   ]
 }
