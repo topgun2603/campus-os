@@ -3527,6 +3527,276 @@
         ],
         "type": "object"
       },
+      "AssessmentComponentInput": {
+        "properties": {
+          "attendanceBands": {
+            "description": "attendance with bands: highest first.",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceBand"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "type": "array"
+          },
+          "attendanceRule": {
+            "enum": [
+              "bands",
+              "proportional"
+            ],
+            "type": "string"
+          },
+          "bestCount": {
+            "example": 2,
+            "maximum": 20,
+            "minimum": 1,
+            "type": "number"
+          },
+          "combine": {
+            "description": "exam: several exams are averaged, or the best `bestCount` averaged.",
+            "enum": [
+              "average",
+              "best"
+            ],
+            "type": "string"
+          },
+          "examKind": {
+            "description": "exam: the kind of exam in the term that counts.",
+            "enum": [
+              "unit_test",
+              "periodic_test",
+              "half_yearly",
+              "annual",
+              "pre_board",
+              "other"
+            ],
+            "type": "string"
+          },
+          "examPlanId": {
+            "description": "exam: one plan instead of a kind.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "homeworkRule": {
+            "enum": [
+              "completion",
+              "average"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "exam",
+              "attendance",
+              "homework",
+              "manual"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "example": "Periodic tests",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxMarks": {
+            "example": 5,
+            "maximum": 1000,
+            "minimum": 0.5,
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "kind",
+          "maxMarks"
+        ],
+        "type": "object"
+      },
+      "AssessmentComponentView": {
+        "properties": {
+          "attendanceBands": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceBand"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "attendanceRule": {
+            "enum": [
+              "bands",
+              "proportional"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "bestCount": {
+            "nullable": true,
+            "type": "number"
+          },
+          "combine": {
+            "enum": [
+              "average",
+              "best"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "examKind": {
+            "enum": [
+              "unit_test",
+              "periodic_test",
+              "half_yearly",
+              "annual",
+              "pre_board",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "examPlanId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "homeworkRule": {
+            "enum": [
+              "completion",
+              "average"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "exam",
+              "attendance",
+              "homework",
+              "manual"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "maxMarks": {
+            "type": "number"
+          },
+          "position": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "label",
+          "kind",
+          "maxMarks",
+          "examKind",
+          "examPlanId",
+          "combine",
+          "bestCount",
+          "attendanceRule",
+          "attendanceBands",
+          "homeworkRule"
+        ],
+        "type": "object"
+      },
+      "AssessmentPreset": {
+        "properties": {
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentComponentInput"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "key": {
+            "example": "cbse_9_10",
+            "type": "string"
+          },
+          "name": {
+            "example": "CBSE classes 9-10: 80 + 20",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "components"
+        ],
+        "type": "object"
+      },
+      "AssessmentSchemeView": {
+        "properties": {
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 9",
+            "type": "string"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentComponentView"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "termId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "termName": {
+            "example": "Term 1",
+            "type": "string"
+          },
+          "totalMarks": {
+            "description": "The components’ maximums added up.",
+            "example": 100,
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "classId",
+          "className",
+          "termId",
+          "termName",
+          "subjectId",
+          "subjectName",
+          "totalMarks",
+          "updatedBy",
+          "updatedAt",
+          "components"
+        ],
+        "type": "object"
+      },
       "AssignPlan": {
         "properties": {
           "acknowledgeClosedModules": {
@@ -3941,6 +4211,27 @@
           "stopName",
           "startsOn",
           "endsOn"
+        ],
+        "type": "object"
+      },
+      "AttendanceBand": {
+        "properties": {
+          "marks": {
+            "example": 5,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minPct": {
+            "description": "The lowest attendance percentage on this rung.",
+            "example": 95,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "minPct",
+          "marks"
         ],
         "type": "object"
       },
@@ -11605,6 +11896,24 @@
           "id",
           "name",
           "academicYear"
+        ],
+        "type": "object"
+      },
+      "CopyAssessmentScheme": {
+        "properties": {
+          "classIds": {
+            "description": "Classes of the same campus and year.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "classIds"
         ],
         "type": "object"
       },
@@ -43361,6 +43670,39 @@
         ],
         "type": "object"
       },
+      "SaveAssessmentScheme": {
+        "properties": {
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "components": {
+            "description": "In order.",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentComponentInput"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "subjectId": {
+            "description": "One subject’s own scheme; left out, the class default.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "termId": {
+            "description": "A term of the class’s campus and year.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "classId",
+          "termId",
+          "components"
+        ],
+        "type": "object"
+      },
       "SavePostingDto": {
         "properties": {
           "about": {
@@ -59664,6 +60006,210 @@
         "summary": "Take a request back",
         "tags": [
           "approvals"
+        ]
+      }
+    },
+    "/v1/assessment-schemes": {
+      "get": {
+        "operationId": "listAssessmentSchemes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "termId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssessmentSchemeView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Schemes at the campuses the caller works at",
+        "tags": [
+          "exams"
+        ]
+      },
+      "put": {
+        "operationId": "saveAssessmentScheme",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAssessmentScheme"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentSchemeView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No A on exams across this campus."
+          },
+          "422": {
+            "description": "A component without what it needs, bands out of order, or a term or subject not the class’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Save a class’s scheme for a term, or one subject’s, whole",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/assessment-schemes/presets": {
+      "get": {
+        "operationId": "listAssessmentPresets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssessmentPreset"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ready-made schemes to start from: CBSE 80 + 20, and attendance with homework",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/assessment-schemes/{schemeId}": {
+      "delete": {
+        "operationId": "deleteAssessmentScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schemeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "No such scheme."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a scheme",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/assessment-schemes/{schemeId}/copy": {
+      "post": {
+        "operationId": "copyAssessmentScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schemeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyAssessmentScheme"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssessmentSchemeView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such scheme."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Copy a scheme to other classes of its campus and year, replacing theirs for that term",
+        "tags": [
+          "exams"
         ]
       }
     },
