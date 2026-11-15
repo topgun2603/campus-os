@@ -154,6 +154,52 @@
         ],
         "type": "object"
       },
+      "AcademicTerm": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2026-09-30",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Term 1",
+            "type": "string"
+          },
+          "ordinal": {
+            "description": "Position in the year, from 1.",
+            "example": 1,
+            "type": "number"
+          },
+          "startsOn": {
+            "description": "Both dates or neither.",
+            "example": "2026-04-01",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ordinal",
+          "academicYear",
+          "branchId",
+          "startsOn",
+          "endsOn"
+        ],
+        "type": "object"
+      },
       "AcademicYearView": {
         "properties": {
           "academicYear": {
@@ -180,6 +226,13 @@
             },
             "type": "array"
           },
+          "terms": {
+            "description": "The terms the school runs this year, per campus, in their order.",
+            "items": {
+              "$ref": "#/components/schemas/AcademicTerm"
+            },
+            "type": "array"
+          },
           "years": {
             "description": "Every year this school has classes or subjects in, newest first. The screen offers these to switch between, and the newest is what it opens on.",
             "items": {
@@ -193,7 +246,8 @@
           "branches",
           "years",
           "classes",
-          "subjects"
+          "subjects",
+          "terms"
         ],
         "type": "object"
       },
@@ -1404,6 +1458,28 @@
             "example": 1,
             "minimum": 0,
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "AmendTerm": {
+        "properties": {
+          "endsOn": {
+            "example": "2026-09-30",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Half-yearly",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "startsOn": {
+            "description": "Null, with endsOn null, clears the dates.",
+            "example": "2026-04-01",
+            "nullable": true,
+            "type": "string"
           }
         },
         "type": "object"
@@ -15334,6 +15410,39 @@
         "required": [
           "branchId",
           "name"
+        ],
+        "type": "object"
+      },
+      "CreateTerm": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "description": "The school’s first campus when left out.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2026-09-30",
+            "type": "string"
+          },
+          "name": {
+            "example": "Term 1",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "startsOn": {
+            "description": "With endsOn, or not at all.",
+            "example": "2026-04-01",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "academicYear"
         ],
         "type": "object"
       },
@@ -41305,6 +41414,22 @@
         ],
         "type": "object"
       },
+      "ReorderTerms": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
       "ReplaceOptions": {
         "properties": {
           "options": {
@@ -56837,6 +56962,179 @@
           }
         ],
         "summary": "Say which classes take a subject",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/terms": {
+      "post": {
+        "description": "Placed after the last term. Dates are optional and come as a pair, inside the academic year (April to March), and never overlapping another term of the campus’s year.",
+        "operationId": "createTerm",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTerm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "A term of that name exists, or the dates are half given, outside the year or overlap."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a term to a campus’s year",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/terms/order": {
+      "put": {
+        "operationId": "reorderTerms",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderTerms"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The order misses a term, repeats one or mixes campuses or years."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put the terms of one year and campus in order",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/terms/{id}": {
+      "delete": {
+        "operationId": "deleteTerm",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such term."
+          },
+          "409": {
+            "description": "A kit names the term."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a term nothing names",
+        "tags": [
+          "academic"
+        ]
+      },
+      "patch": {
+        "operationId": "amendTerm",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmendTerm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such term."
+          },
+          "409": {
+            "description": "The name is taken, or the dates are half given, outside the year or overlap."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Rename a term, or set or clear its dates",
         "tags": [
           "academic"
         ]

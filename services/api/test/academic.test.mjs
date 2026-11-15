@@ -529,6 +529,202 @@ test('another school’s class is not there to amend', async () => {
   assert.equal(rows[0].name, 'Their Grade 5', 'and it is untouched');
 });
 
+// ------------------------------------------------------------------ terms
+
+const termNamed = (body, name) => body.terms.find((t) => t.name === name);
+
+test('a school keeps its terms: added in order, from 1', async () => {
+  const empty = await view();
+  assert.deepEqual(empty.body.terms, [], 'no terms until the school adds them');
+
+  const one = await post('principal', '/terms', {
+    name: 'Term 1',
+    academicYear: YEAR,
+    startsOn: '2026-04-01',
+    endsOn: '2026-09-30',
+  });
+  assert.equal(one.status, 201, JSON.stringify(one.body));
+  const first = termNamed(one.body, 'Term 1');
+  assert.equal(first.ordinal, 1);
+  assert.equal(first.startsOn, '2026-04-01');
+  assert.equal(first.endsOn, '2026-09-30');
+  assert.equal(first.branchId, school.branchId, 'the first campus when none is named');
+
+  // Dates are optional: a board template carries names only.
+  const two = await post('principal', '/terms', { name: 'Term 2', academicYear: YEAR });
+  assert.equal(two.status, 201, JSON.stringify(two.body));
+  assert.equal(termNamed(two.body, 'Term 2').ordinal, 2);
+  assert.equal(termNamed(two.body, 'Term 2').startsOn, null);
+  assert.deepEqual(two.body.terms.map((t) => t.name), ['Term 1', 'Term 2']);
+});
+
+test('terms are the principal’s to write and anybody’s to read', async () => {
+  const refused = await post('clerk', '/terms', { name: 'Term 9', academicYear: YEAR });
+  assert.equal(refused.status, 403);
+
+  const read = await view('clerk');
+  assert.equal(read.status, 200);
+  assert.ok(termNamed(read.body, 'Term 1'));
+});
+
+test('a term name is taken case-blind, because a kit looks it up that way', async () => {
+  const again = await post('principal', '/terms', { name: ' term 1 ', academicYear: YEAR });
+  assert.equal(again.status, 409);
+  assert.match(again.body.message, /already has a term called Term 1/);
+});
+
+test('term dates come as a pair, inside the year, and never overlap', async () => {
+  const half = await post('principal', '/terms', {
+    name: 'Half given',
+    academicYear: YEAR,
+    startsOn: '2026-10-01',
+  });
+  assert.equal(half.status, 409);
+  assert.match(half.body.message, /both a first and a last day/);
+
+  const backwards = await post('principal', '/terms', {
+    name: 'Backwards',
+    academicYear: YEAR,
+    startsOn: '2026-12-01',
+    endsOn: '2026-10-01',
+  });
+  assert.equal(backwards.status, 409);
+  assert.match(backwards.body.message, /cannot end before it starts/);
+
+  // 2025 for 2026: the typo this check is for.
+  const outside = await post('principal', '/terms', {
+    name: 'Wrong year',
+    academicYear: YEAR,
+    startsOn: '2025-10-01',
+    endsOn: '2026-03-31',
+  });
+  assert.equal(outside.status, 409);
+  assert.match(outside.body.message, /between 2026-04-01 and 2027-03-31/);
+
+  const overlap = await post('principal', '/terms', {
+    name: 'Overlapping',
+    academicYear: YEAR,
+    startsOn: '2026-09-30',
+    endsOn: '2026-12-31',
+  });
+  assert.equal(overlap.status, 409);
+  assert.match(overlap.body.message, /overlap Term 1/);
+
+  const notADay = await post('principal', '/terms', {
+    name: 'A timestamp',
+    academicYear: YEAR,
+    startsOn: '2026-10-01T00:00:00Z',
+    endsOn: '2026-12-31',
+  });
+  assert.equal(notADay.status, 400);
+
+  const { rows } = await owner.query(
+    `SELECT count(*)::int AS n FROM academic_term WHERE tenant_id = $1`,
+    [school.tenantId],
+  );
+  assert.equal(rows[0].n, 2, 'nothing refused was written');
+});
+
+test('a term is renamed and dated, and its dates can be cleared', async () => {
+  const { body } = await view();
+  const two = termNamed(body, 'Term 2');
+
+  // The day after Term 1 ends: adjoining is not overlapping.
+  const dated = await patch('principal', `/terms/${two.id}`, {
+    name: 'Term 2 (Oct-Mar)',
+    startsOn: '2026-10-01',
+    endsOn: '2027-03-31',
+  });
+  assert.equal(dated.status, 200, JSON.stringify(dated.body));
+  const renamed = termNamed(dated.body, 'Term 2 (Oct-Mar)');
+  assert.equal(renamed.startsOn, '2026-10-01');
+  assert.equal(renamed.endsOn, '2027-03-31');
+
+  // Amending one term never trips over its own dates.
+  const same = await patch('principal', `/terms/${two.id}`, { endsOn: '2027-03-30' });
+  assert.equal(same.status, 200, JSON.stringify(same.body));
+
+  const half = await patch('principal', `/terms/${two.id}`, { startsOn: null });
+  assert.equal(half.status, 409, 'clearing one date leaves a term that never starts');
+
+  const cleared = await patch('principal', `/terms/${two.id}`, { startsOn: null, endsOn: null });
+  assert.equal(cleared.status, 200);
+  assert.equal(termNamed(cleared.body, 'Term 2 (Oct-Mar)').startsOn, null);
+
+  const taken = await patch('principal', `/terms/${two.id}`, { name: 'TERM 1' });
+  assert.equal(taken.status, 409);
+});
+
+test('terms are put in order whole, and renumbered from 1', async () => {
+  const { body } = await view();
+  const [one, two] = body.terms;
+
+  const partial = await put('principal', '/terms/order', { ids: [two.id] });
+  assert.equal(partial.status, 409);
+  assert.match(partial.body.message, /every term of 2026-27/);
+
+  const swapped = await put('principal', '/terms/order', { ids: [two.id, one.id] });
+  assert.equal(swapped.status, 200, JSON.stringify(swapped.body));
+  assert.deepEqual(
+    swapped.body.terms.map((t) => [t.name, t.ordinal]),
+    [
+      [two.name, 1],
+      [one.name, 2],
+    ],
+  );
+
+  await put('principal', '/terms/order', { ids: [one.id, two.id] });
+});
+
+test('a term a kit names refuses to be deleted; one nothing names goes', async () => {
+  const { body } = await view();
+  const one = termNamed(body, 'Term 1');
+  await owner.query(
+    `INSERT INTO inventory_kit (tenant_id, branch_id, name, academic_year, for_kind, designation, term_id)
+     VALUES ($1, $2, 'Teacher diary', $3, 'staff', 'teacher', $4)`,
+    [school.tenantId, school.branchId, YEAR, one.id],
+  );
+
+  const refused = await remove('principal', `/terms/${one.id}`);
+  assert.equal(refused.status, 409);
+  assert.match(refused.body.message, /named by a kit/);
+
+  const spare = await post('principal', '/terms', { name: 'Spare', academicYear: YEAR });
+  const gone = await remove('principal', `/terms/${termNamed(spare.body, 'Spare').id}`);
+  assert.equal(gone.status, 200);
+  assert.ok(!termNamed(gone.body, 'Spare'));
+});
+
+test('every term write leaves a trail', async () => {
+  const { rows } = await owner.query(
+    `SELECT DISTINCT action FROM audit_event WHERE action LIKE 'academic.term%'`,
+  );
+  const actions = new Set(rows.map((r) => r.action));
+  for (const action of [
+    'academic.term_created',
+    'academic.term_amended',
+    'academic.terms_reordered',
+    'academic.term_deleted',
+  ]) {
+    assert.ok(actions.has(action), `no audit_event for ${action}`);
+  }
+});
+
+test('another school’s term is neither listed nor there to amend', async () => {
+  const { body } = await view();
+  assert.ok(!body.terms.some((t) => t.id === school.otherTenantTermId));
+
+  const refused = await patch('principal', `/terms/${school.otherTenantTermId}`, { name: 'Mine now' });
+  assert.equal(refused.status, 404);
+  const deleted = await remove('principal', `/terms/${school.otherTenantTermId}`);
+  assert.equal(deleted.status, 404);
+
+  const { rows } = await owner.query('SELECT name FROM academic_term WHERE id = $1', [
+    school.otherTenantTermId,
+  ]);
+  assert.equal(rows[0].name, 'Their Term 1', 'and it is untouched');
+});
+
 async function buildSchool() {
   const tenant = async (slug, name) => {
     const { rows } = await owner.query(
@@ -564,6 +760,12 @@ async function buildSchool() {
   await klass(tenantId, branchId, 'Grade 11', 11, YEAR);
   await klass(tenantId, branchId, 'Grade 7 (last year)', 7, '2025-26');
   const otherTenantClassId = await klass(otherId, otherBranchId, 'Their Grade 5', 5, YEAR);
+  const otherTerm = await owner.query(
+    `INSERT INTO academic_term (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, $3, 'Their Term 1', 1) RETURNING id`,
+    [otherId, otherBranchId, YEAR],
+  );
+  const otherTenantTermId = otherTerm.rows[0].id;
 
   const { AuthService, TokensService } = await import('../dist/auth/index.js');
   const { DatabaseService } = await import('../dist/database/index.js');
@@ -645,5 +847,5 @@ async function buildSchool() {
   await grant(people.clerk, roles.clerk);
   await grant(people.outsider, roles.outsider);
 
-  return { tenantId, branchId, otherTenantClassId, people };
+  return { tenantId, branchId, otherTenantClassId, otherTenantTermId, people };
 }

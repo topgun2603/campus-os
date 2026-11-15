@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsInt,
   IsOptional,
   IsString,
@@ -16,6 +17,9 @@ import { Transform } from 'class-transformer';
 
 /** "2026-27", which is what `class.academic_year` and `subject.academic_year` hold. */
 const YEAR_SHAPE = /^\d{4}-\d{2}$/;
+
+/** A calendar day, "2026-04-01". IsDateString alone would also let a timestamp in. */
+const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
 // ------------------------------------------------------------------- reading
 
@@ -163,6 +167,40 @@ export class AcademicYearView {
 
   @ApiProperty({ type: [AcademicSubject] })
   subjects!: AcademicSubject[];
+
+  @ApiProperty({
+    type: () => [AcademicTerm],
+    description: 'The terms the school runs this year, per campus, in their order.',
+  })
+  terms!: AcademicTerm[];
+}
+
+/**
+ * A term of one campus in one year (0277), with the dates it runs between when
+ * the school has given them (0301). Exams, kits and report cards name a term
+ * by this id.
+ */
+export class AcademicTerm {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'Term 1' })
+  name!: string;
+
+  @ApiProperty({ example: 1, description: 'Position in the year, from 1.' })
+  ordinal!: number;
+
+  @ApiProperty({ example: '2026-27' })
+  academicYear!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  branchId!: string;
+
+  @ApiProperty({ type: String, nullable: true, example: '2026-04-01', description: 'Both dates or neither.' })
+  startsOn!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: '2026-09-30' })
+  endsOn!: string | null;
 }
 
 export class AcademicQuery {
@@ -397,4 +435,76 @@ export class SetSubjectClasses {
   // refuse every real one.
   @IsUUID(undefined, { each: true })
   classIds!: string[];
+}
+
+// ------------------------------------------------------------------ terms
+
+export class CreateTerm {
+  @ApiProperty({ example: 'Term 1' })
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name!: string;
+
+  @ApiProperty({ example: '2026-27' })
+  @IsString()
+  @Matches(YEAR_SHAPE, { message: 'An academic year looks like 2026-27.' })
+  academicYear!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'The school’s first campus when left out.' })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
+  @ApiPropertyOptional({ example: '2026-04-01', description: 'With endsOn, or not at all.' })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(DAY_SHAPE, { message: 'A date looks like 2026-04-01.' })
+  startsOn?: string;
+
+  @ApiPropertyOptional({ example: '2026-09-30' })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(DAY_SHAPE, { message: 'A date looks like 2026-09-30.' })
+  endsOn?: string;
+}
+
+export class AmendTerm {
+  @ApiPropertyOptional({ example: 'Half-yearly' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '2026-04-01',
+    description: 'Null, with endsOn null, clears the dates.',
+  })
+  // IsOptional skips null as well as undefined, which is what lets a clear
+  // through the same rule that validates a date.
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(DAY_SHAPE, { message: 'A date looks like 2026-04-01.' })
+  startsOn?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '2026-09-30' })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(DAY_SHAPE, { message: 'A date looks like 2026-09-30.' })
+  endsOn?: string | null;
+}
+
+/** The terms of one year and campus, in the new order. Sent whole, like ReorderClasses. */
+export class ReorderTerms {
+  @ApiProperty({ type: [String], format: 'uuid' })
+  @IsArray()
+  @ArrayMaxSize(20)
+  // No version pinned: ids are uuid_generate_v7 and IsUUID('4') refuses them.
+  @IsUUID(undefined, { each: true })
+  ids!: string[];
 }

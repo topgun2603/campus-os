@@ -11,11 +11,14 @@ import type {
   AmendClass,
   AmendSection,
   AmendSubject,
+  AmendTerm,
+  AcademicTerm,
   CreateClass,
   BulkSections,
   BulkSectionsResult,
   CreateSection,
   CreateSubject,
+  CreateTerm,
 } from './academic.dto';
 
 interface ClassRow {
@@ -47,6 +50,19 @@ interface SubjectRow {
   branch_id: string;
   active: boolean;
 }
+
+interface TermRow {
+  id: string;
+  name: string;
+  ordinal: number;
+  academic_year: string;
+  branch_id: string;
+  starts_on: string | null;
+  ends_on: string | null;
+}
+
+const TERM_COLUMNS = `id, name, ordinal, academic_year, branch_id,
+  to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on`;
 
 /**
  * The academic structure a school authors: classes, sections and subjects.
@@ -112,6 +128,7 @@ export class AcademicService {
         classes: [],
         branches: view.branches.filter((b) => branches.has(b.id)),
         subjects: view.subjects.filter((s) => branches.has(s.branchId)),
+        terms: view.terms.filter((t) => branches.has(t.branchId)),
       };
     }
 
@@ -154,6 +171,14 @@ export class AcademicService {
       const subjects = await client.query<SubjectRow>(
         `SELECT id, code, name, ordinal, academic_year, branch_id, active
            FROM subject
+          WHERE academic_year = $1 ${branch}
+          ORDER BY ordinal, name`,
+        params,
+      );
+
+      const terms = await client.query<TermRow>(
+        `SELECT ${TERM_COLUMNS}
+           FROM academic_term
           WHERE academic_year = $1 ${branch}
           ORDER BY ordinal, name`,
         params,
@@ -246,6 +271,7 @@ export class AcademicService {
             classIds: bySubject.get(row.id) ?? [],
           }),
         ),
+        terms: terms.rows.map(termView),
       };
     });
   }
@@ -863,6 +889,197 @@ export class AcademicService {
     return this.view(tenantId, { academicYear: year });
   }
 
+  // ------------------------------------------------------------------ terms
+
+  /**
+   * Adds a term to a campus's year, after the last one unless the school
+   * reorders it. The name is compared case-blind, because a kit finds its term
+   * that way (kits.service) and "term 1" beside "Term 1" would be two rows it
+   * cannot tell apart.
+   */
+  async createTerm(tenantId: string, body: CreateTerm): Promise<AcademicYearView> {
+    await this.db.mutate(async (client, audit) => {
+      const branchId = body.branchId ?? (await firstBranch(client));
+      if (!branchId) throw new NotFoundException('This school has no campus to add a term to.');
+
+      const name = body.name.trim();
+      const dates = await termDates(client, {
+        branchId,
+        academicYear: body.academicYear,
+        startsOn: body.startsOn ?? null,
+        endsOn: body.endsOn ?? null,
+      });
+      await nameFree(client, branchId, body.academicYear, name);
+
+      const { rows } = await client.query<{ id: string; ordinal: number }>(
+        `INSERT INTO academic_term (tenant_id, branch_id, academic_year, name, ordinal, starts_on, ends_on)
+         SELECT app_current_tenant_id(), $1, $2, $3, coalesce(max(ordinal), 0) + 1, $4::date, $5::date
+           FROM academic_term WHERE branch_id = $1 AND academic_year = $2
+         RETURNING id, ordinal`,
+        [branchId, body.academicYear, name, dates.startsOn, dates.endsOn],
+      );
+      const created = rows[0];
+      if (!created) throw new ConflictException('The term was not added.');
+
+      audit({
+        action: 'academic.term_created',
+        entityType: 'academic_term',
+        entityId: created.id,
+        after: { name, academicYear: body.academicYear, branchId, ordinal: created.ordinal, ...dates },
+      });
+    });
+
+    return this.view(tenantId, { academicYear: body.academicYear });
+  }
+
+  /** Renames a term or changes its dates; null for both dates clears them. */
+  async amendTerm(tenantId: string, id: string, body: AmendTerm): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const before = await row<TermRow>(
+        client,
+        `SELECT ${TERM_COLUMNS} FROM academic_term WHERE id = $1 FOR UPDATE`,
+        [id],
+        'No such term.',
+      );
+
+      const name = body.name?.trim() ?? before.name;
+      if (name.toLowerCase() !== before.name.toLowerCase()) {
+        await nameFree(client, before.branch_id, before.academic_year, name, id);
+      }
+      const dates = await termDates(
+        client,
+        {
+          branchId: before.branch_id,
+          academicYear: before.academic_year,
+          startsOn: body.startsOn === undefined ? before.starts_on : body.startsOn,
+          endsOn: body.endsOn === undefined ? before.ends_on : body.endsOn,
+        },
+        id,
+      );
+
+      await client.query(
+        'UPDATE academic_term SET name = $2, starts_on = $3::date, ends_on = $4::date WHERE id = $1',
+        [id, name, dates.startsOn, dates.endsOn],
+      );
+
+      audit({
+        action: 'academic.term_amended',
+        entityType: 'academic_term',
+        entityId: id,
+        before: { name: before.name, startsOn: before.starts_on, endsOn: before.ends_on },
+        after: { name, ...dates },
+      });
+
+      return before.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  /**
+   * The terms of one year and campus, renumbered from 1 in the order given.
+   * Every term of that year and campus and only those, for the reasons
+   * reorderClasses gives; one audit row for the one decision.
+   */
+  async reorderTerms(tenantId: string, ids: string[]): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const wanted = [...new Set(ids)];
+      if (wanted.length !== ids.length) {
+        throw new ConflictException('That order names the same term twice.');
+      }
+      const first = wanted[0];
+      if (!first) throw new ConflictException('That order is empty.');
+
+      const anchor = await row<TermRow>(
+        client,
+        `SELECT ${TERM_COLUMNS} FROM academic_term WHERE id = $1`,
+        [first],
+        'No such term.',
+      );
+
+      const { rows: mine } = await client.query<{ id: string; name: string }>(
+        `SELECT id, name FROM academic_term
+          WHERE academic_year = $1 AND branch_id = $2
+          ORDER BY ordinal, name`,
+        [anchor.academic_year, anchor.branch_id],
+      );
+
+      const here = new Set(mine.map((r) => r.id));
+      const complete = wanted.length === here.size && wanted.every((id) => here.has(id));
+      if (!complete) {
+        throw new ConflictException(
+          `That order has to name every term of ${anchor.academic_year} at this campus, and only those.`,
+        );
+      }
+
+      await client.query(
+        `UPDATE academic_term AS t
+            SET ordinal = o.position
+           FROM unnest($1::uuid[]) WITH ORDINALITY AS o(id, position)
+          WHERE t.id = o.id`,
+        [wanted],
+      );
+
+      audit({
+        action: 'academic.terms_reordered',
+        entityType: 'academic_term',
+        entityId: anchor.id,
+        before: { academicYear: anchor.academic_year, order: mine.map((r) => r.name) },
+        after: { order: wanted.map((id) => mine.find((r) => r.id === id)?.name ?? id) },
+      });
+
+      return anchor.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  /**
+   * Deletes a term nothing names. A kit handed out "for Term 2" keeps that
+   * term, so the refusal says how many kits rather than surfacing the foreign key.
+   */
+  async deleteTerm(tenantId: string, id: string): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const before = await row<TermRow>(
+        client,
+        `SELECT ${TERM_COLUMNS} FROM academic_term WHERE id = $1 FOR UPDATE`,
+        [id],
+        'No such term.',
+      );
+
+      const { rows } = await client.query<{ kits: string }>(
+        'SELECT count(*) AS kits FROM inventory_kit WHERE term_id = $1',
+        [id],
+      );
+      const kits = Number(rows[0]?.kits ?? 0);
+      if (kits > 0) {
+        throw new ConflictException(
+          `${before.name} is named by ${kits === 1 ? 'a kit' : `${kits} kits`}. ` +
+            'Move those kits to another term first, or rename this one.',
+        );
+      }
+
+      await client.query('DELETE FROM academic_term WHERE id = $1', [id]);
+
+      audit({
+        action: 'academic.term_deleted',
+        entityType: 'academic_term',
+        entityId: id,
+        before: {
+          name: before.name,
+          academicYear: before.academic_year,
+          ordinal: before.ordinal,
+          startsOn: before.starts_on,
+          endsOn: before.ends_on,
+        },
+      });
+
+      return before.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
   // ---------------------------------------------------------------- helpers
 
   private async yearsOf(client: PoolClient): Promise<string[]> {
@@ -870,6 +1087,8 @@ export class AcademicService {
       `SELECT academic_year FROM class
         UNION
        SELECT academic_year FROM subject
+        UNION
+       SELECT academic_year FROM academic_term
         ORDER BY academic_year DESC`,
     );
     return rows.map((row) => row.academic_year);
@@ -888,6 +1107,91 @@ async function firstBranch(client: PoolClient): Promise<string | null> {
     'SELECT id FROM branch ORDER BY created_at LIMIT 1',
   );
   return rows[0]?.id ?? null;
+}
+
+function termView(row: TermRow): AcademicTerm {
+  return {
+    id: row.id,
+    name: row.name,
+    ordinal: row.ordinal,
+    academicYear: row.academic_year,
+    branchId: row.branch_id,
+    startsOn: row.starts_on,
+    endsOn: row.ends_on,
+  };
+}
+
+/** No other term of the campus's year has this name, compared trimmed and case-blind. */
+async function nameFree(
+  client: PoolClient,
+  branchId: string,
+  academicYear: string,
+  name: string,
+  exceptId?: string,
+): Promise<void> {
+  const { rows } = await client.query<{ name: string }>(
+    `SELECT name FROM academic_term
+      WHERE branch_id = $1 AND academic_year = $2 AND lower(btrim(name)) = lower($3)
+        AND ($4::uuid IS NULL OR id <> $4::uuid)`,
+    [branchId, academicYear, name, exceptId ?? null],
+  );
+  const taken = rows[0];
+  if (taken) {
+    throw new ConflictException(
+      `This campus already has a term called ${taken.name} in ${academicYear}.`,
+    );
+  }
+}
+
+/**
+ * A term's dates, checked: both or neither, in order, inside the academic year
+ * (April to March - 2026-27 is 1 April 2026 to 31 March 2027), and not
+ * overlapping another term of the campus's year. Overlap matters because
+ * internal assessment counts each school day into one term (ADR-0034); a day in
+ * two terms would be counted twice.
+ *
+ * The advisory lock serialises two people dating terms of one campus and year
+ * at once, which a unique index cannot do for ranges.
+ */
+async function termDates(
+  client: PoolClient,
+  term: { branchId: string; academicYear: string; startsOn: string | null; endsOn: string | null },
+  exceptId?: string,
+): Promise<{ startsOn: string | null; endsOn: string | null }> {
+  const { startsOn, endsOn } = term;
+  if (startsOn === null && endsOn === null) return { startsOn, endsOn };
+  if (startsOn === null || endsOn === null) {
+    throw new ConflictException('A term needs both a first and a last day, or neither.');
+  }
+  if (endsOn < startsOn) {
+    throw new ConflictException('A term cannot end before it starts.');
+  }
+
+  const first = Number(term.academicYear.slice(0, 4));
+  const yearStarts = `${first}-04-01`;
+  const yearEnds = `${first + 1}-03-31`;
+  if (startsOn < yearStarts || endsOn > yearEnds) {
+    throw new ConflictException(
+      `A term of ${term.academicYear} has to fall between ${yearStarts} and ${yearEnds}.`,
+    );
+  }
+
+  await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+    `academic-term-dates:${term.branchId}:${term.academicYear}`,
+  ]);
+  const { rows } = await client.query<{ name: string }>(
+    `SELECT name FROM academic_term
+      WHERE branch_id = $1 AND academic_year = $2 AND starts_on IS NOT NULL
+        AND starts_on <= $4::date AND ends_on >= $3::date
+        AND ($5::uuid IS NULL OR id <> $5::uuid)
+      ORDER BY ordinal LIMIT 1`,
+    [term.branchId, term.academicYear, startsOn, endsOn, exceptId ?? null],
+  );
+  const clash = rows[0];
+  if (clash) {
+    throw new ConflictException(`Those dates overlap ${clash.name}. A school day belongs to one term.`);
+  }
+  return { startsOn, endsOn };
 }
 
 async function nextOrdinal(

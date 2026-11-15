@@ -32,17 +32,20 @@ import {
   AmendClass,
   AmendSection,
   AmendSubject,
+  AmendTerm,
   BulkSections,
   BulkSectionsResult,
   CreateClass,
   CreateSection,
   CreateSubject,
+  CreateTerm,
   ReorderClasses,
+  ReorderTerms,
   SetSubjectClasses,
 } from './academic.dto';
 
 /**
- * The academic structure: classes, sections and subjects.
+ * The academic structure: classes, sections, subjects and terms.
  *
  * Reading needs student_records:R, which is everybody who works here - a form
  * that cannot name the classes is a form nobody can fill in, and the shape of
@@ -267,6 +270,61 @@ export class AcademicController {
     @Body() body: SetSubjectClasses,
   ): Promise<AcademicYearView> {
     return this.academic.setSubjectClasses(this.tenant(), id, body.classIds);
+  }
+
+  // ------------------------------------------------------------------ terms
+
+  @Post('terms')
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'createTerm',
+    summary: 'Add a term to a campus’s year',
+    description:
+      'Placed after the last term. Dates are optional and come as a pair, inside the academic ' +
+      'year (April to March), and never overlapping another term of the campus’s year.',
+  })
+  @ApiCreatedResponse({ type: AcademicYearView })
+  @ApiConflictResponse({
+    description: 'A term of that name exists, or the dates are half given, outside the year or overlap.',
+  })
+  createTerm(@Body() body: CreateTerm): Promise<AcademicYearView> {
+    return this.academic.createTerm(this.tenant(), body);
+  }
+
+  @Put('terms/order')
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'reorderTerms',
+    summary: 'Put the terms of one year and campus in order',
+  })
+  @ApiOkResponse({ type: AcademicYearView })
+  @ApiConflictResponse({ description: 'The order misses a term, repeats one or mixes campuses or years.' })
+  reorderTerms(@Body() body: ReorderTerms): Promise<AcademicYearView> {
+    return this.academic.reorderTerms(this.tenant(), body.ids);
+  }
+
+  @Patch('terms/:id')
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({ operationId: 'amendTerm', summary: 'Rename a term, or set or clear its dates' })
+  @ApiOkResponse({ type: AcademicYearView })
+  @ApiNotFoundResponse({ description: 'No such term.' })
+  @ApiConflictResponse({ description: 'The name is taken, or the dates are half given, outside the year or overlap.' })
+  amendTerm(@Param('id') id: string, @Body() body: AmendTerm): Promise<AcademicYearView> {
+    return this.academic.amendTerm(this.tenant(), id, body);
+  }
+
+  @Delete('terms/:id')
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({ operationId: 'deleteTerm', summary: 'Remove a term nothing names' })
+  @ApiOkResponse({ type: AcademicYearView })
+  @ApiNotFoundResponse({ description: 'No such term.' })
+  @ApiConflictResponse({ description: 'A kit names the term.' })
+  deleteTerm(@Param('id') id: string): Promise<AcademicYearView> {
+    return this.academic.deleteTerm(this.tenant(), id);
   }
 
   private tenant(): string {

@@ -225,7 +225,7 @@ export function ExamStudioScreen({
     source
       .academic()
       .then(setAcademic)
-      .catch(() => setAcademic({ academicYear: '', branches: [], classes: [], subjects: [], years: [] }));
+      .catch(() => setAcademic({ academicYear: '', branches: [], classes: [], subjects: [], terms: [], years: [] }));
   }, [needsAcademic, academic, source]);
 
   // The mark sheet exists once a paper is sealed; step five reads it.
