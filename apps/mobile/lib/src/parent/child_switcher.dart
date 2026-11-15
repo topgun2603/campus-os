@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:campus_os_mobile_core/auth/auth_gateway.dart';
 import 'package:campus_os_mobile_core/flavor.dart';
 import '../home/home_parts.dart';
+import '../home/school_drawer.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/parent/children.dart';
@@ -42,6 +43,7 @@ class ParentHeader extends ConsumerWidget {
           titleKey: const Key('selected-child-name'),
           subtitle: describeChild(l, child),
           leading: CosAvatar(name: child.fullName, size: 48),
+          menu: const DrawerMenuButton(),
           actions: actions,
           onTitleTap: canSwitch ? () => showChildPicker(context) : null,
           titleTapKey: const Key('switch-child'),
@@ -71,6 +73,7 @@ class ParentHeader extends ConsumerWidget {
             shape: BoxShape.circle,
           ),
         ),
+        menu: const DrawerMenuButton(),
         actions: actions,
       );
     }
@@ -79,6 +82,7 @@ class ParentHeader extends ConsumerWidget {
     return CosHomeHeader(
       brand: Flavor.parent.title,
       title: greeting(l),
+      menu: const DrawerMenuButton(),
       actions: actions,
     );
   }

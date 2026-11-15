@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/flavor.dart';
 import '../home/home_parts.dart';
+import '../home/school_drawer.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_database.dart';
 import 'package:campus_os_mobile_core/sync/needs_attention.dart';
@@ -205,6 +206,7 @@ class TodayTab extends ConsumerWidget {
       brand: Flavor.teacher.title,
       title: greeting(l),
       subtitle: longDay(context, today),
+      menu: const DrawerMenuButton(),
       actions: const [AccountMenu()],
     );
 

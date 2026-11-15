@@ -12,6 +12,7 @@ import '../student/today_tab.dart';
 import '../teacher/teacher_shell.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'home_parts.dart';
+import 'school_drawer.dart';
 import 'school_tabs.dart';
 
 /// The three apps' homes, on the kit's shell: an ink header, insight cards
@@ -76,16 +77,18 @@ class _FlavorShell extends ConsumerWidget {
       destinationsFor(flavor, l),
       ref.watch(heldModulesProvider),
     );
+    final destinations = [
+      for (final d in shown)
+        (d.id == 'messages' || d.id == 'class') && unread > 0
+            ? d.withBadge(unread)
+            : d,
+    ];
     return CosTabScaffold(
       // A new set of tabs is a new scaffold, so the selected index never
       // points past the end of a shorter list.
       key: ValueKey(shown.map((d) => d.id).join('|')),
-      destinations: [
-        for (final d in shown)
-          (d.id == 'messages' || d.id == 'class') && unread > 0
-              ? d.withBadge(unread)
-              : d,
-      ],
+      destinations: destinations,
+      drawer: SchoolDrawer(flavor: flavor, destinations: destinations),
       builder: (context, d) => switch (d.id) {
         'home' => home,
         'messages' => ChatsTab(flavor: flavor),

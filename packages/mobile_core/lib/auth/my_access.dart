@@ -12,7 +12,12 @@ import '../api.dart';
 /// more or a parent less, and the phone must follow the rows, never a
 /// `role == 'pupil'` it guessed (CLAUDE.md, "Roles are school-authored").
 class MyAccess {
-  const MyAccess(this.modules);
+  const MyAccess(this.modules, {this.userName, this.schoolName});
+
+  /// Who is signed in and which school they are in, as /v1/me/context names
+  /// them: the side panel's head (S4-MOB-34). Null where not known.
+  final String? userName;
+  final String? schoolName;
 
   /// Module key -> the strongest level held: 'R', 'W' or 'A'. A module the
   /// person cannot reach is absent.
@@ -42,10 +47,14 @@ class ApiAccessGateway implements AccessGateway {
   @override
   Future<MyAccess> myAccess() async {
     final context = (await client.getMeApi().getMyContext()).data;
-    return MyAccess({
-      for (final m in context?.modules ?? const <api.ContextModule>[])
-        m.key: m.level.name,
-    });
+    return MyAccess(
+      {
+        for (final m in context?.modules ?? const <api.ContextModule>[])
+          m.key: m.level.name,
+      },
+      userName: context?.user.name,
+      schoolName: context?.school.name,
+    );
   }
 }
 

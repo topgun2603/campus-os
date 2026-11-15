@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 413 items, 777.1 engineer-days
+Weeks 15-22 - 414 items, 779.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -552,6 +552,7 @@ Weeks 15-22 - 413 items, 777.1 engineer-days
 | `S4-WEB-80` | WEB | 2.5 | Kits in the console: set what each standard, section and staff role is given | S4-API-85, S4-WEB-36 |
 | `S4-WEB-81` | WEB | 2.5 | Hand out kits in the console: tick off a section, see what is pending, take returnables back | S4-API-86, S4-WEB-80 |
 | `S4-MOB-29` | MOB | 1 | Parents and staff see the kit they hold and what is due back | S4-API-86 |
+| `S4-MOB-34` | MOB | 2 | A side panel in the parent, student and teacher apps: profile, school, every screen they reach, language and sign out | S4-MOB-13 |
 | `S4-WEB-37` | WEB | 3 | The Learn website in the app's new design: the owner's palette, mark and illustrations, one look with the phone | S4-MOB-22 |
 | `S4-WEB-31` | WEB | 2 | Errors drawn, and a session that renews itself: the E2 error state, thirty-minute access tokens refreshed before they lapse, and a sign-in that says the session ended | S4-WEB-28 |
 | `S4-WEB-30` | WEB | 2 | Sign-in as a Diwali night: a glowing rangoli on the school's ink, the greeting in English, Tamil and Hindi, and the form on a white card | S4-WEB-28 |

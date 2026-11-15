@@ -5676,6 +5676,17 @@
       "notes": "Owner, 2026-11-13: \"We need a inventory where the schools can maintain the books, notes and accessories given to his pupils. they can set, what should they give to the students as per the standard and sections they are. and maintain inventory on staffs as well ... some books can be given like library they have to give it back\". Decided the same day: the school marks each kit item free or charged; a lost or damaged returnable is recorded and written off, never charged. Parent app: a child's items received, pending, and returnables with their due date; a charged item shows its price once S4-API-87 lands. Teacher app: the staff member's own holdings. Read-only, offline from the phone's copy like the other screens; five states."
     },
     {
+      "id": "S4-MOB-34",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2,
+      "title": "A side panel in the parent, student and teacher apps: profile, school, every screen they reach, language and sign out",
+      "deps": [
+        "S4-MOB-13"
+      ],
+      "notes": "Owner, 2026-11-15: \"The teacher app is missing the side panel.\" Chosen design: like the Learn app drawer. A menu button in the home header opens a drawer with the person's name and school (from /v1/me/context), a row per tab the school holds (the same visibleTabs list as the bottom bar), the screens that sit behind a card on a home (the teacher's My items, a parent's attendance, results, notices and kit, a pupil's timetable, results and notices), notification settings, language, and sign-out by the same checked path as the account menu. In the flavour's own ink and tokens. apps/mobile/lib/src/home/school_drawer.dart."
+    },
+    {
       "id": "S4-WEB-37",
       "slice": 4,
       "area": "WEB",

@@ -9,6 +9,7 @@ import '../crew/crew_controller.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import '../learn/learn_tabs.dart';
+import '../home/school_drawer.dart';
 import 'attendance_tab.dart';
 import 'class_tab.dart';
 import 'teacher_data.dart';
@@ -52,6 +53,7 @@ class TeacherShell extends ConsumerWidget {
     return CosTabScaffold(
       key: ValueKey(destinations.map((d) => d.id).join('|')),
       destinations: destinations,
+      drawer: SchoolDrawer(flavor: Flavor.teacher, destinations: destinations),
       builder: (context, d) => switch (d.id) {
         'home' => const TodayTab(),
         'attendance' => const AttendanceTab(),

@@ -6770,4 +6770,7 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get readingNotShared =>
       'स्कूल ने इस लॉगिन के साथ AI आकलन साझा नहीं किया है।';
+
+  @override
+  String get drawerMenu => 'मेनू';
 }

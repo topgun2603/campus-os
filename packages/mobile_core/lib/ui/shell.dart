@@ -135,11 +135,16 @@ class CosTabScaffold extends StatefulWidget {
     super.key,
     required this.destinations,
     required this.builder,
+    this.drawer,
   });
 
   final List<CosDestination> destinations;
   final Widget Function(BuildContext context, CosDestination destination)
   builder;
+
+  /// The side panel (S4-MOB-34). Built inside [CosShellScope], so its rows
+  /// switch tabs through the same scope the home's shortcuts use.
+  final Widget? drawer;
 
   @override
   State<CosTabScaffold> createState() => _CosTabScaffoldState();
@@ -148,6 +153,7 @@ class CosTabScaffold extends StatefulWidget {
 class _CosTabScaffoldState extends State<CosTabScaffold> {
   int _index = 0;
   late final Set<int> _built = {0};
+  final _scaffold = GlobalKey<ScaffoldState>();
 
   void _select(int index) {
     if (index == _index) return;
@@ -165,12 +171,17 @@ class _CosTabScaffoldState extends State<CosTabScaffold> {
         if (i >= 0) _select(i);
       },
       current: widget.destinations[_index].id,
+      openMenu: widget.drawer == null
+          ? null
+          : () => _scaffold.currentState?.openDrawer(),
       child: PopScope(
         canPop: _index == 0,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _select(0);
         },
         child: Scaffold(
+          key: _scaffold,
+          drawer: widget.drawer,
           // One status bar per tab: each remembers whether its own page is
           // scrolled, so switching to a tab at its top shows its header.
           body: IndexedStack(
@@ -209,11 +220,15 @@ class CosShellScope extends InheritedWidget {
     super.key,
     required this.select,
     required this.current,
+    this.openMenu,
     required super.child,
   });
 
   final void Function(String id) select;
   final String current;
+
+  /// Opens the side panel, when the shell has one.
+  final VoidCallback? openMenu;
 
   static CosShellScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CosShellScope>();
@@ -402,7 +417,11 @@ class CosHomeHeader extends StatelessWidget {
     this.titleTapKey,
     this.titleSemantics,
     this.loading = false,
+    this.menu,
   });
+
+  /// The side panel's button, first in the bar.
+  final Widget? menu;
 
   /// The app's name, small, at the very top.
   final String brand;
@@ -579,6 +598,7 @@ class CosHomeHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  if (menu != null) menu!,
                   _BrandMark(),
                   const SizedBox(width: CosSpace.tight),
                   Expanded(

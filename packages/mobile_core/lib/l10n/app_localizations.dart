@@ -10659,6 +10659,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The school has not shared AI readings with this login.'**
   String get readingNotShared;
+
+  /// No description provided for @drawerMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get drawerMenu;
 }
 
 class _AppLocalizationsDelegate

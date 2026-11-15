@@ -6815,4 +6815,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get readingNotShared =>
       'The school has not shared AI readings with this login.';
+
+  @override
+  String get drawerMenu => 'Menu';
 }

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/flavor.dart';
 import '../home/home_parts.dart';
+import '../home/school_drawer.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import '../learn/my_courses_card.dart';
 import 'package:campus_os_mobile_core/store.dart';
@@ -108,6 +109,7 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
       leading: pupil == null
           ? null
           : CosAvatar(name: pupil.fullName, onInk: true),
+      menu: const DrawerMenuButton(),
       actions: const [AccountMenu()],
       bottom: streak != null && streak.current > 0
           ? Align(

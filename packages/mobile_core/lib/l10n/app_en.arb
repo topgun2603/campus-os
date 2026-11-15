@@ -2205,5 +2205,6 @@
   "readingNoneBody": "A reading appears here after the class teacher has checked it.",
   "readingConsentOffTitle": "AI readings are off",
   "readingConsentOffBody": "Consent to AI reading of your child’s progress is not in force, so no reading is shown. The school office can record it.",
-  "readingNotShared": "The school has not shared AI readings with this login."
+  "readingNotShared": "The school has not shared AI readings with this login.",
+  "drawerMenu": "Menu"
 }
