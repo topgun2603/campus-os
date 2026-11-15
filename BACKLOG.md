@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 412 items, 776.1 engineer-days
+Weeks 15-22 - 413 items, 777.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -779,3 +779,4 @@ Weeks 15-22 - 412 items, 776.1 engineer-days
 | `S4-WEB-106` | WEB | 2.5 | Report card: a term result as a printable PDF on the school's letterhead | S4-API-109, S4-API-73 |
 | `S4-WEB-107` | WEB | 0.5 | Date and time pickers open over a dialog instead of being clipped by its scrolling body | - |
 | `S4-MOB-32` | MOB | 2 | The parent app shows the term result: subject totals, internal marks by component, and the report card | S4-API-109, S3-API-31 |
+| `S4-MOB-33` | MOB | 1 | Sign in to the school apps with email and password beside the phone code | S1-API-02 |

@@ -8,7 +8,10 @@ import 'auth_gateway.dart';
 /// The learning app's sign-up has no step of its own: it starts at [phone],
 /// with one required 18+ confirmation on that form (S4-MOB-03, ADR-0020
 /// section 4 as amended). A child never signs up, so there is no age step.
-enum SignInStep { school, phone, code }
+///
+/// [password] is the other way past [school]: an email and password instead
+/// of a phone and a code (S4-MOB-33), for a school login that has one.
+enum SignInStep { school, phone, code, password }
 
 /// The tenant a person with no school belongs to (S3-DAT-06).
 const openTenantSlug = 'open-learning';
@@ -28,6 +31,12 @@ enum SignInError {
 
   /// The API refused an open sign-up without the 18+ confirmation (422).
   adultOnly,
+
+  emailInvalid,
+  passwordMissing,
+
+  /// The API will not say which of address, password or lock it was.
+  wrongPassword,
   unknown,
 }
 
@@ -45,6 +54,7 @@ class SignInState {
     this.fullName = '',
     this.adultConfirmed = false,
     this.returning = false,
+    this.email = '',
   });
 
   final SignInStep step;
@@ -83,6 +93,10 @@ class SignInState {
   /// again - the name and the 18+ declaration were given at sign-up.
   final bool returning;
 
+  /// The address on the password step, as typed, kept across a step back.
+  /// The password is never kept.
+  final String email;
+
   SignInState copyWith({
     SignInStep? step,
     String? tenantSlug,
@@ -94,6 +108,7 @@ class SignInState {
     int? attemptsLeft,
     String? fullName,
     bool? adultConfirmed,
+    String? email,
   }) => SignInState(
     step: step ?? this.step,
     tenantSlug: tenantSlug ?? this.tenantSlug,
@@ -107,6 +122,7 @@ class SignInState {
     fullName: fullName ?? this.fullName,
     adultConfirmed: adultConfirmed ?? this.adultConfirmed,
     returning: returning,
+    email: email ?? this.email,
   );
 }
 
@@ -115,7 +131,7 @@ final signInControllerProvider =
       SignInController.new,
     );
 
-/// School, then phone, then code.
+/// School, then phone, then code - or school, then email and password.
 ///
 /// The API will not say whether a code was wrong, expired or burned - telling
 /// a stranger which would help them - so the difference a person needs is
@@ -241,6 +257,7 @@ class SignInController extends Notifier<SignInState> {
         fullName: state.fullName,
         adultConfirmed: state.adultConfirmed,
         returning: state.returning,
+        email: state.email,
         codeExpiresAt: now.add(Duration(seconds: seconds)),
         resendAt: now.add(resendAfter),
       );
@@ -343,6 +360,64 @@ class SignInController extends Notifier<SignInState> {
       return false;
     }
   }
+
+  /// From the phone step to email and password, or back. A school's sign-in
+  /// only: the learning app's open tenant has no passwords.
+  void usePassword(bool password) {
+    if (state.open) return;
+    state = state.copyWith(
+      step: password ? SignInStep.password : SignInStep.phone,
+      busy: false,
+      error: () => null,
+    );
+  }
+
+  /// True once signed in; the router does the rest.
+  ///
+  /// No tries are counted here, unlike a code: the API locks the login for a
+  /// quarter hour after ten wrong passwords, and will not say that it has.
+  Future<bool> signInWithPassword(String rawEmail, String password) async {
+    if (state.busy || state.open) return false;
+    final email = rawEmail.trim().toLowerCase();
+    state = state.copyWith(email: email);
+    if (!_email.hasMatch(email)) {
+      state = state.copyWith(error: () => SignInError.emailInvalid);
+      return false;
+    }
+    if (password.isEmpty) {
+      state = state.copyWith(error: () => SignInError.passwordMissing);
+      return false;
+    }
+
+    state = state.copyWith(busy: true, error: () => null);
+    try {
+      final pair = await _gateway.signInWithPassword(
+        tenantSlug: state.tenantSlug,
+        email: email,
+        password: password,
+      );
+      await ref
+          .read(authControllerProvider.notifier)
+          .signedIn(state.tenantSlug, pair);
+      if (ref.mounted) state = state.copyWith(busy: false);
+      return true;
+    } on AuthFailure catch (failure) {
+      state = state.copyWith(
+        busy: false,
+        error: () => switch (failure.kind) {
+          AuthFailureKind.offline => SignInError.offline,
+          AuthFailureKind.rejected ||
+          AuthFailureKind.throttled => SignInError.wrongPassword,
+          _ => SignInError.unknown,
+        },
+      );
+      return false;
+    }
+  }
+
+  /// Something with one @ and a dot after it. The API checks it properly;
+  /// this only saves a round trip on a slip.
+  static final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
   bool get _expired {
     final at = state.codeExpiresAt;

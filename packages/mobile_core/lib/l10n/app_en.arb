@@ -115,6 +115,18 @@
   "errOffline": "You are offline. Check your internet connection and try again.",
   "errUnknown": "Something went wrong on our side. Try again in a moment.",
 
+  "passwordStepTitle": "Your email and password",
+  "usePasswordInstead": "Sign in with email and password",
+  "usePhoneInstead": "Sign in with a mobile code",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "passwordHelp": "The password the school gave you, or the one you set. Forgotten it? The school office can reset it.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "errEmailInvalid": "Enter an email address, like name@school.in.",
+  "errPasswordMissing": "Enter your password.",
+  "errWrongPassword": "That email or password is not right. After 10 wrong tries the login locks for 15 minutes.",
+
   "loading": "Loading…",
   "signOut": "Sign out",
   "retry": "Try again",

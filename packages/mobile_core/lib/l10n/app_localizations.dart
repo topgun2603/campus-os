@@ -622,6 +622,72 @@ abstract class AppLocalizations {
   /// **'Something went wrong on our side. Try again in a moment.'**
   String get errUnknown;
 
+  /// No description provided for @passwordStepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email and password'**
+  String get passwordStepTitle;
+
+  /// No description provided for @usePasswordInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with email and password'**
+  String get usePasswordInstead;
+
+  /// No description provided for @usePhoneInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a mobile code'**
+  String get usePhoneInstead;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get emailLabel;
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// No description provided for @passwordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The password the school gave you, or the one you set. Forgotten it? The school office can reset it.'**
+  String get passwordHelp;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @errEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an email address, like name@school.in.'**
+  String get errEmailInvalid;
+
+  /// No description provided for @errPasswordMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password.'**
+  String get errPasswordMissing;
+
+  /// No description provided for @errWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That email or password is not right. After 10 wrong tries the login locks for 15 minutes.'**
+  String get errWrongPassword;
+
   /// No description provided for @loading.
   ///
   /// In en, this message translates to:

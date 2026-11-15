@@ -33,9 +33,11 @@ class SignInScreen extends ConsumerWidget {
     final media = MediaQuery.of(context);
     final step = switch (state.step) {
       SignInStep.school => 1,
-      SignInStep.phone => 2,
+      SignInStep.phone || SignInStep.password => 2,
       SignInStep.code => 3,
     };
+    // A password is the last step: there is no code to come.
+    final steps = state.step == SignInStep.password ? 2 : 3;
     final tagline = switch (flavor) {
       Flavor.parent => l.taglineParent,
       Flavor.student => l.taglineStudent,
@@ -126,7 +128,7 @@ class SignInScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _StepDots(step: step, of: 3, brand: brand),
+                  _StepDots(step: step, of: steps, brand: brand),
                   const SizedBox(height: 24),
                   Semantics(
                     header: true,
@@ -135,6 +137,7 @@ class SignInScreen extends ConsumerWidget {
                         SignInStep.school => l.schoolStepTitle,
                         SignInStep.phone => l.phoneStepTitle,
                         SignInStep.code => l.codeStepTitle,
+                        SignInStep.password => l.passwordStepTitle,
                       },
                       style: context
                           .style(CosMobileType.title)
@@ -166,6 +169,7 @@ class SignInScreen extends ConsumerWidget {
                           SignInStep.school => const _SchoolStep(),
                           SignInStep.phone => const _PhoneStep(),
                           SignInStep.code => const _CodeStep(),
+                          SignInStep.password => const _PasswordStep(),
                         },
                       ),
                     ),
@@ -286,6 +290,9 @@ String signInErrorText(AppLocalizations l, SignInError error) =>
       SignInError.tooManyRequests => l.errTooManyRequests,
       SignInError.offline => l.errOffline,
       SignInError.adultOnly => l.errAdultOnly,
+      SignInError.emailInvalid => l.errEmailInvalid,
+      SignInError.passwordMissing => l.errPasswordMissing,
+      SignInError.wrongPassword => l.errWrongPassword,
       SignInError.unknown => l.errUnknown,
     };
 
@@ -537,6 +544,16 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           onPressed: _submit,
         ),
         const SizedBox(height: CosSpace.tight),
+        if (!state.open)
+          TextButton(
+            key: const Key('use-password'),
+            onPressed: state.busy
+                ? null
+                : () => ref
+                      .read(signInControllerProvider.notifier)
+                      .usePassword(true),
+            child: Text(l.usePasswordInstead),
+          ),
         TextButton(
           key: const Key('change-school'),
           onPressed: state.busy
@@ -545,6 +562,106 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           child: Text('${l.changeSchool} (${state.tenantSlug})'),
         ),
       ],
+    );
+  }
+}
+
+/// Email and password, for a school login that has a password (S4-MOB-33).
+class _PasswordStep extends ConsumerStatefulWidget {
+  const _PasswordStep();
+
+  @override
+  ConsumerState<_PasswordStep> createState() => _PasswordStepState();
+}
+
+class _PasswordStepState extends ConsumerState<_PasswordStep> {
+  late final _email = TextEditingController(
+    text: ref.read(signInControllerProvider).email,
+  );
+  final _password = TextEditingController();
+  bool _shown = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _submit() => ref
+      .read(signInControllerProvider.notifier)
+      .signInWithPassword(_email.text, _password.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final state = ref.watch(signInControllerProvider);
+    final controller = ref.read(signInControllerProvider.notifier);
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const Key('email-field'),
+            controller: _email,
+            enabled: !state.busy,
+            autocorrect: false,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email, AutofillHints.username],
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: l.emailLabel,
+              prefixIcon: const Icon(Icons.alternate_email_rounded),
+            ),
+          ),
+          const SizedBox(height: CosSpace.base),
+          TextField(
+            key: const Key('password-field'),
+            controller: _password,
+            enabled: !state.busy,
+            obscureText: !_shown,
+            autocorrect: false,
+            enableSuggestions: false,
+            autofillHints: const [AutofillHints.password],
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: l.passwordLabel,
+              prefixIcon: const Icon(Icons.lock_rounded),
+              helperText: l.passwordHelp,
+              helperMaxLines: 3,
+              suffixIcon: IconButton(
+                key: const Key('password-show'),
+                tooltip: _shown ? l.hidePassword : l.showPassword,
+                icon: Icon(
+                  _shown
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
+                ),
+                onPressed: () => setState(() => _shown = !_shown),
+              ),
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: CosSpace.loose),
+          _Submit(
+            buttonKey: const Key('password-sign-in'),
+            label: l.verifyAction,
+            busy: state.busy,
+            onPressed: _submit,
+          ),
+          const SizedBox(height: CosSpace.tight),
+          TextButton(
+            key: const Key('use-phone'),
+            onPressed: state.busy ? null : () => controller.usePassword(false),
+            child: Text(l.usePhoneInstead),
+          ),
+          TextButton(
+            key: const Key('change-school'),
+            onPressed: state.busy ? null : controller.back,
+            child: Text('${l.changeSchool} (${state.tenantSlug})'),
+          ),
+        ],
+      ),
     );
   }
 }

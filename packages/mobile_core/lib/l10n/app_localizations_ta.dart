@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -371,6 +370,43 @@ class AppLocalizationsTa extends AppLocalizations {
       'எங்கள் பக்கத்தில் ஏதோ தவறு நடந்தது. சிறிது நேரம் கழித்து முயலவும்.';
 
   @override
+  String get passwordStepTitle => 'உங்கள் மின்னஞ்சல் மற்றும் கடவுச்சொல்';
+
+  @override
+  String get usePasswordInstead =>
+      'மின்னஞ்சல் மற்றும் கடவுச்சொல் மூலம் உள்நுழையவும்';
+
+  @override
+  String get usePhoneInstead => 'மொபைல் குறியீடு மூலம் உள்நுழையவும்';
+
+  @override
+  String get emailLabel => 'மின்னஞ்சல்';
+
+  @override
+  String get passwordLabel => 'கடவுச்சொல்';
+
+  @override
+  String get passwordHelp =>
+      'பள்ளி கொடுத்த கடவுச்சொல், அல்லது நீங்கள் அமைத்தது. மறந்துவிட்டீர்களா? பள்ளி அலுவலகம் அதை மீட்டமைக்கலாம்.';
+
+  @override
+  String get showPassword => 'கடவுச்சொல்லைக் காட்டு';
+
+  @override
+  String get hidePassword => 'கடவுச்சொல்லை மறை';
+
+  @override
+  String get errEmailInvalid =>
+      'name@school.in போன்ற மின்னஞ்சல் முகவரியை உள்ளிடவும்.';
+
+  @override
+  String get errPasswordMissing => 'உங்கள் கடவுச்சொல்லை உள்ளிடவும்.';
+
+  @override
+  String get errWrongPassword =>
+      'மின்னஞ்சல் அல்லது கடவுச்சொல் சரியில்லை. 10 தவறான முயற்சிகளுக்குப் பிறகு உள்நுழைவு 15 நிமிடங்கள் பூட்டப்படும்.';
+
+  @override
   String get loading => 'Loading…';
 
   @override
@@ -389,7 +425,8 @@ class AppLocalizationsTa extends AppLocalizations {
       locale: localeName,
       other:
           '$count changes made on this phone have not been sent yet. Signing out deletes them.',
-      one: '1 change made on this phone has not been sent yet. Signing out deletes it.',
+      one:
+          '1 change made on this phone has not been sent yet. Signing out deletes it.',
     );
     return '$_temp0';
   }

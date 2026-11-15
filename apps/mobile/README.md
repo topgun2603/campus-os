@@ -57,9 +57,11 @@ for openapi-generator, then `build_runner`). It is not committed, and
   refuses to start.
 - **The flavor** reaches Dart as `appFlavor` from `--flavor`; `lib/main.dart`
   is the one entry point.
-- **Sign-in** is school code, phone, one-time code (`lib/src/auth/`), the same
-  in all three apps. Tokens live in `flutter_secure_storage` and nowhere else.
-  `AuthInterceptor` puts the token on every request the contract marks as
+- **Sign-in** is school code, phone, one-time code - or school code, email and
+  password for a login that has one (S4-MOB-33) - in
+  `packages/mobile_core/lib/auth/`, the same in all three apps. Tokens live in
+  `flutter_secure_storage` and nowhere else. `AuthInterceptor` puts the token
+  on every request the contract marks as
   signed in, refreshes it shortly before it expires or once after a 401, and
   never runs two refreshes at once (refresh tokens are single use). A refresh
   the server refuses signs the person out; one that cannot reach the server

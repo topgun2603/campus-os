@@ -117,6 +117,26 @@ class FakeAuthGateway implements AuthGateway {
     return issue();
   }
 
+  /// The password [signInWithPassword] accepts, for [goodEmail].
+  String goodEmail = 'teacher@greenwood.example';
+  String goodPassword = 'correct horse battery';
+  final passwordSignIns = <({String tenantSlug, String email})>[];
+
+  @override
+  Future<TokenPair> signInWithPassword({
+    required String tenantSlug,
+    required String email,
+    required String password,
+  }) async {
+    passwordSignIns.add((tenantSlug: tenantSlug, email: email));
+    if (verifyFailure != null) throw verifyFailure!;
+    // One refusal for every reason, as the API gives (S1-API-02).
+    if (email != goodEmail || password != goodPassword) {
+      throw const AuthFailure(AuthFailureKind.rejected);
+    }
+    return issue();
+  }
+
   @override
   Future<TokenPair> refresh(String refreshToken) async {
     refreshes.add(refreshToken);

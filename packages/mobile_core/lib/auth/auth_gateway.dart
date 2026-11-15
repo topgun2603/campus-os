@@ -92,6 +92,15 @@ abstract interface class AuthGateway {
     required String code,
   });
 
+  /// The console's door (POST /v1/auth/password), for a person whose login
+  /// has a password. A wrong address, a wrong password, no password and a
+  /// locked account are one [AuthFailureKind.rejected], on purpose.
+  Future<TokenPair> signInWithPassword({
+    required String tenantSlug,
+    required String email,
+    required String password,
+  });
+
   /// The learning app's sign-up code, for a number with or without an
   /// account (POST /v1/open/signup/otp). Returns how many seconds it lasts.
   Future<int> requestOpenCode({required String phone});
@@ -167,6 +176,23 @@ class ApiAuthGateway implements AuthGateway {
           ..tenantSlug = tenantSlug
           ..phone = phone
           ..code = code,
+      ),
+    );
+    return _pair(response.data);
+  });
+
+  @override
+  Future<TokenPair> signInWithPassword({
+    required String tenantSlug,
+    required String email,
+    required String password,
+  }) => _guard(() async {
+    final response = await _auth.signInWithPassword(
+      passwordLoginDto: PasswordLoginDto(
+        (b) => b
+          ..tenantSlug = tenantSlug
+          ..email = email
+          ..password = password,
       ),
     );
     return _pair(response.data);

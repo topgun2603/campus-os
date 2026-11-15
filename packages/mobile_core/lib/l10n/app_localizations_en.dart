@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -369,6 +368,41 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong on our side. Try again in a moment.';
 
   @override
+  String get passwordStepTitle => 'Your email and password';
+
+  @override
+  String get usePasswordInstead => 'Sign in with email and password';
+
+  @override
+  String get usePhoneInstead => 'Sign in with a mobile code';
+
+  @override
+  String get emailLabel => 'Email';
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String get passwordHelp =>
+      'The password the school gave you, or the one you set. Forgotten it? The school office can reset it.';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get errEmailInvalid => 'Enter an email address, like name@school.in.';
+
+  @override
+  String get errPasswordMissing => 'Enter your password.';
+
+  @override
+  String get errWrongPassword =>
+      'That email or password is not right. After 10 wrong tries the login locks for 15 minutes.';
+
+  @override
   String get loading => 'Loading…';
 
   @override
@@ -387,7 +421,8 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$count changes made on this phone have not been sent yet. Signing out deletes them.',
-      one: '1 change made on this phone has not been sent yet. Signing out deletes it.',
+      one:
+          '1 change made on this phone has not been sent yet. Signing out deletes it.',
     );
     return '$_temp0';
   }

@@ -453,4 +453,151 @@ void main() {
       expect(LocalMobileFormatter.local('9123456789'), '9123456789');
     },
   );
+
+  group('email and password (S4-MOB-33)', () {
+    /// School, then the way to email and password.
+    Future<void> reachPassword(WidgetTester tester) async {
+      await tester.enterText(
+        find.byKey(const Key('school-field')),
+        'greenwood-public',
+      );
+      await tester.tap(find.byKey(const Key('school-continue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('use-password')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> signIn(
+      WidgetTester tester,
+      String email,
+      String password,
+    ) async {
+      await tester.enterText(find.byKey(const Key('email-field')), email);
+      await tester.enterText(find.byKey(const Key('password-field')), password);
+      await tester.tap(find.byKey(const Key('password-sign-in')));
+      await tester.pumpAndSettle();
+    }
+
+    for (final flavor in Flavor.values.where((f) => f != Flavor.learn)) {
+      testWidgets('the ${flavor.name} app offers it beside the phone code', (
+        tester,
+      ) async {
+        await pumpApp(tester, flavor);
+        await reachPassword(tester);
+        expect(find.text('Your email and password'), findsOneWidget);
+        expect(find.byKey(const Key('phone-field')), findsNothing);
+      });
+    }
+
+    testWidgets(
+      'the right password signs in, keeps the tokens and opens home',
+      (tester) async {
+        final store = MemoryKeyValueStore();
+        final auth = FakeAuthGateway();
+        await pumpApp(tester, Flavor.teacher, store: store, auth: auth);
+        await reachPassword(tester);
+
+        // As typed on a phone keyboard: a capital and a trailing space.
+        await signIn(tester, 'Teacher@Greenwood.example ', auth.goodPassword);
+
+        expect(auth.passwordSignIns.single, (
+          tenantSlug: 'greenwood-public',
+          email: 'teacher@greenwood.example',
+        ));
+        // No code was asked for on the way.
+        expect(auth.requests, isEmpty);
+        expect(find.byType(TeacherHome), findsOneWidget);
+        final kept = Session.decode(store.values[StoreKeys.session]);
+        expect(kept?.accessToken, 'access-1');
+        expect(kept?.tenantSlug, 'greenwood-public');
+      },
+    );
+
+    testWidgets('a wrong password says so, and stays on the step', (
+      tester,
+    ) async {
+      final auth = FakeAuthGateway();
+      await pumpApp(tester, Flavor.teacher, auth: auth);
+      await reachPassword(tester);
+
+      await signIn(tester, auth.goodEmail, 'not the password');
+
+      expect(
+        find.text(
+          'That email or password is not right. After 10 wrong tries the '
+          'login locks for 15 minutes.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('password-field')), findsOneWidget);
+      expect(find.byType(TeacherHome), findsNothing);
+    });
+
+    testWidgets('a bad address or no password is caught before any request', (
+      tester,
+    ) async {
+      final auth = FakeAuthGateway();
+      await pumpApp(tester, Flavor.teacher, auth: auth);
+      await reachPassword(tester);
+
+      await signIn(tester, 'teacher at greenwood', auth.goodPassword);
+      expect(
+        find.text('Enter an email address, like name@school.in.'),
+        findsOneWidget,
+      );
+
+      await signIn(tester, auth.goodEmail, '');
+      expect(find.text('Enter your password.'), findsOneWidget);
+      expect(auth.passwordSignIns, isEmpty);
+    });
+
+    testWidgets('offline says offline, in the offline state', (tester) async {
+      final auth = FakeAuthGateway()
+        ..verifyFailure = const AuthFailure(AuthFailureKind.offline);
+      await pumpApp(tester, Flavor.teacher, auth: auth);
+      await reachPassword(tester);
+      await signIn(tester, auth.goodEmail, auth.goodPassword);
+
+      expect(find.byKey(const Key('notice-offline')), findsOneWidget);
+      expect(find.byKey(const Key('password-field')), findsOneWidget);
+    });
+
+    testWidgets('the server failing is not called a wrong password', (
+      tester,
+    ) async {
+      final auth = FakeAuthGateway()
+        ..verifyFailure = const AuthFailure(AuthFailureKind.server);
+      await pumpApp(tester, Flavor.teacher, auth: auth);
+      await reachPassword(tester);
+      await signIn(tester, auth.goodEmail, auth.goodPassword);
+
+      expect(
+        find.text('Something went wrong on our side. Try again in a moment.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the mobile code is one tap back, the address kept', (
+      tester,
+    ) async {
+      await pumpApp(tester, Flavor.teacher);
+      await reachPassword(tester);
+      await tester.enterText(
+        find.byKey(const Key('email-field')),
+        'teacher@greenwood.example',
+      );
+      await tester.tap(find.byKey(const Key('password-sign-in')));
+      await tester.pumpAndSettle();
+
+      // Below the fold on a small screen, under the error.
+      await tester.ensureVisible(find.byKey(const Key('use-phone')));
+      await tester.tap(find.byKey(const Key('use-phone')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('phone-field')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('use-password')));
+      await tester.pumpAndSettle();
+      expect(find.text('teacher@greenwood.example'), findsOneWidget);
+    });
+  });
 }

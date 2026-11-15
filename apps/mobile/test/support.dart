@@ -49,6 +49,7 @@ import 'parent_fakes.dart';
 import 'mirror_fakes.dart';
 import 'student_fakes.dart';
 import 'bus_fakes.dart';
+
 import 'package:campus_os_mobile/src/parent/bus_live.dart';
 
 /// The auth API, faked. The code is [goodCode]; anything else is refused.
@@ -129,6 +130,26 @@ class FakeAuthGateway implements AuthGateway {
     if (verifyDelay > Duration.zero) await Future<void>.delayed(verifyDelay);
     if (verifyFailure != null) throw verifyFailure!;
     if (code != goodCode) throw const AuthFailure(AuthFailureKind.rejected);
+    return issue();
+  }
+
+  /// The password [signInWithPassword] accepts, for [goodEmail].
+  String goodEmail = 'teacher@greenwood.example';
+  String goodPassword = 'correct horse battery';
+  final passwordSignIns = <({String tenantSlug, String email})>[];
+
+  @override
+  Future<TokenPair> signInWithPassword({
+    required String tenantSlug,
+    required String email,
+    required String password,
+  }) async {
+    passwordSignIns.add((tenantSlug: tenantSlug, email: email));
+    if (verifyFailure != null) throw verifyFailure!;
+    // One refusal for every reason, as the API gives (S1-API-02).
+    if (email != goodEmail || password != goodPassword) {
+      throw const AuthFailure(AuthFailureKind.rejected);
+    }
     return issue();
   }
 

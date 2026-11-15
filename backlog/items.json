@@ -8165,6 +8165,17 @@
         "S3-API-31"
       ],
       "notes": "ADR-0034 (owner, 2026-11-15). Registered, not started. Extends results_screen.dart: a published term result with each subject's components, grade and pass or fail, and the report card PDF when S4-WEB-106 is built. Offline shows the last synced result."
+    },
+    {
+      "id": "S4-MOB-33",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Sign in to the school apps with email and password beside the phone code",
+      "deps": [
+        "S1-API-02"
+      ],
+      "notes": "Owner, 2026-11-15: \"for mobile login we should give email and password login also\". The parent, student and teacher apps offer, from the phone step, email and password against POST /v1/auth/password - the console's door, which already locks after ten failures and answers every refusal with one 401. No API change. The Learn app's open sign-in is unchanged (S4-MOB-24 has its own email link)."
     }
   ]
 }
