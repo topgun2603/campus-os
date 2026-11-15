@@ -24791,6 +24791,355 @@
         ],
         "type": "object"
       },
+      "InternalCalculation": {
+        "properties": {
+          "inputs": {
+            "additionalProperties": true,
+            "description": "What the figure came from.",
+            "example": {
+              "daysMarked": 180,
+              "daysPresent": 172,
+              "pct": 95.56
+            },
+            "nullable": true,
+            "type": "object"
+          },
+          "note": {
+            "example": "No attendance was taken for this child in the term.",
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "description": "Null when it cannot be worked out.",
+            "example": 4,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "inputs",
+          "note"
+        ],
+        "type": "object"
+      },
+      "InternalCell": {
+        "properties": {
+          "calculated": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InternalCalculation"
+              }
+            ],
+            "description": "For a calculated component: the figure now.",
+            "nullable": true,
+            "type": "object"
+          },
+          "changedSince": {
+            "description": "A kept calculated mark differs from the figure now: the register or homework changed.",
+            "type": "boolean"
+          },
+          "componentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "enteredBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "description": "The inputs frozen with a kept calculated mark.",
+            "nullable": true,
+            "type": "object"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "calculated",
+              "override",
+              "manual"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "description": "The mark kept on the sheet.",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "componentId",
+          "value",
+          "source",
+          "inputs",
+          "reason",
+          "enteredBy",
+          "calculated",
+          "changedSince"
+        ],
+        "type": "object"
+      },
+      "InternalComponent": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "attendance",
+              "homework",
+              "manual"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "maxMarks": {
+            "type": "number"
+          },
+          "rule": {
+            "example": "bands",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "maxMarks",
+          "rule"
+        ],
+        "type": "object"
+      },
+      "InternalEntry": {
+        "properties": {
+          "action": {
+            "description": "confirm: keep the calculated figure, frozen with its inputs. override: a figure of your own instead of the calculated one, with a reason. enter: a manual component’s mark. clear: remove it.",
+            "enum": [
+              "confirm",
+              "override",
+              "enter",
+              "clear"
+            ],
+            "type": "string"
+          },
+          "componentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "example": "Medical leave for two weeks in July",
+            "maxLength": 300,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "value": {
+            "example": 4,
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "studentId",
+          "componentId",
+          "action"
+        ],
+        "type": "object"
+      },
+      "InternalRow": {
+        "properties": {
+          "admissionNo": {
+            "type": "string"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/InternalCell"
+            },
+            "type": "array"
+          },
+          "complete": {
+            "description": "Every component has a kept mark.",
+            "type": "boolean"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "total": {
+            "description": "The kept marks added up.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "studentId",
+          "studentName",
+          "admissionNo",
+          "cells",
+          "total",
+          "complete"
+        ],
+        "type": "object"
+      },
+      "InternalSheetQuery": {
+        "properties": {
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "termId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "subjectId",
+          "termId"
+        ],
+        "type": "object"
+      },
+      "InternalSheetView": {
+        "properties": {
+          "components": {
+            "description": "The components on this sheet, in the scheme’s order.",
+            "items": {
+              "$ref": "#/components/schemas/InternalComponent"
+            },
+            "type": "array"
+          },
+          "from": {
+            "description": "Counting from.",
+            "example": "2026-04-01",
+            "nullable": true,
+            "type": "string"
+          },
+          "fromExams": {
+            "description": "Exam components of the scheme, which come from exam marks and are not entered here.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "publishedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "publishedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reopenCount": {
+            "type": "number"
+          },
+          "reopenReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reopenedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/InternalRow"
+            },
+            "type": "array"
+          },
+          "schemeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionName": {
+            "example": "Grade 9-A",
+            "type": "string"
+          },
+          "sheetId": {
+            "description": "Null until the first mark is kept.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "entering",
+              "published"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectName": {
+            "example": "Science",
+            "type": "string"
+          },
+          "termId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "termName": {
+            "example": "Term 1",
+            "type": "string"
+          },
+          "to": {
+            "description": "Counting to: the term’s end or today.",
+            "example": "2026-09-30",
+            "nullable": true,
+            "type": "string"
+          },
+          "writable": {
+            "description": "The caller may change marks on it now.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sheetId",
+          "status",
+          "schemeId",
+          "sectionId",
+          "sectionName",
+          "subjectId",
+          "subjectName",
+          "termId",
+          "termName",
+          "from",
+          "to",
+          "components",
+          "fromExams",
+          "publishedBy",
+          "publishedAt",
+          "reopenedBy",
+          "reopenReason",
+          "reopenCount",
+          "writable",
+          "rows"
+        ],
+        "type": "object"
+      },
       "InventorySummary": {
         "properties": {
           "academicYear": {
@@ -40598,6 +40947,35 @@
         ],
         "type": "object"
       },
+      "RecallInternalSheet": {
+        "properties": {
+          "reason": {
+            "example": "Homework for July was entered late",
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "termId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "subjectId",
+          "termId",
+          "reason"
+        ],
+        "type": "object"
+      },
       "ReceiptView": {
         "properties": {
           "amountInWords": {
@@ -43700,6 +44078,38 @@
           "classId",
           "termId",
           "components"
+        ],
+        "type": "object"
+      },
+      "SaveInternalMarks": {
+        "properties": {
+          "entries": {
+            "description": "All or nothing.",
+            "items": {
+              "$ref": "#/components/schemas/InternalEntry"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": "array"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "termId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "subjectId",
+          "termId",
+          "entries"
         ],
         "type": "object"
       },
@@ -73468,6 +73878,231 @@
         "summary": "Add beds to a room",
         "tags": [
           "hostel"
+        ]
+      }
+    },
+    "/v1/internal-assessment": {
+      "get": {
+        "operationId": "getInternalSheet",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subjectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "termId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalSheetView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a section the caller teaches or class-teaches."
+          },
+          "404": {
+            "description": "No assessment scheme for the class and term yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A section’s internal marks for a subject and term, with each calculated figure and its inputs",
+        "tags": [
+          "exams"
+        ]
+      },
+      "put": {
+        "operationId": "saveInternalMarks",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveInternalMarks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalSheetView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The sheet is published."
+          },
+          "422": {
+            "description": "A figure above its maximum, an override with no reason, a child or component not on the sheet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Confirm, override, enter or clear internal marks, all or nothing",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/internal-assessment/confirm-all": {
+      "post": {
+        "operationId": "confirmAllInternalMarks",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InternalSheetQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalSheetView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Nothing left to confirm, or the sheet is published."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Keep every calculated figure that can be worked out and is not yet kept",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/internal-assessment/publish": {
+      "post": {
+        "operationId": "publishInternalSheet",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InternalSheetQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalSheetView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already published."
+          },
+          "422": {
+            "description": "A mark still to be kept, or one above its maximum."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The teacher publishes the internal marks: every mark kept first",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/internal-assessment/recall": {
+      "post": {
+        "operationId": "recallInternalSheet",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecallInternalSheet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalSheetView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Not published."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take published internal marks back for a fix, saying why",
+        "tags": [
+          "exams"
         ]
       }
     },

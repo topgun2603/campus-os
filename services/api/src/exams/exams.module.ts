@@ -7,6 +7,8 @@ import { AnswerSheetsService } from './answer-sheets.service';
 import { AssessmentSchemesController } from './assessment-schemes.controller';
 import { AssessmentSchemesService } from './assessment-schemes.service';
 import { ExamPlansController } from './exam-plans.controller';
+import { InternalAssessmentController } from './internal-assessment.controller';
+import { InternalAssessmentService } from './internal-assessment.service';
 import { ExamPlansService } from './exam-plans.service';
 import { ExamsController } from './exams.controller';
 import { PapersController } from './papers.controller';
@@ -38,6 +40,7 @@ import { QuestionEmbeddingService } from './question-embedding.service';
     ExamsController,
     ExamPlansController,
     AssessmentSchemesController,
+    InternalAssessmentController,
     PapersController,
     GradingScalesController,
     AnswerSheetsController,
@@ -46,6 +49,7 @@ import { QuestionEmbeddingService } from './question-embedding.service';
     AnswerSheetsService,
     ExamPlansService,
     AssessmentSchemesService,
+    InternalAssessmentService,
     ExamsService,
     MarksService,
     GradingScalesService,

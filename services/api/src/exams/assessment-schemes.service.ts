@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -216,6 +217,16 @@ export class AssessmentSchemesService {
       if (!reach.everyone && !reach.branchIds.includes(before.branchId)) {
         throw new ForbiddenException('Not permitted to set schemes at this campus.');
       }
+      const { rows: sheets } = await client.query<{ n: number }>(
+        'SELECT count(*)::int AS n FROM internal_sheet WHERE scheme_id = $1',
+        [schemeId],
+      );
+      if (sheets[0]?.n) {
+        throw new ConflictException(
+          `Internal marks have been entered under this scheme (${sheets[0].n} ` +
+            `${sheets[0].n === 1 ? 'sheet' : 'sheets'}). Change it instead of removing it.`,
+        );
+      }
       await client.query('DELETE FROM assessment_scheme WHERE id = $1', [schemeId]);
       audit({
         action: 'assessment_scheme.deleted',
@@ -308,9 +319,11 @@ export class AssessmentSchemesService {
     let id = existing[0]?.id;
     let before: AssessmentComponentView[] | null = null;
     if (id) {
+      await refuseIfPublished(client, id);
       before = (await this.components(client, [id])).get(id) ?? [];
       await client.query('UPDATE assessment_scheme SET updated_by_label = $2 WHERE id = $1', [id, label]);
-      await client.query('DELETE FROM assessment_component WHERE scheme_id = $1', [id]);
+      // Out of the way of the positions about to be written: (scheme, position) is unique.
+      await client.query('UPDATE assessment_component SET position = -position - 1 WHERE scheme_id = $1', [id]);
     } else {
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO assessment_scheme (tenant_id, branch_id, class_id, term_id, subject_id, updated_by_label)
@@ -321,12 +334,46 @@ export class AssessmentSchemesService {
       id = rows[0]!.id;
     }
 
+    /*
+     * A component kept - the same label and kind as before - keeps its row,
+     * and with it the internal marks teachers have entered against it (0304).
+     * One renamed or of another kind is a new component; one no longer named
+     * is removed, and its unpublished marks with it.
+     */
+    const kept = new Set<string>();
     for (const [position, c] of components.entries()) {
-      await client.query(
+      const match = before?.find(
+        (b) => !kept.has(b.id) && b.kind === c.kind && b.label.toLowerCase() === c.label.toLowerCase(),
+      );
+      if (match) {
+        kept.add(match.id);
+        await client.query(
+          `UPDATE assessment_component
+              SET position = $2, label = $3, max_marks = $4, exam_kind = $5, exam_plan_id = $6, combine = $7,
+                  best_count = $8, attendance_rule = $9, attendance_bands = $10::jsonb, homework_rule = $11
+            WHERE id = $1`,
+          [
+            match.id,
+            position,
+            c.label,
+            c.maxMarks,
+            c.examKind,
+            c.examPlanId,
+            c.combine,
+            c.bestCount,
+            c.attendanceRule,
+            c.attendanceBands ? JSON.stringify(c.attendanceBands) : null,
+            c.homeworkRule,
+          ],
+        );
+        continue;
+      }
+      const { rows: added } = await client.query<{ id: string }>(
         `INSERT INTO assessment_component
            (tenant_id, scheme_id, position, label, kind, max_marks, exam_kind, exam_plan_id, combine,
             best_count, attendance_rule, attendance_bands, homework_rule)
-         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)`,
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)
+         RETURNING id`,
         [
           id,
           position,
@@ -342,6 +389,15 @@ export class AssessmentSchemesService {
           c.homeworkRule,
         ],
       );
+      // Kept too, or the clean-up below would take the component just added.
+      kept.add(added[0]!.id);
+    }
+
+    if (before) {
+      await client.query('DELETE FROM assessment_component WHERE scheme_id = $1 AND NOT (id = ANY($2::uuid[]))', [
+        id,
+        [...kept],
+      ]);
     }
 
     const total = components.reduce((sum, c) => sum + c.maxMarks, 0);
@@ -414,6 +470,31 @@ export class AssessmentSchemesService {
         components,
       };
     });
+  }
+}
+
+/**
+ * A scheme whose internal marks are published is not edited: a total a family
+ * has read would change under them. The sentence names the first such sheet.
+ */
+async function refuseIfPublished(client: PoolClient, schemeId: string): Promise<void> {
+  const { rows } = await client.query<{ class_name: string; section_name: string; subject_name: string }>(
+    `SELECT c.name AS class_name, sec.name AS section_name, sub.name AS subject_name
+       FROM internal_sheet s
+       JOIN section sec ON sec.id = s.section_id
+       JOIN class c ON c.id = sec.class_id
+       JOIN subject sub ON sub.id = s.subject_id
+      WHERE s.scheme_id = $1 AND s.status = 'published'
+      ORDER BY c.ordinal, sec.name, sub.name
+      LIMIT 1`,
+    [schemeId],
+  );
+  const first = rows[0];
+  if (first) {
+    throw new ConflictException(
+      `${first.class_name}-${first.section_name} ${first.subject_name}'s internal marks are published under ` +
+        'this scheme. Recall them first, or set the change for the next term.',
+    );
   }
 }
 
