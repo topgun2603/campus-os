@@ -41,6 +41,15 @@ class OutOfReach extends Error {}
  * HOD, a reason, and a fresh sign-off, and takes the results off the
  * parents' screens until then.
  *
+ * Since ADR-0034 (owner, 2026-11-15: "There is not need of HOD signs off";
+ * "Teacher publishes") the console's way is shorter: the teacher who teaches
+ * every section sitting the paper releases the sheet to families in one step
+ * (`release`), once every child has a mark or is marked absent, and recalls
+ * it with a reason for a fix (`recall`). The sheet still passes submitted and
+ * signed off inside that transaction, so 0038's guard and every reader of
+ * those statuses are unchanged; each stamp names the teacher. The HOD route
+ * above stays for the Studio and older clients.
+ *
  * Every one of those moves is an audit_event with who and why, in the
  * transaction that makes it. A mark that changed gets its own event against
  * the child, with the number before and after, because that is the row a
@@ -457,6 +466,107 @@ export class MarksService {
   }
 
   /**
+   * entering -> published, by the teacher: ADR-0034 point 2.
+   *
+   * No second person looks, so the checks are here. Every child sitting the
+   * paper has a mark or is marked absent - counted by exam and subject, so a
+   * child marked on set B is not missing from set A. And the caller teaches
+   * every section sitting it (or reaches the subject whole): a teacher of 9-A
+   * cannot release 9-B's marks with their own. A sheet already handed in the
+   * old way (submitted, signed off) is released from where it stands.
+   */
+  async release(userId: string, paperId: string): Promise<MarkSheet> {
+    return this.move(userId, paperId, 'publisher', async (client, paper, sheet) => {
+      if (sheet.status === 'published') throw new ConflictException('These marks are already published.');
+
+      const { rows: missing } = await client.query<{ n: number }>(
+        `SELECT count(*)::int AS n
+           FROM student s JOIN section sec ON sec.id = s.section_id
+          WHERE sec.class_id = $1 AND s.status = 'enrolled'
+            AND NOT EXISTS (SELECT 1 FROM exam_mark m
+                             WHERE m.exam_id = $2 AND m.subject_id = $3 AND m.student_id = s.id)`,
+        [paper.classId, paper.examId, paper.subjectId],
+      );
+      const gaps = missing[0]?.n ?? 0;
+      if (gaps > 0) {
+        throw new UnprocessableEntityException(
+          `${gaps === 1 ? 'One child has' : `${gaps} children have`} no mark yet. Enter a mark or mark ` +
+            'them absent before publishing.',
+        );
+      }
+
+      const label = actorLabel();
+      // Through the statuses 0038 allows, one at a time, in this transaction.
+      if (sheet.status === 'entering') {
+        await client.query(
+          `UPDATE exam_mark_sheet SET status = 'submitted', submitted_by_label = $2, submitted_by_user_id = $3,
+                  submitted_at = now()
+            WHERE id = $1`,
+          [sheet.id, label, userId],
+        );
+      }
+      if (sheet.status !== 'signed_off') {
+        await client.query(
+          `UPDATE exam_mark_sheet
+              SET status = 'signed_off', signed_off_by_label = $2, signed_off_at = now()
+            WHERE id = $1`,
+          [sheet.id, label],
+        );
+      }
+      await client.query(
+        `UPDATE exam SET marks_posted_at = now(), marks_posted_by_label = $2
+          WHERE id = $1 AND marks_posted_at IS NULL`,
+        [paper.examId, label],
+      );
+      const { rows: tally } = await client.query<{ marked: number; absent: number }>(
+        `SELECT count(*) FILTER (WHERE NOT absent)::int AS marked, count(*) FILTER (WHERE absent)::int AS absent
+           FROM exam_mark WHERE paper_id = $1`,
+        [paper.id],
+      );
+      const counts = tally[0] ?? { marked: 0, absent: 0 };
+      return {
+        // The scale in force now is pinned, as publish() pins it (0039).
+        sql: `UPDATE exam_mark_sheet
+                 SET status = 'published', published_by_label = $2, published_at = now(),
+                     grading_scale_id = grading_scale_for_paper(paper_id)
+               WHERE id = $1`,
+        params: [label],
+        action: 'exam_mark_sheet.published',
+        summary: `published to students and parents by the teacher: ${counts.marked} marked, ${counts.absent} absent`,
+      };
+    });
+  }
+
+  /**
+   * published -> entering, by the teacher who released it, for a fix. A
+   * reason is required and recorded, and families stop seeing these marks
+   * until they are released again.
+   */
+  async recall(userId: string, paperId: string, body: Reason): Promise<MarkSheet> {
+    return this.move(userId, paperId, 'publisher', (_client, _paper, sheet) => {
+      if (sheet.status !== 'published' && sheet.status !== 'signed_off') {
+        throw new ConflictException(
+          `These marks are ${sheet.status} and can still be changed; nothing needs recalling.`,
+        );
+      }
+      return Promise.resolve({
+        sql: `UPDATE exam_mark_sheet
+                 SET status = 'entering',
+                     signed_off_by_label = NULL, signed_off_at = NULL,
+                     published_by_label = NULL, published_at = NULL,
+                     grading_scale_id = NULL,
+                     reopened_by_label = $2, reopened_at = now(), reopen_reason = $3,
+                     reopen_count = reopen_count + 1
+               WHERE id = $1`,
+        params: [actorLabel(), body.reason],
+        action: 'exam_mark_sheet.reopened',
+        summary: 'recalled by the teacher for a marks fix and withdrawn from parents until released again',
+        reason: body.reason,
+      });
+    });
+  }
+
+  /**
    * A child's published results, and nothing else.
    *
    * The guard has asked whether the caller reaches this child - a parent their
@@ -542,7 +652,7 @@ export class MarksService {
   private async move(
     userId: string,
     paperId: string,
-    who: 'author' | 'department',
+    who: 'author' | 'department' | 'publisher',
     decide: (
       client: PoolClient,
       paper: PaperRow,
@@ -556,6 +666,11 @@ export class MarksService {
         if (who === 'author' && !reachesPaper(reach)) throw new ForbiddenException(NOT_PERMITTED_EXAM);
         if (who === 'department' && !reach.department) {
           throw new ForbiddenException('Not permitted to sign off this subject.');
+        }
+        if (who === 'publisher' && !(await teachesWholeClass(client, paper, reach))) {
+          throw new ForbiddenException(
+            'Only somebody who teaches this subject to every section sitting the paper publishes its marks.',
+          );
         }
         if (paper.status !== 'signed_off') {
           throw new ConflictException('This paper has no marks: it was never signed off and sat.');
@@ -729,6 +844,27 @@ export class MarksService {
       this.logger.error(`A refused batch of marks could not be recorded: ${(error as Error).message}`);
     }
   }
+}
+
+/**
+ * Whether the caller teaches this paper to every section sitting it: reaches
+ * the class or the subject whole, or has every section with an enrolled child
+ * of the class among the sections the timetable gives them. A class with no
+ * children is nobody's to publish - there is nothing to publish.
+ */
+async function teachesWholeClass(
+  client: PoolClient,
+  paper: PaperRow,
+  reach: { whole: boolean; department: boolean; sectionIds: readonly string[] },
+): Promise<boolean> {
+  if (reach.whole || reach.department) return true;
+  const { rows } = await client.query<{ section_id: string }>(
+    `SELECT DISTINCT s.section_id
+       FROM student s JOIN section sec ON sec.id = s.section_id
+      WHERE sec.class_id = $1 AND s.status = 'enrolled'`,
+    [paper.classId],
+  );
+  return rows.length > 0 && rows.every((r) => reach.sectionIds.includes(r.section_id));
 }
 
 interface SheetRow {

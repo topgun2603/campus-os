@@ -68896,6 +68896,105 @@
         ]
       }
     },
+    "/v1/exams/papers/{paperId}/marks/recall": {
+      "post": {
+        "description": "Families stop seeing them until they are released again.",
+        "operationId": "recallMarks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The caller does not teach every section sitting the paper."
+          },
+          "409": {
+            "description": "The marks are not published."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The teacher takes published marks back for a fix, saying why",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/marks/release": {
+      "post": {
+        "description": "ADR-0034: no HOD sign-off. For whoever teaches this subject to every section sitting the paper. Refused while any child has neither a mark nor absent. The scale in force is pinned.",
+        "operationId": "releaseMarks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The caller does not teach every section sitting the paper."
+          },
+          "409": {
+            "description": "Already published, or the paper was never signed off."
+          },
+          "422": {
+            "description": "A child has no mark yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The teacher publishes the marks to students and parents, in one step",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
     "/v1/exams/papers/{paperId}/marks/reopen": {
       "post": {
         "description": "Takes the sheet back to entering and off parents’ screens. It must be submitted and signed off again before it is published again. Who reopened it and why is on the sheet and in the audit trail.",

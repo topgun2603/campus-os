@@ -389,6 +389,43 @@ export class PapersController {
     return this.marks.publish(who(request).userId, paperId);
   }
 
+  @Post(':paperId/marks/release')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
+  @ApiOperation({
+    operationId: 'releaseMarks',
+    summary: 'The teacher publishes the marks to students and parents, in one step',
+    description:
+      'ADR-0034: no HOD sign-off. For whoever teaches this subject to every section sitting the ' +
+      'paper. Refused while any child has neither a mark nor absent. The scale in force is pinned.',
+  })
+  @ApiOkResponse({ type: MarkSheet })
+  @ApiConflictResponse({ description: 'Already published, or the paper was never signed off.' })
+  @ApiUnprocessableEntityResponse({ description: 'A child has no mark yet.' })
+  @ApiForbiddenResponse({ description: 'The caller does not teach every section sitting the paper.' })
+  release(@Param('paperId', ParseUUIDPipe) paperId: string, @Req() request: Request): Promise<MarkSheet> {
+    return this.marks.release(who(request).userId, paperId);
+  }
+
+  @Post(':paperId/marks/recall')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
+  @ApiOperation({
+    operationId: 'recallMarks',
+    summary: 'The teacher takes published marks back for a fix, saying why',
+    description: 'Families stop seeing them until they are released again.',
+  })
+  @ApiOkResponse({ type: MarkSheet })
+  @ApiConflictResponse({ description: 'The marks are not published.' })
+  @ApiForbiddenResponse({ description: 'The caller does not teach every section sitting the paper.' })
+  recall(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Body() body: Reason,
+    @Req() request: Request,
+  ): Promise<MarkSheet> {
+    return this.marks.recall(who(request).userId, paperId, body);
+  }
+
   @Post(':paperId/marks/reopen')
   @HttpCode(200)
   @RequirePermission({ module: 'exams_grading', level: 'A', row: PAPER })
