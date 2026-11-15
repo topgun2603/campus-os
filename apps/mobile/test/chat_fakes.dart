@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:campus_os_mobile/src/chat/chat_classes.dart';
 import 'package:campus_os_mobile/src/chat/chat_failure.dart';
 import 'package:campus_os_mobile/src/chat/chat_gateway.dart';
 import 'package:campus_os_mobile/src/chat/chat_media.dart';
@@ -25,6 +26,8 @@ ChatChannel channel(
   String? moderator = 'user-teacher',
   List<ChatMember> members = const [],
   DateTime? lastMessageAt,
+  String? sectionId,
+  String? audience,
 }) => ChatChannel(
   id: id,
   kind: kind,
@@ -38,6 +41,8 @@ ChatChannel channel(
   moderatorUserId: moderator,
   members: members,
   lastMessageAt: lastMessageAt,
+  sectionId: sectionId,
+  audience: audience,
 );
 
 ChatMessage message(
@@ -202,6 +207,46 @@ class FakeChatGateway implements ChatGateway {
     );
     channelList = [...channelList, opened];
     feeds['opened'] = const [];
+    return opened;
+  }
+
+  /// What `my-classes` answers, and what stops it ([classesFailure]).
+  List<MyClass> classes = const [];
+  ChatFailure? classesFailure;
+
+  @override
+  Future<List<MyClass>> myClasses() async {
+    calls.add('my-classes');
+    final f = classesFailure;
+    if (f != null) throw f;
+    return classes;
+  }
+
+  /// Why opening a class group fails, while set.
+  ChatFailure? groupFailure;
+
+  @override
+  Future<ChatChannel> openSectionGroup(
+    String sectionId,
+    String audience,
+  ) async {
+    calls.add('group:$sectionId:$audience');
+    final f = groupFailure;
+    if (f != null) throw f;
+    final opened = ChatChannel(
+      id: 'group-$sectionId-$audience',
+      kind: 'section',
+      name: '$sectionId ${audience == 'parents' ? 'Parents' : 'Pupils'}',
+      myRole: 'moderator',
+      sectionId: sectionId,
+      audience: audience,
+    );
+    channelList = [
+      for (final c in channelList)
+        if (c.id != opened.id) c,
+      opened,
+    ];
+    feeds[opened.id] = const [];
     return opened;
   }
 

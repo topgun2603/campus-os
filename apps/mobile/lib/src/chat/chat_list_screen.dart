@@ -9,6 +9,7 @@ import 'package:campus_os_mobile_core/sync/sync_providers.dart';
 import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'chat_controller.dart';
+import 'class_groups.dart';
 import 'chat_format.dart';
 import 'chat_gateway.dart';
 import 'chat_models.dart';
@@ -59,7 +60,14 @@ class ChatsTab extends ConsumerWidget {
           CosContent(
             child: Padding(
               padding: const EdgeInsets.only(bottom: CosSpace.section),
-              child: _body(context, ref, chat, list),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Class groups first: round, class-coloured, one tap away.
+                  ClassGroupsStrip(flavor: flavor),
+                  _body(context, ref, chat, list),
+                ],
+              ),
             ),
           ),
         ],
@@ -107,17 +115,22 @@ class ChatsTab extends ConsumerWidget {
         ),
       };
     }
+    // A class's two groups sit in the strip above, not among the people.
+    final people = [
+      for (final c in list)
+        if (!c.isClassGroup) c,
+    ];
     return CosStack(
       gap: CosSpace.tight,
       children: [
         if (!chat.connected || ref.watch(chatFeedProvider).stale)
           SavedChatsNotice(connected: chat.connected),
-        for (var i = 0; i < list.length; i++)
+        for (var i = 0; i < people.length; i++)
           Appear(
             index: i,
             child: ChatRow(
-              channel: list[i],
-              onLongPress: () => showChatActions(context, ref, list[i]),
+              channel: people[i],
+              onLongPress: () => showChatActions(context, ref, people[i]),
             ),
           ),
       ],

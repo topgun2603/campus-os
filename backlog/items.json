@@ -5687,6 +5687,18 @@
       "notes": "Owner, 2026-11-15: \"The teacher app is missing the side panel.\" Chosen design: like the Learn app drawer. A menu button in the home header opens a drawer with the person's name and school (from /v1/me/context), a row per tab the school holds (the same visibleTabs list as the bottom bar), the screens that sit behind a card on a home (the teacher's My items, a parent's attendance, results, notices and kit, a pupil's timetable, results and notices), notification settings, language, and sign-out by the same checked path as the account menu. In the flavour's own ink and tokens. apps/mobile/lib/src/home/school_drawer.dart."
     },
     {
+      "id": "S4-MOB-35",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "Classroom cards: teachers message a class's parents and pupils from hero cards on the Class tab, with class groups at the top of Messages",
+      "deps": [
+        "S4-API-110",
+        "S4-API-111"
+      ],
+      "notes": "Owner, 2026-11-15: \"Teachers can send messages to the group of classes they teach, individually and by class groups, and give a better, dramatic, creative design for the class section and chat section.\" Chosen: two groups per class (\"9-B Parents\", \"9-B Pupils\") and the Classroom cards look. Teacher Class tab: a gradient hero card per section (hue stable per section id), the section large, subjects, pupil count, today's register as a ring, Message parents / Message pupils with unread counts. Messages: a Class groups strip (teacher: GET /v1/chat/my-classes, unopened groups open via POST /v1/chat/sections/:id/groups; parent and pupil: their section channels), group threads with a class-coloured header and bubbles. Offline: cards render from the mirror, group buttons disabled; 403 or chat not held for writing hides them. S4-API-111 is built in parallel and was not in this registry when the item was written. packages/mobile_core/lib/ui/classroom.dart, apps/mobile/lib/src/chat/class_groups.dart."
+    },
+    {
       "id": "S4-WEB-37",
       "slice": 4,
       "area": "WEB",

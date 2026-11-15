@@ -2206,5 +2206,21 @@
   "readingConsentOffTitle": "AI readings are off",
   "readingConsentOffBody": "Consent to AI reading of your child’s progress is not in force, so no reading is shown. The school office can record it.",
   "readingNotShared": "The school has not shared AI readings with this login.",
-  "drawerMenu": "Menu"
+  "drawerMenu": "Menu",
+  "classAudienceParents": "Parents",
+  "classAudiencePupils": "Pupils",
+  "classMessageParents": "Message parents",
+  "classMessagePupils": "Message pupils",
+  "classGroupLabel": "{section} · {audience}",
+  "@classGroupLabel": { "placeholders": { "section": { "type": "String" }, "audience": { "type": "String" } } },
+  "classGroupLine": "{audience} · {members}",
+  "@classGroupLine": { "placeholders": { "audience": { "type": "String" }, "members": { "type": "String" } } },
+  "classRingInRoom": "In the room today",
+  "classRingNotTaken": "Register not taken",
+  "classGroupsOffline": "Class groups need a signal. Your sections below are saved on this phone.",
+  "classGroupsError": "Could not load your class groups.",
+  "classGroupOpenFailed": "Could not open that class group. Try again.",
+  "chatClassGroups": "Class groups",
+  "classCardSemantic": "{section}, {summary}. Opens the section.",
+  "@classCardSemantic": { "placeholders": { "section": { "type": "String" }, "summary": { "type": "String" } } }
 }

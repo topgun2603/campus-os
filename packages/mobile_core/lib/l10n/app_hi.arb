@@ -1789,5 +1789,18 @@
   "readingConsentOffTitle": "AI आकलन बंद है",
   "readingConsentOffBody": "आपके बच्चे की प्रगति के AI आकलन की सहमति लागू नहीं है, इसलिए कोई आकलन नहीं दिखाया जाता। स्कूल ऑफ़िस इसे दर्ज कर सकता है।",
   "readingNotShared": "स्कूल ने इस लॉगिन के साथ AI आकलन साझा नहीं किया है।",
-  "drawerMenu": "मेनू"
+  "drawerMenu": "मेनू",
+  "classAudienceParents": "अभिभावक",
+  "classAudiencePupils": "विद्यार्थी",
+  "classMessageParents": "अभिभावकों को संदेश",
+  "classMessagePupils": "विद्यार्थियों को संदेश",
+  "classGroupLabel": "{section} · {audience}",
+  "classGroupLine": "{audience} · {members}",
+  "classRingInRoom": "आज कक्षा में",
+  "classRingNotTaken": "रजिस्टर नहीं लिया",
+  "classGroupsOffline": "कक्षा समूहों के लिए नेटवर्क चाहिए। नीचे आपके सेक्शन इस फ़ोन में सहेजे हैं।",
+  "classGroupsError": "आपके कक्षा समूह नहीं खुल सके।",
+  "classGroupOpenFailed": "वह कक्षा समूह नहीं खुल सका। फिर कोशिश करें।",
+  "chatClassGroups": "कक्षा समूह",
+  "classCardSemantic": "{section}, {summary}। सेक्शन खोलता है।"
 }

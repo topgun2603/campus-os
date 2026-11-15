@@ -10665,6 +10665,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Menu'**
   String get drawerMenu;
+
+  /// No description provided for @classAudienceParents.
+  ///
+  /// In en, this message translates to:
+  /// **'Parents'**
+  String get classAudienceParents;
+
+  /// No description provided for @classAudiencePupils.
+  ///
+  /// In en, this message translates to:
+  /// **'Pupils'**
+  String get classAudiencePupils;
+
+  /// No description provided for @classMessageParents.
+  ///
+  /// In en, this message translates to:
+  /// **'Message parents'**
+  String get classMessageParents;
+
+  /// No description provided for @classMessagePupils.
+  ///
+  /// In en, this message translates to:
+  /// **'Message pupils'**
+  String get classMessagePupils;
+
+  /// No description provided for @classGroupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{section} · {audience}'**
+  String classGroupLabel(String section, String audience);
+
+  /// No description provided for @classGroupLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{audience} · {members}'**
+  String classGroupLine(String audience, String members);
+
+  /// No description provided for @classRingInRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'In the room today'**
+  String get classRingInRoom;
+
+  /// No description provided for @classRingNotTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Register not taken'**
+  String get classRingNotTaken;
+
+  /// No description provided for @classGroupsOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Class groups need a signal. Your sections below are saved on this phone.'**
+  String get classGroupsOffline;
+
+  /// No description provided for @classGroupsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your class groups.'**
+  String get classGroupsError;
+
+  /// No description provided for @classGroupOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open that class group. Try again.'**
+  String get classGroupOpenFailed;
+
+  /// No description provided for @chatClassGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Class groups'**
+  String get chatClassGroups;
+
+  /// No description provided for @classCardSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'{section}, {summary}. Opens the section.'**
+  String classCardSemantic(String section, String summary);
 }
 
 class _AppLocalizationsDelegate

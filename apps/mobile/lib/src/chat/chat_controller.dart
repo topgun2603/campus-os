@@ -922,6 +922,17 @@ class ChatController extends Notifier<ChatState> {
     return channel;
   }
 
+  /// Opens one of a section's two class groups (S4-MOB-35): the thread can
+  /// then be pushed, because the channel is in the state it reads.
+  Future<ChatChannel> openSectionGroup(
+    String sectionId,
+    String audience,
+  ) async {
+    final channel = await _gateway.openSectionGroup(sectionId, audience);
+    state = state.copyWith(channels: {...state.channels, channel.id: channel});
+    return channel;
+  }
+
   // ----------------------------------------------------------------- typing
 
   /// The composer changed. `start` at most every two seconds while there is

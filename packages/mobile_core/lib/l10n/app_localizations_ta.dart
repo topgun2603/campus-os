@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -425,8 +426,7 @@ class AppLocalizationsTa extends AppLocalizations {
       locale: localeName,
       other:
           '$count changes made on this phone have not been sent yet. Signing out deletes them.',
-      one:
-          '1 change made on this phone has not been sent yet. Signing out deletes it.',
+      one: '1 change made on this phone has not been sent yet. Signing out deletes it.',
     );
     return '$_temp0';
   }
@@ -6802,4 +6802,51 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get drawerMenu => 'பட்டியல்';
+
+  @override
+  String get classAudienceParents => 'பெற்றோர்';
+
+  @override
+  String get classAudiencePupils => 'மாணவர்கள்';
+
+  @override
+  String get classMessageParents => 'பெற்றோருக்கு செய்தி';
+
+  @override
+  String get classMessagePupils => 'மாணவர்களுக்கு செய்தி';
+
+  @override
+  String classGroupLabel(String section, String audience) {
+    return '$section · $audience';
+  }
+
+  @override
+  String classGroupLine(String audience, String members) {
+    return '$audience · $members';
+  }
+
+  @override
+  String get classRingInRoom => 'இன்று வகுப்பில்';
+
+  @override
+  String get classRingNotTaken => 'வருகைப் பதிவு எடுக்கப்படவில்லை';
+
+  @override
+  String get classGroupsOffline =>
+      'வகுப்புக் குழுக்களுக்கு இணைய இணைப்பு வேண்டும். கீழுள்ள உங்கள் பிரிவுகள் இந்தத் தொலைபேசியில் சேமிக்கப்பட்டுள்ளன.';
+
+  @override
+  String get classGroupsError => 'உங்கள் வகுப்புக் குழுக்களை ஏற்ற முடியவில்லை.';
+
+  @override
+  String get classGroupOpenFailed =>
+      'அந்த வகுப்புக் குழுவைத் திறக்க முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get chatClassGroups => 'வகுப்புக் குழுக்கள்';
+
+  @override
+  String classCardSemantic(String section, String summary) {
+    return '$section, $summary. பிரிவைத் திறக்கும்.';
+  }
 }

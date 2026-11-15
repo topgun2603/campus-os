@@ -38,6 +38,8 @@ class ChatChannel {
     this.archived = false,
     this.moderatorUserId,
     this.members = const [],
+    this.sectionId,
+    this.audience,
   });
 
   factory ChatChannel.fromJson(Map<String, dynamic> j) => ChatChannel(
@@ -53,6 +55,8 @@ class ChatChannel {
     pinned: j['pinned'] == true,
     archived: j['archived'] == true,
     moderatorUserId: j['moderatorUserId'] as String?,
+    sectionId: j['sectionId'] as String?,
+    audience: j['audience'] as String?,
     members: [
       for (final m in (j['members'] as List?) ?? const [])
         ChatMember.fromJson(m as Map<String, dynamic>),
@@ -79,6 +83,15 @@ class ChatChannel {
   final bool archived;
   final String? moderatorUserId;
   final List<ChatMember> members;
+
+  /// The class section this is the group of, and who it is for (`parents` or
+  /// `pupils`): set on the two groups a section has (S4-API-111), null on
+  /// every other conversation.
+  final String? sectionId;
+  final String? audience;
+
+  /// One of a class's two groups (S4-MOB-35), drawn in the class colour.
+  bool get isClassGroup => sectionId != null && audience != null;
 
   bool get isDirect => kind == 'direct';
   bool get isGroup => !isDirect;
@@ -128,6 +141,8 @@ class ChatChannel {
     archived: archived ?? this.archived,
     moderatorUserId: moderatorUserId,
     members: members ?? this.members,
+    sectionId: sectionId,
+    audience: audience,
   );
 }
 

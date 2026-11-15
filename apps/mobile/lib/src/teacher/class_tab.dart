@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../chat/chat_classes.dart';
 import '../chat/chat_entry.dart';
+import '../chat/chat_failure.dart';
+import '../chat/class_groups.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_database.dart';
 import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
@@ -39,6 +42,13 @@ class _ClassTabState extends ConsumerState<ClassTab> {
     final students = ref.watch(teacherStudentsProvider).value ?? const [];
     final sections = insights.value?.sections ?? const <SectionToday>[];
     final status = watchMirror(ref, rosterFeeds, hasRows: sections.isNotEmpty);
+    // The class groups need the network; the cards do not (S4-MOB-35).
+    final classes = ref.watch(myClassesProvider);
+    final groupFailure = classes.hasError
+        ? ChatFailure.of(classes.error!)
+        : null;
+    final groupsHidden =
+        !mayOpenGroups(ref) || groupFailure?.kind == ChatFailureKind.forbidden;
 
     final gate = mirrorState(
       context,
@@ -68,24 +78,30 @@ class _ClassTabState extends ConsumerState<ClassTab> {
             ..._results(context, l, students, sections)
           else ...[
             CosSectionHeader(title: l.teacherSectionsTitle),
-            CosListGroup(
-              children: [
-                for (final s in sections)
-                  CosListRow(
-                    key: Key('class-section-${s.section.id}'),
-                    leading: SectionMark(section: s.section),
-                    title: s.section.label,
-                    subtitle: [
-                      if (s.section.isClassTeacher) l.teacherClassTeacher,
-                      l.teacherStudents(s.size),
-                      if (s.section.section.room != null)
-                        l.teacherRoom(s.section.section.room!),
-                    ].join(' · '),
-                    trailing: RegisterPill(today: s),
-                    onTap: () => context.push(sectionPath(s.section.id)),
-                  ),
-              ],
-            ),
+            if (!groupsHidden && groupFailure != null)
+              _GroupsNotice(
+                offline: groupFailure.kind == ChatFailureKind.offline,
+                onRetry: () => ref.invalidate(myClassesProvider),
+              ),
+            for (var i = 0; i < sections.length; i++)
+              Appear(
+                index: i,
+                child: _SectionHero(
+                  key: Key('class-section-${sections[i].section.id}'),
+                  today: sections[i],
+                  mine: classes.value
+                      ?.where((c) => c.sectionId == sections[i].section.id)
+                      .firstOrNull,
+                  hidden: groupsHidden,
+                  // Loaded and this section is not among them: nothing to open.
+                  unknown:
+                      classes.value != null &&
+                      !classes.value!.any(
+                        (c) => c.sectionId == sections[i].section.id,
+                      ),
+                  ready: classes.hasValue && groupFailure == null,
+                ),
+              ),
           ],
         ],
         AsyncError() => [
@@ -411,6 +427,171 @@ class _RosterList extends StatelessWidget {
             );
           }(),
       ],
+    );
+  }
+}
+
+/// Today's share of marked children who are in the room, or null when
+/// nobody is marked yet.
+double? inRoomShare(SectionToday s) {
+  var marked = 0, attended = 0;
+  for (final line in s.view.lines) {
+    final r = line.recorded;
+    if (r == null) continue;
+    marked++;
+    if (r.attended) attended++;
+  }
+  return marked == 0 ? null : attended / marked;
+}
+
+/// Why the class groups cannot be opened from here, with a way to try again.
+class _GroupsNotice extends StatelessWidget {
+  const _GroupsNotice({required this.offline, required this.onRetry});
+
+  final bool offline;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: CosSpace.tight),
+      child: CosStack(
+        gap: CosSpace.tight,
+        children: [
+          InlineNotice(
+            message: offline ? l.classGroupsOffline : l.classGroupsError,
+            offline: offline,
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: CosButton(
+              key: const Key('class-groups-retry'),
+              label: l.retry,
+              variant: CosButtonVariant.tonal,
+              size: CosButtonSize.small,
+              onPressed: onRetry,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One section as a hero card (S4-MOB-35): the section large on its own
+/// gradient, today's register as a ring, and the two class groups a tap away.
+class _SectionHero extends ConsumerWidget {
+  const _SectionHero({
+    super.key,
+    required this.today,
+    required this.mine,
+    required this.hidden,
+    required this.unknown,
+    required this.ready,
+  });
+
+  final SectionToday today;
+  final MyClass? mine;
+
+  /// Chat may not be opened by this person: no buttons at all.
+  final bool hidden;
+
+  /// The groups loaded and this section is not in them.
+  final bool unknown;
+
+  /// The groups loaded: the buttons can be pressed.
+  final bool ready;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final sec = today.section;
+    final opening = ref.watch(openingGroupProvider);
+    final cls = sec.className ?? '';
+    final digits = RegExp(r'\d+').firstMatch(cls)?.group(0);
+    final title =
+        (mine == null ? null : classMonogram(mine!.sectionName)) ??
+        (cls.isEmpty
+            ? sec.section.name
+            : '${digits ?? initialsOf(cls)}-${sec.section.name}');
+    final share = inRoomShare(today);
+    final caption = today.size == 0
+        ? ''
+        : today.marked == 0
+        ? l.classRingNotTaken
+        : today.taken
+        ? (today.view.waiting > 0 ? l.teacherPillWaiting : l.classRingInRoom)
+        : l.teacherPillPartial(today.marked, today.size);
+    final hue = ClassHue.of(sec.id);
+    final subjects = mine?.subjects ?? const <String>[];
+    final subtitle = [
+      if (subjects.isNotEmpty) subjects.join(', '),
+      if (sec.section.room != null) l.teacherRoom(sec.section.room!),
+    ].join(' · ');
+    final chips = [
+      if (sec.isClassTeacher) l.teacherClassTeacher,
+      l.teacherStudents(today.size),
+    ];
+
+    Widget button(String audience, String label, IconData icon) {
+      final g = mine?.group(audience);
+      final key = groupKey(sec.id, audience);
+      return ClassGroupButton(
+        key: Key('message-$audience-${sec.id}'),
+        hue: hue,
+        label: label,
+        icon: icon,
+        unread: g?.unreadCount ?? 0,
+        busy: opening == key,
+        onPressed: ready && mine != null && opening == null
+            ? () => openClassGroup(
+                context,
+                ref,
+                sectionId: sec.id,
+                audience: audience,
+                channelId: g?.channelId,
+              )
+            : null,
+      );
+    }
+
+    final showButtons = !hidden && !unknown;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: CosSpace.base),
+      child: ClassHeroCard(
+        hue: hue,
+        title: title,
+        eyebrow: sec.className,
+        subtitle: subtitle,
+        chips: chips,
+        ring: today.size == 0
+            ? null
+            : ClassRing(value: share, caption: caption),
+        semanticLabel: l.classCardSemantic(sec.label, chips.join(', ')),
+        onTap: () => context.push(sectionPath(sec.id)),
+        actions: showButtons
+            ? Row(
+                children: [
+                  Expanded(
+                    child: button(
+                      'parents',
+                      l.classMessageParents,
+                      Icons.family_restroom_rounded,
+                    ),
+                  ),
+                  const SizedBox(width: CosSpace.tight),
+                  Expanded(
+                    child: button(
+                      'pupils',
+                      l.classMessagePupils,
+                      Icons.school_rounded,
+                    ),
+                  ),
+                ],
+              )
+            : null,
+      ),
     );
   }
 }

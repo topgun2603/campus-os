@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -421,8 +422,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$count changes made on this phone have not been sent yet. Signing out deletes them.',
-      one:
-          '1 change made on this phone has not been sent yet. Signing out deletes it.',
+      one: '1 change made on this phone has not been sent yet. Signing out deletes it.',
     );
     return '$_temp0';
   }
@@ -6818,4 +6818,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drawerMenu => 'Menu';
+
+  @override
+  String get classAudienceParents => 'Parents';
+
+  @override
+  String get classAudiencePupils => 'Pupils';
+
+  @override
+  String get classMessageParents => 'Message parents';
+
+  @override
+  String get classMessagePupils => 'Message pupils';
+
+  @override
+  String classGroupLabel(String section, String audience) {
+    return '$section · $audience';
+  }
+
+  @override
+  String classGroupLine(String audience, String members) {
+    return '$audience · $members';
+  }
+
+  @override
+  String get classRingInRoom => 'In the room today';
+
+  @override
+  String get classRingNotTaken => 'Register not taken';
+
+  @override
+  String get classGroupsOffline =>
+      'Class groups need a signal. Your sections below are saved on this phone.';
+
+  @override
+  String get classGroupsError => 'Could not load your class groups.';
+
+  @override
+  String get classGroupOpenFailed =>
+      'Could not open that class group. Try again.';
+
+  @override
+  String get chatClassGroups => 'Class groups';
+
+  @override
+  String classCardSemantic(String section, String summary) {
+    return '$section, $summary. Opens the section.';
+  }
 }

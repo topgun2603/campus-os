@@ -47,9 +47,11 @@ void main() {
     expect(a, findsOneWidget);
     expect(b, findsOneWidget);
     expect(tester.getTopLeft(a).dy, lessThan(tester.getTopLeft(b).dy));
-    expect(find.text('Class teacher · 4 children · Room 12'), findsOneWidget);
+    for (final text in ['Class teacher', '4 children', 'Room 12']) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
     expect(
-      find.descendant(of: a, matching: find.text('Not taken')),
+      find.descendant(of: a, matching: find.text('Register not taken')),
       findsOneWidget,
     );
   });

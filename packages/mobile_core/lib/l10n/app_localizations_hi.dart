@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -260,8 +261,7 @@ class AppLocalizationsHi extends AppLocalizations {
       locale: localeName,
       other:
           'इस फ़ोन पर $count बदलाव अभी नहीं भेजे गए हैं। साइन आउट करने से ये हट जाएँगे।',
-      one:
-          'इस फ़ोन पर 1 बदलाव अभी नहीं भेजा गया है। साइन आउट करने से यह हट जाएगा।',
+      one: 'इस फ़ोन पर 1 बदलाव अभी नहीं भेजा गया है। साइन आउट करने से यह हट जाएगा।',
     );
     return '$_temp0';
   }
@@ -421,8 +421,7 @@ class AppLocalizationsHi extends AppLocalizations {
       locale: localeName,
       other:
           'इस फ़ोन पर किए गए $count बदलाव अभी भेजे नहीं गए हैं। साइन आउट करने पर वे मिट जाएँगे।',
-      one:
-          'इस फ़ोन पर किया गया 1 बदलाव अभी भेजा नहीं गया है। साइन आउट करने पर वह मिट जाएगा।',
+      one: 'इस फ़ोन पर किया गया 1 बदलाव अभी भेजा नहीं गया है। साइन आउट करने पर वह मिट जाएगा।',
     );
     return '$_temp0';
   }
@@ -6773,4 +6772,51 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get drawerMenu => 'मेनू';
+
+  @override
+  String get classAudienceParents => 'अभिभावक';
+
+  @override
+  String get classAudiencePupils => 'विद्यार्थी';
+
+  @override
+  String get classMessageParents => 'अभिभावकों को संदेश';
+
+  @override
+  String get classMessagePupils => 'विद्यार्थियों को संदेश';
+
+  @override
+  String classGroupLabel(String section, String audience) {
+    return '$section · $audience';
+  }
+
+  @override
+  String classGroupLine(String audience, String members) {
+    return '$audience · $members';
+  }
+
+  @override
+  String get classRingInRoom => 'आज कक्षा में';
+
+  @override
+  String get classRingNotTaken => 'रजिस्टर नहीं लिया';
+
+  @override
+  String get classGroupsOffline =>
+      'कक्षा समूहों के लिए नेटवर्क चाहिए। नीचे आपके सेक्शन इस फ़ोन में सहेजे हैं।';
+
+  @override
+  String get classGroupsError => 'आपके कक्षा समूह नहीं खुल सके।';
+
+  @override
+  String get classGroupOpenFailed =>
+      'वह कक्षा समूह नहीं खुल सका। फिर कोशिश करें।';
+
+  @override
+  String get chatClassGroups => 'कक्षा समूह';
+
+  @override
+  String classCardSemantic(String section, String summary) {
+    return '$section, $summary। सेक्शन खोलता है।';
+  }
 }

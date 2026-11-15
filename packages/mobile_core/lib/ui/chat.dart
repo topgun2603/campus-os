@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/cos_tokens.dart';
 import 'buttons.dart';
+import 'classroom.dart';
 import 'foundation.dart';
 import 'identity.dart';
 import 'motion.dart';
@@ -218,7 +219,13 @@ class BubbleFrame extends StatelessWidget {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final resolved = radius.resolve(Directionality.of(context));
     final hue = senderName == null ? null : CosHueColors.of(senderName!);
-    final fill = own ? t.chatOwn : t.chatOther;
+    // In a class group the bubbles wear the class colour (S4-MOB-35).
+    final accent = ClassAccent.maybeOf(context);
+    final fill = accent != null && own
+        ? accent.ownFill(context)
+        : own
+        ? t.chatOwn
+        : t.chatOther;
     // A tail on the right is mine in LTR and theirs in RTL.
     final tailRight = own != rtl;
 
@@ -227,6 +234,12 @@ class BubbleFrame extends StatelessWidget {
         color: fill,
         borderRadius: resolved,
         boxShadow: t.shadowCard,
+        border: accent == null
+            ? null
+            : Border.all(
+                color: accent.ink(context).withValues(alpha: own ? 0.7 : 0.35),
+                width: own ? 1.5 : 1,
+              ),
       ),
       padding: padding,
       child: Column(
@@ -319,8 +332,9 @@ class ChatWallpaper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final accent = ClassAccent.maybeOf(context);
     return ColoredBox(
-      color: t.chatWallpaper,
+      color: accent?.wall(context) ?? t.chatWallpaper,
       child: CustomPaint(
         painter: _DoodlePainter(t.chatWallpaperMark),
         child: child,

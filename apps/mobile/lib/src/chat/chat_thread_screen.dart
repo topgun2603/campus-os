@@ -13,6 +13,7 @@ import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
 import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 
+import 'chat_classes.dart';
 import 'chat_controller.dart';
 import 'chat_failure.dart';
 import 'chat_format.dart';
@@ -21,6 +22,7 @@ import 'chat_list_screen.dart';
 import 'chat_media.dart';
 import 'chat_models.dart';
 import 'chat_routes.dart';
+import 'class_groups.dart';
 
 /// One conversation: bubbles, ticks, replies, reactions, voice, photos and
 /// documents (S3-MOB-16).
@@ -588,32 +590,40 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       }
     });
 
+    // A class group is drawn in its class's colour: header, wall and bubbles.
+    final group = channel != null && channel.isClassGroup ? channel : null;
+    Widget accented(Widget body) => group == null
+        ? body
+        : ClassAccent(hue: ClassHue.of(group.sectionId!), child: body);
+
     return Scaffold(
       appBar: _appBar(context, l, chat, channel, thread),
-      body: Column(
-        children: [
-          if (channel != null &&
-              (!chat.connected || ref.watch(chatFeedProvider).stale))
-            SavedChatsNotice(connected: chat.connected),
-          if (thread.pins.isNotEmpty)
-            _PinnedBar(
-              text: previewOf(l, thread.pins.first),
-              onTap: () => _pins(thread),
-            ),
-          Expanded(
-            child: ChatWallpaper(
-              child: Column(
-                children: [
-                  Expanded(
-                    child: _body(context, l, chat, channel, thread, unsent),
-                  ),
-                  if (channel != null && thread.load == ChatLoad.ready)
-                    _bottom(context, l, channel),
-                ],
+      body: accented(
+        Column(
+          children: [
+            if (channel != null &&
+                (!chat.connected || ref.watch(chatFeedProvider).stale))
+              SavedChatsNotice(connected: chat.connected),
+            if (thread.pins.isNotEmpty)
+              _PinnedBar(
+                text: previewOf(l, thread.pins.first),
+                onTap: () => _pins(thread),
+              ),
+            Expanded(
+              child: ChatWallpaper(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: _body(context, l, chat, channel, thread, unsent),
+                    ),
+                    if (channel != null && thread.load == ChatLoad.ready)
+                      _bottom(context, l, channel),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -629,6 +639,63 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     // Who, not the sentence: the header words it ("… is typing").
     final typing = typingNames.firstOrNull;
     final members = channel?.members.where((m) => !m.left).length ?? 0;
+    final actions = [
+      if (channel != null)
+        CosIconButton(
+          icon: Icons.search_rounded,
+          tooltip: l.messagesSearchTooltip,
+          onInk: channel.isClassGroup,
+          onPressed: () => context.push(
+            '$chatSearchPath?channel=${channel.id}&name=${Uri.encodeComponent(channel.name)}',
+          ),
+        ),
+      if (channel != null && !channel.seatEnded)
+        CosIconButton(
+          icon: Icons.more_vert_rounded,
+          tooltip: l.messagesMute,
+          onInk: channel.isClassGroup,
+          onPressed: () => showChatActions(context, ref, channel),
+        ),
+    ];
+    if (channel != null && channel.isClassGroup) {
+      // The class's gradient, its section as a badge, who it is for and how
+      // many are in it (S4-MOB-35).
+      final hue = ClassHue.of(channel.sectionId!);
+      final audience = audienceLabel(l, channel.audience!);
+      return PreferredSize(
+        preferredSize: const Size.fromHeight(CosMobileLayout.appBar + 8),
+        child: AppBar(
+          key: const Key('class-group-header'),
+          titleSpacing: 0,
+          toolbarHeight: CosMobileLayout.appBar + 8,
+          foregroundColor: Colors.white,
+          iconTheme: const IconThemeData(color: Colors.white),
+          backgroundColor: hue.from,
+          surfaceTintColor: Colors.transparent,
+          systemOverlayStyle: SystemUiOverlayStyle.light,
+          flexibleSpace: DecoratedBox(
+            decoration: BoxDecoration(gradient: hue.gradient),
+          ),
+          title: GestureDetector(
+            onTap: members > 0 ? () => _members(channel) : null,
+            // Header chrome: large text grows it, but not past the bar.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: ClassHeaderTitle(
+                hue: hue,
+                mark: classMarkOf(channel.name),
+                name: channel.name,
+                subtitle: members > 0
+                    ? l.classGroupLine(audience, l.chatMembers(members))
+                    : audience,
+                typing: typing == null ? null : l.chatTypingName(typing),
+              ),
+            ),
+          ),
+          actions: actions,
+        ),
+      );
+    }
     return PreferredSize(
       preferredSize: const Size.fromHeight(CosMobileLayout.appBar),
       child: AppBar(
@@ -649,22 +716,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             moderated: channel?.moderatorUserId != null,
           ),
         ),
-        actions: [
-          if (channel != null)
-            CosIconButton(
-              icon: Icons.search_rounded,
-              tooltip: l.messagesSearchTooltip,
-              onPressed: () => context.push(
-                '$chatSearchPath?channel=${channel.id}&name=${Uri.encodeComponent(channel.name)}',
-              ),
-            ),
-          if (channel != null && !channel.seatEnded)
-            CosIconButton(
-              icon: Icons.more_vert_rounded,
-              tooltip: l.messagesMute,
-              onPressed: () => showChatActions(context, ref, channel),
-            ),
-        ],
+        actions: actions,
       ),
     );
   }

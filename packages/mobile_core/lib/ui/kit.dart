@@ -13,6 +13,7 @@ export 'celebrate.dart';
 export 'charts.dart';
 export 'chat.dart';
 export 'child_switcher.dart';
+export 'classroom.dart';
 export 'feedback.dart';
 export 'foundation.dart';
 export 'identity.dart';

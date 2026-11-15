@@ -109,6 +109,8 @@ Future<ProviderContainer> pumpTeacher(
   Future<void> Function(LocalDatabase db)? seed,
   // More of the outbox, faked: crew mode's handlers (S4-MOB-14).
   List<OutboxHandler> extraHandlers = const [],
+  // Messages and the class groups, faked (S4-MOB-35).
+  FakeChatGateway? chat,
 }) async {
   tester.platformDispatcher.accessibilityFeaturesTestValue =
       const FakeAccessibilityFeatures(disableAnimations: true);
@@ -132,7 +134,7 @@ Future<ProviderContainer> pumpTeacher(
       teacherTodayProvider.overrideWithValue(today),
       teacherSyncProvider.overrideWithValue(sync),
       // Messages sits in the Class tab: faked, so nothing reaches a socket.
-      chatGatewayProvider.overrideWithValue(FakeChatGateway()),
+      chatGatewayProvider.overrideWithValue(chat ?? FakeChatGateway()),
       chatSocketProvider.overrideWithValue(FakeChatSocket()),
       // The server's day and its marking queue are the API's. Here it
       // answers 404 to everything, so Today sees neither, at once.

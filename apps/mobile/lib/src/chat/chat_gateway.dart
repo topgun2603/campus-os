@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_os_mobile_core/api.dart';
 import 'package:campus_os_mobile_core/auth/auth_interceptor.dart';
+import 'chat_classes.dart';
 import 'chat_failure.dart';
 import 'chat_models.dart';
 
@@ -43,6 +44,14 @@ abstract interface class ChatGateway {
     String? studentId,
     String? relation,
   });
+
+  /// The sections I teach and the two groups of each (`GET /my-classes`,
+  /// S4-API-111). A group not opened yet has no channel id.
+  Future<List<MyClass>> myClasses();
+
+  /// Opens (or returns) one of a section's two groups, `parents` or `pupils`.
+  /// Idempotent; a teacher who does not teach the section is refused.
+  Future<ChatChannel> openSectionGroup(String sectionId, String audience);
 
   Future<ChatAttachment> upload(
     String channelId, {
@@ -219,6 +228,29 @@ class ApiChatGateway implements ChatGateway {
     );
     return ChatChannel.fromJson((r['channel'] as Map).cast<String, dynamic>());
   });
+
+  @override
+  Future<List<MyClass>> myClasses() => _guard(() async {
+    final r = _map(await _dio.get<dynamic>('$_base/my-classes'));
+    return [
+      for (final c in (r['classes'] as List?) ?? const [])
+        MyClass.fromJson((c as Map).cast<String, dynamic>()),
+    ];
+  });
+
+  @override
+  Future<ChatChannel> openSectionGroup(String sectionId, String audience) =>
+      _guard(() async {
+        final r = _map(
+          await _dio.post<dynamic>(
+            '$_base/sections/$sectionId/groups',
+            data: {'audience': audience},
+          ),
+        );
+        return ChatChannel.fromJson(
+          (r['channel'] as Map).cast<String, dynamic>(),
+        );
+      });
 
   @override
   Future<ChatAttachment> upload(
