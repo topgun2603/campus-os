@@ -200,6 +200,13 @@ export function ExamPlannerScreen({ source }: { source: PlannerSource }) {
             {t.studio}
           </GoLink>
           <GoLink
+            to="/exams/internal"
+            className="inline-flex h-9 items-center rounded-chip border border-border-strong bg-card px-4 text-body font-medium"
+            data-action="open-internal"
+          >
+            {t.internalAssessment}
+          </GoLink>
+          <GoLink
             to="/settings/assessment"
             className="inline-flex h-9 items-center rounded-chip border border-border-strong bg-card px-4 text-body font-medium"
             data-action="open-assessment-schemes"

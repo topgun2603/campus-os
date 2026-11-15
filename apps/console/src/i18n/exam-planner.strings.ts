@@ -6,6 +6,7 @@ export interface PlannerStrings {
   lead: string;
   studio: string;
   assessmentSchemes: string;
+  internalAssessment: string;
   year: string;
   term: string;
   allTerms: string;
@@ -125,6 +126,7 @@ export const plannerEn: PlannerStrings = {
   lead: 'Plan an exam for many classes at once, set each class a date sheet, and see how far it has got.',
   studio: 'AI Exam Studio',
   assessmentSchemes: 'Assessment schemes',
+  internalAssessment: 'Internal assessment',
   year: 'Academic year',
   term: 'Term',
   allTerms: 'All terms',
@@ -258,6 +260,7 @@ export const plannerHi: PlannerStrings = {
   lead: 'कई कक्षाओं की परीक्षा एक साथ बनाएँ, हर कक्षा की डेट शीट तय करें और देखें कि काम कहाँ तक पहुँचा।',
   studio: 'AI परीक्षा स्टूडियो',
   assessmentSchemes: 'मूल्यांकन योजनाएँ',
+  internalAssessment: 'आंतरिक मूल्यांकन',
   year: 'शैक्षणिक वर्ष',
   term: 'सत्र',
   allTerms: 'सभी सत्र',

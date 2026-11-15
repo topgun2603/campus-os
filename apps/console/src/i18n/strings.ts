@@ -517,6 +517,7 @@ import { kitsEn, kitsHi, type KitStrings } from './kits.strings.js';
 import { plannerEn, plannerHi, type PlannerStrings } from './exam-planner.strings.js';
 import { markEntryEn, markEntryHi, type MarkEntryStrings } from './mark-entry.strings.js';
 import { assessmentSchemesEn, assessmentSchemesHi, type AssessmentSchemeStrings } from './assessment-schemes.strings.js';
+import { internalEn, internalHi, type InternalStrings } from './internal-assessment.strings.js';
 import { readingReviewEn, readingReviewHi, type ReadingReviewStrings } from './readings.strings.js';
 import { handoutEn, handoutHi, type HandoutStrings } from './handout.strings.js';
 import { profileEn, profileHi, type ProfileStrings } from './profile.strings.js';
@@ -565,6 +566,7 @@ export interface Strings {
   examPlanner: PlannerStrings;
   markEntry: MarkEntryStrings;
   assessmentSchemes: AssessmentSchemeStrings;
+  internal: InternalStrings;
   readingReview: ReadingReviewStrings;
   handout: HandoutStrings;
   profile: ProfileStrings;
@@ -6511,6 +6513,7 @@ const en: Strings = {
   examPlanner: plannerEn,
   markEntry: markEntryEn,
   assessmentSchemes: assessmentSchemesEn,
+  internal: internalEn,
   readingReview: readingReviewEn,
   handout: handoutEn,
   profile: profileEn,
@@ -13510,6 +13513,7 @@ const hi: Strings = {
   examPlanner: plannerHi,
   markEntry: markEntryHi,
   assessmentSchemes: assessmentSchemesHi,
+  internal: internalHi,
   readingReview: readingReviewHi,
   handout: handoutHi,
   profile: profileHi,

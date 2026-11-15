@@ -160,6 +160,8 @@ import { MarkEntryScreen } from '../exams/MarkEntryScreen.js';
 import { apiMarkSource } from '../exams/marks.source.js';
 import { AssessmentSchemesScreen } from '../exams/AssessmentSchemesScreen.js';
 import { apiAssessmentSource } from '../exams/assessment.source.js';
+import { InternalAssessmentScreen } from '../exams/InternalAssessmentScreen.js';
+import { apiInternalSource } from '../exams/internal.source.js';
 import { AnswerSheetScreen } from '../answer-sheets/AnswerSheetScreen.js';
 import { apiSheetsSource } from '../answer-sheets/sheets.source.js';
 import { PlayerScreen } from '../lms/PlayerScreen.js';
@@ -217,6 +219,7 @@ const MODULE_OF: Record<string, string> = {
   '/exams/studio': 'exams_grading',
   '/exams/marks': 'exams_grading',
   '/settings/assessment': 'exams_grading',
+  '/exams/internal': 'exams_grading',
 };
 
 /** The second module that also opens a path, where there is one (Facilities & hostel). */
@@ -1797,6 +1800,35 @@ const assessmentSchemesRoute = createRoute({
   ),
 });
 
+/**
+ * Internal assessment (S4-WEB-105): attendance and homework marks worked out
+ * from the registers, confirmed or overridden by the teacher, and published to
+ * parents. `section`, `subject` and `term` open it on a sheet.
+ */
+const internalSource = apiInternalSource(api);
+
+const examInternalRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/exams/internal',
+  validateSearch: (search: Record<string, unknown>): { section?: string; subject?: string; term?: string } => {
+    const pick = (k: string) => (typeof search[k] === 'string' && search[k] !== '' ? (search[k] as string) : undefined);
+    const section = pick('section');
+    const subject = pick('subject');
+    const term = pick('term');
+    return { ...(section ? { section } : {}), ...(subject ? { subject } : {}), ...(term ? { term } : {}) };
+  },
+  component: ExamInternal,
+});
+
+function ExamInternal() {
+  const { section, subject, term } = examInternalRoute.useSearch();
+  return (
+    <Gated path="/exams/internal">
+      <InternalAssessmentScreen source={internalSource} initialSection={section} initialSubject={subject} initialTerm={term} />
+    </Gated>
+  );
+}
+
 const examStudioRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/exams/studio',
@@ -1964,6 +1996,7 @@ export const routeTree = rootRoute.addChildren([
   examPlannerRoute,
   examMarksRoute,
   assessmentSchemesRoute,
+  examInternalRoute,
   examStudioRoute,
   galleryRoute,
 ]);
