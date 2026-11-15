@@ -63,7 +63,7 @@ const TYPING_INTERVAL_MS = 2_000;
  * The access token, the same one as REST, in the handshake's `auth.token` (or
  * an `Authorization: Bearer` header). Verified as the REST middleware
  * verifies it; a support session's grant re-read; and the caller must hold
- * smart_lms at all, as every chat route requires. The connection is closed
+ * chat at all, as every chat route requires. The connection is closed
  * when the token expires - fifteen minutes - and the handset reconnects with a
  * fresh one, so a revoked session cannot go on listening on an old token.
  *
@@ -242,7 +242,7 @@ export class ChatGateway implements OnApplicationBootstrap, BeforeApplicationShu
       const access = await this.permissions.accessTo({
         tenantId: claims.tid,
         userId: claims.sub,
-        module: 'smart_lms',
+        module: 'chat',
       });
       if (!access) throw refusal('forbidden', 'Chat is not part of this account.');
     }

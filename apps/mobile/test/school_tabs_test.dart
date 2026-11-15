@@ -33,6 +33,12 @@ void main() {
         'home',
         'bus',
         'learn',
+      ]);
+      // Chat is the School ERP's own cell (ADR-0035): Messages follows it,
+      // with or without the LMS.
+      expect(ids(Flavor.parent, {'transport', 'chat'}), [
+        'home',
+        'bus',
         'messages',
       ]);
       expect(ids(Flavor.parent, {'fee_payments'}), ['home', 'fees']);
@@ -68,6 +74,11 @@ void main() {
         'class',
       ]);
       expect(ids(Flavor.student, {'transport'}), ['home']);
+      expect(ids(Flavor.student, {'chat'}), ['home', 'class']);
+      expect(ids(Flavor.teacher, {'chat'}), ['home', 'class']);
+      // The library and the LMS do not open the Class tab any more: it is
+      // messages and the roster, nothing of the LMS.
+      expect(ids(Flavor.teacher, {'smart_lms'}), ['home', 'homework']);
       expect(ids(Flavor.student, pupilPreset.keys.toSet()), [
         'home',
         'homework',
@@ -145,7 +156,7 @@ void main() {
       expect(find.byKey(const Key('open-notices')), findsOneWidget);
     });
 
-    testWidgets('an LMS + Transport parent sees Learn and Messages too', (
+    testWidgets('an LMS + Transport parent sees Learn too, and no Messages', (
       tester,
     ) async {
       await parentAt(
@@ -157,8 +168,25 @@ void main() {
           'course_purchases': 'W',
         }),
       );
-      expect(shownTabs(tester), ['home', 'bus', 'learn', 'messages']);
+      // Chat is the School ERP's (ADR-0035), and this school has no ERP.
+      expect(shownTabs(tester), ['home', 'bus', 'learn']);
     });
+
+    testWidgets(
+      'an ERP + Transport parent, without the LMS, has Messages (ADR-0035)',
+      (tester) async {
+        await parentAt(
+          tester,
+          FakeAccessGateway(
+            {...parentPreset}
+              ..remove('smart_lms')
+              ..remove('learning_progress')
+              ..remove('course_purchases'),
+          ),
+        );
+        expect(shownTabs(tester), ['home', 'bus', 'fees', 'messages']);
+      },
+    );
 
     testWidgets('an ERP school’s parent sees all five', (tester) async {
       await parentAt(tester, FakeAccessGateway(parentPreset));
@@ -191,7 +219,7 @@ void main() {
         tester,
         access,
         store: signedIn({
-          StoreKeys.schoolTabs: jsonEncode(['smart_lms', 'transport']),
+          StoreKeys.schoolTabs: jsonEncode(['chat', 'smart_lms', 'transport']),
         }),
       );
       expect(shownTabs(tester), ['home', 'bus', 'learn', 'messages']);
@@ -231,6 +259,25 @@ void main() {
         await tester.pumpAndSettle();
         // shownTabs lists in its own order, not the bar's.
         expect(shownTabs(tester), ['home', 'homework', 'class', 'attendance']);
+      },
+    );
+
+    testWidgets(
+      'a teacher at an ERP school without the LMS keeps the Class tab, for chat',
+      (tester) async {
+        await pumpApp(
+          tester,
+          Flavor.teacher,
+          store: signedIn(),
+          access: FakeAccessGateway(
+            {...teacherPreset}
+              ..remove('smart_lms')
+              ..remove('learning_progress')
+              ..remove('course_purchases'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(shownTabs(tester), ['home', 'class', 'attendance', 'library']);
       },
     );
   });

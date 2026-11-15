@@ -208,8 +208,9 @@ async function buildSchool(auth, slug) {
       key,
     ]);
     await owner.query(
+      // chat for the conversations (ADR-0035), smart_lms for opening a course's discussion.
       `INSERT INTO role_permission (tenant_id, role_id, module, level)
-       VALUES ($1, $2, 'smart_lms', $3)`,
+       VALUES ($1, $2, 'chat', $3), ($1, $2, 'smart_lms', $3)`,
       [tenantId, id, level],
     );
     return id;

@@ -143,7 +143,15 @@ export const PLUG_IN_MODULES: readonly PlugInModule[] = [
     product: 'school_erp',
     core: true,
     everyProduct: true,
-    permissionKeys: [],
+    /*
+     * chat (ADR-0035, S4-API-110): conversations between the school, teachers,
+     * pupils and families. Like Administrative's staff register, the key is the
+     * School ERP's own and opens with the ERP, not with every product - the
+     * owner kept a Transport-only school out of chat. Notices and push are the
+     * planned key, still S4-API-43's, and are what a Transport-only parent is
+     * messaged by.
+     */
+    permissionKeys: ['chat'],
     plannedKeys: ['communication'],
   }),
   define({

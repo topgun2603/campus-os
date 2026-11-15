@@ -252,11 +252,14 @@ async function buildSchool(auth, slug) {
       tenantId,
       key,
     ]);
-    await owner.query(
-      `INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask)
-       VALUES ($1, $2, $3, $4, NULL)`,
-      [tenantId, id, module, level],
-    );
+    // chat is its own cell since ADR-0035; these people chat and set homework.
+    for (const cell of module === 'smart_lms' ? ['smart_lms', 'chat'] : [module]) {
+      await owner.query(
+        `INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask)
+         VALUES ($1, $2, $3, $4, NULL)`,
+        [tenantId, id, cell, level],
+      );
+    }
     return id;
   };
   const grant = (userId, roleId, branch) =>
@@ -267,7 +270,8 @@ async function buildSchool(auth, slug) {
   await grant(people.principal, await role('principal', 'roles_audit', 'W'), null);
   await owner.query(
     `INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask)
-     SELECT tenant_id, id, 'smart_lms', 'A', NULL FROM role WHERE tenant_id = $1 AND key = 'principal'`,
+     SELECT tenant_id, id, m, 'A', NULL FROM role, unnest(ARRAY['smart_lms', 'chat']) m
+      WHERE tenant_id = $1 AND key = 'principal'`,
     [tenantId],
   );
   await grant(people.teacher, await role('teacher', 'smart_lms', 'W'), branchId);

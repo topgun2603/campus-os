@@ -125,7 +125,7 @@ export class ChatContactsService {
    * The members of staff who could moderate a conversation, for choosing one.
    *
    * On the staff register (chat_is_staff: not left, not suspended, never a
-   * pupil's login) and holding W or A on smart_lms through a live grant - the
+   * pupil's login) and holding W or A on chat through a live grant - the
    * people who moderate everywhere else in chat. Four columns and nothing more:
    * login, name, designation, campus. Nothing from payroll or the HR record, so
    * a teacher choosing a moderator needs no grant on staff_hr_payroll, and a
@@ -164,7 +164,7 @@ export class ChatContactsService {
                 FROM role_grant g
                 JOIN role_permission p ON p.tenant_id = g.tenant_id AND p.role_id = g.role_id
                WHERE g.tenant_id = s.tenant_id AND g.user_id = s.user_id
-                 AND p.module = 'smart_lms' AND p.level IN ('W', 'A')
+                 AND p.module = 'chat' AND p.level IN ('W', 'A')
                  AND app_tenant_has_module(g.tenant_id, p.module)
                  AND g.valid_from <= now()
                  AND (g.valid_until IS NULL OR g.valid_until > now()))

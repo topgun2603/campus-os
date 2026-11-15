@@ -8145,6 +8145,17 @@
       "notes": "ADR-0034 (owner, 2026-11-15). Registered, not started (owner put the report card after planner + marks + internal). Computes per pupil and subject the scheme total from published exam and internal sheets, the percentage, the grade from the grading scale in force, and pass or fail against pass marks; withheld with a reason while any component sheet is unpublished. Publishing a class result is exams_grading A, audited. Extends GET /exams/results; pupil and parent read their own. Tests: a missing component withholds, absent counts as zero only where the scheme says so, cross-tenant zero rows."
     },
     {
+      "id": "S4-API-110",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Chat is its own module and School ERP includes it: a school without the LMS has teacher and parent chat",
+      "deps": [
+        "S4-API-37"
+      ],
+      "notes": "ADR-0035 (owner, 2026-11-15: a school that holds School ERP but not the LMS must have teacher-parent chat). Chat was gated on smart_lms, which only the LMS product opens, so at a school holding School ERP and Transport teachers had no Class tab and parents no Messages tab. A new module key `chat`, owned by school_erp and placed in the Communication plug-in module; the levels mean what they did under smart_lms (R take part, W moderate, A read a conversation one is not in). A migration writes a chat cell, at the same level and field mask, on every role holding smart_lms, so nobody gains or loses chat; the preset matrix holds chat where it held smart_lms. Only chat moves: library, homework, courses, practice, purchases and the rest stay on smart_lms. Console nav (Doubts & groups) and channel moderation, and the mobile Messages and Class tabs, follow. Notices and push (S4-API-43) are not moved by this item."
+    },
+    {
       "id": "S4-WEB-106",
       "slice": 4,
       "area": "WEB",

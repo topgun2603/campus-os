@@ -36,20 +36,23 @@ const Map<Flavor, Map<String, Set<String>>> tabModules = {
     'bus': {'transport'},
     'fees': {'invoicing_payments', 'fee_payments'},
     'learn': {'smart_lms', 'learning_progress', 'course_purchases'},
-    // Chat is the smart_lms cell (the class channel and the parent thread).
-    'messages': {'smart_lms'},
+    // Chat is its own cell, the School ERP's (ADR-0035): the class channel
+    // and the parent thread, with or without the LMS.
+    'messages': {'chat'},
   },
   Flavor.student: {
     'homework': {'homework_submissions', 'smart_lms'},
     'practice': {'learning_progress', 'smart_lms'},
     'learn': {'smart_lms', 'learning_progress', 'course_purchases'},
-    'class': {'smart_lms'},
+    // Messages, the timetable, results and notices: nothing of the LMS.
+    'class': {'chat'},
   },
   Flavor.teacher: {
     'attendance': {'attendance'},
     'homework': {'homework_submissions', 'smart_lms'},
     'library': {'library'},
-    'class': {'smart_lms'},
+    // Messages first, then the teacher's sections: nothing of the LMS.
+    'class': {'chat'},
   },
 };
 
@@ -67,7 +70,7 @@ abstract final class ParentCardModules {
   static const bus = {'transport'};
   static const fees = {'invoicing_payments', 'fee_payments'};
   static const results = {'exams_grading'};
-  static const messages = {'smart_lms'};
+  static const messages = {'chat'};
   static const day = {'student_records'};
   static const homework = {'homework_submissions', 'smart_lms'};
   static const courses = {'smart_lms', 'learning_progress', 'course_purchases'};

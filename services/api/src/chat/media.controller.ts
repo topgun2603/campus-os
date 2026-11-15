@@ -43,7 +43,7 @@ import { ChatAttachmentRecord, ChatAttachmentUpload } from './media.dto';
  * Photos, documents and voice notes in chat (S3-API-26).
  *
  * Its own controller, beside ChatController rather than inside it, so files
- * and conversations can change on separate branches. R on smart_lms for both
+ * and conversations can change on separate branches. R on chat for both
  * routes, as for posting and reading: the authority over a particular
  * conversation is the seat in it, which the database holds.
  *
@@ -60,7 +60,7 @@ export class ChatMediaController {
   constructor(private readonly media: ChatMediaService) {}
 
   @Post('channels/:id/attachments')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @UseInterceptors(
     FileInterceptor('file', {
       // In memory, as a student photograph is: the store decides where bytes
@@ -113,7 +113,7 @@ export class ChatMediaController {
   }
 
   @Get('attachments/:id')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiProduces('image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'audio/mp4', 'application/octet-stream')
   @ApiOperation({

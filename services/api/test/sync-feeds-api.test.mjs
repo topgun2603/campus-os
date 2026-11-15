@@ -246,18 +246,21 @@ async function buildSchool(auth) {
       ['student_records', 'W'],
       ['exams_grading', 'A'],
       ['smart_lms', 'A'],
+      ['chat', 'A'],
       ['learning_progress', 'W'],
     ]),
     teacher: await role('class_teacher', [
       ['student_records', 'R'],
       ['exams_grading', 'R'],
       ['smart_lms', 'W', MASK],
+      ['chat', 'W', MASK],
       ['learning_progress', 'R'],
     ]),
     parent: await role('parent', [
       ['student_records', 'R'],
       ['exams_grading', 'R'],
       ['smart_lms', 'R', MASK],
+      ['chat', 'R', MASK],
       ['learning_progress', 'R'],
     ]),
   };
@@ -374,7 +377,7 @@ async function buildOtherSchool(auth) {
     "INSERT INTO role (tenant_id, key, name) VALUES ($1, 'principal', 'principal') RETURNING id",
     [tenantId],
   );
-  for (const module of ['student_records', 'exams_grading', 'smart_lms', 'learning_progress']) {
+  for (const module of ['student_records', 'exams_grading', 'smart_lms', 'chat', 'learning_progress']) {
     await owner.query(
       "INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, $3, 'A')",
       [tenantId, roleId, module],

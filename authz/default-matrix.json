@@ -41,8 +41,23 @@
     "Another, group_finance, is that role's \"Consolidated finance\" screen, likewise: see",
     "$group_finance_note.",
     "",
+    "Another, chat, is moved out of smart_lms so the School ERP holds it: see",
+    "$chat_note.",
+    "",
     "One role is not the handoff's either: transport_crew, a driver or an",
     "attendant. See $transport_crew_note."
+  ],
+  "$chat_note": [
+    "chat (S4-API-110, ADR-0035) is conversations between the school, teachers, pupils and",
+    "families: class channels, one-to-one lines, doubts, files and the real-time socket. The",
+    "handoff files it under Smart LMS and it was the smart_lms cell until 2026-11-15, but only",
+    "the LMS product opens smart_lms, and the owner decided a school holding the School ERP",
+    "without the LMS must have teacher-parent chat. So it is its own cell, owned by the School",
+    "ERP. The levels mean what they did: R takes part (reads and replies in a conversation one",
+    "is seated in), W moderates (opens channels, builds rosters, takes messages down), A reads",
+    "a conversation one is not in, for a safeguarding complaint. Every preset holds chat at its",
+    "smart_lms level, and 0305 wrote the same for every role that held smart_lms, mask and all,",
+    "so nobody gained or lost chat. withdrawn_body moved with it."
   ],
   "$transport_requests_note": [
     "transport_requests (S4-TRA-07, 0262) is split from transport for the reason",
@@ -277,6 +292,7 @@
     "staff_hr_payroll": "Staff register, payroll runs and leave",
     "ai_student_insights": "Risk and performance proposals, none of which commit",
     "smart_lms": "Content, assignments and progress",
+    "chat": "Chat: class channels, one-to-one lines with families and doubts. R takes part in a conversation one is seated in, W moderates, A reads one a person is not in",
     "learning_progress": "Recording a learner's progress: lessons watched, checkpoints sat and practice attempted",
     "course_purchases": "Starting a course purchase: an order for a seat, for oneself or a child in reach",
     "fee_payments": "Paying a fee: opening a payment for what is owed on an invoice of a child in reach",
@@ -310,6 +326,7 @@
       "exams_grading": "W",
       "ai_student_insights": "R",
       "smart_lms": "W",
+      "chat": "W",
       "learning_progress": "W",
       "course_purchases": "W",
       "library": "R",
@@ -328,6 +345,7 @@
       "exams_grading": "A",
       "ai_student_insights": "R",
       "smart_lms": "A",
+      "chat": "A",
       "learning_progress": "W",
       "course_purchases": "W",
       "library": "R",
@@ -376,6 +394,7 @@
       "invoicing_payments": "A",
       "ai_student_insights": "W",
       "smart_lms": "A",
+      "chat": "A",
       "learning_progress": "W",
       "course_purchases": "W",
       "library": "A",
@@ -406,6 +425,7 @@
       "exams_grading": "R",
       "invoicing_payments": "R",
       "smart_lms": "R",
+      "chat": "R",
       "learning_progress": "W",
       "course_purchases": "W",
       "fee_payments": "W",
@@ -416,8 +436,9 @@
     },
     "pupil": {
       "$name": "Pupil",
-      "$comment": "INFERRED, NOT TRANSCRIBED, like the parent row: the handoff's screen map has 'Parent / student - MOBILE - own child / own record' and 'Student - today / practice: strengths, homework, AI practice set', and no matrix row. The LMS cells (S3-API-15): smart_lms R to open the catalogue, play a lesson and sit in a class channel, and learning_progress W to record their own watching and checkpoints. exams_grading R (S3-API-31), so a pupil reads their own published results and the school's grading scale - the parent's cell, about the same child; the mark sheet, papers and the question bank are reached by teaching or signing off a paper, which a pupil never does. homework_submissions W (S3-API-35), so a pupil hands their own homework in. A pupil's grant carries {\"own_record\": true}, which reaches the one student whose login this is (student.user_id, 0044) and nobody else - not a classmate, not a sibling. student_records R (S3-API-42), so the library can list the school's subjects for its filters: the pupil is held to their own record by the grant, and GET /v1/academic narrows a pupil to their own campus and to the subject list. A school that does not want its pupils reading results removes the cell; 0066 wrote it for schools that existed before it. attendance R (S3-API-44): a pupil reads their own register and, with exams_grading, the class comparison cells (attendance and exams) for their own record; the grant's own_record scope is what keeps them to themselves, and the comparison still withholds a class figure unless 5 or more other children stand behind it (D40). Writing attendance stays a teacher's. Other insights for the 'today' screen are left out until that screen is built; adding them is a cell here, not code. No course_purchases, deliberately: the owner's rule (2026-10-22) is that a child does not start a purchase - a guardian or staff does (S3-API-20). No fee_payments either, for the same reason: a guardian pays a child's bill (S2-PAY-08).",
+      "$comment": "INFERRED, NOT TRANSCRIBED, like the parent row: the handoff's screen map has 'Parent / student - MOBILE - own child / own record' and 'Student - today / practice: strengths, homework, AI practice set', and no matrix row. The LMS cells (S3-API-15): smart_lms R to open the catalogue and play a lesson, and learning_progress W to record their own watching and checkpoints. exams_grading R (S3-API-31), so a pupil reads their own published results and the school's grading scale - the parent's cell, about the same child; the mark sheet, papers and the question bank are reached by teaching or signing off a paper, which a pupil never does. homework_submissions W (S3-API-35), so a pupil hands their own homework in. chat R (S4-API-110), so a pupil sits in their class channel and replies to a teacher, as smart_lms R let them before chat was its own cell. A pupil's grant carries {\"own_record\": true}, which reaches the one student whose login this is (student.user_id, 0044) and nobody else - not a classmate, not a sibling. student_records R (S3-API-42), so the library can list the school's subjects for its filters: the pupil is held to their own record by the grant, and GET /v1/academic narrows a pupil to their own campus and to the subject list. A school that does not want its pupils reading results removes the cell; 0066 wrote it for schools that existed before it. attendance R (S3-API-44): a pupil reads their own register and, with exams_grading, the class comparison cells (attendance and exams) for their own record; the grant's own_record scope is what keeps them to themselves, and the comparison still withholds a class figure unless 5 or more other children stand behind it (D40). Writing attendance stays a teacher's. Other insights for the 'today' screen are left out until that screen is built; adding them is a cell here, not code. No course_purchases, deliberately: the owner's rule (2026-10-22) is that a child does not start a purchase - a guardian or staff does (S3-API-20). No fee_payments either, for the same reason: a guardian pays a child's bill (S2-PAY-08).",
       "smart_lms": "R",
+      "chat": "R",
       "student_records": "R",
       "attendance": "R",
       "learning_progress": "W",
@@ -442,7 +463,7 @@
       "the note; Aadhaar is shown as XXXX-XXXX-1234 - the last four, enough to",
       "match a paper form - and named in withheldFields.",
       "",
-      "'withdrawn_body' on smart_lms is the second use of the mechanism, and it",
+      "'withdrawn_body' on chat (smart_lms until S4-API-110) is the second use of the mechanism, and it",
       "carries the chat retention rule. A withdrawn message is never deleted and",
       "its body is never overwritten - 0035 has no DELETE grant and a trigger",
       "refuses any update that reaches the text - so 'who may still read what",
@@ -467,7 +488,7 @@
           "aadhaar"
         ]
       },
-      "smart_lms": {
+      "chat": {
         "deny": [
           "withdrawn_body"
         ]
@@ -483,7 +504,7 @@
           "aadhaar"
         ]
       },
-      "smart_lms": {
+      "chat": {
         "deny": [
           "withdrawn_body"
         ]
@@ -518,7 +539,7 @@
           "counsellor_notes"
         ]
       },
-      "smart_lms": {
+      "chat": {
         "deny": [
           "withdrawn_body"
         ]
@@ -526,7 +547,7 @@
     },
     "pupil": {
       "$comment": "A child who withdrew a message, or was the subject of one, reads the tombstone like everybody else but the principal.",
-      "smart_lms": {
+      "chat": {
         "deny": [
           "withdrawn_body"
         ]

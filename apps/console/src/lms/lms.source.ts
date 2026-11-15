@@ -5,9 +5,10 @@ import type { ApiClient, components } from '@campus-os/api-client';
  * classroom channels (S3-API-04).
  *
  * One source for both halves of the screen, because the handoff draws them as
- * one screen - "open content network + closed classroom space" - and the API
- * gates both on the same cell, `smart_lms`. The doubts screen reads the chat
- * half of this too, so it lives here rather than in a second copy.
+ * one screen - "open content network + closed classroom space". The API gates
+ * the library on `smart_lms` and the channels on `chat` (ADR-0035). The doubts
+ * screen reads the chat half of this too, so it lives here rather than in a
+ * second copy.
  */
 export type ContentItem = components['schemas']['ContentSummary'];
 export type ContentPage = components['schemas']['ContentPage'];
@@ -204,7 +205,7 @@ export function said(error: unknown): string {
 
 /**
  * The status, carried through. 0 is "never reached the server", 403 is a role
- * without smart_lms, 404 is a conversation this person may not see.
+ * without the half's cell (smart_lms for the library, chat for a channel), 404 is a conversation this person may not see.
  */
 export class LmsError extends Error {
   constructor(readonly status: number) {

@@ -322,7 +322,7 @@ test('while it loads, the list’s skeleton is rows in the doubt row’s shape',
   await unmount();
 });
 
-test('a role without smart_lms is told what was refused', async () => {
+test('a role without chat is told what was refused', async () => {
   const { source } = fakeSource({
     channelsCall: async () => {
       throw new LmsError(403);
@@ -379,7 +379,7 @@ test('a classmate’s reply is labelled as one', async () => {
 test('a moderator can take down the question itself, with a reason', async () => {
   const q = message({ body: 'call me 98765 43210' });
   const { source } = fakeSource({ feeds: { 'ch-9b': [q] } });
-  const { list, detail, unmount } = await mount(source, { modules: [{ key: 'smart_lms', level: 'W' }] });
+  const { list, detail, unmount } = await mount(source, { modules: [{ key: 'chat', level: 'W' }] });
   await click(detail().querySelector('[data-part="withdraw-question"]'));
   const form = detail().querySelector('[data-part="withdraw-form"]');
   await type(form.querySelector('input'), 'A phone number');
@@ -392,7 +392,7 @@ test('a moderator can take down the question itself, with a reason', async () =>
 test('a reader at R is not offered to withdraw a pupil’s question', async () => {
   const q = message();
   const { source } = fakeSource({ feeds: { 'ch-9b': [q] }, channels: [channel({ myRole: 'member', moderatorUserId: 'someone' })] });
-  const { detail, unmount } = await mount(source, { modules: [{ key: 'smart_lms', level: 'R' }] });
+  const { detail, unmount } = await mount(source, { modules: [{ key: 'chat', level: 'R' }] });
   assert.ok(!detail().querySelector('[data-part="withdraw-question"]'));
   await unmount();
 });
@@ -403,7 +403,7 @@ const request = channel({ id: 'req-1', kind: 'group', name: 'Board practice · C
 
 test('escalated is the groups waiting for a teacher, and taking one on names this person', async () => {
   const { source, calls } = fakeSource({ feeds: { 'ch-9b': [message()] }, requests: [request] });
-  const { list, container, unmount } = await mount(source, { modules: [{ key: 'smart_lms', level: 'W' }] });
+  const { list, container, unmount } = await mount(source, { modules: [{ key: 'chat', level: 'W' }] });
   await click(list().querySelector('[data-filter="escalated"]'));
   assert.ok(list().querySelector('[data-request="req-1"]'));
   const panel = container.querySelector('[data-panel="request"]');
@@ -425,7 +425,7 @@ test('a refused take-on says the server’s sentence', async () => {
       throw new LmsWriteError(403, 'You are not accountable for this conversation.');
     },
   });
-  const { list, container, unmount } = await mount(source, { modules: [{ key: 'smart_lms', level: 'W' }] });
+  const { list, container, unmount } = await mount(source, { modules: [{ key: 'chat', level: 'W' }] });
   await click(list().querySelector('[data-filter="escalated"]'));
   await click(button(container.querySelector('[data-panel="request"]'), 'Take this group on'));
   await settle();
@@ -436,7 +436,7 @@ test('a refused take-on says the server’s sentence', async () => {
 test('the study groups show who moderates them, and requests sit beside them as needing a teacher', async () => {
   const group = channel({ id: 'g-1', kind: 'group', sectionId: null, name: 'Quadratics revision', topic: 'Tue & Thu, 4 PM' });
   const { source } = fakeSource({ channels: [channel(), group], feeds: { 'ch-9b': [message()] }, requests: [request] });
-  const { groups, unmount } = await mount(source, { modules: [{ key: 'smart_lms', level: 'W' }] });
+  const { groups, unmount } = await mount(source, { modules: [{ key: 'chat', level: 'W' }] });
   const active = groups().querySelector('[data-group="g-1"]');
   assert.equal(active.dataset.status, 'open');
   assert.match(active.textContent, /Active/);
@@ -451,7 +451,7 @@ test('the study groups show who moderates them, and requests sit beside them as 
 test('a group this person moderates can be archived; the request goes to the server', async () => {
   const group = channel({ id: 'g-1', kind: 'group', sectionId: null, name: 'Quadratics revision' });
   const { source, calls } = fakeSource({ channels: [channel(), group], feeds: { 'ch-9b': [message()] } });
-  const { groups, unmount } = await mount(source, { modules: [{ key: 'smart_lms', level: 'W' }] });
+  const { groups, unmount } = await mount(source, { modules: [{ key: 'chat', level: 'W' }] });
   await click(button(groups().querySelector('[data-group="g-1"]'), 'Archive'));
   await settle();
   assert.deepEqual(calls.archive, ['g-1']);
@@ -461,7 +461,7 @@ test('a group this person moderates can be archived; the request goes to the ser
 test('a new study group opens with its creator as the moderator, on the chosen campus', async () => {
   const { source, calls } = fakeSource({ feeds: { 'ch-9b': [message()] } });
   const { groups, unmount } = await mount(source, {
-    modules: [{ key: 'smart_lms', level: 'W' }],
+    modules: [{ key: 'chat', level: 'W' }],
     ctx: { branch: { id: 'branch-north', code: 'NORTH', name: 'Mogappair Campus' } },
   });
   await click(button(groups(), 'New study group'));
@@ -484,7 +484,7 @@ test('a new study group opens with its creator as the moderator, on the chosen c
 test('a reader at R sees groups and is offered nothing that moderates', async () => {
   const group = channel({ id: 'g-1', kind: 'group', sectionId: null, name: 'Quadratics revision', myRole: 'member', moderatorUserId: 'someone' });
   const { source, calls } = fakeSource({ channels: [channel({ myRole: 'member' }), group], feeds: { 'ch-9b': [message()] } });
-  const { groups, unmount } = await mount(source, { modules: [{ key: 'smart_lms', level: 'R' }] });
+  const { groups, unmount } = await mount(source, { modules: [{ key: 'chat', level: 'R' }] });
   assert.equal(calls.awaiting, 0, 'the queue needs W, so it is not asked for');
   assert.ok(!button(groups(), 'New study group'));
   assert.ok(!button(groups(), 'Archive'));
@@ -498,7 +498,7 @@ test('doubts are a section of their own under Academics, and Learning lights onl
   const academics = NAV.find((g) => g.pillar === 'Academics');
   const item = academics.items.find((i) => i.to === '/lms/doubts');
   assert.ok(item);
-  assert.equal(item.module, 'smart_lms');
+  assert.equal(item.module, 'chat');
   assert.equal(item.icon, 'doubts');
   assert.equal(isExactPath('/lms'), true);
   assert.equal(t.nav.items[item.label], 'Doubts & groups');

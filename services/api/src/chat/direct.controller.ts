@@ -26,7 +26,7 @@ import { ChatDirectResult, OpenChatDirect } from './direct.dto';
  * Opening a one-to-one with a contact (S3-API-29).
  *
  * Its own controller, as the contacts routes are, so it can change on its own
- * branch. smart_lms R: the authority to open a particular line is the
+ * branch. chat R: the authority to open a particular line is the
  * relationship chat_contacts() finds, not the module level - the same reason
  * posting is R.
  */
@@ -37,7 +37,7 @@ export class ChatDirectController {
 
   @Post('direct')
   @HttpCode(HttpStatus.OK)
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'openChatDirect',

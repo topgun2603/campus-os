@@ -331,15 +331,19 @@ async function buildSchool(slug, domain) {
   const roles = {
     principal: await role('principal', [
       ['smart_lms', 'A'],
+      // The discussion is a chat channel: chat is its own cell (ADR-0035).
+      ['chat', 'A'],
       ['invoicing_payments', 'A'],
       ['student_records', 'W'],
     ]),
     teacher: await role('class_teacher', [
       ['smart_lms', 'W'],
+      ['chat', 'W'],
       ['student_records', 'R'],
     ]),
     family: await role('family', [
       ['smart_lms', 'R'],
+      ['chat', 'R'],
       // Starting a purchase is its own cell (S3-API-20).
       ['course_purchases', 'W'],
       ['student_records', 'R'],

@@ -26,6 +26,8 @@ export const PRODUCTS = {
       'invoicing_payments',
       'staff_hr_payroll',
       'ai_student_insights',
+      // ADR-0035: chat is the ERP's, so a school without the LMS has it.
+      'chat',
       'fee_payments',
       'homework_submissions',
       'library',

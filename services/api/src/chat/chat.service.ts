@@ -115,13 +115,12 @@ import type {
  * and at what level, which campus they work in, and whether this particular
  * conversation is theirs to see. Three decisions that are genuinely here:
  *
- *   **Posting requires the chat module at R, not W.** This is the one place the
- *   ten-module matrix does not fit the product, and pretending otherwise would
- *   break a shipped screen. Chat lives inside `smart_lms` ("Upload, moderate,
- *   classroom chat"), where the preset cell for a parent is R and there is no
- *   student role at all. Requiring W to post would mean no parent and no pupil
- *   could ever reply to a teacher - and widening the parent's cell to W would
- *   hand them the content library as well, because one cell governs both. So
+ *   **Posting requires the chat module at R, not W.** Chat is its own cell,
+ *   `chat` (ADR-0035; it lived inside `smart_lms` until S4-API-110), where the
+ *   preset cell for a parent and a pupil is R. Requiring W to post would mean
+ *   no parent and no pupil could ever reply to a teacher - and widening their
+ *   cell to W would hand them moderation as well, because one cell governs
+ *   both. So
  *   the module level answers "do these people have chat", and the authority to
  *   put a message in a particular channel is the seat on that channel, which a
  *   trigger enforces and a handler cannot forget. Everything that moderates -
@@ -130,7 +129,7 @@ import type {
  *   and only staff.
  *
  *   **Reading somebody else's thread requires A.** A seat is the ordinary way
- *   in. Above it, a principal or an HOD - the roles that hold `smart_lms` at A -
+ *   in. Above it, a principal or an HOD - the roles that hold `chat` at A -
  *   may read a thread they are not in, within their own campuses, because that
  *   is what answering a safeguarding complaint is. A class teacher at W cannot:
  *   W is for the channels they are accountable for.
@@ -234,7 +233,7 @@ export class ChatService {
   // ----------------------------------------------------------------- standing
 
   private async standing(tenantId: string, userId: string): Promise<Standing> {
-    const access = await this.permissions.accessTo({ tenantId, userId, module: 'smart_lms' });
+    const access = await this.permissions.accessTo({ tenantId, userId, module: 'chat' });
     const level = access?.level ?? null;
     return {
       level,

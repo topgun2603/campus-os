@@ -270,10 +270,10 @@ async function buildSchool(auth, slug, name) {
   const roles = {
     // The safeguarding lead: A on the module, and no mask, so a withdrawn body
     // is readable. The matrix's own cells.
-    principal: await role('principal', [['smart_lms', 'A']]),
-    class_teacher: await role('class_teacher', [['smart_lms', 'W', MASK]]),
-    parent: await role('parent', [['smart_lms', 'R', MASK]]),
-    student: await role('student', [['smart_lms', 'R', MASK]]),
+    principal: await role('principal', [['chat', 'A']]),
+    class_teacher: await role('class_teacher', [['chat', 'W', MASK]]),
+    parent: await role('parent', [['chat', 'R', MASK]]),
+    student: await role('student', [['chat', 'R', MASK]]),
     office: await role('office', [['student_records', 'R']]),
   };
 

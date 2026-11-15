@@ -9,7 +9,7 @@ import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { Composer, MessageBubble, PendingBubble, WithdrawForm, useOutbox } from './ChannelThread.js';
 import { inReadingOrder } from './ChannelThread.js';
-import { classroomChannels, markOf, moderatesChannel, useLmsLevel } from './ChannelPanel.js';
+import { classroomChannels, markOf, moderatesChannel, useChatLevel } from './ChannelPanel.js';
 import { isOffline } from './LibraryPanel.js';
 import { FormDialog } from '../ui/form-dialog.js';
 import {
@@ -54,7 +54,7 @@ import {
 export function DoubtsScreen({ source }: { source: LmsSource }) {
   const t = useStrings();
   const { user, branch, branches } = useTenant();
-  const level = useLmsLevel();
+  const level = useChatLevel();
   /** Whether to offer the staff controls at all. The API decides either way. */
   const mayModerate = level === undefined || level === 'W' || level === 'A';
 

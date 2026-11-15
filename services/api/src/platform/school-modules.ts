@@ -20,6 +20,7 @@ export const SCHOOL_MODULES = [
   'staff_hr_payroll',
   'ai_student_insights',
   'smart_lms',
+  'chat',
   'learning_progress',
   'course_purchases',
   'fee_payments',

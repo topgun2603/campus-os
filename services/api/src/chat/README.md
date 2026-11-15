@@ -12,7 +12,7 @@ comes back, and what to do with it. Why each rule is what it is lives in the
 code beside this file.
 
 Every route is under `/v1/chat`, takes the access token as `Authorization:
-Bearer`, and needs the `smart_lms` module at the level shown (R for every
+Bearer`, and needs the `chat` module (ADR-0035; `smart_lms` before S4-API-110) at the level shown (R for every
 parent, pupil and teacher; W for staff who administer; A for a safeguarding
 reviewer). Everything a call changes is audited in the same transaction.
 
@@ -299,7 +299,7 @@ account - do not retry).
 **The connection lives as long as the token.** At expiry the server emits
 `session.expired` and disconnects; refresh and reconnect, then catch up.
 
-Opening a channel with a roster (`POST /v1/chat/channels`) needs smart_lms W,
+Opening a channel with a roster (`POST /v1/chat/channels`) needs chat W,
 which in the presets is staff. To open a one-to-one with a contact picked from
 `GET /v1/chat/contacts` - a parent or a pupil included - call
 `POST /v1/chat/direct` (S3-API-29, last section).
@@ -365,7 +365,7 @@ Retry with the same idempotency key only on a network error, `5xx` or `429`.
 
 ## S3-API-29 — a guardian or pupil opens a one-to-one
 
-### `POST /v1/chat/direct` — open (or return) my line with a contact (smart_lms R)
+### `POST /v1/chat/direct` — open (or return) my line with a contact (chat R)
 
 What the new-chat picker calls when somebody taps a person. R, not W: a parent
 or a pupil has no roster to build - the authority to open a particular line is

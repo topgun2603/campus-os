@@ -33,7 +33,7 @@ import {
  *
  * Its own controller rather than more routes on ChatController, so the
  * conversation routes and the people routes can change on separate branches
- * without colliding. Same module, same `smart_lms` cell, same reasoning: R to
+ * without colliding. Same module, same `chat` cell, same reasoning: R to
  * take part in chat, W for what moderates it.
  */
 @ApiTags('chat')
@@ -42,7 +42,7 @@ export class ChatContactsController {
   constructor(private readonly contacts: ChatContactsService) {}
 
   @Get('contacts')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listChatContacts',
@@ -64,14 +64,14 @@ export class ChatContactsController {
   }
 
   @Get('staff-directory')
-  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @RequirePermission({ module: 'chat', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listChatStaffDirectory',
     summary: 'The staff who may moderate a conversation',
     description:
       'For choosing a moderator - a course discussion’s, or a requested group’s. Members of ' +
-      'staff on the register who hold W or A on smart_lms, on the campuses this person works ' +
+      'staff on the register who hold W or A on chat, on the campuses this person works ' +
       'in: their login, name, designation and campus, and nothing from payroll or the HR ' +
       'record, so it needs no grant on staff_hr_payroll.',
   })
@@ -85,7 +85,7 @@ export class ChatContactsController {
   }
 
   @Get('channels/:id/unseated')
-  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @RequirePermission({ module: 'chat', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listChatUnseated',

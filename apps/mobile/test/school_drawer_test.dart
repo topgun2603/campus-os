@@ -77,7 +77,12 @@ void main() {
       tester,
       Flavor.teacher,
       store: signedIn(),
-      access: FakeAccessGateway({...teacherPreset}..remove('smart_lms')),
+      // No chat (ADR-0035: the Class tab is chat's) and no LMS.
+      access: FakeAccessGateway(
+        {...teacherPreset}
+          ..remove('smart_lms')
+          ..remove('chat'),
+      ),
     );
     await tester.pumpAndSettle();
     await openDrawer(tester);

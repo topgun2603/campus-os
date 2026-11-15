@@ -558,7 +558,7 @@ test('opening a thread with unread messages moves the watermark to the newest', 
 test('a moderator withdraws a message with a reason, and it stays as a tombstone', async () => {
   const target = message({ id: 'target', body: 'Call me on 98765 43210' });
   const { source, calls } = fakeSource({ messages: [target] });
-  const { channelPanel, unmount } = await mount(source, { modules: [{ key: 'smart_lms', level: 'W' }] });
+  const { channelPanel, unmount } = await mount(source, { modules: [{ key: 'chat', level: 'W' }] });
   await click(channelPanel().querySelector('[data-message="target"] [data-part="withdraw"]'));
   const form = channelPanel().querySelector('[data-part="withdraw-form"]');
   assert.ok(form);
@@ -579,9 +579,23 @@ test('a reader at R is offered withdraw on their own message only', async () => 
   const theirs = message({ id: 'theirs' });
   const mine = message({ id: 'mine', authorUserId: ME, authorLabel: 'Lakshmi Raghavan', receivedAt: '2026-10-19T03:25:00.000Z' });
   const { source } = fakeSource({ messages: [theirs, mine], chDetail: detail({ myRole: 'member', moderatorUserId: 'someone' }) });
-  const { channelPanel, unmount } = await mount(source, { modules: [{ key: 'smart_lms', level: 'R' }] });
+  const { channelPanel, unmount } = await mount(source, { modules: [{ key: 'chat', level: 'R' }] });
   assert.ok(!channelPanel().querySelector('[data-message="theirs"] [data-part="withdraw"]'));
   assert.ok(channelPanel().querySelector('[data-message="mine"] [data-part="withdraw"]'));
+  await unmount();
+});
+
+test('moderating follows the chat cell, not smart_lms (ADR-0035)', async () => {
+  const theirs = message({ id: 'theirs' });
+  const { source } = fakeSource({ messages: [theirs] });
+  // W on the library is no moderation of a channel: chat is its own cell now.
+  const { channelPanel, unmount } = await mount(source, {
+    modules: [
+      { key: 'smart_lms', level: 'W' },
+      { key: 'chat', level: 'R' },
+    ],
+  });
+  assert.ok(!channelPanel().querySelector('[data-message="theirs"] [data-part="withdraw"]'));
   await unmount();
 });
 

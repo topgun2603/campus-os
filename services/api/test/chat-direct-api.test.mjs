@@ -223,7 +223,7 @@ async function buildSchool(auth, slug) {
     ]);
     await owner.query(
       `INSERT INTO role_permission (tenant_id, role_id, module, level)
-       VALUES ($1, $2, 'smart_lms', $3)`,
+       VALUES ($1, $2, 'chat', $3)`,
       [tenantId, id, level],
     );
     return id;

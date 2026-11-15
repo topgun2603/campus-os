@@ -10,8 +10,8 @@ import { ChatDoubtPage, ChatDoubtQuery } from './doubts.dto';
 /**
  * The doubts a teacher should answer (S3-API-37).
  *
- * smart_lms R, the cell every chat read requires (see ChatController for why
- * chat sits there at R). Nothing about the caller's role narrows the answer:
+ * chat R, the cell every chat read requires (see ChatController for why a
+ * read and a reply are both R). Nothing about the caller's role narrows the answer:
  * the seat they hold in each class channel and the sections their grants and
  * the timetable give them do. A pupil or a parent holds no staff seat and gets
  * an empty page, not a refusal - the same way a channel list is empty for
@@ -23,7 +23,7 @@ export class DoubtsController {
   constructor(private readonly doubts: DoubtsService) {}
 
   @Get('unanswered')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listUnansweredChatDoubts',

@@ -229,15 +229,15 @@ export const NAV: readonly NavGroup[] = [
       /*
        * Doubts and study groups, beside the library they come out of.
        *
-       * smart_lms, like the library and like every chat route: the handoff
-       * has ten modules, chat is filed under Smart LMS, and a school grants
-       * the two together. A group waiting for a teacher is a decision waiting
-       * on a human, so it can carry a badge.
+       * chat, like every chat route (ADR-0035): doubts and study groups are
+       * class channels, and a school holding the School ERP without the LMS
+       * has them. A group waiting for a teacher is a decision waiting on a
+       * human, so it can carry a badge.
        */
       {
         label: 'Doubts & groups',
         to: '/lms/doubts',
-        module: 'smart_lms',
+        module: 'chat',
         icon: 'doubts', hue: 'amber',
         canAwait: true,
       },

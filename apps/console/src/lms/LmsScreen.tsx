@@ -12,8 +12,9 @@ import type { LmsSource } from './lms.source.js';
  * is no reason to hide the class channel, and a teacher with no channel yet
  * still has a library.
  *
- * Both are `smart_lms`, which is the cell the route is gated on. A refusal of
- * either half is drawn in that half, naming what was refused.
+ * The route is gated on `smart_lms`, the library's cell; the channel half is
+ * `chat` (ADR-0035). A refusal of either half is drawn in that half, naming
+ * what was refused.
  */
 export function LmsScreen({ source }: { source: LmsSource }) {
   const t = useStrings();

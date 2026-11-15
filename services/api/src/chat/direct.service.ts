@@ -31,7 +31,7 @@ import type { ChatDirectResult, OpenChatDirect } from './direct.dto';
  *
  * ## Why a route of its own
  *
- * POST /v1/chat/channels takes a roster and needs smart_lms W, because building
+ * POST /v1/chat/channels takes a roster and needs chat W, because building
  * a room with anybody in it is moderation. A parent at R who picks a teacher
  * has no roster to send and no business sending one: here they send a person
  * and a child, and the seats come from the database's row. R, like posting,

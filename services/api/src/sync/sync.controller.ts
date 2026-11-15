@@ -188,8 +188,8 @@ export class SyncController {
   }
 
   @Get('chat-channels')
-  // The module every chat read is under.
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  // The module every chat read is under (ADR-0035).
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'syncChatChannels',
@@ -207,7 +207,7 @@ export class SyncController {
   }
 
   @Get('chat-messages')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'syncChatMessages',

@@ -41,7 +41,7 @@ const MASKABLE: Readonly<Record<string, { column: string; label: string }[]>> = 
   ],
   // The text of a chat message somebody took back: kept for safeguarding, read
   // only by the principal (authz/default-matrix.json).
-  smart_lms: [{ column: 'withdrawn_body', label: 'Withdrawn chat messages' }],
+  chat: [{ column: 'withdrawn_body', label: 'Withdrawn chat messages' }],
 };
 
 /** A module as a person reads it: its name, never its key (owner, 2026-11-12). */

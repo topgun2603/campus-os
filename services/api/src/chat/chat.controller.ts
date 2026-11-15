@@ -69,21 +69,27 @@ import {
  *
  * ## The module these routes name, and why it is the one it is
  *
- * `smart_lms`. The handoff's permission matrix has ten modules and chat is not
- * one of them; the prototype puts it inside Smart LMS, whose own description is
- * "Upload, moderate, classroom chat". Ten is the number, an eleventh is not
- * available to invent, and this is the cell the product draws chat in.
+ * `chat`, its own cell, owned by the School ERP (ADR-0035, S4-API-110).
  *
- * ## R to take part, W to moderate
+ * The handoff's permission matrix has ten modules and chat is not one of them;
+ * the prototype files it inside Smart LMS ("Upload, moderate, classroom chat"),
+ * and until 2026-11-15 these routes named `smart_lms`. But only the LMS product
+ * opens `smart_lms`, so a school holding the School ERP without the LMS had no
+ * chat at all - no teacher could message a parent. The owner decided that a
+ * school with the ERP has chat, and that the LMS must not be given away to get
+ * it. So chat is a cell of its own, in the ERP; 0305 wrote it, at the same level
+ * and mask, on every role that held `smart_lms`, so nobody gained or lost chat.
  *
- * The split is the only way the matrix fits the product, and it is worth stating
- * in full because it looks wrong at a glance - a POST that requires R.
+ * ## R to take part, W to moderate, A to read what one is not in
+ *
+ * The levels mean what they meant on `smart_lms`, and it is worth stating in
+ * full because it looks wrong at a glance - a POST that requires R.
  *
  * Chat connects a teacher, a pupil, a parent and the school. In the presets a
- * parent holds `smart_lms` at R and there is no pupil role at all. Requiring W
- * to post would mean no parent and no child could ever reply to a teacher, and
- * widening the parent's cell to W would hand them the content library, because
- * one cell governs both.
+ * parent and a pupil hold `chat` at R. Requiring W to post would mean no parent
+ * and no child could ever reply to a teacher, and widening their cell to W
+ * would hand them moderation - building rosters, taking other people's
+ * messages down - because one cell governs both.
  *
  * So the module level answers "do these people have chat at all", and the
  * authority to put a message in a *particular* conversation is the seat on that
@@ -117,7 +123,7 @@ export class ChatController {
   // ------------------------------------------------------------- the lists
 
   @Get('channels')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listChatChannels',
@@ -140,7 +146,7 @@ export class ChatController {
   }
 
   @Get('channels/awaiting-moderator')
-  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @RequirePermission({ module: 'chat', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listChatChannelsAwaitingModerator',
@@ -158,7 +164,7 @@ export class ChatController {
   }
 
   @Get('channels/:id')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getChatChannel',
@@ -190,7 +196,7 @@ export class ChatController {
    * rather than a schema one.
    */
   @RequirePermission({
-    module: 'smart_lms',
+    module: 'chat',
     level: 'W',
     branchFrom: 'body',
     branchKey: 'branchId',
@@ -221,7 +227,7 @@ export class ChatController {
 
   @Post('channels/requests')
   @RequirePermission({
-    module: 'smart_lms',
+    module: 'chat',
     level: 'R',
     branchFrom: 'body',
     branchKey: 'branchId',
@@ -244,7 +250,7 @@ export class ChatController {
   }
 
   @Post('channels/:id/moderator')
-  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @RequirePermission({ module: 'chat', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'nameChatModerator',
@@ -268,7 +274,7 @@ export class ChatController {
   }
 
   @Patch('channels/:id/members')
-  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @RequirePermission({ module: 'chat', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'updateChatRoster',
@@ -297,7 +303,7 @@ export class ChatController {
   }
 
   @Post('channels/:id/archive')
-  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @RequirePermission({ module: 'chat', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'archiveChatChannel',
@@ -319,7 +325,7 @@ export class ChatController {
   // ------------------------------------------------ conveniences (S3-API-27)
 
   @Patch('channels/:id/preferences')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'updateChatPreferences',
@@ -341,7 +347,7 @@ export class ChatController {
   }
 
   @Get('channels/:id/pins')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listChatPins',
@@ -358,7 +364,7 @@ export class ChatController {
   }
 
   @Put('messages/:id/pin')
-  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @RequirePermission({ module: 'chat', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'pinChatMessage',
@@ -375,7 +381,7 @@ export class ChatController {
   }
 
   @Delete('messages/:id/pin')
-  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @RequirePermission({ module: 'chat', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({ operationId: 'unpinChatMessage', summary: 'Unpin a message' })
   @ApiOkResponse({ type: ChatMessageRecord })
@@ -390,7 +396,7 @@ export class ChatController {
    * R, like posting: the authority to react in a particular conversation is a
    * seat that may write in it, which the database checks.
    */
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'reactToChatMessage',
@@ -413,7 +419,7 @@ export class ChatController {
   }
 
   @Delete('messages/:id/reaction')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'removeChatReaction',
@@ -430,7 +436,7 @@ export class ChatController {
   }
 
   @Get('messages/:id/reactions')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listChatReactions',
@@ -447,7 +453,7 @@ export class ChatController {
   }
 
   @Patch('messages/:id')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'editChatMessage',
@@ -471,7 +477,7 @@ export class ChatController {
   }
 
   @Get('messages/:id/edits')
-  @RequirePermission({ module: 'smart_lms', level: 'A' })
+  @RequirePermission({ module: 'chat', level: 'A' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listChatMessageEdits',
@@ -487,7 +493,7 @@ export class ChatController {
   }
 
   @Get('search')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'searchChat',
@@ -506,7 +512,7 @@ export class ChatController {
   // ---------------------------------------------------------- the messages
 
   @Get('channels/:id/messages')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getChatFeed',
@@ -540,7 +546,7 @@ export class ChatController {
    * the channel is the authority to post, the database holds it, and requiring
    * W here would silence every parent and pupil in the product.
    */
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'postChatMessage',
@@ -578,7 +584,7 @@ export class ChatController {
   }
 
   @Post('channels/:id/read')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'markChatRead',
@@ -600,7 +606,7 @@ export class ChatController {
   }
 
   @Post('channels/:id/delivered')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'markChatDelivered',
@@ -623,7 +629,7 @@ export class ChatController {
   }
 
   @Get('changes')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getChatChanges',
@@ -645,7 +651,7 @@ export class ChatController {
   }
 
   @Get('messages/:id/receipts')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getChatMessageReceipts',
@@ -668,7 +674,7 @@ export class ChatController {
   }
 
   @Get('channels/:id/withdrawn')
-  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @RequirePermission({ module: 'chat', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listWithdrawnChatMessages',
@@ -695,7 +701,7 @@ export class ChatController {
    * somebody else's requires moderating the channel, which requires W, and the
    * service checks both. Neither is a role name.
    */
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'withdrawChatMessage',
@@ -728,7 +734,7 @@ export class ChatController {
    * and the authority to do it from a particular conversation is having been
    * in it - which the database checks.
    */
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'chat', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'reportChatMessage',
@@ -753,7 +759,7 @@ export class ChatController {
   }
 
   @Get('channels/:id/reports')
-  @RequirePermission({ module: 'smart_lms', level: 'A' })
+  @RequirePermission({ module: 'chat', level: 'A' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listChatReports',

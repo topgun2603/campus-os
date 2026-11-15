@@ -262,7 +262,7 @@ export class ChatMediaService {
     attachmentId: string,
     range: RangeRequest | null,
   ): Promise<{ record: ChatAttachmentRecord; object: ObjectStream | UnsatisfiableRange }> {
-    const access = await this.permissions.accessTo({ tenantId, userId, module: 'smart_lms' });
+    const access = await this.permissions.accessTo({ tenantId, userId, module: 'chat' });
     const mayReadWithdrawn = access !== null && !access.deniedFields.includes('withdrawn_body');
 
     const row = await this.db.withTenant(tenantId, async (client) => {

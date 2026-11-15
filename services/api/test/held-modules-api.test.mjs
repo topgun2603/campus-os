@@ -343,7 +343,9 @@ test('sync: a Transport-only school is told its feeds, and every other feed refu
   // The ERP-only school is told its own, not this one's.
   const desk = await get('sync/feeds', token.desk);
   assert.ok(desk.body.feeds.includes('attendance-marks'));
-  assert.ok(!desk.body.feeds.includes('chat-messages'));
+  // Chat is the ERP's own cell (ADR-0035); the LMS's library is not.
+  assert.ok(desk.body.feeds.includes('chat-messages'));
+  assert.ok(!desk.body.feeds.includes('content-items'));
 });
 
 test('sync: holdings that cannot be read are an error, not an empty list that would wipe a phone', async () => {

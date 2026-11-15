@@ -157,7 +157,7 @@ const unanswered = async (who, query = '') => {
 const texts = (page) => page.items.map((d) => d.body);
 
 /**
- *   principal  A on smart_lms across the school, on the staff register, in no class channel
+ *   principal  A on chat across the school, on the staff register, in no class channel
  *   teacher    class teacher of 9-A, moderates its channel
  *   teacherB   class teacher of 9-B, moderates its channel - and sits in 9-A's as staff
  *   maths      timetabled to teach 9-A, sits in its channel, class teacher of nothing

@@ -65452,7 +65452,7 @@
     },
     "/v1/chat/staff-directory": {
       "get": {
-        "description": "For choosing a moderator - a course discussion’s, or a requested group’s. Members of staff on the register who hold W or A on smart_lms, on the campuses this person works in: their login, name, designation and campus, and nothing from payroll or the HR record, so it needs no grant on staff_hr_payroll.",
+        "description": "For choosing a moderator - a course discussion’s, or a requested group’s. Members of staff on the register who hold W or A on chat, on the campuses this person works in: their login, name, designation and campus, and nothing from payroll or the HR record, so it needs no grant on staff_hr_payroll.",
         "operationId": "listChatStaffDirectory",
         "parameters": [
           {

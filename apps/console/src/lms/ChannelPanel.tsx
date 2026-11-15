@@ -34,7 +34,7 @@ export function classroomChannels(channels: readonly ChatChannel[]): ChatChannel
  * Whether this reader may take somebody else's message down in this channel.
  *
  * The server's rule, mirrored only to decide whether to offer the button:
- * moderating needs `smart_lms` at W and either the moderator's seat or A,
+ * moderating needs `chat` at W and either the moderator's seat or A,
  * which reads every thread on the campus. No modules context is a test or a
  * context that failed to load, and it shows the control and lets the API be
  * the boundary it is.
@@ -51,15 +51,24 @@ export function moderatesChannel(
 
 /** The strongest level held on smart_lms; undefined with no modules context, null without the module. */
 export function useLmsLevel(): string | null | undefined {
+  return useModuleLevel('smart_lms');
+}
+
+/** The strongest level held on chat (ADR-0035): who may moderate a channel. */
+export function useChatLevel(): string | null | undefined {
+  return useModuleLevel('chat');
+}
+
+function useModuleLevel(key: string): string | null | undefined {
   const modules = useModules();
   if (!modules) return undefined;
-  return modules.modules.find((m) => m.key === 'smart_lms')?.level ?? null;
+  return modules.modules.find((m) => m.key === key)?.level ?? null;
 }
 
 export function ChannelPanel({ source }: { source: LmsSource }) {
   const t = useStrings();
   const { user } = useTenant();
-  const level = useLmsLevel();
+  const level = useChatLevel();
   const [channels, setChannels] = useState<ChatChannel[] | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [offline, setOffline] = useState(isOffline);

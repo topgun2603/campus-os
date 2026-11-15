@@ -427,15 +427,18 @@ class FakeAccessGateway implements AccessGateway {
   }
 }
 
-/// The parent preset's learning cells: may buy a seat.
+/// The parent preset's learning cells, and chat (ADR-0035): may buy a seat,
+/// may reply to a teacher.
 const guardianModules = {
   'smart_lms': 'R',
+  'chat': 'R',
   'learning_progress': 'W',
   'course_purchases': 'W',
 };
 
-/// The pupil preset (authz/default-matrix.json): may learn, may not buy.
-const pupilModules = {'smart_lms': 'R', 'learning_progress': 'W'};
+/// The pupil preset (authz/default-matrix.json): may learn, may not buy, may
+/// sit in their class channel.
+const pupilModules = {'smart_lms': 'R', 'chat': 'R', 'learning_progress': 'W'};
 
 /// Each app's whole preset (authz/default-matrix.json) at a school that holds
 /// every product: what a home reaches by default in a test, so all its tabs
@@ -465,6 +468,7 @@ const teacherPreset = {
   'exams_grading': 'W',
   'ai_student_insights': 'R',
   'smart_lms': 'W',
+  'chat': 'W',
   'learning_progress': 'W',
   'course_purchases': 'W',
   'library': 'R',
