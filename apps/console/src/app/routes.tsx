@@ -156,6 +156,8 @@ import { ExamStudioScreen } from '../exams/ExamStudioScreen.js';
 import { apiExamsSource } from '../exams/exams.source.js';
 import { ExamPlannerScreen } from '../exams/ExamPlannerScreen.js';
 import { apiPlannerSource } from '../exams/planner.source.js';
+import { MarkEntryScreen } from '../exams/MarkEntryScreen.js';
+import { apiMarkSource } from '../exams/marks.source.js';
 import { AnswerSheetScreen } from '../answer-sheets/AnswerSheetScreen.js';
 import { apiSheetsSource } from '../answer-sheets/sheets.source.js';
 import { PlayerScreen } from '../lms/PlayerScreen.js';
@@ -211,6 +213,7 @@ const MODULE_OF: Record<string, string> = {
   ...Object.fromEntries(NAV.flatMap((g) => g.items.map((i) => [i.to, i.module] as const))),
   // The AI Studio is reached from the planner rather than the rail, and reads the same module.
   '/exams/studio': 'exams_grading',
+  '/exams/marks': 'exams_grading',
 };
 
 /** The second module that also opens a path, where there is one (Facilities & hostel). */
@@ -1746,6 +1749,34 @@ function ExamPlanner() {
   );
 }
 
+/**
+ * Mark entry (S4-WEB-103), reached from a class on the planner: `?exam=` is the
+ * class's exam, `paper` and `section` open on a subject and section.
+ */
+const marks = apiMarkSource(api);
+
+const examMarksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/exams/marks',
+  validateSearch: (search: Record<string, unknown>): { exam?: string; paper?: string; section?: string } => {
+    const pick = (k: string) => (typeof search[k] === 'string' && search[k] !== '' ? (search[k] as string) : undefined);
+    const exam = pick('exam');
+    const paper = pick('paper');
+    const section = pick('section');
+    return { ...(exam ? { exam } : {}), ...(paper ? { paper } : {}), ...(section ? { section } : {}) };
+  },
+  component: ExamMarks,
+});
+
+function ExamMarks() {
+  const { exam, paper, section } = examMarksRoute.useSearch();
+  return (
+    <Gated path="/exams/marks">
+      <MarkEntryScreen source={marks} examId={exam} initialPaperId={paper} initialSectionId={section} />
+    </Gated>
+  );
+}
+
 const examStudioRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/exams/studio',
@@ -1911,6 +1942,7 @@ export const routeTree = rootRoute.addChildren([
   examsRoute,
   answerSheetsRoute,
   examPlannerRoute,
+  examMarksRoute,
   examStudioRoute,
   galleryRoute,
 ]);

@@ -362,20 +362,29 @@ function PlanCard({
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0" data-part="plan-classes">
             {classes.map((c) => (
-              <li key={c.examId}>
+              <li key={c.examId} className="flex items-stretch gap-2">
                 <button
                   type="button"
                   onClick={() => onOpen(c)}
                   aria-label={t.openSheet(c.className)}
                   data-action="open-sheet"
                   data-exam={c.examId}
-                  className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-chip border border-border bg-card px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-chip border border-border bg-card px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="text-body font-semibold">{c.className}</span>
                   <span className="text-meta text-muted-foreground" data-part="class-progress">
                     {progressLine(t, c)}
                   </span>
                 </button>
+                <GoLink
+                  to={`/exams/marks?exam=${encodeURIComponent(c.examId)}`}
+                  aria-label={t.openMarks(c.className)}
+                  data-action="open-marks"
+                  data-exam={c.examId}
+                  className="inline-flex shrink-0 items-center rounded-chip border border-border-strong bg-card px-4 text-body font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {t.marks}
+                </GoLink>
               </li>
             ))}
           </ul>

@@ -32,6 +32,8 @@ export interface PlannerStrings {
     marksPublished: (n: number) => string;
   };
   openSheet: (className: string) => string;
+  marks: string;
+  openMarks: (className: string) => string;
   newDialog: {
     title: string;
     lead: string;
@@ -155,6 +157,8 @@ export const plannerEn: PlannerStrings = {
     marksPublished: (n) => `${n} marks published`,
   },
   openSheet: (cls) => `Date sheet for ${cls}`,
+  marks: 'Marks',
+  openMarks: (cls) => `Enter marks for ${cls}`,
   newDialog: {
     title: 'New exam',
     lead: 'One exam, planned for every class you tick. Papers and dates come next, class by class.',
@@ -285,6 +289,8 @@ export const plannerHi: PlannerStrings = {
     marksPublished: (n) => `${n} के अंक प्रकाशित`,
   },
   openSheet: (cls) => `${cls} की डेट शीट`,
+  marks: 'अंक',
+  openMarks: (cls) => `${cls} के अंक भरें`,
   newDialog: {
     title: 'नई परीक्षा',
     lead: 'एक परीक्षा, हर चुनी कक्षा के लिए। पेपर और तारीख़ें अगले चरण में, कक्षा के अनुसार।',

@@ -515,6 +515,7 @@ import { vendorReviewEn, vendorReviewHi, type VendorReviewStrings } from './vend
 import { promoteEn, promoteHi, type PromoteStrings } from './promote.strings.js';
 import { kitsEn, kitsHi, type KitStrings } from './kits.strings.js';
 import { plannerEn, plannerHi, type PlannerStrings } from './exam-planner.strings.js';
+import { markEntryEn, markEntryHi, type MarkEntryStrings } from './mark-entry.strings.js';
 import { readingReviewEn, readingReviewHi, type ReadingReviewStrings } from './readings.strings.js';
 import { handoutEn, handoutHi, type HandoutStrings } from './handout.strings.js';
 import { profileEn, profileHi, type ProfileStrings } from './profile.strings.js';
@@ -561,6 +562,7 @@ export interface Strings {
   promote: PromoteStrings;
   kits: KitStrings;
   examPlanner: PlannerStrings;
+  markEntry: MarkEntryStrings;
   readingReview: ReadingReviewStrings;
   handout: HandoutStrings;
   profile: ProfileStrings;
@@ -6505,6 +6507,7 @@ const en: Strings = {
   promote: promoteEn,
   kits: kitsEn,
   examPlanner: plannerEn,
+  markEntry: markEntryEn,
   readingReview: readingReviewEn,
   handout: handoutEn,
   profile: profileEn,
@@ -13502,6 +13505,7 @@ const hi: Strings = {
   promote: promoteHi,
   kits: kitsHi,
   examPlanner: plannerHi,
+  markEntry: markEntryHi,
   readingReview: readingReviewHi,
   handout: handoutHi,
   profile: profileHi,
