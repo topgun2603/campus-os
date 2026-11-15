@@ -42,7 +42,9 @@ export const DialogContent = forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2',
+        // Centred by margins, not a translate: a transform would make the dialog
+        // the box a fixed popover inside it is placed and clipped against.
+        'fixed inset-0 z-50 m-auto h-fit w-full max-w-lg',
         // A long form on a short laptop scrolls inside itself rather than
         // taking the page with it.
         'max-h-[88vh] overflow-y-auto',

@@ -8146,6 +8146,15 @@
       "notes": "ADR-0034 (owner, 2026-11-15). Registered, not started. Per pupil and per section in bulk: letterhead, pupil details, subject rows by component, totals, grade, attendance, class teacher's remark, signatures. English and Hindi."
     },
     {
+      "id": "S4-WEB-107",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Date and time pickers open over a dialog instead of being clipped by its scrolling body",
+      "deps": [],
+      "notes": "Owner, 2026-11-15: the date sheet dialog cut the calendar off at its scrolling body. The popover stays inline (Radix modal layer) but is placed fixed from its trigger, flips upwards with no room below, and follows scroll and resize; DialogContent is centred by margins rather than a translate, which would otherwise be the fixed panel's containing block."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",
