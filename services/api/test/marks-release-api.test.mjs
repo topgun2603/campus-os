@@ -209,6 +209,34 @@ test('another school’s paper is not there to publish', async () => {
 
 // -------------------------------------------------------------- fixtures
 
+test('a section that does not take the subject owes no marks on it, and none can be entered (S4-API-112)', async () => {
+  // Section B drops Mathematics: the maths teacher, who teaches only A, now teaches every section sitting it.
+  await owner.query(
+    `INSERT INTO section_subject (tenant_id, branch_id, section_id, class_id, subject_id, taken)
+     VALUES ($1, $2, $3, $4, $5, false)`,
+    [id.tenant, id.branch, id.sectionB, id.class, id.maths],
+  );
+
+  const sheet = await get(marks(id.mathsPaper), 'maths');
+  assert.equal(sheet.status, 200, sheet.text);
+  assert.ok(!sheet.body.rows.some((r) => r.studentId === id.diya), 'Diya is not on the sheet');
+
+  // Within the teacher's reach, so the refusal is the subject's and not the section's.
+  await owner.query(
+    `INSERT INTO timetable_entry (tenant_id, branch_id, section_id, period_id, day_of_week, subject_id, teacher_staff_id)
+     SELECT tenant_id, branch_id, $1, period_id, 2, subject_id, teacher_staff_id
+       FROM timetable_entry WHERE section_id = $2 AND subject_id = $3 LIMIT 1`,
+    [id.sectionB, id.sectionA, id.maths],
+  );
+  const refused = await put(marks(id.mathsPaper), 'maths', { entries: [{ studentId: id.diya, marks: 30 }] });
+  assert.equal(refused.status, 422, refused.text);
+  assert.match(refused.body.message, /Diya Nair's section does not take this subject/);
+
+  const released = await post(`${marks(id.mathsPaper)}/release`, 'maths');
+  assert.equal(released.status, 200, released.text);
+  assert.equal(released.body.status, 'published');
+});
+
 async function signedOffPaper(tenant, examId, subjectId) {
   const { rows } = await owner.query(
     `INSERT INTO exam_paper (tenant_id, exam_id, subject_id, total_marks, duration_minutes, source, sits_on)

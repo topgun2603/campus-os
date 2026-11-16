@@ -486,6 +486,14 @@ export class InternalAssessmentService {
       [query.subjectId, section.class_id],
     );
     if (!subjects[0]) throw new UnprocessableEntityException(`${section.class_name} does not take that subject.`);
+    // The class takes it, but this section may not (S4-API-112).
+    const { rowCount: dropped } = await client.query(
+      'SELECT 1 FROM section_subject WHERE section_id = $1 AND subject_id = $2 AND NOT taken',
+      [query.sectionId, query.subjectId],
+    );
+    if (dropped) {
+      throw new UnprocessableEntityException(`${section.class_name}-${section.name} does not take ${subjects[0].name}.`);
+    }
 
     const { rows: terms } = await client.query<{
       name: string;

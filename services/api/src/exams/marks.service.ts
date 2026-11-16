@@ -245,6 +245,15 @@ export class MarksService {
         throw new UnprocessableEntityException(`${student.full_name} is not in the class sitting this exam.`);
       }
     }
+    const { rows: excused } = await client.query<{ full_name: string }>(
+      `SELECT s.full_name FROM student s
+        WHERE s.id = ANY($1::uuid[]) AND NOT ${sitsFor('s', '$2')}
+        ORDER BY s.full_name LIMIT 1`,
+      [ids, paper.subjectId],
+    );
+    if (excused[0]) {
+      throw new UnprocessableEntityException(`${excused[0].full_name}'s section does not take this subject.`);
+    }
 
     const label = actorLabel();
     const counts = { created: 0, changed: 0, unchanged: 0 };
@@ -482,7 +491,7 @@ export class MarksService {
       const { rows: missing } = await client.query<{ n: number }>(
         `SELECT count(*)::int AS n
            FROM student s JOIN section sec ON sec.id = s.section_id
-          WHERE sec.class_id = $1 AND s.status = 'enrolled'
+          WHERE sec.class_id = $1 AND s.status = 'enrolled' AND ${sitsFor('s', '$3')}
             AND NOT EXISTS (SELECT 1 FROM exam_mark m
                              WHERE m.exam_id = $2 AND m.subject_id = $3 AND m.student_id = s.id)`,
         [paper.classId, paper.examId, paper.subjectId],
@@ -752,7 +761,7 @@ export class MarksService {
     }>('SELECT * FROM exam_mark_sheet WHERE paper_id = $1', [paper.id]);
     const sheet = sheets[0];
 
-    const params: unknown[] = [paper.id, paper.classId];
+    const params: unknown[] = [paper.id, paper.classId, paper.subjectId];
     let narrowing = '';
     if (sections) {
       params.push(sections);
@@ -773,7 +782,7 @@ export class MarksService {
          FROM student s
          LEFT JOIN section sec ON sec.id = s.section_id
          LEFT JOIN exam_mark m ON m.student_id = s.id AND m.paper_id = $1
-        WHERE ((sec.class_id = $2 AND s.status = 'enrolled') OR m.id IS NOT NULL)
+        WHERE ((sec.class_id = $2 AND s.status = 'enrolled' AND ${sitsFor('s', '$3')}) OR m.id IS NOT NULL)
           ${narrowing}
         ORDER BY s.full_name, s.admission_no`,
       params,
@@ -847,6 +856,16 @@ export class MarksService {
 }
 
 /**
+ * Whether a child sits a paper of a subject: their section has not been told
+ * it does not take it (section_subject, S4-API-112). A class's paper is set
+ * for every section, so a section that dropped the subject - 11-B without
+ * Biology - has no marks owed on it, and none can be entered.
+ */
+const sitsFor = (student: string, subjectParam: string) =>
+  `NOT EXISTS (SELECT 1 FROM section_subject ss
+                WHERE ss.section_id = ${student}.section_id AND ss.subject_id = ${subjectParam} AND NOT ss.taken)`;
+
+/**
  * Whether the caller teaches this paper to every section sitting it: reaches
  * the class or the subject whole, or has every section with an enrolled child
  * of the class among the sections the timetable gives them. A class with no
@@ -861,8 +880,8 @@ async function teachesWholeClass(
   const { rows } = await client.query<{ section_id: string }>(
     `SELECT DISTINCT s.section_id
        FROM student s JOIN section sec ON sec.id = s.section_id
-      WHERE sec.class_id = $1 AND s.status = 'enrolled'`,
-    [paper.classId],
+      WHERE sec.class_id = $1 AND s.status = 'enrolled' AND ${sitsFor('s', '$2')}`,
+    [paper.classId, paper.subjectId],
   );
   return rows.length > 0 && rows.every((r) => reach.sectionIds.includes(r.section_id));
 }

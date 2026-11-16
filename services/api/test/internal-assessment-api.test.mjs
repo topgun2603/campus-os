@@ -324,6 +324,20 @@ test('another school’s section is not there to read or write', async () => {
   assert.equal(write.status, 403);
 });
 
+test('a section that does not take the subject has no internal sheet for it (S4-API-112)', async () => {
+  await owner.query(
+    `INSERT INTO section_subject (tenant_id, branch_id, section_id, class_id, subject_id, taken)
+     VALUES ($1, $2, $3, $4, $5, false)`,
+    [id.tenant, id.branch, id.sectionB, id.grade9, id.sci],
+  );
+  const q = new URLSearchParams({ sectionId: id.sectionB, subjectId: id.sci, termId: id.term1 });
+  const refused = await call('GET', `internal-assessment?${q}`, 'principal');
+  assert.equal(refused.status, 422, refused.text);
+  assert.match(refused.body.message, /-B does not take Science/);
+  assert.equal((await read()).status, 200, 'section A still takes it');
+  await owner.query('DELETE FROM section_subject WHERE section_id = $1', [id.sectionB]);
+});
+
 // -------------------------------------------------------------- fixtures
 
 let key = 0;

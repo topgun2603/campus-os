@@ -8201,6 +8201,19 @@
       "notes": "Owner, 2026-11-16: \"in creating a time table, we are creating only for the classes not for the sections ... for some sections some subjects will not come for them\". 0307 section_subject: an exception per section and subject (taken=false, or taken with its own periods_per_week); no row follows the class. FK onto class_subject, so a section can only differ about a subject its class takes and untaking it from the class drops the exceptions. GET /v1/timetable/curriculum adds sections and sectionCells; PUT /curriculum/:classId takes applyToAllSections (clears the exceptions for the subjects named); PUT /curriculum/sections/:sectionId sets a section's cells, a cell matching the class removing the exception. roles_audit W on the campus, audited."
     },
     {
+      "id": "S4-API-113",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Exam marks and internal assessment leave out a section that does not take the subject",
+      "deps": [
+        "S4-API-112",
+        "S4-API-106",
+        "S4-API-108"
+      ],
+      "notes": "A class's paper is set for every section, so once a section could drop a subject (S4-API-112) mark entry still listed its children and release refused until they had marks it could never get. The mark sheet, the release count and the whole-class check now skip a section with section_subject taken = false; entering a mark for such a child is refused with a sentence; an internal sheet for that section and subject is refused."
+    },
+    {
       "id": "S4-WEB-106",
       "slice": 4,
       "area": "WEB",
