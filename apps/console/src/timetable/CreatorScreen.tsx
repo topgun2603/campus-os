@@ -40,9 +40,10 @@ import {
   type DaySpec,
   type PlanCell,
   type PlanSection,
+  type PlanSectionCell,
 } from './creator.js';
 import { DayRefused } from './creator.source.js';
-import type { CreatorSource, Curriculum, TeacherCaps, TeacherLoadList } from './creator.source.js';
+import type { CreatorSource, Curriculum, SectionCellEdit, TeacherCaps, TeacherLoadList } from './creator.source.js';
 
 /**
  * /timetable/create: the timetable creator (owner, 2026-11-03, S4-WEB-51).
@@ -220,8 +221,12 @@ export function CreatorScreen({
                     curriculum={data.curriculum}
                     weekSlots={weekSlots}
                     write={write}
-                    onSave={async (classId, cells) => {
-                      const curriculum = await source.setClass(scope, classId, cells);
+                    onSave={async (classId, cells, applyToAllSections) => {
+                      const curriculum = await source.setClass(scope, classId, cells, applyToAllSections);
+                      setData((d) => (d ? { ...d, curriculum } : d));
+                    }}
+                    onSaveSection={async (sectionId, cells) => {
+                      const curriculum = await source.setSection(scope, sectionId, cells);
                       setData((d) => (d ? { ...d, curriculum } : d));
                     }}
                   />
@@ -576,12 +581,14 @@ function CurriculumStep({
   weekSlots,
   write,
   onSave,
+  onSaveSection,
 }: {
   t: Strings;
   curriculum: Curriculum;
   weekSlots: number;
   write: boolean;
-  onSave: (classId: string, cells: { subjectId: string; periodsPerWeek: number | null }[]) => Promise<void>;
+  onSave: (classId: string, cells: { subjectId: string; periodsPerWeek: number | null }[], applyToAllSections: boolean) => Promise<void>;
+  onSaveSection: (sectionId: string, cells: SectionCellEdit[]) => Promise<void>;
 }) {
   const c = t.timetableCreator;
   const key = (classId: string, subjectId: string) => `${classId}:${subjectId}`;
@@ -593,7 +600,30 @@ function CurriculumStep({
   useEffect(() => setDraft(new Map(saved)), [saved]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  // A class save that would run over a section's own periods asks first (S4-WEB-108).
+  const [ask, setAsk] = useState<{ classId: string; cells: { subjectId: string; periodsPerWeek: number | null }[] } | null>(null);
+  const [sectionsFor, setSectionsFor] = useState<string | null>(null);
   const subjectIds = curriculum.subjects.map((s) => s.id);
+  // Older answers carry no sections; every class then simply has none.
+  const sectionList = curriculum.sections ?? [];
+  const sectionCells = curriculum.sectionCells ?? [];
+  const sectionClass = new Map(sectionList.map((x) => [x.id, x.classId]));
+  const exceptionsOf = (classId: string, subjectIdsSaved?: readonly string[]) =>
+    sectionCells.filter((x) => sectionClass.get(x.sectionId) === classId && (!subjectIdsSaved || subjectIdsSaved.includes(x.subjectId)));
+  const save = async (classId: string, cells: { subjectId: string; periodsPerWeek: number | null }[], applyToAll: boolean) => {
+    setAsk(null);
+    setBusy(classId);
+    setError('');
+    try {
+      await onSave(classId, cells, applyToAll);
+    } catch (e) {
+      setError(failureText(t, e, c.failed));
+    } finally {
+      setBusy('');
+    }
+  };
+  const askClass = ask ? curriculum.classes.find((k) => k.id === ask.classId) : undefined;
+  const sectionsClass = sectionsFor ? curriculum.classes.find((k) => k.id === sectionsFor) : undefined;
 
   if (curriculum.classes.length === 0) {
     return (
@@ -640,6 +670,11 @@ function CurriculumStep({
                   <th scope="row" className="sticky left-0 bg-card p-2.5 text-left">
                     <span className="block text-row-title font-semibold">{k.name}</span>
                     <span className="block text-meta text-muted-foreground">{c.sectionsOf(k.sections)}</span>
+                    {exceptionsOf(k.id).length > 0 ? (
+                      <span className="block text-meta font-semibold text-[#B45309]" data-part="sections-differ">
+                        {c.sectionsDiffer(new Set(exceptionsOf(k.id).map((x) => x.sectionId)).size)}
+                      </span>
+                    ) : null}
                   </th>
                   {curriculum.subjects.map((s) => (
                     <td key={s.id} className="p-1.5 text-center">
@@ -685,30 +720,28 @@ function CurriculumStep({
                     </span>
                   </td>
                   <td className="p-2 text-right">
-                    <Button
-                      size="sm"
-                      variant={dirty ? 'default' : 'secondary'}
-                      disabled={!write || !dirty || busy !== ''}
-                      onClick={async () => {
-                        setBusy(k.id);
-                        setError('');
-                        try {
-                          await onSave(
-                            k.id,
-                            curriculum.subjects
-                              .filter((s) => (draft.get(key(k.id, s.id)) ?? null) !== (saved.get(key(k.id, s.id)) ?? null))
-                              .map((s) => ({ subjectId: s.id, periodsPerWeek: draft.get(key(k.id, s.id)) ?? null })),
-                          );
-                        } catch (e) {
-                          setError(failureText(t, e, c.failed));
-                        } finally {
-                          setBusy('');
-                        }
-                      }}
-                      data-action="save-class"
-                    >
-                      {busy === k.id ? c.saving : c.saveClass}
-                    </Button>
+                    <div className="flex items-center justify-end gap-2">
+                      {sectionList.some((x) => x.classId === k.id) ? (
+                        <Button size="sm" variant="secondary" disabled={busy !== ''} onClick={() => setSectionsFor(k.id)} data-action="sections">
+                          {c.sectionsButton}
+                        </Button>
+                      ) : null}
+                      <Button
+                        size="sm"
+                        variant={dirty ? 'default' : 'secondary'}
+                        disabled={!write || !dirty || busy !== ''}
+                        onClick={() => {
+                          const cells = curriculum.subjects
+                            .filter((s) => (draft.get(key(k.id, s.id)) ?? null) !== (saved.get(key(k.id, s.id)) ?? null))
+                            .map((s) => ({ subjectId: s.id, periodsPerWeek: draft.get(key(k.id, s.id)) ?? null }));
+                          if (exceptionsOf(k.id, cells.map((x) => x.subjectId)).length > 0) setAsk({ classId: k.id, cells });
+                          else void save(k.id, cells, true);
+                        }}
+                        data-action="save-class"
+                      >
+                        {busy === k.id ? c.saving : c.saveClass}
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -716,7 +749,236 @@ function CurriculumStep({
           </tbody>
         </table>
       </div>
+      {ask && askClass ? (
+        <FormDialog
+          open
+          onClose={() => setAsk(null)}
+          name="apply-to-sections"
+          width={480}
+          title={c.askTitle(askClass.name)}
+          description={c.askLead(new Set(exceptionsOf(ask.classId, ask.cells.map((x) => x.subjectId)).map((x) => x.sectionId)).size)}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setAsk(null)} data-action="ask-cancel">
+                {c.cancel}
+              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={() => void save(ask.classId, ask.cells, false)} data-action="keep-own">
+                  {c.keepOwn}
+                </Button>
+                <Button onClick={() => void save(ask.classId, ask.cells, true)} data-action="apply-all">
+                  {c.applyToAll}
+                </Button>
+              </div>
+            </>
+          }
+        >
+          <span className="hidden" />
+        </FormDialog>
+      ) : null}
+      {sectionsClass ? (
+        <SectionsDialog
+          t={t}
+          klass={sectionsClass}
+          sections={sectionList.filter((x) => x.classId === sectionsClass.id)}
+          subjects={curriculum.subjects.filter((x) => saved.has(key(sectionsClass.id, x.id)))}
+          classPeriods={new Map(curriculum.subjects.map((x) => [x.id, saved.get(key(sectionsClass.id, x.id)) ?? null]))}
+          sectionCells={sectionCells}
+          weekSlots={weekSlots}
+          write={write}
+          onSave={onSaveSection}
+          onClose={() => setSectionsFor(null)}
+        />
+      ) : null}
     </Card>
+  );
+}
+
+/** One section's subject: kept as the class has it, not taken, or given a count of its own. */
+interface SectionDraft {
+  taken: boolean;
+  /** Null follows the class. */
+  periods: number | null;
+}
+
+/**
+ * A class's sections, one row each, one column per subject the class takes
+ * (S4-WEB-108): untick what a section does not take, or give it periods of its
+ * own; a blank box follows the class. Saving sends one call per section that
+ * changed, with only the cells that changed.
+ */
+function SectionsDialog({
+  t,
+  klass,
+  sections,
+  subjects,
+  classPeriods,
+  sectionCells,
+  weekSlots,
+  write,
+  onSave,
+  onClose,
+}: {
+  t: Strings;
+  klass: Curriculum['classes'][number];
+  sections: Curriculum['sections'];
+  subjects: Curriculum['subjects'];
+  classPeriods: ReadonlyMap<string, number | null>;
+  sectionCells: Curriculum['sectionCells'];
+  weekSlots: number;
+  write: boolean;
+  onSave: (sectionId: string, cells: SectionCellEdit[]) => Promise<void>;
+  onClose: () => void;
+}) {
+  const c = t.timetableCreator;
+  const key = (sectionId: string, subjectId: string) => `${sectionId}:${subjectId}`;
+  // What is stored: no row follows the class, so it is the same as a blank box.
+  const stored = (sectionId: string, subjectId: string): SectionDraft => {
+    const own = sectionCells.find((x) => x.sectionId === sectionId && x.subjectId === subjectId);
+    return own ? { taken: own.taken, periods: own.taken ? own.periodsPerWeek : null } : { taken: true, periods: null };
+  };
+  // A count equal to the class's is the class's: the same thing, so it is not a change.
+  const shape = (sectionId: string, subjectId: string, d: SectionDraft) =>
+    !d.taken ? 'x' : d.periods === null || d.periods === (classPeriods.get(subjectId) ?? null) ? 'c' : String(d.periods);
+  const [draft, setDraft] = useState<Map<string, SectionDraft>>(
+    () => new Map(sections.flatMap((x) => subjects.map((y) => [key(x.id, y.id), stored(x.id, y.id)] as const))),
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const get = (sectionId: string, subjectId: string) => draft.get(key(sectionId, subjectId)) ?? { taken: true, periods: null };
+  const edit = (sectionId: string, subjectId: string, d: SectionDraft) => setDraft((m) => new Map(m).set(key(sectionId, subjectId), d));
+  const differs = (sectionId: string, subjectId: string) => shape(sectionId, subjectId, get(sectionId, subjectId)) !== 'c';
+  const changes = sections
+    .map((x) => ({
+      sectionId: x.id,
+      cells: subjects
+        .filter((y) => shape(x.id, y.id, get(x.id, y.id)) !== shape(x.id, y.id, stored(x.id, y.id)))
+        .map((y): SectionCellEdit => {
+          const d = get(x.id, y.id);
+          return { subjectId: y.id, taken: d.taken, periodsPerWeek: d.taken ? d.periods : null };
+        }),
+    }))
+    .filter((x) => x.cells.length > 0);
+
+  const submit = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      for (const { sectionId, cells } of changes) await onSave(sectionId, cells);
+      onClose();
+    } catch (e) {
+      setError(failureText(t, e, c.failed));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <FormDialog
+      open
+      onClose={onClose}
+      name="curriculum-sections"
+      width={860}
+      title={c.sectionsTitle(klass.name)}
+      description={c.sectionsLead}
+      footer={
+        <>
+          <span className="text-meta text-destructive" data-part="sections-error">
+            {error}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {write ? (
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setDraft(new Map(sections.flatMap((x) => subjects.map((y) => [key(x.id, y.id), { taken: true, periods: null }] as const))))}
+                data-action="sections-reset"
+              >
+                {c.sameAsClassAll}
+              </Button>
+            ) : null}
+            <Button variant="secondary" disabled={busy} onClick={onClose} data-action="sections-close">
+              {write ? c.cancel : c.closeDialog}
+            </Button>
+            {write ? (
+              <Button disabled={busy || changes.length === 0} onClick={() => void submit()} data-action="sections-save">
+                {busy ? c.saving : c.saveSections}
+              </Button>
+            ) : null}
+          </div>
+        </>
+      }
+    >
+      <div className="overflow-x-auto rounded-inner border border-border">
+        <table className="w-full min-w-[560px] border-collapse text-body" data-part="sections-grid">
+          <thead>
+            <tr className="bg-muted/60">
+              <th className="sticky left-0 bg-muted p-2.5 text-left text-meta font-semibold">{c.sectionCol}</th>
+              {subjects.map((y) => (
+                <th key={y.id} className="p-2 text-center text-meta font-semibold" title={y.name}>
+                  {y.code}
+                </th>
+              ))}
+              <th className="p-2 text-left text-meta font-semibold">{c.total}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sections.map((x) => {
+              const label = `${klass.name}-${x.name}`;
+              const total = subjects.reduce((n, y) => {
+                const d = get(x.id, y.id);
+                return n + (d.taken ? (d.periods ?? classPeriods.get(y.id) ?? 0) : 0);
+              }, 0);
+              const over = weekSlots > 0 && total > weekSlots;
+              return (
+                <tr key={x.id} className={cn('border-t border-border', over && 'bg-[#FFF1F2]')} data-section={x.id}>
+                  <th scope="row" className="sticky left-0 bg-card p-2.5 text-left text-row-title font-semibold">
+                    {label}
+                  </th>
+                  {subjects.map((y) => {
+                    const d = get(x.id, y.id);
+                    const own = differs(x.id, y.id);
+                    return (
+                      <td key={y.id} className={cn('p-1.5', own && 'bg-[#FEF3C7]')} title={own ? c.differsFromClass : undefined} data-cell={key(x.id, y.id)} data-differs={own ? '' : undefined}>
+                        <div className="flex items-center justify-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={d.taken}
+                            disabled={!write || busy}
+                            aria-label={c.takesLabel(label, y.name)}
+                            onChange={(e) => edit(x.id, y.id, { taken: e.target.checked, periods: null })}
+                            data-field="takes"
+                          />
+                          <input
+                            type="number"
+                            min={1}
+                            max={60}
+                            disabled={!write || busy || !d.taken}
+                            aria-label={`${label} ${y.name}`}
+                            placeholder={String(classPeriods.get(y.id) ?? '')}
+                            className="h-9 w-14 rounded-inner border border-border-strong bg-card text-center tabular-nums focus:border-primary focus:outline-none disabled:opacity-60"
+                            value={d.taken ? (d.periods ?? '') : ''}
+                            onChange={(e) => {
+                              const n = Math.round(Number(e.target.value));
+                              edit(x.id, y.id, { taken: true, periods: e.target.value === '' || n <= 0 ? null : Math.min(n, 60) });
+                            }}
+                            data-field="periods"
+                          />
+                        </div>
+                      </td>
+                    );
+                  })}
+                  <td className="min-w-[110px] p-2">
+                    <span className={cn('block text-meta font-semibold tabular-nums', over ? 'text-destructive' : 'text-foreground')} data-part="section-total">
+                      {weekSlots ? (over ? c.over(total, weekSlots) : c.fits(total, weekSlots)) : total}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </FormDialog>
   );
 }
 
@@ -724,8 +986,9 @@ function CurriculumStep({
 
 function planInputs(data: Loaded) {
   const cells: PlanCell[] = data.curriculum.cells;
+  const sectionCells: PlanSectionCell[] = data.curriculum.sectionCells ?? [];
   const teachers = data.teachers.items.map((x) => ({ staffId: x.staffId, name: x.name, subjectIds: x.subjectIds, classIds: x.classIds, maxPerWeek: x.maxPerWeek }));
-  return { cells, teachers };
+  return { cells, sectionCells, teachers };
 }
 
 function TeachersStep({
@@ -742,8 +1005,8 @@ function TeachersStep({
   onSave: (staffId: string, caps: TeacherCaps) => Promise<void>;
 }) {
   const c = t.timetableCreator;
-  const { cells, teachers } = planInputs(data);
-  const planned = plan(data.sections, cells, teachers, weekSlots);
+  const { cells, sectionCells, teachers } = planInputs(data);
+  const planned = plan(data.sections, cells, teachers, weekSlots, sectionCells);
   const subjects = data.teachers.subjects;
   const subjectIds = subjects.map((s) => s.id);
   const classNames = new Map(data.teachers.classes.map((k) => [k.id, k.name]));
@@ -770,7 +1033,7 @@ function TeachersStep({
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {subjects.map((s) => {
-            const { need, supply, uncovered } = subjectBalance(data.sections, cells, teachers, s.id, weekSlots);
+            const { need, supply, uncovered } = subjectBalance(data.sections, cells, teachers, s.id, weekSlots, sectionCells);
             if (need === 0) return null;
             const col = colourOf(subjectIds, s.id);
             // Short when the hours do not add up, or when a class needs it and no teacher of it may take that class.
@@ -1075,8 +1338,8 @@ function GenerateStep({
   onSolve: (lessons: ReturnType<typeof plan>['lessons']) => Promise<void>;
 }) {
   const c = t.timetableCreator;
-  const { cells, teachers } = planInputs(data);
-  const planned = plan(data.sections, cells, teachers, weekSlots);
+  const { cells, sectionCells, teachers } = planInputs(data);
+  const planned = plan(data.sections, cells, teachers, weekSlots, sectionCells);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const subjectName = (id: string) => data.curriculum.subjects.find((s) => s.id === id)?.name ?? '';

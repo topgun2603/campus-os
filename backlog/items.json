@@ -8235,6 +8235,17 @@
       "notes": "Owner, 2026-11-15: the date sheet dialog cut the calendar off at its scrolling body. The popover stays inline (Radix modal layer) but is placed fixed from its trigger, flips upwards with no room below, and follows scroll and resize; DialogContent is centred by margins rather than a translate, which would otherwise be the fixed panel's containing block."
     },
     {
+      "id": "S4-WEB-108",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Timetable creator: a class's plan for all its sections, or a section's own subjects and periods",
+      "deps": [
+        "S4-API-112"
+      ],
+      "notes": "Owner, 2026-11-16: \"give options like apply to all sections to the class or enter time table for individual\" sections. Curriculum step: each class row shows how many sections differ and opens a Sections dialog (sections x the class's subjects; each cell follows the class, takes its own periods, or is not taken). Saving a class whose changed subjects have section exceptions asks: apply to all sections, or keep the sections' own. plan() and subjectBalance() count each section's own subjects, so a section that does not take a subject gets no lesson or teacher for it. Forms in dialogs; English and Hindi."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { act, click, h, mount, settle, type, window } from './platform-harness.mjs';
+import { act, click, failing, h, mount, settle, type, window } from './platform-harness.mjs';
 
 /**
  * The timetable creator (S4-WEB-51): the day drawn from a few numbers, the
@@ -8,7 +8,7 @@ import { act, click, h, mount, settle, type, window } from './platform-harness.m
  * caps, a plan the solver is handed, and a week a person publishes. The source
  * is faked; the API's own tests hold its half.
  */
-const { buildDay, specOf, plan, subjectBalance, classTotals } = await import('../dist-test/timetable/creator.js');
+const { buildDay, specOf, plan, subjectBalance, classTotals, sectionPeriods } = await import('../dist-test/timetable/creator.js');
 const { CreatorScreen } = await import('../dist-test/timetable/CreatorScreen.js');
 const { TimetableError } = await import('../dist-test/timetable/timetable.source.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
@@ -77,12 +77,18 @@ const PERIODS = [
 ];
 
 function fakeSource(over = {}) {
-  const calls = { setDay: [], setClass: [], setTeacher: [], solve: [], commit: [] };
+  const calls = { setDay: [], setClass: [], setSection: [], setTeacher: [], solve: [], commit: [] };
   const curriculum = {
     classes: [
-      { id: 'c8', name: 'Grade 8', sections: 1 },
+      { id: 'c8', name: 'Grade 8', sections: 2 },
       { id: 'c9', name: 'Grade 9', sections: 1 },
     ],
+    sections: [
+      { id: 's8a', classId: 'c8', name: 'A' },
+      { id: 's8b', classId: 'c8', name: 'B' },
+      { id: 's9a', classId: 'c9', name: 'A' },
+    ],
+    sectionCells: [],
     subjects: [
       { id: 'math', code: 'MATH', name: 'Mathematics' },
       { id: 'eng', code: 'ENG', name: 'English' },
@@ -114,7 +120,8 @@ function fakeSource(over = {}) {
     day: async () => PERIODS,
     setDay: async (_scope, rows) => (calls.setDay.push(rows), PERIODS),
     curriculum: async () => curriculum,
-    setClass: async (_scope, classId, cells) => (calls.setClass.push({ classId, cells }), curriculum),
+    setClass: async (_scope, classId, cells, applyToAllSections) => (calls.setClass.push({ classId, cells, applyToAllSections }), curriculum),
+    setSection: async (_scope, sectionId, cells) => (calls.setSection.push({ sectionId, cells }), curriculum),
     sections: async () => [
       { id: 's8a', classId: 'c8', label: 'Grade 8-A' },
       { id: 's9a', classId: 'c9', label: 'Grade 9-A' },
@@ -276,7 +283,8 @@ test('the curriculum: a class over its week turns red, and a save sends only wha
   assert.equal(total('c8'), '7 of 15');
   await click(m.q('[data-class="c8"] [data-action="save-class"]'));
   await settle();
-  assert.deepEqual(source.calls.setClass, [{ classId: 'c8', cells: [{ subjectId: 'eng', periodsPerWeek: 4 }] }]);
+  assert.deepEqual(source.calls.setClass, [{ classId: 'c8', cells: [{ subjectId: 'eng', periodsPerWeek: 4 }], applyToAllSections: true }]);
+  assert.ok(!window.document.querySelector('[data-dialog="apply-to-sections"]'), 'no section differs, so nothing to ask');
   await m.unmount();
 });
 
@@ -582,4 +590,176 @@ test('generate sends only teachers who may take the class; a view-only person se
   assert.equal(view.q('[data-teacher="t-rao"] [data-part="classes-summary"]').textContent, 'Grade 8, 9');
   assert.ok(!view.q('[data-action="edit-classes"]'), 'no Classes button without write access');
   await view.unmount();
+});
+
+// ------------------------------------------------- sections (S4-WEB-108)
+
+const SEC = [
+  { id: 's8a', classId: 'c8', label: 'Grade 8-A' },
+  { id: 's8b', classId: 'c8', label: 'Grade 8-B' },
+];
+const CELLS = [
+  { classId: 'c8', subjectId: 'math', periodsPerWeek: 3 },
+  { classId: 'c8', subjectId: 'eng', periodsPerWeek: 2 },
+];
+const TEACHERS = [
+  { staffId: 'rao', name: 'Rao', subjectIds: ['math', 'eng'], classIds: [], maxPerWeek: null },
+];
+
+test('a section that does not take a subject gets no lesson, and one with its own count gets that count', () => {
+  const exceptions = [
+    { sectionId: 's8b', subjectId: 'eng', taken: false, periodsPerWeek: null },
+    { sectionId: 's8a', subjectId: 'math', taken: true, periodsPerWeek: 5 },
+  ];
+  const p = plan(SEC, CELLS, TEACHERS, 30, exceptions);
+  const got = Object.fromEntries(p.lessons.map((l) => [`${l.sectionId}:${l.subjectId}`, l.periodsPerWeek]));
+  assert.deepEqual(got, { 's8a:math': 5, 's8a:eng': 2, 's8b:math': 3 }, 'no English for 8-B, five maths for 8-A, the class count for the rest');
+  assert.equal(p.load.get('rao'), 10, 'the teacher is given only the lessons that exist');
+  assert.equal(sectionPeriods(SEC[1], 'eng', CELLS, exceptions), 0);
+  assert.equal(sectionPeriods(SEC[1], 'math', CELLS, exceptions), 3);
+  // Without exceptions every section follows its class, as before.
+  assert.equal(plan(SEC, CELLS, TEACHERS, 30).lessons.length, 4);
+});
+
+test('the subject balance counts a section the same way', () => {
+  const exceptions = [
+    { sectionId: 's8b', subjectId: 'eng', taken: false, periodsPerWeek: null },
+    { sectionId: 's8a', subjectId: 'math', taken: true, periodsPerWeek: 5 },
+  ];
+  assert.equal(subjectBalance(SEC, CELLS, TEACHERS, 'eng', 30, exceptions).need, 2);
+  assert.equal(subjectBalance(SEC, CELLS, TEACHERS, 'math', 30, exceptions).need, 8);
+  assert.equal(subjectBalance(SEC, CELLS, TEACHERS, 'math', 30).need, 6);
+});
+
+const withSections = (extra = {}) => {
+  const source = fakeSource(extra);
+  return source;
+};
+const differing = async (source) => {
+  const curriculum = await source.curriculum();
+  curriculum.sectionCells = [{ sectionId: 's8b', subjectId: 'eng', taken: false, periodsPerWeek: null }];
+  return curriculum;
+};
+
+test('sections: a class with sections that differ says how many, and the others say nothing', async () => {
+  const source = withSections();
+  await differing(source);
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'curriculum');
+  assert.equal(m.q('[data-class="c8"] [data-part="sections-differ"]').textContent, '1 section differs');
+  assert.ok(!m.q('[data-class="c9"] [data-part="sections-differ"]'));
+  assert.ok(m.q('[data-class="c9"] [data-action="sections"]'), 'every class with a section has the button');
+  await m.unmount();
+});
+
+test('sections: the dialog saves one call per changed section, with only the cells that changed', async () => {
+  const source = withSections();
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'curriculum');
+  await click(m.q('[data-class="c8"] [data-action="sections"]'));
+  await settle();
+  assert.ok(window.document.querySelector('[data-dialog="curriculum-sections"]'), 'the grid opens in a dialog');
+  assert.equal(m.q('[data-cell="s8a:math"] [data-field="periods"]').placeholder, '3', 'a blank box shows the class count');
+  assert.equal(m.q('[data-section="s8a"] [data-part="section-total"]').textContent, '5 of 15');
+  assert.ok(m.q('[data-action="sections-save"]').disabled, 'nothing to save yet');
+
+  await click(m.q('[data-cell="s8a:eng"] [data-field="takes"]'));
+  assert.ok(m.q('[data-cell="s8a:eng"] [data-field="periods"]').disabled, 'a subject not taken has no count to type');
+  assert.equal(m.q('[data-section="s8a"] [data-part="section-total"]').textContent, '3 of 15');
+  await type(m.q('[data-cell="s8b:math"] [data-field="periods"]'), '5');
+  await type(m.q('[data-cell="s8b:eng"] [data-field="periods"]'), '2');
+  assert.ok(m.q('[data-cell="s8a:eng"]').hasAttribute('data-differs'), 'a cell that differs is marked');
+  assert.ok(m.q('[data-cell="s8b:math"]').hasAttribute('data-differs'));
+  assert.ok(!m.q('[data-cell="s8b:eng"]').hasAttribute('data-differs'), 'the class count typed out is the class');
+  await click(m.q('[data-action="sections-save"]'));
+  await settle();
+  assert.deepEqual(source.calls.setSection, [
+    { sectionId: 's8a', cells: [{ subjectId: 'eng', taken: false, periodsPerWeek: null }] },
+    { sectionId: 's8b', cells: [{ subjectId: 'math', taken: true, periodsPerWeek: 5 }] },
+  ]);
+  assert.ok(!window.document.querySelector('[data-dialog="curriculum-sections"]'), 'saved, so it closes');
+  await m.unmount();
+});
+
+test('sections: Same as class for all clears every difference, and saves the return', async () => {
+  const source = withSections();
+  await differing(source);
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'curriculum');
+  await click(m.q('[data-class="c8"] [data-action="sections"]'));
+  await settle();
+  assert.equal(m.q('[data-cell="s8b:eng"] [data-field="takes"]').checked, false, 'what is stored is what shows');
+  await click(m.q('[data-action="sections-reset"]'));
+  assert.equal(m.q('[data-cell="s8b:eng"] [data-field="takes"]').checked, true);
+  await click(m.q('[data-action="sections-save"]'));
+  await settle();
+  assert.deepEqual(source.calls.setSection, [{ sectionId: 's8b', cells: [{ subjectId: 'eng', taken: true, periodsPerWeek: null }] }]);
+  await m.unmount();
+});
+
+test('sections: saving a class asks only when a section has its own say on what changed', async () => {
+  const source = withSections();
+  await differing(source);
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'curriculum');
+
+  // Maths has no exception, so it saves straight away and applies to every section.
+  await type(m.q('[data-cell="c8:math"]'), '4');
+  await click(m.q('[data-class="c8"] [data-action="save-class"]'));
+  await settle();
+  assert.deepEqual(source.calls.setClass, [{ classId: 'c8', cells: [{ subjectId: 'math', periodsPerWeek: 4 }], applyToAllSections: true }]);
+
+  // English does: 8-B does not take it.
+  await type(m.q('[data-cell="c8:eng"]'), '4');
+  await click(m.q('[data-class="c8"] [data-action="save-class"]'));
+  await settle();
+  assert.ok(window.document.querySelector('[data-dialog="apply-to-sections"]'), 'the question opens in a dialog');
+  assert.equal(source.calls.setClass.length, 1, 'nothing is sent until it is answered');
+  await click(m.q('[data-action="ask-cancel"]'));
+  await settle();
+  assert.equal(source.calls.setClass.length, 1);
+
+  await click(m.q('[data-class="c8"] [data-action="save-class"]'));
+  await settle();
+  await click(m.q('[data-action="keep-own"]'));
+  await settle();
+  assert.equal(source.calls.setClass.at(-1).applyToAllSections, false);
+
+  await click(m.q('[data-class="c8"] [data-action="save-class"]'));
+  await settle();
+  await click(m.q('[data-action="apply-all"]'));
+  await settle();
+  assert.equal(source.calls.setClass.at(-1).applyToAllSections, true);
+  assert.equal(source.calls.setClass.length, 3);
+  await m.unmount();
+});
+
+test('sections: without write access the grid is only read', async () => {
+  const readOnly = [{ key: 'student_records', level: 'R' }, { key: 'roles_audit', level: 'R' }];
+  const source = withSections();
+  await differing(source);
+  const m = await mount(h(ModulesProvider, { value: { modules: readOnly, signOut() {} } }, h(CreatorScreen, { source, onBack() {}, onPublished() {} })));
+  await go(m, 'curriculum');
+  await click(m.q('[data-class="c8"] [data-action="sections"]'));
+  await settle();
+  assert.ok(window.document.querySelector('[data-dialog="curriculum-sections"]'));
+  assert.ok(m.all('[data-section] input').every((x) => x.disabled), 'every box is locked');
+  assert.ok(!m.q('[data-action="sections-save"]'), 'nothing to save');
+  assert.ok(!m.q('[data-action="sections-reset"]'));
+  await m.unmount();
+});
+
+test('sections: a refused save says why and keeps the dialog open', async () => {
+  const source = withSections({ setSection: failing(TimetableError, 409, 'Grade 8-A cannot drop English: it is taught.') });
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'curriculum');
+  await click(m.q('[data-class="c8"] [data-action="sections"]'));
+  await settle();
+  await click(m.q('[data-cell="s8a:eng"] [data-field="takes"]'));
+  await click(m.q('[data-action="sections-save"]'));
+  await settle();
+  assert.match(m.q('[data-part="sections-error"]').textContent, /cannot drop English/);
+  assert.ok(window.document.querySelector('[data-dialog="curriculum-sections"]'), 'still open, with the draft');
+  assert.equal(m.q('[data-cell="s8a:eng"] [data-field="takes"]').checked, false);
+  await m.unmount();
 });

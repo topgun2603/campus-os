@@ -20,11 +20,24 @@ export interface TeacherCaps {
   maxConsecutive: number | null;
 }
 
+/** One subject of one section: not taken, its own count, or (null count) the class's. */
+export interface SectionCellEdit {
+  subjectId: string;
+  taken: boolean;
+  periodsPerWeek: number | null;
+}
+
 export interface CreatorSource {
   day(scope: Scope): Promise<Period[]>;
   setDay(scope: Scope, rows: DayRow[], dropLessons?: boolean): Promise<Period[]>;
   curriculum(scope: Scope): Promise<Curriculum>;
-  setClass(scope: Scope, classId: string, cells: { subjectId: string; periodsPerWeek: number | null }[]): Promise<Curriculum>;
+  setClass(
+    scope: Scope,
+    classId: string,
+    cells: { subjectId: string; periodsPerWeek: number | null }[],
+    applyToAllSections?: boolean,
+  ): Promise<Curriculum>;
+  setSection(scope: Scope, sectionId: string, cells: SectionCellEdit[]): Promise<Curriculum>;
   sections(scope: Scope): Promise<PlanSection[]>;
   teachers(scope: Scope): Promise<TeacherLoadList>;
   setTeacher(scope: Scope, staffId: string, caps: TeacherCaps): Promise<TeacherLoad>;
@@ -77,12 +90,26 @@ export function apiCreatorSource(client: ApiClient): CreatorSource {
     async curriculum(scope) {
       return ok(await reach(() => client.GET('/v1/timetable/curriculum', { params: { query: scope } })));
     },
-    async setClass(scope, classId, cells) {
+    async setClass(scope, classId, cells, applyToAllSections) {
       return ok(
         await reach(() =>
           client.PUT('/v1/timetable/curriculum/{classId}', {
             params: { path: { classId } },
-            body: { ...scope, cells: cells as components['schemas']['SetCurriculumCell'][] },
+            body: {
+              ...scope,
+              cells: cells as components['schemas']['SetCurriculumCell'][],
+              ...(applyToAllSections === undefined ? {} : { applyToAllSections }),
+            },
+          }),
+        ),
+      );
+    },
+    async setSection(scope, sectionId, cells) {
+      return ok(
+        await reach(() =>
+          client.PUT('/v1/timetable/curriculum/sections/{sectionId}', {
+            params: { path: { sectionId } },
+            body: { ...scope, cells },
           }),
         ),
       );

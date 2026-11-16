@@ -13,6 +13,9 @@
  *   the qualified teacher with the most room under their cap, preferring one
  *   already teaching that section. A lesson nobody can take is sent without a
  *   teacher and comes back as a gap, said rather than hidden.
+ * - A section follows its class's periods unless it has an exception of its own
+ *   (S4-WEB-108): a subject it does not take gets no lesson and no teacher, and
+ *   a count of its own replaces the class's for that section alone.
  * - A teacher may be limited to the classes they take (S4-WEB-85): a Grade 11
  *   and 12 maths teacher is never given Grade 3 maths. No classes at all means
  *   any class, so a school that never narrows anyone plans as it always did.
@@ -137,6 +140,26 @@ export interface PlanCell {
   periodsPerWeek: number | null;
 }
 
+/** Where a section differs from its class; every section with no row follows the class. */
+export interface PlanSectionCell {
+  sectionId: string;
+  subjectId: string;
+  taken: boolean;
+  periodsPerWeek: number | null;
+}
+
+/** Periods a week a section has of a subject: its own count, none if it does not take it, else its class's. */
+export function sectionPeriods(
+  section: PlanSection,
+  subjectId: string,
+  cells: readonly PlanCell[],
+  sectionCells: readonly PlanSectionCell[] = [],
+): number {
+  const own = sectionCells.find((x) => x.sectionId === section.id && x.subjectId === subjectId);
+  if (own) return own.taken ? (own.periodsPerWeek ?? 0) : 0;
+  return cells.find((c) => c.classId === section.classId && c.subjectId === subjectId)?.periodsPerWeek ?? 0;
+}
+
 export interface PlannedLesson {
   sectionId: string;
   subjectId: string;
@@ -168,13 +191,14 @@ export function plan(
   cells: readonly PlanCell[],
   teachers: readonly PlanTeacher[],
   weekSlots: number,
+  sectionCells: readonly PlanSectionCell[] = [],
 ): Plan {
   const want: PlannedLesson[] = [];
   for (const section of sections) {
     for (const c of cells) {
-      if (c.classId === section.classId && c.periodsPerWeek) {
-        want.push({ sectionId: section.id, subjectId: c.subjectId, periodsPerWeek: c.periodsPerWeek, teacherStaffId: null });
-      }
+      if (c.classId !== section.classId) continue;
+      const periodsPerWeek = sectionPeriods(section, c.subjectId, cells, sectionCells);
+      if (periodsPerWeek) want.push({ sectionId: section.id, subjectId: c.subjectId, periodsPerWeek, teacherStaffId: null });
     }
   }
   const classOf = new Map(sections.map((s) => [s.id, s.classId]));
@@ -228,9 +252,9 @@ export function subjectBalance(
   teachers: readonly PlanTeacher[],
   subjectId: string,
   weekSlots: number,
+  sectionCells: readonly PlanSectionCell[] = [],
 ): { need: number; supply: number; uncovered: string[] } {
-  const periods = (s: PlanSection) =>
-    cells.find((c) => c.classId === s.classId && c.subjectId === subjectId)?.periodsPerWeek ?? 0;
+  const periods = (s: PlanSection) => sectionPeriods(s, subjectId, cells, sectionCells);
   const need = sections.reduce((n, s) => n + periods(s), 0);
   const needing = [...new Set(sections.filter((s) => periods(s) > 0).map((s) => s.classId))];
   const takers = teachers.filter((t) => t.subjectIds.includes(subjectId));

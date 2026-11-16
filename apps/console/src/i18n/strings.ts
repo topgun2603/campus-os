@@ -5917,6 +5917,20 @@ export interface Strings {
     fits: (n: number, cap: number) => string;
     over: (n: number, cap: number) => string;
     saveClass: string;
+    sectionsDiffer: (n: number) => string;
+    sectionsButton: string;
+    sectionsTitle: (className: string) => string;
+    sectionsLead: string;
+    sectionCol: string;
+    takesLabel: (section: string, subject: string) => string;
+    differsFromClass: string;
+    sameAsClassAll: string;
+    saveSections: string;
+    closeDialog: string;
+    askTitle: (className: string) => string;
+    askLead: (n: number) => string;
+    applyToAll: string;
+    keepOwn: string;
     noClasses: string;
     teachersTitle: string;
     teachersLead: string;
@@ -12870,7 +12884,7 @@ const en: Strings = {
     weekSlots: (perDay, days) => `${perDay} a day × ${days} days`,
     workingDays: (days) => `Working days from the school calendar: ${days}`,
     curriculumTitle: 'Subjects per class',
-    curriculumLead: 'How many periods a week each class takes of each subject. Every section of a class takes the same. A class turns red when it asks for more than its week holds. Only the subjects ticked for a class in Academic settings can be given periods.',
+    curriculumLead: 'How many periods a week each class takes of each subject. Every section follows its class unless you set it apart with Sections. A class turns red when it asks for more than its week holds. Only the subjects ticked for a class in Academic settings can be given periods.',
     notTaken: (k, s) => `${k} does not take ${s}. Tick it for the class in Academic settings to give it periods.`,
     classCol: 'Class',
     sectionsOf: (n) => `${n} section${n === 1 ? '' : 's'}`,
@@ -12878,6 +12892,20 @@ const en: Strings = {
     fits: (n, cap) => `${n} of ${cap}`,
     over: (n, cap) => `${n} of ${cap}: too many`,
     saveClass: 'Save class',
+    sectionsDiffer: (n) => (n === 1 ? '1 section differs' : `${n} sections differ`),
+    sectionsButton: 'Sections',
+    sectionsTitle: (k) => `${k}: subjects and periods by section`,
+    sectionsLead: 'Untick a subject a section does not take, or type its own periods a week. A blank box follows the class.',
+    sectionCol: 'Section',
+    takesLabel: (sec, sub) => `${sec} takes ${sub}`,
+    differsFromClass: 'Differs from the class',
+    sameAsClassAll: 'Same as class for all',
+    saveSections: 'Save sections',
+    closeDialog: 'Close',
+    askTitle: (k) => `Save ${k} for its sections?`,
+    askLead: (n) => `${n} section${n === 1 ? ' has its' : 's have their'} own periods or subjects for what you changed. Apply the class's numbers to every section, or keep the sections as they are?`,
+    applyToAll: 'Apply to all sections',
+    keepOwn: "Keep sections' own",
     noClasses: 'This campus has no classes this year. Add them in Academic settings first.',
     teachersTitle: 'Teachers',
     teachersLead: 'The subjects each teacher can take, and the most periods they may be given: a week, a day, and in a row without a free one. Leave a cap empty for none.',
@@ -19920,13 +19948,27 @@ const hi: Strings = {
     workingDays: (days) => `स्कूल कैलेंडर से कार्यदिवस: ${days}`,
     curriculumTitle: 'कक्षा के विषय',
     notTaken: (k, s) => `${k} में ${s} नहीं पढ़ाया जाता। पीरियड देने के लिए अकादमिक सेटिंग्स में इस कक्षा के लिए इसे चुनें।`,
-    curriculumLead: 'हर कक्षा हर विषय के सप्ताह में कितने पीरियड लेती है। कक्षा के सभी सेक्शन एक जैसे। सप्ताह से ज़्यादा माँगने पर कक्षा लाल हो जाती है। केवल अकादमिक सेटिंग्स में कक्षा के लिए चुने गए विषयों को ही पीरियड दिए जा सकते हैं।',
+    curriculumLead: 'हर कक्षा हर विषय के सप्ताह में कितने पीरियड लेती है। हर सेक्शन अपनी कक्षा जैसा चलता है, जब तक आप उसे सेक्शन से अलग न करें। सप्ताह से ज़्यादा माँगने पर कक्षा लाल हो जाती है। केवल अकादमिक सेटिंग्स में कक्षा के लिए चुने गए विषयों को ही पीरियड दिए जा सकते हैं।',
     classCol: 'कक्षा',
     sectionsOf: (n) => `${n} सेक्शन`,
     total: 'कुल',
     fits: (n, cap) => `${cap} में से ${n}`,
     over: (n, cap) => `${cap} में से ${n}: बहुत ज़्यादा`,
     saveClass: 'कक्षा सहेजें',
+    sectionsDiffer: (n) => `${n} सेक्शन अलग`,
+    sectionsButton: 'सेक्शन',
+    sectionsTitle: (k) => `${k}: सेक्शन के अनुसार विषय और पीरियड`,
+    sectionsLead: 'जो विषय सेक्शन नहीं पढ़ता उसका निशान हटाएँ, या सप्ताह के अपने पीरियड लिखें। खाली खाना कक्षा जैसा रहता है।',
+    sectionCol: 'सेक्शन',
+    takesLabel: (sec, sub) => `${sec} में ${sub} पढ़ाया जाता है`,
+    differsFromClass: 'कक्षा से अलग',
+    sameAsClassAll: 'सभी कक्षा जैसे',
+    saveSections: 'सेक्शन सहेजें',
+    closeDialog: 'बंद करें',
+    askTitle: (k) => `${k} को उसके सेक्शन के लिए सहेजें?`,
+    askLead: (n) => `${n} सेक्शन के बदले गए विषयों के अपने पीरियड या विषय हैं। कक्षा की संख्या सभी सेक्शन पर लगाएँ, या सेक्शन जैसे हैं वैसे रखें?`,
+    applyToAll: 'सभी सेक्शन पर लगाएँ',
+    keepOwn: 'सेक्शन के अपने रखें',
     noClasses: 'इस साल इस परिसर में कोई कक्षा नहीं है। पहले शैक्षणिक सेटिंग्स में जोड़ें।',
     teachersTitle: 'शिक्षक',
     teachersLead: 'हर शिक्षक कौन-से विषय ले सकता है, और अधिकतम कितने पीरियड: सप्ताह में, दिन में, और बिना खाली पीरियड के लगातार। खाली छोड़ें तो कोई सीमा नहीं।',
