@@ -14200,7 +14200,6 @@
       "CreateChatChannel": {
         "properties": {
           "audience": {
-            "default": "pupils",
             "description": "For kind=section only: whose class group this is. A section has one parents group and one pupils group; a pupils group seats only that section’s pupils and a parents group only their guardians (beside staff), whoever writes the seat. Omitted, a section channel is the pupils group. Ignored for every other kind. POST /v1/chat/sections/{sectionId}/groups opens either with the roster kept by the register.",
             "enum": [
               "parents",

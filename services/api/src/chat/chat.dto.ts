@@ -109,7 +109,6 @@ export class CreateChatChannel {
 
   @ApiPropertyOptional({
     enum: CHAT_GROUP_AUDIENCES,
-    default: 'pupils',
     description:
       'For kind=section only: whose class group this is. A section has one parents group and ' +
       'one pupils group; a pupils group seats only that section’s pupils and a parents group ' +

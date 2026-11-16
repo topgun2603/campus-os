@@ -8225,6 +8225,17 @@
       "notes": "A class's paper is set for every section, so once a section could drop a subject (S4-API-112) mark entry still listed its children and release refused until they had marks it could never get. The mark sheet, the release count and the whole-class check now skip a section with section_subject taken = false; entering a mark for such a child is refused with a sentence; an internal sheet for that section and subject is refused."
     },
     {
+      "id": "S4-API-114",
+      "slice": 4,
+      "area": "API",
+      "days": 0.1,
+      "title": "Creating a chat channel does not require an audience in the generated client",
+      "deps": [
+        "S4-API-111"
+      ],
+      "notes": "S4-API-111 documented audience on POST /v1/chat/channels with default 'pupils'. openapi-typescript reads a property with a default as required, so the console's create-a-group call (lms.source.ts) stopped type-checking. The default is dropped from the annotation; the description already says an omitted audience is the pupils group, and the server is unchanged. The same pattern still breaks fees.source.ts (CreateFeeStructure.audience, from S4-API-102) - not touched here."
+    },
+    {
       "id": "S4-WEB-106",
       "slice": 4,
       "area": "WEB",

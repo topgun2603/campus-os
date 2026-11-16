@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 422 items, 793.1 engineer-days
+Weeks 15-22 - 423 items, 793.2 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -784,6 +784,7 @@ Weeks 15-22 - 422 items, 793.1 engineer-days
 | `S4-API-111` | API | 2.5 | Class groups: each section's Parents and Pupils groups, kept by the register, and a teacher's list of the classes they teach | S4-API-110 |
 | `S4-API-112` | API | 1 | A section's own subjects: one that it does not take, or its own periods a week, beside its class's plan | S4-API-52 |
 | `S4-API-113` | API | 0.5 | Exam marks and internal assessment leave out a section that does not take the subject | S4-API-112, S4-API-106, S4-API-108 |
+| `S4-API-114` | API | 0.1 | Creating a chat channel does not require an audience in the generated client | S4-API-111 |
 | `S4-WEB-106` | WEB | 2.5 | Report card: a term result as a printable PDF on the school's letterhead | S4-API-109, S4-API-73 |
 | `S4-WEB-107` | WEB | 0.5 | Date and time pickers open over a dialog instead of being clipped by its scrolling body | - |
 | `S4-WEB-108` | WEB | 1 | Timetable creator: a class's plan for all its sections, or a section's own subjects and periods | S4-API-112 |
