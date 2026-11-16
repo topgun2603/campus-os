@@ -396,3 +396,13 @@ test('the not-configured status card shows no raw error; a refusal still does; H
   assert.notEqual(hi.err.detailsNotKept, s.err.detailsNotKept);
   assert.equal(hi.err.route, s.err.route);
 });
+
+test('the studio’s payout words are in Tamil too, and the rest falls back to English', () => {
+  const ta = studioStrings('ta');
+  assert.equal(ta.payoutsConnect, 'பணப் பரிமாற்றங்களை இணை');
+  assert.notEqual(ta.payoutsNotConfigured, s.payoutsNotConfigured);
+  assert.notEqual(ta.err.detailsNotKept, s.err.detailsNotKept);
+  assert.equal(ta.err.route, s.err.route);
+  assert.equal(ta.loading, s.loading);
+  assert.match(ta.payoutsNotConfigured, /பணப் பரிமாற்றங்கள் இன்னும் இணைக்கப்படவில்லை/);
+});

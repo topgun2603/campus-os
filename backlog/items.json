@@ -8298,6 +8298,17 @@
       "title": "Tamil beside English and Hindi in the API: WhatsApp and SMS wording, a phone that reports Tamil, quotes and invoices printed in Tamil",
       "deps": [],
       "notes": "Owner, 2026-11-16: Tamil (ta) is a third language everywhere the product offers English and Hindi, always listed English, Tamil, Hindi. The API side: NOTIFY_LANGUAGES en, ta, hi with Tamil wording for every event template (same two variables, name then school); a device may register locale ta and anything else is still refused; a Tamil reader gets the Tamil template when it is approved and English otherwise. Quotes (POST /v1/platform/quotes language) and fee and order invoice documents (?lang=ta) accept ta, the invoice paper has Tamil labels and Noto Sans Tamil / Latha in its font stack. Migration 0308 widens the whatsapp_template and platform_quote language CHECKs to en, ta, hi. OpenAPI regenerated. The console (S4-WEB-112), the learn site (S4-PUB-41) and the mobile apps (S4-MOB-38) are their own items. Tamil wording was written without a native review."
+    },
+    {
+      "id": "S4-PUB-41",
+      "slice": 4,
+      "area": "PUB",
+      "days": 0.25,
+      "title": "The learn site in Tamil wherever it is in Hindi, and a course language list that opens English, Tamil, Hindi",
+      "deps": [
+        "S4-API-115"
+      ],
+      "notes": "Owner, 2026-11-16: Tamil beside English and Hindi everywhere, listed English, Tamil, Hindi. apps/learn already switched en, ta, hi but its Tamil table held 17 words against Hindi 144; every word Hindi has is now in Tamil (sign-in, account, teach and checkout words), the studio payout words have Tamil beside Hindi, and studio/course.ts lists English, Tamil, Hindi before the other languages a course can be taught in. Untranslated keys still fall back to English. Tests: the switcher order and native names, Tamil covering every Hindi key with no Devanagari, the English fallback, the studio Tamil, the course language order. Tamil wording was written without a native review."
     }
   ]
 }

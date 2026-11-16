@@ -16,7 +16,7 @@ const { HomeView, SearchView, CourseView, CreatorView, HomeSkeleton, SearchSkele
   await import('../dist-test/views.js');
 const { getCreator, parseSearch, apiSearchParams, searchHref, rupees, coverIndex, monogram } = await import('../dist-test/market.js');
 const { courseJsonLd, jsonLdText, describe } = await import('../dist-test/seo.js');
-const { stringsFor, pickLocale } = await import('../dist-test/i18n.js');
+const { stringsFor, pickLocale, LOCALES, LANGUAGE_NAMES } = await import('../dist-test/i18n.js');
 const { safeReturnPath } = await import('../dist-test/site.js');
 const { robotsFor, buildSitemap } = await import('../dist-test/sitemap.js');
 
@@ -268,6 +268,28 @@ test('the language switch only ever returns to this site', () => {
   assert.equal(pickLocale('xx'), 'en');
   assert.equal(stringsFor('ta').searchHint, 'பாடங்களைத் தேடு');
   assert.equal(stringsFor('hi').showMore, t.showMore, 'an untranslated string falls back to English');
+});
+
+test('the language switch lists English, Tamil, Hindi, each in its own script', () => {
+  assert.deepEqual([...LOCALES], ['en', 'ta', 'hi']);
+  assert.deepEqual(LOCALES.map((l) => LANGUAGE_NAMES[l]), ['English', 'தமிழ்', 'हिन्दी']);
+});
+
+test('Tamil has every word Hindi has, and the rest falls back to English', () => {
+  const en = stringsFor('en');
+  const ta = stringsFor('ta');
+  const hi = stringsFor('hi');
+  const hindiKeys = Object.keys(hi).filter((k) => typeof hi[k] === 'string' && hi[k] !== en[k]);
+  assert.ok(hindiKeys.length > 100, String(hindiKeys.length));
+  for (const k of hindiKeys) {
+    assert.notEqual(ta[k], en[k], `${k} is English in Tamil`);
+    assert.match(ta[k], /[஀-௿]/, `${k} has no Tamil letters`);
+  }
+  for (const k of Object.keys(ta)) {
+    if (typeof ta[k] === 'string') assert.doesNotMatch(ta[k], /[ऀ-ॿ]/, `${k} is in Hindi`);
+  }
+  assert.equal(ta.showMore, en.showMore, 'a word not yet in Tamil falls back to English');
+  assert.equal(ta.retry, 'மீண்டும் முயல்க');
 });
 
 test('robots refuses crawling until the origin is configured', () => {

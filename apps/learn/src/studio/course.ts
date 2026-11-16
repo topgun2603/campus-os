@@ -70,11 +70,14 @@ export interface Category {
 
 // ------------------------------------------------------------- languages
 
-/** The languages a course can be taught in: India's most taught, by ISO 639 code. */
+/**
+ * The languages a course can be taught in: India's most taught, by ISO 639
+ * code. English, Tamil and Hindi lead, in that order (owner, 2026-11-16).
+ */
 export const LANGUAGES: readonly { code: string; name: string; native: string }[] = [
   { code: 'en', name: 'English', native: 'English' },
-  { code: 'hi', name: 'Hindi', native: 'हिन्दी' },
   { code: 'ta', name: 'Tamil', native: 'தமிழ்' },
+  { code: 'hi', name: 'Hindi', native: 'हिन्दी' },
   { code: 'te', name: 'Telugu', native: 'తెలుగు' },
   { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ' },
   { code: 'ml', name: 'Malayalam', native: 'മലയാളം' },

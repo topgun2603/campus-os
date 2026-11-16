@@ -286,6 +286,23 @@ const hi: Partial<StudioStrings> = {
   },
 };
 
+/** Tamil for the same words as the Hindi above; the rest falls back to English. */
+const ta: Partial<StudioStrings> = {
+  payoutsSavedTitle: 'உங்கள் விவரங்கள் சேமிக்கப்பட்டன',
+  payoutsNotConfigured: 'உங்கள் விவரங்கள் சேமிக்கப்பட்டன. பணப் பரிமாற்றங்கள் இன்னும் இணைக்கப்படவில்லை, அதனால் அவை இணையும் வரை நீங்கள் விற்க முடியாது. நீங்கள் வேறு எதுவும் எழுத வேண்டியதில்லை.',
+  payoutsNotSetUp: 'Campus OS-இல் பணப் பரிமாற்றங்கள் இன்னும் தொடங்கப்படவில்லை. இது உங்கள் தவறு அல்ல, உங்கள் விவரங்கள் பாதுகாப்பாக உள்ளன. அவை தொடங்கியதும் இங்கிருந்து இணைக்கவும்.',
+  payoutsConnect: 'பணப் பரிமாற்றங்களை இணை',
+  payoutsConnecting: 'இணைக்கிறது',
+  payoutsSendAgain: 'என் விவரங்களை மீண்டும் அனுப்பு',
+  err: {
+    ...en.err,
+    detailsNotKept: 'இந்த விவரங்கள் நாங்கள் சேமிக்கத் தொடங்கும் முன் அனுப்பப்பட்டன. கீழே இன்னொரு முறை அனுப்பவும்.',
+    notSubmitted: 'இணைக்க எதுவும் மீதமில்லை. முதலில் உங்கள் விவரங்களை அனுப்பவும்.',
+  },
+};
+
+const table: Record<Locale, Partial<StudioStrings>> = { en, ta, hi };
+
 export function studioStrings(locale: Locale): StudioStrings {
-  return locale === 'hi' ? { ...en, ...hi } : en;
+  return { ...en, ...table[locale] };
 }

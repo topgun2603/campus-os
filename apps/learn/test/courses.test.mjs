@@ -598,3 +598,8 @@ test('the courses table: one page from the API, each course with its price and r
   assert.equal(r.body.items[0].lessonCount, 3);
   assert.equal(r.body.categories[0].slug, 'languages');
 });
+
+test('a course’s language list opens English, Tamil, Hindi', () => {
+  assert.deepEqual(model.LANGUAGES.slice(0, 3).map((l) => l.code), ['en', 'ta', 'hi']);
+  assert.equal(new Set(model.LANGUAGES.map((l) => l.code)).size, model.LANGUAGES.length);
+});
