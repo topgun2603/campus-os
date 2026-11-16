@@ -331,9 +331,8 @@ class _NavItem extends StatelessWidget {
       selected: selected,
       button: true,
       label: destination.label,
-      hint: MaterialLocalizations.of(
-        context,
-      ).tabLabel(tabIndex: index + 1, tabCount: count),
+      hint: MaterialLocalizations.of(context)
+          .tabLabel(tabIndex: index + 1, tabCount: count),
       excludeSemantics: true,
       onTap: onTap,
       child: InkResponse(
@@ -841,22 +840,51 @@ class AppMark extends StatelessWidget {
 
 /// The title of a tab that is not home: large, on the paper, with room for
 /// an action. Fixed above the page's scroll ([CosTabPage]).
+///
+/// With [bar], it is a top app bar instead (S4-MOB-37, owner 2026-11-16: "it
+/// should have an app top bar containing the class title", and of Messages,
+/// "the title, search, archive and new message should come in the top bar"):
+/// the very bar a pushed screen has ([CosAppBar]), pinned, with the title and
+/// the actions in it. Shown as a tab it starts with [leading] - the side
+/// panel's button; pushed over another screen it starts with the back arrow,
+/// so one page serves both and never draws a second header. Actions on a bar
+/// are drawn for ink (CosIconButton's onInk).
 class CosPageHeader extends StatelessWidget {
   const CosPageHeader({
     super.key,
     required this.title,
     this.subtitle,
     this.actions = const [],
+    this.bar = false,
+    this.leading,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget> actions;
 
+  /// A pinned top app bar rather than a large title on the paper.
+  final bool bar;
+
+  /// First in the bar when there is nothing to go back to. Bar only.
+  final Widget? leading;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final top = MediaQuery.paddingOf(context).top;
+    if (bar) {
+      return SizedBox(
+        key: const Key('page-bar'),
+        height: top + CosMobileLayout.appBar,
+        child: CosAppBar(
+          title: title,
+          subtitle: subtitle,
+          actions: actions,
+          leading: leading,
+        ),
+      );
+    }
     // Paper under the status bar and behind the title: the page scrolls
     // beneath this and shows through nowhere.
     return ColoredBox(
@@ -918,11 +946,16 @@ class CosAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.actions = const [],
     this.subtitle,
+    this.leading,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget> actions;
+
+  /// What starts the bar when there is nothing to go back to: a tab's menu
+  /// button. A screen that can go back shows the back arrow instead.
+  final Widget? leading;
 
   @override
   Size get preferredSize => const Size.fromHeight(CosMobileLayout.appBar);
@@ -934,7 +967,7 @@ class CosAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       automaticallyImplyLeading: false,
       toolbarHeight: CosMobileLayout.appBar,
-      titleSpacing: canPop ? 0 : CosMobileLayout.gutter,
+      titleSpacing: canPop || leading != null ? 0 : CosMobileLayout.gutter,
       backgroundColor: t.colorSurfaceInk,
       foregroundColor: t.colorTextOnInk,
       surfaceTintColor: t.colorSurfaceInk,
@@ -953,8 +986,8 @@ class CosAppBar extends StatelessWidget implements PreferredSizeWidget {
               color: t.colorTextOnInk,
               onPressed: () => Navigator.of(context).maybePop(),
             )
-          : null,
-      leadingWidth: canPop ? 56 : null,
+          : leading,
+      leadingWidth: canPop || leading != null ? 56 : null,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

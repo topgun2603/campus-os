@@ -6,6 +6,7 @@ import '../chat/chat_classes.dart';
 import '../chat/chat_entry.dart';
 import '../chat/chat_failure.dart';
 import '../chat/class_groups.dart';
+import '../home/school_drawer.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_database.dart';
 import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
@@ -18,6 +19,9 @@ import 'today_tab.dart';
 /// The Class tab: the way into Messages, the teacher's sections, each with
 /// today's register, and a search across every child they teach. Rows open a section's roster and a
 /// child's profile - all from the phone, so it reads without a signal.
+///
+/// Its title sits in a pinned top bar with the side panel's button, and a
+/// line under the bar says how the day's registers stand (S4-MOB-37).
 class ClassTab extends ConsumerStatefulWidget {
   const ClassTab({super.key});
 
@@ -56,6 +60,10 @@ class _ClassTabState extends ConsumerState<ClassTab> {
       status,
       loading: const RosterSkeleton(rows: 4),
     );
+    // No two of this teacher's sections wear the same colour (S4-MOB-37).
+    // Worked out from the phone's own sections, so a card is the colour it
+    // will stay before the class groups have loaded.
+    final hues = ClassHue.assign([for (final s in sections) s.section.id]);
     final List<Widget> body;
     if (gate != null) {
       body = [gate];
@@ -89,6 +97,9 @@ class _ClassTabState extends ConsumerState<ClassTab> {
                 child: _SectionHero(
                   key: Key('class-section-${sections[i].section.id}'),
                   today: sections[i],
+                  hue:
+                      hues[sections[i].section.id] ??
+                      ClassHue.of(sections[i].section.id),
                   mine: classes.value
                       ?.where((c) => c.sectionId == sections[i].section.id)
                       .firstOrNull,
@@ -119,8 +130,9 @@ class _ClassTabState extends ConsumerState<ClassTab> {
 
     return CosTabPage(
       header: CosPageHeader(
+        bar: true,
         title: l.teacherClassTitle,
-        subtitle: l.teacherClassSubtitle,
+        leading: const DrawerMenuButton(),
       ),
       body: ListView(
         key: const Key('class-scroll'),
@@ -128,10 +140,20 @@ class _ClassTabState extends ConsumerState<ClassTab> {
         children: [
           CosContent(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: CosSpace.section),
+              padding: const EdgeInsets.only(
+                top: CosSpace.base,
+                bottom: CosSpace.section,
+              ),
               // Messages first: parents, pupils and colleagues, whatever the
               // register is doing.
-              child: CosStack(children: [const MessagesEntry(), ...body]),
+              child: CosStack(
+                children: [
+                  if (gate == null && sections.isNotEmpty)
+                    _DayLine(sections: sections),
+                  const MessagesEntry(),
+                  ...body,
+                ],
+              ),
             ),
           ),
         ],
@@ -431,6 +453,56 @@ class _RosterList extends StatelessWidget {
   }
 }
 
+/// The line under the bar: the time of day and how the registers stand.
+/// "Good morning - 2 registers still to take", and once they are all in,
+/// "All registers taken. Gold star!".
+class _DayLine extends ConsumerWidget {
+  const _DayLine({required this.sections});
+
+  final List<SectionToday> sections;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final hour = ref.watch(teacherHourProvider);
+    final hello = hour < 12
+        ? l.greetingMorning
+        : hour < 17
+        ? l.greetingAfternoon
+        : l.greetingEvening;
+    final withPupils = sections.where((s) => s.size > 0);
+    final toTake = withPupils.where((s) => !s.taken).length;
+    final done = withPupils.isNotEmpty && toTake == 0;
+    final text = done
+        ? l.classLineAllTaken
+        : toTake == 0
+        ? hello
+        : l.classLineToTake(hello, toTake);
+    return Row(
+      key: const Key('class-day-line'),
+      children: [
+        Icon(
+          done
+              ? Icons.star_rounded
+              : hour < 17
+              ? Icons.wb_sunny_rounded
+              : Icons.nights_stay_rounded,
+          size: 18,
+          color: t.tintAmberInk,
+        ),
+        const SizedBox(width: CosSpace.tight),
+        Expanded(
+          child: Text(
+            text,
+            style: context.style(CosMobileType.label, t.colorTextSecondary),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Today's share of marked children who are in the room, or null when
 /// nobody is marked yet.
 double? inRoomShare(SectionToday s) {
@@ -485,6 +557,7 @@ class _SectionHero extends ConsumerWidget {
   const _SectionHero({
     super.key,
     required this.today,
+    required this.hue,
     required this.mine,
     required this.hidden,
     required this.unknown,
@@ -492,6 +565,9 @@ class _SectionHero extends ConsumerWidget {
   });
 
   final SectionToday today;
+
+  /// The class's colour: its Parents group's, and this card's.
+  final ClassHue hue;
   final MyClass? mine;
 
   /// Chat may not be opened by this person: no buttons at all.
@@ -523,7 +599,6 @@ class _SectionHero extends ConsumerWidget {
         : today.taken
         ? (today.view.waiting > 0 ? l.teacherPillWaiting : l.classRingInRoom)
         : l.teacherPillPartial(today.marked, today.size);
-    final hue = ClassHue.of(sec.id);
     final subjects = mine?.subjects ?? const <String>[];
     final subtitle = [
       if (subjects.isNotEmpty) subjects.join(', '),
@@ -537,22 +612,29 @@ class _SectionHero extends ConsumerWidget {
     Widget button(String audience, String label, IconData icon) {
       final g = mine?.group(audience);
       final key = groupKey(sec.id, audience);
-      return ClassGroupButton(
-        key: Key('message-$audience-${sec.id}'),
-        hue: hue,
-        label: label,
-        icon: icon,
-        unread: g?.unreadCount ?? 0,
-        busy: opening == key,
-        onPressed: ready && mine != null && opening == null
-            ? () => openClassGroup(
-                context,
-                ref,
-                sectionId: sec.id,
-                audience: audience,
-                channelId: g?.channelId,
-              )
-            : null,
+      final groupHue = audienceHue(hue, audience);
+      // A Builder, so the paper plane leaves from the button itself.
+      return Builder(
+        builder: (at) => ClassGroupButton(
+          key: Key('message-$audience-${sec.id}'),
+          hue: hue,
+          accent: groupHue,
+          label: label,
+          icon: icon,
+          unread: g?.unreadCount ?? 0,
+          busy: opening == key,
+          onPressed: ready && mine != null && opening == null
+              ? () => openClassGroup(
+                  context,
+                  ref,
+                  sectionId: sec.id,
+                  audience: audience,
+                  channelId: g?.channelId,
+                  from: at,
+                  hue: groupHue,
+                )
+              : null,
+        ),
       );
     }
 
@@ -561,6 +643,7 @@ class _SectionHero extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: CosSpace.base),
       child: ClassHeroCard(
         hue: hue,
+        doodle: ClassDoodle.forSubject(subjects.firstOrNull),
         title: title,
         eyebrow: sec.className,
         subtitle: subtitle,

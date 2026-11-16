@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'chat_controller.dart';
 import 'chat_format.dart';
@@ -38,88 +37,17 @@ class MessagesEntry extends ConsumerWidget {
     } else {
       subtitle = l.messagesEntryEmpty;
     }
-    // The same classroom look as the cards under it (S4-MOB-35).
-    final hue = ClassHue.indigo;
-    const radius = BorderRadius.all(Radius.circular(CosMobileRadius.card));
-    return Semantics(
-      container: true,
-      label: unread > 0
+    // The classroom's chalkboard, not a class's gradient: Messages is not
+    // one of the classes under it, and must not look like one (S4-MOB-37).
+    return ChalkboardCard(
+      key: const Key('messages-entry'),
+      title: l.navMessages,
+      subtitle: subtitle,
+      unread: unread,
+      semanticLabel: unread > 0
           ? '${l.navMessages}, ${l.chatUnread(unread)}, $subtitle'
           : '${l.navMessages}, $subtitle',
-      child: Pressable(
-        key: const Key('messages-entry'),
-        onTap: () => context.push(chatListPath),
-        borderRadius: radius,
-        decoration: BoxDecoration(
-          gradient: hue.gradient,
-          borderRadius: radius,
-          boxShadow: [
-            BoxShadow(
-              color: hue.from.withValues(alpha: 0.25),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(CosMobileLayout.cardPadding),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.forum_rounded, color: Colors.white),
-              ),
-              const SizedBox(width: CosSpace.base),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l.navMessages,
-                      style: CosMobileType.title.copyWith(color: Colors.white),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: CosMobileType.caption.copyWith(
-                        color: Colors.white.withValues(alpha: 0.92),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (unread > 0)
-                Container(
-                  constraints: const BoxConstraints(
-                    minWidth: 26,
-                    minHeight: 26,
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(CosRadius.pill),
-                  ),
-                  child: Text(
-                    unread > 99 ? '99+' : '$unread',
-                    style: CosMobileType.caption.copyWith(
-                      color: hue.from,
-                      fontWeight: CosWeight.black,
-                    ),
-                  ),
-                )
-              else
-                const Icon(Icons.chevron_right_rounded, color: Colors.white),
-            ],
-          ),
-        ),
-      ),
+      onTap: () => context.push(chatListPath),
     );
   }
 }

@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -261,7 +260,8 @@ class AppLocalizationsHi extends AppLocalizations {
       locale: localeName,
       other:
           'इस फ़ोन पर $count बदलाव अभी नहीं भेजे गए हैं। साइन आउट करने से ये हट जाएँगे।',
-      one: 'इस फ़ोन पर 1 बदलाव अभी नहीं भेजा गया है। साइन आउट करने से यह हट जाएगा।',
+      one:
+          'इस फ़ोन पर 1 बदलाव अभी नहीं भेजा गया है। साइन आउट करने से यह हट जाएगा।',
     );
     return '$_temp0';
   }
@@ -421,7 +421,8 @@ class AppLocalizationsHi extends AppLocalizations {
       locale: localeName,
       other:
           'इस फ़ोन पर किए गए $count बदलाव अभी भेजे नहीं गए हैं। साइन आउट करने पर वे मिट जाएँगे।',
-      one: 'इस फ़ोन पर किया गया 1 बदलाव अभी भेजा नहीं गया है। साइन आउट करने पर वह मिट जाएगा।',
+      one:
+          'इस फ़ोन पर किया गया 1 बदलाव अभी भेजा नहीं गया है। साइन आउट करने पर वह मिट जाएगा।',
     );
     return '$_temp0';
   }
@@ -3118,9 +3119,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get teacherClassTitle => 'कक्षा';
 
   @override
-  String get teacherClassSubtitle => 'आपके सेक्शन और उनके बच्चे';
-
-  @override
   String get teacherSearchHint => 'अपने छात्र खोजें';
 
   @override
@@ -4660,7 +4658,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get messagesEmptyBody =>
-      'स्कूल के संदेश यहाँ दिखेंगे। \"नई चैट\" से शुरू करें।';
+      'अचानक टेस्ट वाली कक्षा जैसी शांति है। \"नई चैट\" से शुरू करें।';
 
   @override
   String get messagesOfflineTitle => 'आप ऑफ़लाइन हैं';
@@ -6819,4 +6817,24 @@ class AppLocalizationsHi extends AppLocalizations {
   String classCardSemantic(String section, String summary) {
     return '$section, $summary। सेक्शन खोलता है।';
   }
+
+  @override
+  String classLineToTake(String greeting, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count रजिस्टर लेने बाकी हैं',
+      one: '1 रजिस्टर लेना बाकी है',
+    );
+    return '$greeting - $_temp0';
+  }
+
+  @override
+  String get classLineAllTaken => 'सारे रजिस्टर हो गए। गोल्ड स्टार आपका!';
+
+  @override
+  String get classBubbleUnopened => 'घंटी बजाइए - यह समूह शुरू करें';
+
+  @override
+  String get classThreadEmptyTitle => 'पहली बेंच इंतज़ार में है। नमस्ते कहिए!';
 }

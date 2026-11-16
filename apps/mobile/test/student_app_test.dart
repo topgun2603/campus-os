@@ -486,10 +486,23 @@ void main() {
         // Classmates are private, and the screen says so.
         expect(find.byKey(const Key('classmates-note')), findsOneWidget);
         // Messages is one tap from Class.
-        final chat = tester.widget<CosListRow>(
+        final chat = tester.widget<ChalkboardCard>(
           find.byKey(const Key('messages-entry')),
         );
-        expect(chat.enabled, isTrue);
+        expect(chat.onTap, isNotNull);
+        // Class sits in a top bar, with the pupil's class under it.
+        final bar = find.byKey(const Key('page-bar'));
+        expect(
+          find.descendant(of: bar, matching: find.text('Class')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: bar,
+            matching: find.byKey(const Key('drawer-menu')),
+          ),
+          findsOneWidget,
+        );
       });
     });
 

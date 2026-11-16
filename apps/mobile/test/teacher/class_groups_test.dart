@@ -5,6 +5,7 @@ import 'package:campus_os_mobile/src/chat/chat_models.dart';
 import 'package:campus_os_mobile_core/auth/my_access.dart';
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -108,6 +109,162 @@ void main() {
     expect(find.byKey(const Key('roster-asha')), findsOneWidget);
   });
 
+  testWidgets('the Class tab has its title in a top bar, with the menu', (
+    tester,
+  ) async {
+    await pumpClass(tester);
+    final bar = find.byKey(const Key('page-bar'));
+    expect(bar, findsOneWidget);
+    expect(find.descendant(of: bar, matching: find.text('Class')), findsOne);
+    expect(
+      find.descendant(of: bar, matching: find.byKey(const Key('drawer-menu'))),
+      findsOneWidget,
+    );
+    // The bar opens the side panel.
+    await tester.tap(find.byKey(const Key('drawer-menu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('school-drawer')), findsOneWidget);
+  });
+
+  testWidgets('Messages from the Class tab: one title, and search, archived '
+      'and new chat in the bar', (tester) async {
+    await pumpClass(tester);
+    await tester.tap(find.byKey(const Key('messages-entry')));
+    await tester.pumpAndSettle();
+    final bar = find.byKey(const Key('page-bar'));
+    expect(bar, findsOneWidget);
+    // One bar and one title: no empty bar over a second header.
+    expect(find.byType(AppBar), findsOneWidget);
+    expect(find.text('Messages'), findsOneWidget);
+    expect(find.descendant(of: bar, matching: find.text('Messages')), findsOne);
+    for (final k in ['messages-search', 'messages-archived', 'messages-new']) {
+      expect(
+        find.descendant(of: bar, matching: find.byKey(Key(k))),
+        findsOneWidget,
+        reason: k,
+      );
+      expect(
+        tester.getSize(find.byKey(Key(k))).shortestSide,
+        greaterThanOrEqualTo(48),
+        reason: k,
+      );
+    }
+    // Pushed: it goes back, and has no menu of its own.
+    expect(
+      find.descendant(of: bar, matching: find.byKey(const Key('drawer-menu'))),
+      findsNothing,
+    );
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('messages-entry')), findsOneWidget);
+  });
+
+  testWidgets('three sections, three colours; Messages is a chalkboard', (
+    tester,
+  ) async {
+    phoneSized(tester);
+    await pumpTeacher(
+      tester,
+      seed: (db) async {
+        await school(db);
+        await put(
+          db,
+          sections: [section('sec-c', 'C', room: '15')],
+          students: [student('gita', 'Gita Nair', sectionId: 'sec-c')],
+        );
+      },
+      chat: FakeChatGateway()..classes = const [a, b],
+    );
+    await tester.tap(find.byKey(const Key('nav-class')));
+    await tester.pumpAndSettle();
+    ClassHeroCard card(String id) =>
+        tester.widget<ClassHeroCard>(inCard(id, find.byType(ClassHeroCard)));
+    for (final id in ['sec-a', 'sec-b', 'sec-c']) {
+      await tester.ensureVisible(find.byKey(Key('class-section-$id')));
+    }
+    final hues = {
+      for (final id in ['sec-a', 'sec-b', 'sec-c']) card(id).hue,
+    };
+    expect(hues.length, 3);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('messages-entry')),
+        matching: find.byType(ClassHeroCard),
+      ),
+      findsNothing,
+    );
+    expect(find.byType(ChalkboardCard), findsOneWidget);
+  });
+
+  testWidgets('a card: the doodle of its first subject, and a Pupils button '
+      'in the Pupils group\'s colour', (tester) async {
+    await pumpClass(tester);
+    final card = tester.widget<ClassHeroCard>(
+      inCard('sec-a', find.byType(ClassHeroCard)),
+    );
+    expect(card.doodle, ClassDoodle.flask);
+    final parents = tester.widget<ClassGroupButton>(
+      inCard('sec-a', find.byType(ClassGroupButton)).first,
+    );
+    final pupils = tester.widget<ClassGroupButton>(
+      inCard('sec-a', find.byType(ClassGroupButton)).last,
+    );
+    expect(parents.accent, card.hue);
+    expect(pupils.accent, card.hue.companion);
+    expect(pupils.accent, isNot(parents.accent));
+  });
+
+  testWidgets('the line under the bar follows the hour and the registers', (
+    tester,
+  ) async {
+    await pumpClass(tester);
+    expect(
+      find.text('Good morning - 2 registers still to take'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('every register taken: a gold star, whatever the hour', (
+    tester,
+  ) async {
+    phoneSized(tester);
+    await pumpTeacher(
+      tester,
+      hour: 15,
+      seed: (db) => school(
+        db,
+        marks: [
+          for (final s in ['asha', 'bilal', 'chitra', 'dev', 'esha', 'farhan'])
+            mark(s, today, 'present'),
+        ],
+      ),
+    );
+    await tester.tap(find.byKey(const Key('nav-class')));
+    await tester.pumpAndSettle();
+    expect(find.text('All registers taken. Gold star!'), findsOneWidget);
+  });
+
+  testWidgets('one register left in the afternoon', (tester) async {
+    phoneSized(tester);
+    await pumpTeacher(
+      tester,
+      hour: 15,
+      seed: (db) => school(
+        db,
+        marks: [
+          for (final s in ['asha', 'bilal', 'chitra', 'dev'])
+            mark(s, today, 'present'),
+        ],
+      ),
+    );
+    await tester.tap(find.byKey(const Key('nav-class')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Good afternoon - 1 register still to take'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('Message parents opens the group and its thread', (tester) async {
     final gateway = await pumpClass(tester, classes: const [b]);
     await press(tester, 'message-parents-sec-b');
@@ -194,9 +351,42 @@ void main() {
       expect(find.byKey(Key('group-bubble-$k')), findsOneWidget, reason: k);
     }
     expect(find.text('8-A · Parents'), findsOneWidget);
+    // A class's two bubbles differ, and no bubble matches another class's.
+    ClassBubble bubble(String k) => tester.widget<ClassBubble>(
+      find.descendant(
+        of: find.byKey(Key('group-bubble-$k')),
+        matching: find.byType(ClassBubble),
+      ),
+    );
+    expect(bubble('sec-a:pupils').hue, isNot(bubble('sec-a:parents').hue));
+    expect(bubble('sec-a:pupils').hue, bubble('sec-a:parents').hue.companion);
+    expect(
+      {
+        for (final k in [
+          'sec-a:parents',
+          'sec-a:pupils',
+          'sec-b:parents',
+          'sec-b:pupils',
+        ])
+          bubble(k).hue,
+      }.length,
+      4,
+    );
+    // A group nobody has started has a bell to ring; an open one has not.
+    expect(bubble('sec-a:parents').unopened, isFalse);
+    expect(bubble('sec-a:pupils').unopened, isTrue);
+    expect(
+      find.bySemanticsLabel(RegExp('Ring the bell - start this group')),
+      findsNWidgets(2),
+    );
     await tester.tap(find.byKey(const Key('group-bubble-sec-a:pupils')));
     await tester.pumpAndSettle();
     expect(opened(gateway), ['group:sec-a:pupils']);
+    // The thread wears the Pupils colour of its bubble.
+    final header = tester.widget<ClassHeaderTitle>(
+      find.byType(ClassHeaderTitle),
+    );
+    expect(header.hue, ClassHue.assign(['sec-a', 'sec-b'])['sec-a']!.companion);
     expect(find.byKey(const Key('class-group-header')), findsOneWidget);
   });
 
@@ -283,6 +473,14 @@ void main() {
       find.descendant(of: header, matching: find.text('Pupils · 2 members')),
       findsOneWidget,
     );
+    // A parent's phone has no list of sections: the hashed hue, and for a
+    // Pupils group its companion.
+    expect(
+      tester.widget<ClassHeaderTitle>(find.byType(ClassHeaderTitle)).hue,
+      ClassHue.of('sec-a').companion,
+    );
+    // Nothing said yet: the group's own quiet line.
+    expect(find.text('First bench is waiting. Say hello!'), findsOneWidget);
   });
 
   test('a bubble monogram drops the class word, the label keeps it', () {

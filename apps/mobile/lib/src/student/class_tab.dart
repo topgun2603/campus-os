@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../chat/chat_entry.dart';
+import '../home/school_drawer.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_first.dart';
 import 'package:campus_os_mobile_core/sync/sync_providers.dart';
@@ -31,11 +32,14 @@ class StudentClassTab extends ConsumerWidget {
     final me = ref.watch(studentSelfProvider);
     final pupil = me.value;
     return CosTabPage(
+      // A top bar, as the teacher's Class tab has (S4-MOB-37).
       header: CosPageHeader(
+        bar: true,
         title: l.navClass,
         subtitle: pupil == null
             ? null
             : [?pupil.classLabel, pupil.branchName].join(' · '),
+        leading: const DrawerMenuButton(),
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -54,7 +58,10 @@ class StudentClassTab extends ConsumerWidget {
           children: [
             CosContent(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: CosSpace.section),
+                padding: const EdgeInsets.only(
+                  top: CosSpace.base,
+                  bottom: CosSpace.section,
+                ),
                 child: me.when(
                   data: (p) => _Class(pupil: p),
                   error: (error, _) => StudentFailurePanel(

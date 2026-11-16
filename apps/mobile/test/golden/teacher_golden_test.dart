@@ -1,6 +1,8 @@
 @Tags(['golden'])
 library;
 
+import 'package:campus_os_mobile/src/chat/chat_classes.dart';
+import 'package:campus_os_mobile/src/chat/chat_media.dart';
 import 'package:campus_os_mobile_core/sync/local_database.dart';
 import 'package:campus_os_mobile_core/sync/sync_failure.dart';
 import 'package:campus_os_mobile/src/teacher/teacher_data.dart';
@@ -11,6 +13,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../chat_fakes.dart';
 import '../teacher/teacher_support.dart';
 import 'golden_support.dart';
 
@@ -47,14 +50,86 @@ void main() {
     FakeRegisterHandler? register,
     TeacherSyncView sync = const TeacherSyncView(),
     List<Override> overrides = const [],
+    FakeChatGateway? chat,
   }) => pumpTeacher(
     tester,
     locale: Locale(look.language),
     register: register,
     sync: sync,
-    overrides: overrides,
+    // A thread makes a voice player: faked, as no plugin answers in a test.
+    overrides: [
+      voiceRecorderProvider.overrideWithValue(FakeRecorder()),
+      voicePlayerProvider.overrideWithValue(FakePlayer()),
+      ...overrides,
+    ],
     seed: _school,
+    chat: chat,
   );
+
+  // The class groups as `my-classes` gives them (S4-MOB-37): 8-A's Parents
+  // group open with three unread, its Pupils group not started; 8-B's both
+  // open.
+  FakeChatGateway groups() =>
+      FakeChatGateway(
+          channelList: [
+            channel(
+              'g-a-p',
+              kind: 'section',
+              name: '8-A Parents',
+              sectionId: 'sec-a',
+              audience: 'parents',
+              unread: 3,
+            ),
+            channel(
+              'g-b-s',
+              kind: 'section',
+              name: '8-B Pupils',
+              sectionId: 'sec-b',
+              audience: 'pupils',
+            ),
+            channel('d1', name: 'Mr. Rao'),
+          ],
+          feeds: {
+            'g-a-p': [
+              message(
+                'm2',
+                'g-a-p',
+                body: 'Will the science fair be on Friday?',
+                minutesAgo: 12,
+              ),
+              mine(
+                'm1',
+                'g-a-p',
+                body: 'Reminder: lab coats tomorrow.',
+                minutesAgo: 40,
+              ),
+            ],
+            'g-b-s': const [],
+            'd1': [message('m3', 'd1', body: 'Staff room at 3?')],
+          },
+        )
+        ..classes = const [
+          MyClass(
+            sectionId: 'sec-a',
+            sectionName: '8-A',
+            className: 'Grade 8',
+            subjects: ['Science'],
+            isClassTeacher: true,
+            pupilCount: 8,
+            guardianCount: 12,
+            parents: ClassGroup(channelId: 'g-a-p', unreadCount: 3),
+          ),
+          MyClass(
+            sectionId: 'sec-b',
+            sectionName: '8-B',
+            className: 'Grade 8',
+            subjects: ['Maths', 'Science'],
+            pupilCount: 3,
+            guardianCount: 5,
+            parents: ClassGroup(channelId: 'g-b-p'),
+            pupils: ClassGroup(channelId: 'g-b-s'),
+          ),
+        ];
 
   Future<void> tab(WidgetTester tester, String id) async {
     await tester.tap(find.byKey(Key('nav-$id')));
@@ -152,6 +227,32 @@ void main() {
   screen('teacher.class', (tester, look) async {
     await pump(tester, look);
     await tab(tester, 'class');
+  });
+
+  // The cards with their groups loaded: the buttons, the subject doodles.
+  screen('teacher.class.groups', (tester, look) async {
+    await pump(tester, look, chat: groups());
+    await tab(tester, 'class');
+  });
+
+  // Messages pushed from Class: one bar, and the strip of class groups.
+  screen('teacher.messages', (tester, look) async {
+    await pump(tester, look, chat: groups());
+    await tab(tester, 'class');
+    await tester.tap(find.byKey(const Key('messages-entry')));
+    await tester.pumpAndSettle();
+  });
+
+  // A Parents group's thread, in the class's colour.
+  screen('teacher.group', (tester, look) async {
+    await pump(tester, look, chat: groups());
+    await go(tester, '/messages/g-a-p');
+  });
+
+  // A Pupils group nobody has written in: the companion colour.
+  screen('teacher.group.empty', (tester, look) async {
+    await pump(tester, look, chat: groups());
+    await go(tester, '/messages/g-b-s');
   });
 
   screen('teacher.section', (tester, look) async {

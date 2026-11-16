@@ -1,5 +1,6 @@
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/theme.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:flutter/material.dart';
@@ -203,6 +204,77 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('status-bar-paper')), findsNothing);
       expect(find.byKey(const Key('home-header')), findsOneWidget);
+    });
+
+    testWidgets('a bar: the title, the menu and the actions in one pinned '
+        'top bar', (tester) async {
+      await _pump(
+        tester,
+        CosTabPage(
+          header: CosPageHeader(
+            bar: true,
+            title: 'Class',
+            leading: const Icon(Icons.menu_rounded, key: Key('menu')),
+            actions: [
+              CosIconButton(
+                icon: Icons.search_rounded,
+                tooltip: 'Search',
+                onInk: true,
+                onPressed: () {},
+              ),
+            ],
+          ),
+          body: _body(),
+        ),
+      );
+      final bar = find.byKey(const Key('page-bar'));
+      Finder inBar(Finder f) => find.descendant(of: bar, matching: f);
+      expect(inBar(find.text('Class')), findsOneWidget);
+      expect(inBar(find.byKey(const Key('menu'))), findsOneWidget);
+      expect(inBar(find.byTooltip('Search')), findsOneWidget);
+      // Nothing to go back to: no back arrow.
+      expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+      // Under the status bar, one bar tall, and the body starts at its foot.
+      expect(tester.getTopLeft(bar).dy, 0);
+      expect(tester.getSize(bar).height, 24 + CosMobileLayout.appBar);
+      expect(
+        tester.getTopLeft(find.text('row 0')).dy,
+        tester.getBottomLeft(bar).dy,
+      );
+      // It stays where it is when the page scrolls.
+      final before = tester.getTopLeft(find.text('Class'));
+      await tester.drag(find.byType(ListView), const Offset(0, -1500));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Class')), before);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a bar on a pushed page starts with the back arrow instead', (
+      tester,
+    ) async {
+      await _pump(tester, const SizedBox());
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            body: CosTabPage(
+              header: const CosPageHeader(
+                bar: true,
+                title: 'Messages',
+                leading: Icon(Icons.menu_rounded, key: Key('menu')),
+              ),
+              body: _body(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Messages'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.byKey(const Key('menu')), findsNothing);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Messages'), findsNothing);
     });
 
     testWidgets('pull to refresh still works under the header', (tester) async {

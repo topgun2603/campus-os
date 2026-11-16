@@ -787,7 +787,6 @@
   "teacherRemarkRemove": "सहेजी गई टिप्पणी हटाएँ",
 
   "teacherClassTitle": "कक्षा",
-  "teacherClassSubtitle": "आपके सेक्शन और उनके बच्चे",
   "teacherSearchHint": "अपने छात्र खोजें",
   "teacherSearchEmpty": "आपकी कक्षाओं में “{query}” से मेल खाता कोई बच्चा नहीं",
   "teacherSectionGoneTitle": "यह सेक्शन आपका नहीं है",
@@ -1192,7 +1191,7 @@
   "messagesArchived": "संग्रहीत चैट",
   "messagesArchivedEmpty": "कुछ भी संग्रहीत नहीं है",
   "messagesEmptyTitle": "अभी कोई चैट नहीं",
-  "messagesEmptyBody": "स्कूल के संदेश यहाँ दिखेंगे। \"नई चैट\" से शुरू करें।",
+  "messagesEmptyBody": "अचानक टेस्ट वाली कक्षा जैसी शांति है। \"नई चैट\" से शुरू करें।",
   "messagesOfflineTitle": "आप ऑफ़लाइन हैं",
   "messagesOfflineBody": "सिग्नल आने पर चैट दिखेंगी। आपके लिखे संदेश इस फ़ोन में सुरक्षित रहते हैं और वापस ऑनलाइन होने पर भेजे जाते हैं।",
   "messagesErrorTitle": "चैट लोड नहीं हुईं",
@@ -1802,5 +1801,9 @@
   "classGroupsError": "आपके कक्षा समूह नहीं खुल सके।",
   "classGroupOpenFailed": "वह कक्षा समूह नहीं खुल सका। फिर कोशिश करें।",
   "chatClassGroups": "कक्षा समूह",
-  "classCardSemantic": "{section}, {summary}। सेक्शन खोलता है।"
+  "classCardSemantic": "{section}, {summary}। सेक्शन खोलता है।",
+  "classLineToTake": "{greeting} - {count, plural, =1{1 रजिस्टर लेना बाकी है} other{{count} रजिस्टर लेने बाकी हैं}}",
+  "classLineAllTaken": "सारे रजिस्टर हो गए। गोल्ड स्टार आपका!",
+  "classBubbleUnopened": "घंटी बजाइए - यह समूह शुरू करें",
+  "classThreadEmptyTitle": "पहली बेंच इंतज़ार में है। नमस्ते कहिए!"
 }

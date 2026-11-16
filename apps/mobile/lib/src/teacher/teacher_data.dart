@@ -55,6 +55,10 @@ DateTime parseDay(String day) {
 /// midnight can be told, and so a test can fix the day.
 final teacherTodayProvider = Provider<String>((ref) => dayOf(clock.now()));
 
+/// The hour, by the phone's clock: what the Class tab's greeting follows. A
+/// provider so a test can fix the time of day.
+final teacherHourProvider = Provider<int>((ref) => clock.now().hour);
+
 /// Who the signed-in teacher is, as the section rows name class teachers
 /// (`section.class_teacher_id` is an `app_user` id - the token's `sub`).
 final teacherUserIdProvider = Provider<String?>(

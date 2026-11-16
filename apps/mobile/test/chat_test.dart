@@ -142,6 +142,24 @@ void main() {
       await tab(tester, FakeChatGateway());
       expect(find.byKey(const ValueKey('state-empty')), findsOneWidget);
       expect(find.text('No chats yet'), findsOneWidget);
+      expect(
+        find.textContaining('Quiet as a classroom during a surprise test.'),
+        findsOneWidget,
+      );
+      // The parent's tab: Messages and its actions in the top bar, with the
+      // side panel's button and no back arrow (S4-MOB-37).
+      final bar = find.byKey(const Key('page-bar'));
+      Finder inBar(Finder f) => find.descendant(of: bar, matching: f);
+      expect(inBar(find.text('Messages')), findsOneWidget);
+      for (final k in [
+        'messages-search',
+        'messages-archived',
+        'messages-new',
+      ]) {
+        expect(inBar(find.byKey(Key(k))), findsOneWidget, reason: k);
+      }
+      expect(inBar(find.byKey(const Key('drawer-menu'))), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
     });
 
     testWidgets('offline with nothing saved says so and can retry', (

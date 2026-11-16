@@ -5710,6 +5710,17 @@
       "notes": "Owner, 2026-11-15: \"Reduce the font size and make it look better on the mobile phone.\" On a 1080x2412 / 480dpi phone at font scale 1.0 the apps read too large. packages/tokens/src/tokens.json mobile.type: display 32 to 26, metric 28 to 24, headline 24 to 20, title 18 to 16, subtitle 16 to 15, body 15 to 14, label 14 to 13, caption 13 to 12, overline 11 to 10.5; the 800 weights ease to 700. mobile.layout: gutter 20 to 16, cardPadding 16 to 14, navBar 72 to 64, appBar 56 to 52, avatar 40 to 36, avatarLarge 48 to 44; touchTarget stays 48. Regenerated with build:dart, not hand-edited; the console's CosType is untouched. Row, quick-tile and chat-row minimum heights follow, and the S4-MOB-35 classroom cards use the scale. Linux goldens regenerated."
     },
     {
+      "id": "S4-MOB-37",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2,
+      "title": "A school theme for the classroom screens: top bars on Class and Messages, class colours that differ, doodles, a chalkboard and a paper plane",
+      "deps": [
+        "S4-MOB-35"
+      ],
+      "notes": "Owner, 2026-11-16, after seeing S4-MOB-35 on the phone: \"In the class section it should have an app top bar containing the class title, and make the design a little better - everything is looking the same colour. Then on clicking Messages, in the messages page the Messages title, search, archive and new message should come in the top bar. And class groups should have different colours. And give a school theme, give some funny elements.\" CosPageHeader gains a pinned bar mode (the CosAppBar, with a leading menu button as a tab and the back arrow when pushed): the teacher's and the pupil's Class tabs and Messages use it, and the pushed chat list drops its empty second bar. ClassHue grows from six hues to ten; ClassHue.assign shares them out so no two of a teacher's sections match (built from the phone's own sections, hashed where there are none); a class's Pupils group wears the companion hue of its Parents group, in the strip, the thread and on the card's button. School theme: a subject doodle on each class card in place of the circles, Messages on the Class tab as a chalkboard, a line under the bar that follows the hour and the registers, gentler quiet-state copy (en, hi, ta), and a paper plane when a group opens, skipped under reduced motion. Error, offline and no-permission copy unchanged. Linux goldens regenerated."
+    },
+    {
       "id": "S4-WEB-37",
       "slice": 4,
       "area": "WEB",

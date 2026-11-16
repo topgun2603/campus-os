@@ -592,9 +592,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
 
     // A class group is drawn in its class's colour: header, wall and bubbles.
     final group = channel != null && channel.isClassGroup ? channel : null;
-    Widget accented(Widget body) => group == null
-        ? body
-        : ClassAccent(hue: ClassHue.of(group.sectionId!), child: body);
+    Widget accented(Widget body) =>
+        group == null ? body : ClassAccent(hue: _hueOf(group), child: body);
 
     return Scaffold(
       appBar: _appBar(context, l, chat, channel, thread),
@@ -628,6 +627,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     );
   }
 
+  /// A class group's colour: its class's for Parents, the companion for
+  /// Pupils - the colour of its bubble in the strip (S4-MOB-37).
+  ClassHue _hueOf(ChatChannel group) => audienceHue(
+    classHueOf(ref.watch(classHuesProvider), group.sectionId!),
+    group.audience,
+  );
+
   PreferredSizeWidget _appBar(
     BuildContext context,
     AppLocalizations l,
@@ -660,7 +666,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     if (channel != null && channel.isClassGroup) {
       // The class's gradient, its section as a badge, who it is for and how
       // many are in it (S4-MOB-35).
-      final hue = ClassHue.of(channel.sectionId!);
+      final hue = _hueOf(channel);
       final audience = audienceLabel(l, channel.audience!);
       return PreferredSize(
         preferredSize: const Size.fromHeight(CosMobileLayout.appBar + 8),
@@ -759,7 +765,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 ),
                 ChatLoad.ready => StatePanel(
                   state: ScreenState.empty,
-                  title: l.messagesThreadEmptyTitle,
+                  title: channel != null && channel.isClassGroup
+                      ? l.classThreadEmptyTitle
+                      : l.messagesThreadEmptyTitle,
                   message: l.messagesThreadEmptyBody,
                   illustration: CosIllustrationKind.messages,
                 ),

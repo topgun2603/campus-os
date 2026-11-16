@@ -1020,7 +1020,6 @@
   "teacherRemarkRemove": "Remove the saved remark",
 
   "teacherClassTitle": "Class",
-  "teacherClassSubtitle": "Your sections and the children in them",
   "teacherSearchHint": "Search your students",
   "teacherSearchEmpty": "No child in your classes matches “{query}”",
   "@teacherSearchEmpty": { "placeholders": { "query": { "type": "String" } } },
@@ -1515,7 +1514,7 @@
   "messagesArchived": "Archived chats",
   "messagesArchivedEmpty": "Nothing archived",
   "messagesEmptyTitle": "No chats yet",
-  "messagesEmptyBody": "Messages from your school will appear here. Start one with New chat.",
+  "messagesEmptyBody": "Quiet as a classroom during a surprise test. Start one with New chat.",
   "messagesOfflineTitle": "You're offline",
   "messagesOfflineBody": "Chats will show when you have signal. Messages you write are saved on this phone and sent when you're back.",
   "messagesErrorTitle": "Chats didn't load",
@@ -2222,5 +2221,10 @@
   "classGroupOpenFailed": "Could not open that class group. Try again.",
   "chatClassGroups": "Class groups",
   "classCardSemantic": "{section}, {summary}. Opens the section.",
-  "@classCardSemantic": { "placeholders": { "section": { "type": "String" }, "summary": { "type": "String" } } }
+  "@classCardSemantic": { "placeholders": { "section": { "type": "String" }, "summary": { "type": "String" } } },
+  "classLineToTake": "{greeting} - {count, plural, =1{1 register still to take} other{{count} registers still to take}}",
+  "@classLineToTake": { "placeholders": { "greeting": { "type": "String" }, "count": { "type": "int" } } },
+  "classLineAllTaken": "All registers taken. Gold star!",
+  "classBubbleUnopened": "Ring the bell - start this group",
+  "classThreadEmptyTitle": "First bench is waiting. Say hello!"
 }

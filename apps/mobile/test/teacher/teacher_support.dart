@@ -111,6 +111,8 @@ Future<ProviderContainer> pumpTeacher(
   List<OutboxHandler> extraHandlers = const [],
   // Messages and the class groups, faked (S4-MOB-35).
   FakeChatGateway? chat,
+  // The hour the Class tab greets by (S4-MOB-37): nine in the morning.
+  int hour = 9,
 }) async {
   tester.platformDispatcher.accessibilityFeaturesTestValue =
       const FakeAccessibilityFeatures(disableAnimations: true);
@@ -132,6 +134,7 @@ Future<ProviderContainer> pumpTeacher(
       ]),
       teacherUserIdProvider.overrideWithValue(me),
       teacherTodayProvider.overrideWithValue(today),
+      teacherHourProvider.overrideWithValue(hour),
       teacherSyncProvider.overrideWithValue(sync),
       // Messages sits in the Class tab: faked, so nothing reaches a socket.
       chatGatewayProvider.overrideWithValue(chat ?? FakeChatGateway()),

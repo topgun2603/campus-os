@@ -18,12 +18,12 @@ const chatArchivedPath = '/messages/archived';
 String chatThreadPath(String id) => '/messages/$id';
 
 /// The chat list as a screen of its own, for the apps where Messages is not a
-/// tab (the student's and the teacher's).
+/// tab (the student's and the teacher's). The list brings its own top bar -
+/// title, actions, and here a back arrow - so the screen adds none.
 List<RouteBase> chatRoutes(Flavor flavor) => [
   GoRoute(
     path: chatListPath,
     builder: (context, state) => Scaffold(
-      appBar: const CosAppBar(title: ''),
       body: SafeArea(top: false, child: ChatsTab(flavor: flavor)),
     ),
   ),

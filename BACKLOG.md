@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 421 items, 791.1 engineer-days
+Weeks 15-22 - 422 items, 793.1 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -555,6 +555,7 @@ Weeks 15-22 - 421 items, 791.1 engineer-days
 | `S4-MOB-34` | MOB | 2 | A side panel in the parent, student and teacher apps: profile, school, every screen they reach, language and sign out | S4-MOB-13 |
 | `S4-MOB-35` | MOB | 3 | Classroom cards: teachers message a class's parents and pupils from hero cards on the Class tab, with class groups at the top of Messages | S4-API-110, S4-API-111 |
 | `S4-MOB-36` | MOB | 2 | A smaller phone type scale and tighter phone spacing: the school and Learn apps read too large at system font scale 1.0 | S4-MOB-35 |
+| `S4-MOB-37` | MOB | 2 | A school theme for the classroom screens: top bars on Class and Messages, class colours that differ, doodles, a chalkboard and a paper plane | S4-MOB-35 |
 | `S4-WEB-37` | WEB | 3 | The Learn website in the app's new design: the owner's palette, mark and illustrations, one look with the phone | S4-MOB-22 |
 | `S4-WEB-31` | WEB | 2 | Errors drawn, and a session that renews itself: the E2 error state, thirty-minute access tokens refreshed before they lapse, and a sign-in that says the session ended | S4-WEB-28 |
 | `S4-WEB-30` | WEB | 2 | Sign-in as a Diwali night: a glowing rangoli on the school's ink, the greeting in English, Tamil and Hindi, and the form on a white card | S4-WEB-28 |

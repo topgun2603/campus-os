@@ -4684,12 +4684,6 @@ abstract class AppLocalizations {
   /// **'Class'**
   String get teacherClassTitle;
 
-  /// No description provided for @teacherClassSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your sections and the children in them'**
-  String get teacherClassSubtitle;
-
   /// No description provided for @teacherSearchHint.
   ///
   /// In en, this message translates to:
@@ -7105,7 +7099,7 @@ abstract class AppLocalizations {
   /// No description provided for @messagesEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Messages from your school will appear here. Start one with New chat.'**
+  /// **'Quiet as a classroom during a surprise test. Start one with New chat.'**
   String get messagesEmptyBody;
 
   /// No description provided for @messagesOfflineTitle.
@@ -10743,6 +10737,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{section}, {summary}. Opens the section.'**
   String classCardSemantic(String section, String summary);
+
+  /// No description provided for @classLineToTake.
+  ///
+  /// In en, this message translates to:
+  /// **'{greeting} - {count, plural, =1{1 register still to take} other{{count} registers still to take}}'**
+  String classLineToTake(String greeting, int count);
+
+  /// No description provided for @classLineAllTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'All registers taken. Gold star!'**
+  String get classLineAllTaken;
+
+  /// No description provided for @classBubbleUnopened.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring the bell - start this group'**
+  String get classBubbleUnopened;
+
+  /// No description provided for @classThreadEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First bench is waiting. Say hello!'**
+  String get classThreadEmptyTitle;
 }
 
 class _AppLocalizationsDelegate

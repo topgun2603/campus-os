@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -422,7 +421,8 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$count changes made on this phone have not been sent yet. Signing out deletes them.',
-      one: '1 change made on this phone has not been sent yet. Signing out deletes it.',
+      one:
+          '1 change made on this phone has not been sent yet. Signing out deletes it.',
     );
     return '$_temp0';
   }
@@ -3125,9 +3125,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teacherClassTitle => 'Class';
 
   @override
-  String get teacherClassSubtitle => 'Your sections and the children in them';
-
-  @override
   String get teacherSearchHint => 'Search your students';
 
   @override
@@ -4665,7 +4662,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagesEmptyBody =>
-      'Messages from your school will appear here. Start one with New chat.';
+      'Quiet as a classroom during a surprise test. Start one with New chat.';
 
   @override
   String get messagesOfflineTitle => 'You\'re offline';
@@ -6865,4 +6862,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String classCardSemantic(String section, String summary) {
     return '$section, $summary. Opens the section.';
   }
+
+  @override
+  String classLineToTake(String greeting, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count registers still to take',
+      one: '1 register still to take',
+    );
+    return '$greeting - $_temp0';
+  }
+
+  @override
+  String get classLineAllTaken => 'All registers taken. Gold star!';
+
+  @override
+  String get classBubbleUnopened => 'Ring the bell - start this group';
+
+  @override
+  String get classThreadEmptyTitle => 'First bench is waiting. Say hello!';
 }

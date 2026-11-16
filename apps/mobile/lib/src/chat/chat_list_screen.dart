@@ -14,8 +14,14 @@ import 'chat_format.dart';
 import 'chat_gateway.dart';
 import 'chat_models.dart';
 import 'chat_routes.dart';
+import '../home/school_drawer.dart';
 
 /// The Messages tab: my chats, pinned first, newest first (S3-MOB-16).
+///
+/// The title and the three actions - search, archived, new chat - sit in one
+/// top bar (S4-MOB-37). As the parent's tab the bar starts with the side
+/// panel's button; pushed from a Class tab it starts with the back arrow.
+/// Either way it is the only header the page has.
 ///
 /// Everything the list shows is what the server's list gave: the chats I hold
 /// a live seat in. A person can only start a chat from the picker, which
@@ -32,21 +38,29 @@ class ChatsTab extends ConsumerWidget {
     final list = chat.list;
     return CosTabPage(
       header: CosPageHeader(
+        bar: true,
         title: l.navMessages,
+        leading: const DrawerMenuButton(),
         actions: [
           CosIconButton(
+            key: const Key('messages-search'),
             icon: Icons.search_rounded,
             tooltip: l.messagesSearchTooltip,
+            onInk: true,
             onPressed: () => context.push(chatSearchPath),
           ),
           CosIconButton(
+            key: const Key('messages-archived'),
             icon: Icons.inventory_2_outlined,
             tooltip: l.messagesArchived,
+            onInk: true,
             onPressed: () => context.push(chatArchivedPath),
           ),
           CosIconButton(
+            key: const Key('messages-new'),
             icon: Icons.add_comment_rounded,
             tooltip: l.messagesNewChat,
+            onInk: true,
             onPressed: chat.load == ChatLoad.noPermission
                 ? null
                 : () => context.push(chatNewPath),
@@ -59,7 +73,10 @@ class ChatsTab extends ConsumerWidget {
         children: [
           CosContent(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: CosSpace.section),
+              padding: const EdgeInsets.only(
+                top: CosSpace.tight,
+                bottom: CosSpace.section,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
