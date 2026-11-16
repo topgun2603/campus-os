@@ -30,7 +30,8 @@ import {
   WHATSAPP_SENDER,
   WhatsAppSender,
 } from './senders';
-import { NOTIFY_TEMPLATES, toWhatsApp } from './templates';
+import { NOTIFY_LANGUAGES, NOTIFY_TEMPLATES, notifyLanguage, toWhatsApp } from './templates';
+import type { NotifyLanguage } from './templates';
 import type {
   NotificationPreferences,
   RegisterDevice,
@@ -45,7 +46,7 @@ import { heldModulesForJob } from '../platform/held-modules';
 export const MAX_ATTEMPTS = 5;
 const LEASE = "interval '2 minutes'";
 const ACTOR = 'System: notifications';
-const LANGUAGES = ['en', 'hi'] as const;
+const LANGUAGES = NOTIFY_LANGUAGES;
 
 /**
  * The live grants that put a person on the transport desk: transport at write,
@@ -98,7 +99,7 @@ interface Claimed {
   channel: Channel;
   device_token_id: string | null;
   idempotency_key: string;
-  payload: { ref?: PushRef; lang?: 'en' | 'hi' };
+  payload: { ref?: PushRef; lang?: NotifyLanguage };
   attempts: number;
 }
 
@@ -405,7 +406,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           key,
           language,
           template.name,
-          toWhatsApp(template[language as 'en' | 'hi']),
+          toWhatsApp(template[language as NotifyLanguage]),
           [...template.variables],
           name,
           body.dltTemplateId?.trim() || null,
@@ -492,7 +493,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       channel: Channel,
       deviceId: string | null,
       suffix: string,
-      lang: 'en' | 'hi',
+      lang: NotifyLanguage,
       after: Date | null,
       skip?: string,
     ) => {
@@ -530,7 +531,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     for (const { userId, skip, only } of input.recipients) {
       if (!phones.has(userId)) continue; // gone or disabled
       const mine = byUser.get(userId) ?? [];
-      const lang: 'en' | 'hi' = mine[0]?.locale === 'hi' ? 'hi' : 'en';
+      const lang = notifyLanguage(mine[0]?.locale);
       if (skip) {
         await insert(userId, 'push', null, 'skipped', lang, null, skip);
         continue;
@@ -793,10 +794,10 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
 
       if (!person.phone) return { id: row.id, status: 'skipped', reason: 'no_phone' };
       const template = NOTIFY_TEMPLATES[row.event_kind];
-      const lang = row.payload.lang === 'hi' ? 'hi' : 'en';
+      const lang = notifyLanguage(row.payload.lang);
 
       if (row.channel === 'whatsapp') {
-        // Hindi if that wording is approved, else English, else nothing:
+        // The person's language if that wording is approved, else English, else nothing:
         // a template the provider has not approved is never attempted.
         const approved =
           world.templates.get(`${template.key}/${lang}`) ?? world.templates.get(`${template.key}/en`);
@@ -807,7 +808,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           const sent = await this.whatsapp.send({
             to: person.phone,
             templateName: approved.bsp_template_name,
-            language: approved.language === 'hi' ? 'hi' : 'en',
+            language: notifyLanguage(approved.language),
             variables: [person.full_name, world.school],
             dltTemplateId: approved.dlt_template_id,
             idempotencyKey: row.idempotency_key,

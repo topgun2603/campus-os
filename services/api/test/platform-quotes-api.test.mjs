@@ -182,6 +182,13 @@ test('a quote for a lead: priced at the day’s list prices, numbered, valid thi
   assert.equal(rows[0].n, 2);
 });
 
+test('a quote prints in Tamil too', async () => {
+  const made = await post('platform/quotes', token.operator, quote({ leadId: id.lead, language: 'ta' }));
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  assert.equal(made.body.language, 'ta');
+  assert.equal((await get(`platform/quotes/${made.body.id}`, token.reader)).body.language, 'ta');
+});
+
 test('a quote keeps the prices it was made at', async () => {
   const before = (await get('platform/quotes', token.reader)).body.items.at(-1);
   assert.equal((await put('platform/products/school_erp/price', token.operator, { perStudentMonthPaise: 99_000 })).status, 200);
@@ -197,6 +204,7 @@ test('refused: neither or both recipients, a core module, a module outside the p
   assert.equal((await post('platform/quotes', token.operator, quote({ leadId: id.lead, products: ['lms'], modules: ['library'] }))).status, 422);
   assert.equal((await post('platform/quotes', token.operator, quote({ leadId: id.lead, validUntil: '2020-01-01' }))).status, 422);
   assert.equal((await post('platform/quotes', token.operator, quote({ leadId: randomUUID() }))).status, 404);
+  assert.equal((await post('platform/quotes', token.operator, quote({ leadId: id.lead, language: 'fr' }))).status, 400);
   assert.equal((await post('platform/quotes', token.operator, quote({ schoolId: id.platform }))).status, 404);
   assert.equal((await post('platform/quotes', token.operator, quote({ leadId: id.lead, products: [] }))).status, 400);
   assert.equal((await post('platform/quotes', token.operator, quote({ leadId: id.lead, students: 0 }))).status, 400);

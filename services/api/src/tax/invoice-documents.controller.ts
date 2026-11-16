@@ -51,7 +51,7 @@ export class InvoiceDocumentsController {
       'A tax invoice when the supply is taxable and a bill of supply when it is exempt ' +
       '(tuition), carrying the number from its series, the supplier’s GSTIN where the ' +
       'school has one, and on a tax invoice the place of supply and the CGST and SGST ' +
-      'or IGST split. English by default, Hindi with ?lang=hi. HTML by default, which ' +
+      'or IGST split. English by default, Tamil with ?lang=ta, Hindi with ?lang=hi. HTML by default, which ' +
       'prints from any browser; PDF needs Chromium, which this image does not ship, ' +
       'and answers 501 with a sentence. A guardian reads their own children’s, staff ' +
       'the children they reach. A draft is not a bill and is not found.',

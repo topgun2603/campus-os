@@ -65,6 +65,9 @@ import { readModulePrices, readPrices } from './products.service';
 const ENTITY = 'platform_quote';
 /** How long a quote holds when the operator does not say. */
 const DEFAULT_VALID_DAYS = 30;
+/** The languages a quote prints in, in the order the builder offers them. */
+const QUOTE_LANGUAGES = ['en', 'ta', 'hi'] as const;
+type QuoteLanguage = (typeof QUOTE_LANGUAGES)[number];
 
 // ------------------------------------------------------------------- DTOs
 
@@ -98,10 +101,10 @@ export class CreateQuote {
   @IsUUID()
   schoolId?: string;
 
-  @ApiPropertyOptional({ enum: ['en', 'hi'], default: 'en', description: 'The language the quote is printed in.' })
+  @ApiPropertyOptional({ enum: QUOTE_LANGUAGES, default: 'en', description: 'The language the quote is printed in.' })
   @IsOptional()
-  @IsIn(['en', 'hi'])
-  language?: 'en' | 'hi';
+  @IsIn(QUOTE_LANGUAGES)
+  language?: QuoteLanguage;
 
   @ApiPropertyOptional({ format: 'date', description: `Valid until this day. Omitted: ${DEFAULT_VALID_DAYS} days from today.` })
   @IsOptional()
@@ -125,7 +128,7 @@ export class Quote {
   @ApiProperty({ format: 'uuid', nullable: true, type: String }) schoolId!: string | null;
   @ApiProperty() recipientName!: string;
   @ApiProperty() students!: number;
-  @ApiProperty({ enum: ['en', 'hi'] }) language!: 'en' | 'hi';
+  @ApiProperty({ enum: QUOTE_LANGUAGES }) language!: QuoteLanguage;
   @ApiProperty({ type: [QuoteLine] }) lines!: QuoteLine[];
   @ApiProperty() perStudentMonthPaise!: number;
   @ApiProperty({ description: 'Students x per student, a month, before GST.' }) monthlyPaise!: number;
@@ -205,7 +208,7 @@ interface QuoteRow {
   school_id: string | null;
   recipient_name: string;
   students: number;
-  language: 'en' | 'hi';
+  language: QuoteLanguage;
   lines: QuoteLine[];
   per_student_month_paise: string;
   monthly_paise: string;

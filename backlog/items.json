@@ -8289,6 +8289,15 @@
         "S1-API-02"
       ],
       "notes": "Owner, 2026-11-15: \"for mobile login we should give email and password login also\". The parent, student and teacher apps offer, from the phone step, email and password against POST /v1/auth/password - the console's door, which already locks after ten failures and answers every refusal with one 401. No API change. The Learn app's open sign-in is unchanged (S4-MOB-24 has its own email link)."
+    },
+    {
+      "id": "S4-API-115",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Tamil beside English and Hindi in the API: WhatsApp and SMS wording, a phone that reports Tamil, quotes and invoices printed in Tamil",
+      "deps": [],
+      "notes": "Owner, 2026-11-16: Tamil (ta) is a third language everywhere the product offers English and Hindi, always listed English, Tamil, Hindi. The API side: NOTIFY_LANGUAGES en, ta, hi with Tamil wording for every event template (same two variables, name then school); a device may register locale ta and anything else is still refused; a Tamil reader gets the Tamil template when it is approved and English otherwise. Quotes (POST /v1/platform/quotes language) and fee and order invoice documents (?lang=ta) accept ta, the invoice paper has Tamil labels and Noto Sans Tamil / Latha in its font stack. Migration 0308 widens the whatsapp_template and platform_quote language CHECKs to en, ta, hi. OpenAPI regenerated. The console (S4-WEB-112), the learn site (S4-PUB-41) and the mobile apps (S4-MOB-38) are their own items. Tamil wording was written without a native review."
     }
   ]
 }

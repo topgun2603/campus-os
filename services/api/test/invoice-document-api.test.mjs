@@ -475,6 +475,18 @@ test('Hindi labels print with ?lang=hi, and an unknown language or format is ref
   assert.equal((await feeDoc('ashaMum', school.inv.kit, '?format=docx')).status, 400);
 });
 
+test('Tamil labels print with ?lang=ta', async () => {
+  const ta = await feeDoc('ashaMum', school.inv.kit, '?lang=ta');
+  assert.equal(ta.status, 200, ta.text);
+  assert.match(ta.text, /<html lang="ta">/);
+  assert.match(ta.text, /வரி விலைப்பட்டியல்/);
+  assert.match(ta.text, /வழங்கல் இடம்/);
+  assert.match(ta.text, /Noto Sans Tamil/);
+  assert.doesNotMatch(ta.text, /Tax Invoice|कर चालान/);
+  const bill = await feeDoc('ashaMum', school.inv.tuition, '?lang=ta');
+  assert.match(bill.text, /வழங்கல் பட்டியல்/);
+});
+
 test('a voided bill still prints, stamped, and a draft is not found', async () => {
   const v = await feeDoc('ashaMum', school.inv.voided);
   assert.equal(v.status, 200, v.text);

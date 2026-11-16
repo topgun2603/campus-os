@@ -26,7 +26,9 @@ import { gstStateName } from './gstin';
  */
 
 export type DocumentKind = 'tax_invoice' | 'bill_of_supply';
-export type PaperLanguage = 'en' | 'hi';
+/** English, Tamil, Hindi: the order a language is offered in. */
+export const PAPER_LANGUAGES = ['en', 'ta', 'hi'] as const;
+export type PaperLanguage = (typeof PAPER_LANGUAGES)[number];
 
 export interface PaperLine {
   description: string;
@@ -175,6 +177,33 @@ const LABELS: Record<PaperLanguage, Labels> = {
     refundedStamp: 'REFUNDED',
     footer: 'This is a computer-generated document.',
   },
+  ta: {
+    taxInvoice: 'வரி விலைப்பட்டியல்',
+    billOfSupply: 'வழங்கல் பட்டியல்',
+    billOfSupplyNote: 'வரி விலக்கு பெற்ற வழங்கல்',
+    invoiceNo: 'விலைப்பட்டியல் எண்',
+    date: 'தேதி',
+    dueDate: 'செலுத்த வேண்டிய தேதி',
+    supplier: 'வழங்குநர்',
+    gstin: 'GSTIN',
+    placeOfSupply: 'வழங்கல் இடம்',
+    billedTo: 'பெறுநர்',
+    description: 'விவரம்',
+    sacHsn: 'SAC / HSN',
+    qty: 'அளவு',
+    taxableValue: 'வரிக்குட்பட்ட மதிப்பு',
+    concession: 'கழிக்க: சலுகைகள்',
+    totalTaxable: 'வரிக்குட்பட்ட மதிப்பு',
+    cgst: 'CGST',
+    sgst: 'SGST',
+    igst: 'IGST',
+    total: 'மொத்தம்',
+    paid: 'செலுத்தியது',
+    balance: 'செலுத்த வேண்டிய மீதி',
+    voidStamp: 'ரத்து',
+    refundedStamp: 'பணம் திருப்பப்பட்டது',
+    footer: 'இது கணினியால் உருவாக்கப்பட்ட ஆவணம்.',
+  },
   hi: {
     taxInvoice: 'कर चालान',
     billOfSupply: 'आपूर्ति का बिल',
@@ -223,8 +252,8 @@ export function paperFilename(number: string, extension: 'html' | 'pdf'): string
  * The page.
  *
  * Inline styles and no external anything: it is printed by a browser that may
- * have no network, and the Devanagari falls back through the fonts a school's
- * office machine is likely to have.
+ * have no network, and the Tamil and Devanagari fall back through the fonts a
+ * school's office machine is likely to have.
  */
 export function renderPaper(paper: InvoicePaper, language: PaperLanguage): string {
   const t = LABELS[language];
@@ -278,7 +307,7 @@ export function renderPaper(paper: InvoicePaper, language: PaperLanguage): strin
 <title>${e(paper.number)}</title>
 <style>
   @page { size: A4; margin: 16mm; }
-  body { font-family: 'Noto Sans Devanagari', 'Nirmala UI', Mangal, 'Segoe UI', Arial, sans-serif;
+  body { font-family: 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Nirmala UI', Mangal, Latha, 'Segoe UI', Arial, sans-serif;
          color: #14181f; margin: 0; font-size: 10.5pt; }
   .sheet { position: relative; }
   h1 { font-size: 17pt; margin: 0; }

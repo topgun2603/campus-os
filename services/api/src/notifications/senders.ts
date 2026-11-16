@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import type { NotifyLanguage } from './templates';
 import { createSign } from 'node:crypto';
 import { isPaused } from '../common/integration-pauses';
 
@@ -220,7 +221,7 @@ export interface WhatsAppTemplateMessage {
   readonly to: string;
   /** The provider's approved name for the template. */
   readonly templateName: string;
-  readonly language: 'en' | 'hi';
+  readonly language: NotifyLanguage;
   /** In order: {{1}}, {{2}}, ... */
   readonly variables: readonly string[];
   /** The DLT-style id recorded against the wording, for the provider's records. */

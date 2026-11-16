@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 423 items, 793.2 engineer-days
+Weeks 15-22 - 424 items, 793.7 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -790,3 +790,4 @@ Weeks 15-22 - 423 items, 793.2 engineer-days
 | `S4-WEB-108` | WEB | 1 | Timetable creator: a class's plan for all its sections, or a section's own subjects and periods | S4-API-112 |
 | `S4-MOB-32` | MOB | 2 | The parent app shows the term result: subject totals, internal marks by component, and the report card | S4-API-109, S3-API-31 |
 | `S4-MOB-33` | MOB | 1 | Sign in to the school apps with email and password beside the phone code | S1-API-02 |
+| `S4-API-115` | API | 0.5 | Tamil beside English and Hindi in the API: WhatsApp and SMS wording, a phone that reports Tamil, quotes and invoices printed in Tamil | - |

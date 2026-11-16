@@ -741,9 +741,17 @@ test('WhatsApp goes only from an approved template, in the person’s language, 
 
   const listed = await get('/v1/notifications/whatsapp-templates', 'principal');
   assert.equal(listed.status, 200);
-  assert.equal(listed.body.length, 20, 'ten events in two languages');
+  assert.equal(listed.body.length, 30, 'ten events in three languages');
   assert.ok(listed.body.every((t) => !t.usable));
   assert.match(listed.body.find((t) => t.key === 'notify_homework' && t.language === 'hi').body, /\{\{1\}\}/);
+  // English, Tamil, Hindi: the order a school is offered them in.
+  assert.deepEqual(
+    listed.body.filter((t) => t.key === 'notify_homework').map((t) => t.language),
+    ['en', 'ta', 'hi'],
+  );
+  const tamil = listed.body.find((t) => t.key === 'notify_homework' && t.language === 'ta').body;
+  assert.match(tamil, /வீட்டுப்பாடம்/);
+  assert.equal(tamil.match(/\{\{[0-9]+\}\}/g).join(), '{{1}},{{2}}', 'the name, then the school');
 
   // Approving without the provider's name is refused.
   const bad = await put('/v1/notifications/whatsapp-templates/notify_homework/en', 'principal', {
@@ -779,7 +787,23 @@ test('WhatsApp goes only from an approved template, in the person’s language, 
   assert.equal(whatsapp.sent[1].templateName, 'school_homework_hi_v1');
   assert.equal(whatsapp.sent[1].language, 'hi');
 
-  assert.equal((await audit('whatsapp_template.set')).length, 2);
+  // The app switches to Tamil; until Tamil is approved, English goes.
+  await register('parent', 'phone-o', { locale: 'ta' });
+  await send('wa-4');
+  await notifications.dispatchDue(school.tenantId);
+  assert.equal(whatsapp.sent[2].templateName, 'school_homework_en_v1');
+  const ta = await put('/v1/notifications/whatsapp-templates/notify_homework/ta', 'principal', {
+    status: 'approved',
+    bspTemplateName: 'school_homework_ta_v1',
+  });
+  assert.equal(ta.status, 200, JSON.stringify(ta.body));
+  assert.equal(ta.body.language, 'ta');
+  await send('wa-5');
+  await notifications.dispatchDue(school.tenantId);
+  assert.equal(whatsapp.sent[3].templateName, 'school_homework_ta_v1');
+  assert.equal(whatsapp.sent[3].language, 'ta');
+
+  assert.equal((await audit('whatsapp_template.set')).length, 3);
 });
 
 test('the template list is for the school’s administrators, not a parent', async () => {
@@ -789,6 +813,28 @@ test('the template list is for the school’s administrators, not a parent', asy
     403,
   );
   assert.equal((await put('/v1/notifications/whatsapp-templates/nope/en', 'principal', { status: 'draft' })).status, 404);
+  // A language the product does not write in is not a template either.
+  assert.equal(
+    (await put('/v1/notifications/whatsapp-templates/notify_homework/fr', 'principal', { status: 'draft' })).status,
+    404,
+  );
+});
+
+test('a phone may report Tamil, Hindi or English, and nothing else', async () => {
+  for (const locale of ['en', 'ta', 'hi']) {
+    const { status } = await put('/v1/me/devices', 'parent', device(`phone-lang-${locale}`, { locale }));
+    assert.equal(status, 204, locale);
+  }
+  const { rows: stored } = await owner.query(
+    "SELECT locale FROM device_token WHERE installation_id = 'phone-lang-ta'",
+  );
+  assert.equal(stored[0].locale, 'ta');
+  for (const locale of ['fr', 'TA', 'tamil']) {
+    const { status } = await put('/v1/me/devices', 'parent', device(`phone-lang-bad`, { locale }));
+    assert.equal(status, 400, locale);
+  }
+  // Out of the way of the tests that count what a parent's phones receive.
+  await owner.query("DELETE FROM device_token WHERE installation_id LIKE 'phone-lang-%'");
 });
 
 test('a WhatsApp provider error is retried; SMS from a school with no registered sender is skipped', async () => {

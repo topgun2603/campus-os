@@ -1,11 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
+import { PAPER_LANGUAGES, type PaperLanguage } from './invoice-paper';
 
 export class InvoiceDocumentQuery {
-  @ApiPropertyOptional({ enum: ['en', 'hi'], default: 'en', description: 'The language of the labels.' })
+  @ApiPropertyOptional({ enum: PAPER_LANGUAGES, default: 'en', description: 'The language of the labels.' })
   @IsOptional()
-  @IsIn(['en', 'hi'])
-  lang?: 'en' | 'hi';
+  @IsIn(PAPER_LANGUAGES)
+  lang?: PaperLanguage;
 
   @ApiPropertyOptional({
     enum: ['html', 'pdf'],

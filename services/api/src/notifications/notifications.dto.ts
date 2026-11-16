@@ -12,9 +12,10 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { EVENT_KINDS } from './events';
+import { NOTIFY_LANGUAGES } from './templates';
 
 const FLAVOURS = ['parent', 'student', 'teacher'] as const;
-const LANGUAGES = ['en', 'hi'] as const;
+const LANGUAGES = NOTIFY_LANGUAGES;
 
 export class RegisterDevice {
   @ApiProperty({
