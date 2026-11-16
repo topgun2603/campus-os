@@ -17686,6 +17686,20 @@
             },
             "type": "array"
           },
+          "sectionCells": {
+            "description": "Only where a section differs from its class; every other section follows the class.",
+            "items": {
+              "$ref": "#/components/schemas/SectionCurriculumCell"
+            },
+            "type": "array"
+          },
+          "sections": {
+            "description": "Active sections, in class order.",
+            "items": {
+              "$ref": "#/components/schemas/CurriculumSection"
+            },
+            "type": "array"
+          },
           "subjects": {
             "items": {
               "$ref": "#/components/schemas/TimetableSubject"
@@ -17696,7 +17710,9 @@
         "required": [
           "classes",
           "subjects",
-          "cells"
+          "cells",
+          "sections",
+          "sectionCells"
         ],
         "type": "object"
       },
@@ -17742,6 +17758,28 @@
           "id",
           "name",
           "sections"
+        ],
+        "type": "object"
+      },
+      "CurriculumSection": {
+        "properties": {
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "A",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "classId",
+          "name"
         ],
         "type": "object"
       },
@@ -46345,6 +46383,34 @@
         ],
         "type": "object"
       },
+      "SectionCurriculumCell": {
+        "properties": {
+          "periodsPerWeek": {
+            "description": "The section’s own periods a week; null when not taken.",
+            "nullable": true,
+            "type": "number"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "taken": {
+            "description": "False: the section does not take this subject of its class.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sectionId",
+          "subjectId",
+          "taken",
+          "periodsPerWeek"
+        ],
+        "type": "object"
+      },
       "SectionMapping": {
         "properties": {
           "fromSectionId": {
@@ -47113,6 +47179,10 @@
           "academicYear": {
             "example": "2026-27",
             "type": "string"
+          },
+          "applyToAllSections": {
+            "description": "Every section takes the subjects named as the class does: their own exceptions for them are removed.",
+            "type": "boolean"
           },
           "branchId": {
             "format": "uuid",
@@ -47976,6 +48046,56 @@
         "required": [
           "status",
           "reason"
+        ],
+        "type": "object"
+      },
+      "SetSectionCurriculum": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "cells": {
+            "description": "Only the subjects named change.",
+            "items": {
+              "$ref": "#/components/schemas/SetSectionCurriculumCell"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "branchId",
+          "academicYear",
+          "cells"
+        ],
+        "type": "object"
+      },
+      "SetSectionCurriculumCell": {
+        "properties": {
+          "periodsPerWeek": {
+            "description": "When taken: the section’s own periods a week, or null to follow the class.",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "taken": {
+            "description": "False: the section does not take this subject.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subjectId",
+          "taken",
+          "periodsPerWeek"
         ],
         "type": "object"
       },
@@ -101609,6 +101729,59 @@
           }
         ],
         "summary": "Every class at a campus and the periods a week it takes of each subject",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/v1/timetable/curriculum/sections/{sectionId}": {
+      "put": {
+        "description": "A cell that matches the class removes the exception, so the section follows its class again.",
+        "operationId": "setSectionCurriculum",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSectionCurriculum"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Curriculum"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A subject the section’s class does not take, or one named twice."
+          },
+          "404": {
+            "description": "No such section at this campus in that year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Where one section differs from its class: a subject it does not take, or its own periods a week. Audited.",
         "tags": [
           "timetable"
         ]

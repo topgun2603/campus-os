@@ -1008,6 +1008,120 @@ test('the curriculum refuses what is not here, and those who may not', async () 
   assert.equal(sci, 4, 'nothing above changed a number');
 });
 
+// ------------------------------------------- a section that differs from its class (S4-API-112)
+
+const sectionBody = (cells) => ({ branchId: s.main, academicYear: YEAR, cells });
+const ownOf = (body, sectionId) =>
+  Object.fromEntries(body.sectionCells.filter((c) => c.sectionId === sectionId).map((c) => [c.subjectId, c]));
+
+test('a section drops a subject or takes its own count, audited; matching the class removes the exception', async () => {
+  const eight = await gradeEight();
+  const set = await put('principal', `/curriculum/sections/${s.eightB}`, sectionBody([
+    { subjectId: s.sci, taken: false, periodsPerWeek: null },
+    { subjectId: s.eng, taken: true, periodsPerWeek: 3 },
+  ]));
+  assert.equal(set.status, 200, JSON.stringify(set.body));
+  const own = ownOf(set.body, s.eightB);
+  assert.deepEqual([own[s.sci].taken, own[s.sci].periodsPerWeek], [false, null]);
+  assert.deepEqual([own[s.eng].taken, own[s.eng].periodsPerWeek], [true, 3]);
+  assert.deepEqual(Object.keys(ownOf(set.body, s.eightA)), [], 'the other section follows its class');
+  assert.ok(set.body.sections.some((x) => x.id === s.eightB && x.classId === eight));
+
+  const [event] = await audited('timetable.section_curriculum_set', s.eightB);
+  assert.equal(event.actor_label, 'Rekha Principal');
+  assert.deepEqual(event.after, { [s.sci]: 'not taken', [s.eng]: '3' });
+
+  // English back at the class's 5, and with no count of its own: both follow the class.
+  const back = await put('principal', `/curriculum/sections/${s.eightB}`, sectionBody([
+    { subjectId: s.eng, taken: true, periodsPerWeek: 5 },
+  ]));
+  assert.equal(back.status, 200);
+  assert.deepEqual(Object.keys(ownOf(back.body, s.eightB)), [s.sci]);
+
+  // The class saved for all sections takes Science back into 8-B.
+  const all = await put('principal', `/curriculum/${eight}`, {
+    branchId: s.main,
+    academicYear: YEAR,
+    applyToAllSections: true,
+    cells: [{ subjectId: s.sci, periodsPerWeek: 4 }],
+  });
+  assert.equal(all.status, 200, JSON.stringify(all.body));
+  assert.deepEqual(Object.keys(ownOf(all.body, s.eightB)), []);
+  const { rows: [classEvent] } = await owner.query(
+    `SELECT summary FROM audit_event WHERE action = 'timetable.curriculum_set' AND entity_id = $1
+      ORDER BY occurred_at DESC LIMIT 1`,
+    [eight],
+  );
+  assert.match(classEvent.summary,/for all sections \(1 section exception removed\)/);
+});
+
+test('saving a class without "all sections" leaves the sections that differ as they are', async () => {
+  const eight = await gradeEight();
+  await put('principal', `/curriculum/sections/${s.eightB}`, sectionBody([{ subjectId: s.sci, taken: true, periodsPerWeek: 2 }]));
+  const kept = await put('principal', `/curriculum/${eight}`, {
+    branchId: s.main,
+    academicYear: YEAR,
+    cells: [{ subjectId: s.sci, periodsPerWeek: 4 }],
+  });
+  assert.equal(ownOf(kept.body, s.eightB)[s.sci].periodsPerWeek, 2);
+  await put('principal', `/curriculum/sections/${s.eightB}`, sectionBody([{ subjectId: s.sci, taken: true, periodsPerWeek: null }]));
+});
+
+test('a section exception is refused for a subject its class does not take, and for those who may not', async () => {
+  const eight = await gradeEight();
+  const [german] = (
+    await owner.query(
+      `INSERT INTO subject (tenant_id, branch_id, academic_year, code, name, ordinal, active)
+       SELECT tenant_id, branch_id, academic_year, 'FRE', 'French', 98, false FROM class WHERE id = $1
+       RETURNING id`,
+      [eight],
+    )
+  ).rows;
+  const untaken = await put('principal', `/curriculum/sections/${s.eightA}`, sectionBody([
+    { subjectId: german.id, taken: true, periodsPerWeek: 2 },
+  ]));
+  assert.equal(untaken.status, 400);
+  assert.match(untaken.body.message, /only differ about a subject its class takes/);
+  const twice = await put('principal', `/curriculum/sections/${s.eightA}`, sectionBody([
+    { subjectId: s.sci, taken: false, periodsPerWeek: null },
+    { subjectId: s.sci, taken: true, periodsPerWeek: 2 },
+  ]));
+  assert.equal(twice.status, 400);
+  const zero = await put('principal', `/curriculum/sections/${s.eightA}`, sectionBody([{ subjectId: s.sci, taken: true, periodsPerWeek: 0 }]));
+  assert.equal(zero.status, 400);
+  assert.equal((await put('principal', `/curriculum/sections/${randomUUID()}`, sectionBody([]))).status, 404);
+  assert.equal((await put('teacher', `/curriculum/sections/${s.eightA}`, sectionBody([]))).status, 403);
+  assert.equal((await put('northHead', `/curriculum/sections/${s.eightA}`, sectionBody([]))).status, 403);
+  const rows = await owner.query('SELECT count(*)::int AS n FROM section_subject WHERE section_id = $1', [s.eightA]);
+  assert.equal(rows.rows[0].n, 0, 'nothing refused was written');
+
+  // The schema's own floor: no exception for a subject the class does not take.
+  await assert.rejects(
+    owner.query(
+      `INSERT INTO section_subject (tenant_id, branch_id, section_id, class_id, subject_id, taken)
+       SELECT tenant_id, branch_id, id, class_id, $2, false FROM section WHERE id = $1`,
+      [s.eightA, german.id],
+    ),
+    /section_subject_class_takes_it/,
+  );
+});
+
+test('another school reads zero rows of a section’s own subjects', async () => {
+  await put('principal', `/curriculum/sections/${s.eightB}`, sectionBody([{ subjectId: s.sci, taken: false, periodsPerWeek: null }]));
+  const app = new pg.Client({ connectionString: appUrl.toString() });
+  await app.connect();
+  try {
+    await app.query('BEGIN');
+    await app.query("SELECT set_config('app.tenant_id', $1, true)", [s.rivalTenant]);
+    const seen = await app.query('SELECT count(*)::int AS n FROM section_subject');
+    assert.equal(seen.rows[0].n, 0);
+    await app.query('ROLLBACK');
+  } finally {
+    await app.end();
+  }
+  await put('principal', `/curriculum/sections/${s.eightB}`, sectionBody([{ subjectId: s.sci, taken: true, periodsPerWeek: null }]));
+});
+
 // ------------------------------------------- the whole day at once (S4-API-53)
 
 const dayOf = async () => (await get('principal', `/periods?branchId=${s.main}&academicYear=${YEAR}`)).body.items;

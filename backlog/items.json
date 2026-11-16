@@ -8190,6 +8190,17 @@
       "notes": "Owner, 2026-11-15: \"Teachers can send messages to the group of classes they teach, individually and by class groups\"; two groups per section. Migration 0306: chat_channel.audience ('parents'|'pupils') required exactly for kind=section, one of each per section (existing section channels become 'pupils', or 'parents' when they seated only guardians; no roster moved). Rosters follow the register in the database, as course discussions do (0052): triggers on student, student_guardian, timetable_entry, section and staff re-seat; chat_section_teacher (class teacher or timetabled, on the staff register) is the one definition of who teaches a section and chat_teaches now calls it. The class teacher moderates (else the opener); guardians in Parents and pupils in Pupils are members who post. GET /v1/chat/my-classes (chat R) and POST /v1/chat/sections/:id/groups {audience} (chat W, idempotent, audited); channel JSON gains audience. One-to-one (/chat/direct) unchanged. Mobile: S4-MOB-35."
     },
     {
+      "id": "S4-API-112",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A section's own subjects: one that it does not take, or its own periods a week, beside its class's plan",
+      "deps": [
+        "S4-API-52"
+      ],
+      "notes": "Owner, 2026-11-16: \"in creating a time table, we are creating only for the classes not for the sections ... for some sections some subjects will not come for them\". 0307 section_subject: an exception per section and subject (taken=false, or taken with its own periods_per_week); no row follows the class. FK onto class_subject, so a section can only differ about a subject its class takes and untaking it from the class drops the exceptions. GET /v1/timetable/curriculum adds sections and sectionCells; PUT /curriculum/:classId takes applyToAllSections (clears the exceptions for the subjects named); PUT /curriculum/sections/:sectionId sets a section's cells, a cell matching the class removing the exception. roles_audit W on the campus, audited."
+    },
+    {
       "id": "S4-WEB-106",
       "slice": 4,
       "area": "WEB",

@@ -21,7 +21,18 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsInt, IsUUID, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Max,
+  Min,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
 import { RequirePermission } from '../authz/permission.decorator';
 import { DatabaseService } from '../database/database.service';
 import { TeacherQuery, TimetableSubject } from './teachers';
@@ -36,6 +47,12 @@ import { TeacherQuery, TimetableSubject } from './teachers';
  * and drops only the count, so the solver leaves it out. Taking a subject away
  * from a class altogether stays on the academic screen, where it always was.
  *
+ * A section can differ from its class (owner, 2026-11-16, S4-API-112): not
+ * take one of the class's subjects, or take it a different number of periods
+ * a week. Those exceptions are section_subject rows (0307); a section with
+ * none follows its class. Saving a class "for all sections" clears the
+ * exceptions for the subjects it names.
+ *
  * Read at student_records:R and written at roles_audit:W against the campus,
  * like the rest of the timetable.
  */
@@ -43,6 +60,20 @@ export class CurriculumClass {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ example: 'Grade 8' }) name!: string;
   @ApiProperty({ description: 'Sections in it: each one takes the whole curriculum.' }) sections!: number;
+}
+
+export class CurriculumSection {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) classId!: string;
+  @ApiProperty({ example: 'A' }) name!: string;
+}
+
+export class SectionCurriculumCell {
+  @ApiProperty({ format: 'uuid' }) sectionId!: string;
+  @ApiProperty({ format: 'uuid' }) subjectId!: string;
+  @ApiProperty({ description: 'False: the section does not take this subject of its class.' }) taken!: boolean;
+  @ApiProperty({ nullable: true, type: Number, description: 'The section’s own periods a week; null when not taken.' })
+  periodsPerWeek!: number | null;
 }
 
 export class CurriculumCell {
@@ -56,6 +87,13 @@ export class Curriculum {
   @ApiProperty({ type: [CurriculumClass] }) classes!: CurriculumClass[];
   @ApiProperty({ type: [TimetableSubject] }) subjects!: TimetableSubject[];
   @ApiProperty({ type: [CurriculumCell] }) cells!: CurriculumCell[];
+  @ApiProperty({ type: [CurriculumSection], description: 'Active sections, in class order.' })
+  sections!: CurriculumSection[];
+  @ApiProperty({
+    type: [SectionCurriculumCell],
+    description: 'Only where a section differs from its class; every other section follows the class.',
+  })
+  sectionCells!: SectionCurriculumCell[];
 }
 
 export class SetCurriculumCell {
@@ -76,6 +114,45 @@ export class SetClassCurriculum extends TeacherQuery {
   @ValidateNested({ each: true })
   @Type(() => SetCurriculumCell)
   cells!: SetCurriculumCell[];
+
+  @ApiProperty({
+    required: false,
+    description: 'Every section takes the subjects named as the class does: their own exceptions for them are removed.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  applyToAllSections?: boolean;
+}
+
+export class SetSectionCurriculumCell {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() subjectId!: string;
+
+  @ApiProperty({ description: 'False: the section does not take this subject.' })
+  @IsBoolean()
+  taken!: boolean;
+
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    minimum: 1,
+    maximum: 60,
+    description: 'When taken: the section’s own periods a week, or null to follow the class.',
+  })
+  @ValidateIf((_, v) => v !== null)
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  periodsPerWeek!: number | null;
+}
+
+export class SetSectionCurriculum extends TeacherQuery {
+  @ApiProperty({ type: [SetSectionCurriculumCell], description: 'Only the subjects named change.' })
+  @IsArray()
+  @ArrayMaxSize(60)
+  @ValidateNested({ each: true })
+  @Type(() => SetSectionCurriculumCell)
+  cells!: SetSectionCurriculumCell[];
 }
 
 @Injectable()
@@ -101,10 +178,30 @@ export class CurriculumService {
           WHERE c.branch_id = $1 AND c.academic_year = $2`,
         [query.branchId, query.academicYear],
       );
+      const sections = await client.query<{ id: string; class_id: string; name: string }>(
+        `SELECT s.id, s.class_id, s.name
+           FROM section s JOIN class c ON c.id = s.class_id
+          WHERE c.branch_id = $1 AND c.academic_year = $2 AND c.active AND s.active
+          ORDER BY c.ordinal, c.name, s.name`,
+        [query.branchId, query.academicYear],
+      );
+      const own = await client.query<{ section_id: string; subject_id: string; taken: boolean; periods_per_week: number | null }>(
+        `SELECT ss.section_id, ss.subject_id, ss.taken, ss.periods_per_week
+           FROM section_subject ss JOIN class c ON c.id = ss.class_id
+          WHERE c.branch_id = $1 AND c.academic_year = $2`,
+        [query.branchId, query.academicYear],
+      );
       return {
         classes: classes.rows.map((c) => ({ id: c.id, name: c.name, sections: Number(c.sections) })),
         subjects: subjects.rows,
         cells: cells.rows.map((r) => ({ classId: r.class_id, subjectId: r.subject_id, periodsPerWeek: r.periods_per_week })),
+        sections: sections.rows.map((s) => ({ id: s.id, classId: s.class_id, name: s.name })),
+        sectionCells: own.rows.map((r) => ({
+          sectionId: r.section_id,
+          subjectId: r.subject_id,
+          taken: r.taken,
+          periodsPerWeek: r.periods_per_week,
+        })),
       };
     });
   }
@@ -156,14 +253,99 @@ export class CurriculumService {
           cell.periodsPerWeek,
         ]);
       }
+      let cleared = 0;
+      if (body.applyToAllSections && ids.length) {
+        const gone = await client.query('DELETE FROM section_subject WHERE class_id = $1 AND subject_id = ANY($2::uuid[])', [
+          classId,
+          ids,
+        ]);
+        cleared = gone.rowCount ?? 0;
+      }
       const total = body.cells.reduce((n, c) => n + (c.periodsPerWeek ?? 0), 0);
       audit({
         action: 'timetable.curriculum_set',
         entityType: 'class',
         entityId: classId,
-        summary: `${klass.rows[0].name}: ${body.cells.length} subject${body.cells.length === 1 ? '' : 's'} set, ${total} periods a week among them`,
+        summary:
+          `${klass.rows[0].name}: ${body.cells.length} subject${body.cells.length === 1 ? '' : 's'} set, ${total} periods a week among them` +
+          (body.applyToAllSections
+            ? `, for all sections${cleared ? ` (${cleared} section exception${cleared === 1 ? '' : 's'} removed)` : ''}`
+            : ''),
         before: Object.fromEntries(before.rows.map((r) => [r.subject_id, r.periods_per_week])),
         after: Object.fromEntries(body.cells.map((c) => [c.subjectId, c.periodsPerWeek])),
+      });
+    });
+    return this.read(body);
+  }
+
+  /**
+   * One section's exceptions to its class. A cell that ends up saying what
+   * the class says - taken, at the class's count or with no count of its own -
+   * removes the exception rather than storing a copy, so a later change to
+   * the class still reaches the section.
+   */
+  async setSection(sectionId: string, body: SetSectionCurriculum): Promise<Curriculum> {
+    const ids = body.cells.map((c) => c.subjectId);
+    if (new Set(ids).size !== ids.length) throw new BadRequestException('Each subject once.');
+
+    await this.db.mutate(async (client, audit) => {
+      const found = await client.query<{ class_id: string; label: string }>(
+        `SELECT s.class_id, c.name || '-' || s.name AS label
+           FROM section s JOIN class c ON c.id = s.class_id
+          WHERE s.id = $1 AND c.branch_id = $2 AND c.academic_year = $3
+          FOR UPDATE OF s`,
+        [sectionId, body.branchId, body.academicYear],
+      );
+      const section = found.rows[0];
+      if (!section) throw new NotFoundException('No such section at this campus in that year.');
+
+      const plan = await client.query<{ subject_id: string; periods_per_week: number | null; name: string }>(
+        `SELECT cs.subject_id, cs.periods_per_week, sub.name
+           FROM class_subject cs JOIN subject sub ON sub.id = cs.subject_id
+          WHERE cs.class_id = $1 AND cs.subject_id = ANY($2::uuid[])`,
+        [section.class_id, ids],
+      );
+      const classPlan = new Map(plan.rows.map((r) => [r.subject_id, r]));
+      const missing = ids.filter((id) => !classPlan.has(id));
+      if (missing.length) {
+        throw new BadRequestException(
+          `The class of ${section.label} does not take ${missing.length === 1 ? 'one of these subjects' : `${missing.length} of these subjects`}. ` +
+            'A section can only differ about a subject its class takes.',
+        );
+      }
+
+      const before = await client.query<{ subject_id: string; taken: boolean; periods_per_week: number | null }>(
+        'SELECT subject_id, taken, periods_per_week FROM section_subject WHERE section_id = $1 AND subject_id = ANY($2::uuid[])',
+        [sectionId, ids],
+      );
+      const after: Record<string, string> = {};
+      for (const cell of body.cells) {
+        const klass = classPlan.get(cell.subjectId)!;
+        const follows = cell.taken && (cell.periodsPerWeek === null || cell.periodsPerWeek === klass.periods_per_week);
+        if (follows) {
+          await client.query('DELETE FROM section_subject WHERE section_id = $1 AND subject_id = $2', [sectionId, cell.subjectId]);
+          after[cell.subjectId] = 'class';
+          continue;
+        }
+        await client.query(
+          `INSERT INTO section_subject (tenant_id, branch_id, section_id, class_id, subject_id, taken, periods_per_week)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
+           ON CONFLICT (tenant_id, section_id, subject_id)
+           DO UPDATE SET taken = EXCLUDED.taken, periods_per_week = EXCLUDED.periods_per_week, updated_at = now()`,
+          [body.branchId, sectionId, section.class_id, cell.subjectId, cell.taken, cell.taken ? cell.periodsPerWeek : null],
+        );
+        after[cell.subjectId] = cell.taken ? String(cell.periodsPerWeek) : 'not taken';
+      }
+      const dropped = body.cells.filter((c) => !c.taken).map((c) => classPlan.get(c.subjectId)!.name);
+      audit({
+        action: 'timetable.section_curriculum_set',
+        entityType: 'section',
+        entityId: sectionId,
+        summary:
+          `${section.label}: ${body.cells.length} subject${body.cells.length === 1 ? '' : 's'} set` +
+          (dropped.length ? `, does not take ${dropped.join(', ')}` : ''),
+        before: Object.fromEntries(before.rows.map((r) => [r.subject_id, r.taken ? String(r.periods_per_week) : 'not taken'])),
+        after,
       });
     });
     return this.read(body);
@@ -197,5 +379,22 @@ export class CurriculumController {
   @ApiNotFoundResponse({ description: 'No such class at this campus in that year.' })
   set(@Param('classId', new ParseUUIDPipe()) classId: string, @Body() body: SetClassCurriculum): Promise<Curriculum> {
     return this.curriculum.set(classId, body);
+  }
+
+  @Put('sections/:sectionId')
+  @RequirePermission({ module: 'roles_audit', level: 'W', row: { kind: 'branch', from: 'body', key: 'branchId' } })
+  @ApiOperation({
+    operationId: 'setSectionCurriculum',
+    summary: 'Where one section differs from its class: a subject it does not take, or its own periods a week. Audited.',
+    description: 'A cell that matches the class removes the exception, so the section follows its class again.',
+  })
+  @ApiOkResponse({ type: Curriculum })
+  @ApiBadRequestResponse({ description: 'A subject the section’s class does not take, or one named twice.' })
+  @ApiNotFoundResponse({ description: 'No such section at this campus in that year.' })
+  setSection(
+    @Param('sectionId', new ParseUUIDPipe()) sectionId: string,
+    @Body() body: SetSectionCurriculum,
+  ): Promise<Curriculum> {
+    return this.curriculum.setSection(sectionId, body);
   }
 }
