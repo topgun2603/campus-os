@@ -1,4 +1,5 @@
 import type { MarkEntry, MarkRow } from './marks.source.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Mark entry's own arithmetic, kept out of the components so the tests can
@@ -82,7 +83,7 @@ export function showStamp(iso: string | null, locale: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+  return new Intl.DateTimeFormat(intlTag(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

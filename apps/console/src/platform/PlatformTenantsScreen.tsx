@@ -19,6 +19,7 @@ import { ImpersonationError } from './impersonation.source.js';
 import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impersonation.source.js';
 import { DateTimeInput } from '../ui/index.js';
 import { FormDialog, FormFrame, Segmented } from './FormDialog.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Schools, plans and MRR (S4-PLT-01, on S4-API-07).
@@ -455,7 +456,7 @@ function Overview({ overview, plans, t }: { overview: TenantOverview; plans: Pla
 
 /** A date as a person reads it: "1 Nov 2026". */
 export const day = (iso: string, locale = 'en'): string =>
-  new Date(iso).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+  new Date(iso).toLocaleDateString(intlTag(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

@@ -10,6 +10,7 @@ import type { IconName } from '../shell/icons.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
 import { AlertsBanner, DatabasePanel, HistoryPanel, JobsPanel, VitalsPanel, WorkPanel, type HealthHistory } from './HealthPanels.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Integrations (S4-PLT-16) and system health (S4-PLT-18), one read, two
@@ -203,7 +204,7 @@ export function SystemScreen({ source, section }: { source: SystemSource; sectio
                 <span className="text-body text-white/75">{s.environment(data.environment, data.version)}</span>
               </span>
               <span className="relative text-meta text-white/70">
-                {s.checkedAt(new Date(data.checkedAt).toLocaleTimeString(locale === 'hi' ? 'hi-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}
+                {s.checkedAt(new Date(data.checkedAt).toLocaleTimeString(intlTag(locale), { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}
               </span>
             </section>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -277,7 +278,7 @@ function IntegrationCard({
   const [refused, setRefused] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
   const look = item.paused ? PAUSED_LOOK : INTEGRATION_LOOK[item.state];
-  const tag = locale === 'hi' ? 'hi-IN' : 'en-IN';
+  const tag = intlTag(locale);
   const day = (iso: string) => new Date(iso).toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
   const moment = (iso: string) =>
     new Date(iso).toLocaleString(tag, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

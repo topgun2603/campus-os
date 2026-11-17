@@ -1,5 +1,6 @@
 import type { PlannerStrings } from '../i18n/exam-planner.strings.js';
 import type { DateSheet, DateSheetChange, DateSheetRow, ExamPlanClass, PlannerClass } from './planner.source.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * The planner's own arithmetic, kept out of the components so the tests can
@@ -158,7 +159,7 @@ export const classesOf = (all: readonly PlannerClass[], branchId: string | undef
 export function showDay(day: string, locale: string): string {
   const [y, m, d] = day.split('-').map(Number);
   if (!y || !m || !d) return day;
-  return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+  return new Intl.DateTimeFormat(intlTag(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

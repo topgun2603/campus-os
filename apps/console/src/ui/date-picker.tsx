@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Calendar, dateToDay, dayToDate } from './calendar.js';
 import { Popover } from './popover.js';
 import { cn } from '../lib/cn.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * A date field: a button that shows the chosen day and opens a Calendar in a
@@ -41,7 +42,7 @@ export function DatePicker({
   const [open, setOpen] = useState(false);
   const selected = value ? dayToDate(value) : undefined;
   const shown = selected
-    ? new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+    ? new Intl.DateTimeFormat(intlTag(locale), {
         day: 'numeric',
         month: 'short',
         year: 'numeric',

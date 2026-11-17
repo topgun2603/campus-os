@@ -7,6 +7,7 @@ import { useLanguage, useStrings } from '../i18n/context.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Message usage (owner, 2026-11-02, S4-PLT-30): texts and WhatsApp messages
@@ -112,7 +113,7 @@ export function MessagesScreen({ source }: { source: MessagesSource }) {
           : data.items.length === 0
             ? { kind: 'empty', what: s.empty, action: s.checkAgain, onAction: load }
             : { kind: 'ready' };
-  const n = (v: number) => v.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN');
+  const n = (v: number) => v.toLocaleString(intlTag(locale));
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-screen="message-usage">

@@ -12,6 +12,7 @@ import { day } from './PlatformTenantsScreen.js';
 import { MODULE_ICONS } from './ModuleTiles.js';
 import { SupportError } from './support.source.js';
 import type { ModuleUsageOverview, SchoolModuleUsage } from './support.source.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Module usage per school (S4-PLT-40), under adoption health: for each
@@ -168,7 +169,7 @@ function SchoolUsage({ school, t, windowDays }: { school: SchoolModuleUsage; t: 
             </span>
             <span className="flex items-baseline gap-3 text-meta">
               <span className="text-[18px] font-extrabold leading-none tabular-nums text-foreground" data-part="actions">
-                {m.actions.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN')}
+                {m.actions.toLocaleString(intlTag(locale))}
               </span>
               <span className="text-muted-foreground">{t.moduleUsage.actions}</span>
               <span className="ml-auto tabular-nums text-foreground" data-part="weekly">

@@ -7,6 +7,7 @@ import { useLanguage, useStrings } from '../i18n/context.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * App versions (owner, 2026-11-02, S4-PLT-25): which builds of each app phones
@@ -165,7 +166,7 @@ function AppCard({ app, source, onChanged }: { app: AppUsage; source: AppVersion
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const n = (v: number) => v.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN');
+  const n = (v: number) => v.toLocaleString(intlTag(locale));
 
   const build = /^\d{1,9}$/.test(draft.trim()) ? Number(draft.trim()) : null;
   const effect = build !== null ? stoppedBy(app, build) : null;

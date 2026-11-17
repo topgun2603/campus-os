@@ -19,8 +19,8 @@ import {
 } from '../ui/index.js';
 import type { ScreenStatus } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
-import { stringsFor } from '../i18n/strings.js';
-import type { Strings } from '../i18n/strings.js';
+import { LOCALES, LOCALE_NAMES, stringsFor } from '../i18n/strings.js';
+import type { Locale, Strings } from '../i18n/strings.js';
 import { Icon } from '../shell/icons.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { cn } from '../lib/cn.js';
@@ -99,7 +99,7 @@ interface Draft {
   students: string;
   recipient: 'lead' | 'school';
   recipientId: string;
-  language: 'en' | 'hi';
+  language: Locale;
   validUntil: string;
   note: string;
 }
@@ -425,11 +425,8 @@ function Builder({
             <Select
               label={t.quotes.languageLabel}
               value={draft.language}
-              onChange={(v) => setDraft((d) => ({ ...d, language: v as 'en' | 'hi' }))}
-              options={[
-                { value: 'en', label: 'English' },
-                { value: 'hi', label: 'हिन्दी' },
-              ]}
+              onChange={(v) => setDraft((d) => ({ ...d, language: v as Locale }))}
+              options={LOCALES.map((code) => ({ value: code, label: LOCALE_NAMES[code] }))}
             />
           </Field>
           <div className="flex flex-col gap-1.5">

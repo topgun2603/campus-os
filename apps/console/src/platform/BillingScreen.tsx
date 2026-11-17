@@ -14,6 +14,7 @@ import { cn } from '../lib/cn.js';
 import { day, rupees } from './PlatformTenantsScreen.js';
 import { FormDialog, FormFrame } from './FormDialog.js';
 import { MonthInput } from '../ui/index.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * The platform's billing (owner, 2026-11-01, S4-PLT-21): invoices for a
@@ -356,7 +357,7 @@ function InvoiceRow({
     paid: 'bg-[#DCFCE7] text-[#15803D]',
     void: 'bg-muted text-muted-foreground',
   };
-  const monthLabel = new Date(`${i.month}T12:00:00Z`).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', { month: 'short', year: 'numeric' });
+  const monthLabel = new Date(`${i.month}T12:00:00Z`).toLocaleDateString(intlTag(locale), { month: 'short', year: 'numeric' });
 
   const submit = async () => {
     if (text.trim().length < 3) return setRefused(mode === 'paid' ? b.problems.reference : b.problems.reason);

@@ -24,6 +24,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { GoLink } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * NPS (owner, 2026-11-02, S4-PLT-41). Two halves:
@@ -237,7 +238,7 @@ export function NpsScreen({ source }: { source: NpsSource }) {
   }, [source, months]);
   useEffect(() => load(), [load]);
 
-  const day = (iso: string) => new Date(iso).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' });
   const status: ScreenStatus =
     failure === 403
       ? { kind: 'noPermission', module: s.module, roles: [...user.roles], onRefused: () => undefined }

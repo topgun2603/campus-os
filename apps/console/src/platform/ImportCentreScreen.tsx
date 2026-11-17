@@ -10,6 +10,7 @@ import { cn } from '../lib/cn.js';
 import { Download, FileSpreadsheet, ListChecks, Upload } from 'lucide-react';
 import type { Sheet } from '../students/csv.js';
 import { dayCell, guess, readSpreadsheet } from './sheets.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * The import centre (owner, 2026-11-02, S4-PLT-29): a school's students and
@@ -538,7 +539,7 @@ function HistoryPanel({ source }: { source: ImportSource }) {
               {i.fileName ? <span className="font-mono text-muted-foreground">{i.fileName}</span> : null}
               <span className="flex-1 text-muted-foreground">{i.reason}</span>
               <span className="text-muted-foreground">
-                {i.by}, {new Date(i.at).toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                {i.by}, {new Date(i.at).toLocaleString(intlTag(locale), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
               </span>
             </li>
           ))}

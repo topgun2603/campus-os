@@ -284,7 +284,7 @@ const KPI_GRID = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3';
  * caught it before a school did.
  */
 const EN_IN = 'en-IN';
-const DATE_LOCALE: Record<string, string> = { en: EN_IN, hi: 'hi-IN' };
+const DATE_LOCALE: Record<string, string> = { en: EN_IN, ta: 'ta-IN', hi: 'hi-IN' };
 
 /**
  * A piece of the as-at date, in the reader's own locale.

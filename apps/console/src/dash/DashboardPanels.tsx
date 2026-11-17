@@ -49,6 +49,7 @@ import {
   type Pipeline,
   type SchoolEvent,
 } from './panels.source.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * The dashboard's cards beyond the KPI tiles (S4-WEB-26).
@@ -132,7 +133,7 @@ function Unavailable({ onRetry }: { onRetry: () => void }) {
 export function WelcomeStrip({ date }: { date: string }) {
   const t = useStrings();
   const { user, school, branch, term } = useTenant();
-  const locale = useLanguage()?.locale === 'hi' ? 'hi-IN' : 'en-IN';
+  const locale = intlTag(useLanguage()?.locale);
   const parsed = new Date(`${date}T00:00:00Z`);
   const valid = !Number.isNaN(parsed.getTime());
   const weekday = valid ? new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(parsed) : t.dash.today;
@@ -259,7 +260,7 @@ export function WaitingOnYou({
 }) {
   const t = useStrings();
   const mods = useModules();
-  const locale = useLanguage()?.locale === 'hi' ? 'hi-IN' : 'en-IN';
+  const locale = intlTag(useLanguage()?.locale);
   const canDecideHr = holds(mods, 'staff_hr_payroll', 'A');
   const [leave] = usePanel<LeaveRequest[]>(() => panels.pendingLeave(), canDecideHr);
   const [payroll] = usePanel<PayrollRun[]>(() => panels.draftPayroll(), canDecideHr);
@@ -339,7 +340,7 @@ export function AttendanceCard({
   className?: string | undefined;
 }) {
   const t = useStrings();
-  const locale = useLanguage()?.locale === 'hi' ? 'hi-IN' : 'en-IN';
+  const locale = intlTag(useLanguage()?.locale);
   const label = (iso: string) =>
     new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
   return (
@@ -469,7 +470,7 @@ const EVENT_TINTS: Tint[] = ['rose', 'blue', 'amber', 'green'];
 export function EventsCard({ panels, today, className }: { panels: PanelSource; today: string; className?: string | undefined }) {
   const t = useStrings();
   const mods = useModules();
-  const locale = useLanguage()?.locale === 'hi' ? 'hi-IN' : 'en-IN';
+  const locale = intlTag(useLanguage()?.locale);
   const allowed = holds(mods, 'events', 'R');
   const [state, retry] = usePanel<SchoolEvent[]>(() => panels.events(today, addDays(today, 120)), allowed);
   const items = useMemo<UpcomingEvent[]>(() => {

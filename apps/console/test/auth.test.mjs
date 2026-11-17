@@ -336,10 +336,21 @@ test('every language is named in its own script', async () => {
   // the Select tests cover the list - so this holds the names themselves and
   // that the current one is on the trigger.
   assert.equal(LOCALE_NAMES.hi, 'हिन्दी');
+  assert.equal(LOCALE_NAMES.ta, 'தமிழ்');
   assert.equal(LOCALE_NAMES.en, 'English');
   assert.match(render(), /English/);
   assert.match(render({ locale: 'hi' }), /हिन्दी/);
-  assert.equal(LOCALES.length, 2);
+  assert.match(render({ locale: 'ta' }), /தமிழ்/);
+  // English, Tamil, Hindi: the order the owner set for every language menu.
+  assert.deepEqual([...LOCALES], ['en', 'ta', 'hi']);
+});
+
+test('the sign-in screen reads in Tamil', async () => {
+  const tamil = render({ locale: 'ta' });
+  assert.match(tamil, /உள்நுழைக/);
+  assert.match(tamil, /கடவுச்சொல்/);
+  assert.ok(!tamil.includes('Password'));
+  assert.doesNotMatch(tamil, /पासवर्ड/);
 });
 
 test('the whole screen changes language, not just its title', async () => {

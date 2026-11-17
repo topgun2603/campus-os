@@ -107,11 +107,10 @@ export function Rangoli({ className }: { className?: string }) {
 /**
  * Welcome, in the order the owner set: English, Tamil, Hindi.
  *
- * A greeting rather than a locale. The console ships English and Hindi; Tamil
- * is said here because the schools it is for say it, and promising a Tamil
- * console through a language switch would be a promise the strings do not
- * keep. Each line is marked with its language so a screen reader says it in
- * the right voice.
+ * A greeting rather than a locale: all three lines show whichever language
+ * the console is in (since S4-WEB-112 the language switch offers the same
+ * three, in the same order). Each line is marked with its language so a screen
+ * reader says it in the right voice.
  */
 export const GREETING = [
   { lang: 'en', text: 'Welcome' },

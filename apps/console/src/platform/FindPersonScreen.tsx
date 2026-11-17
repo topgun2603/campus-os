@@ -7,6 +7,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { Screen } from '../components/index.js';
 import { GoLink } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Find a person across schools (owner, 2026-11-02, S4-PLT-31): one exact
@@ -165,7 +166,7 @@ export function FindPersonScreen({ source }: { source: FindSource }) {
                 </span>
                 <span className="text-meta text-muted-foreground" data-part="last-sign-in">
                   {m.lastSignInAt
-                    ? f.lastSignIn(new Date(m.lastSignInAt).toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }))
+                    ? f.lastSignIn(new Date(m.lastSignInAt).toLocaleString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' }))
                     : f.neverSignedIn}
                 </span>
               </article>

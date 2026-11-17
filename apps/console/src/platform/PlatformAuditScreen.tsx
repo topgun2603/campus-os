@@ -12,6 +12,7 @@ import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
 import { day } from './PlatformTenantsScreen.js';
 import type { PlatformAuditEntry, SchoolsSource } from './schools.source.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * The platform's audit trail (owner, 2026-11-01, S4-PLT-14).
@@ -315,7 +316,7 @@ function Trail({
                       </span>
                     </span>
                     <span className="flex-none text-meta tabular-nums text-muted-foreground">
-                      {new Date(e.at).toLocaleTimeString(locale === 'hi' ? 'hi-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(e.at).toLocaleTimeString(intlTag(locale), { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </li>
                 );

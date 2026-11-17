@@ -9,6 +9,7 @@ import { isOffline } from '../lms/LibraryPanel.js';
 import { GoLink } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
 import { FormDialog, FormFrame } from './FormDialog.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Renewals (owner, 2026-11-02, S4-PLT-27): who is due in the window, what they
@@ -239,7 +240,7 @@ function RenewalRow({ item, source, locale, onChanged }: { item: Renewal; source
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
-  const tag = locale === 'hi' ? 'hi-IN' : 'en-IN';
+  const tag = intlTag(locale);
   const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00+05:30` : iso).toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
 
   const run = async (call: () => Promise<Renewal>) => {

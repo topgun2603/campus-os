@@ -7,6 +7,7 @@ import type { Tint } from './tint.js';
 import { tintEdge, tintInk, tintSolid, tintWash } from './tint.js';
 import { Card, CardTitle } from './card.js';
 import { Badge } from './badge.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * The reference look's two side lists (S4-WEB-20): coloured notices, and
@@ -22,7 +23,7 @@ const ENTER = { duration: 0.2, ease: [0.22, 1, 0.36, 1] } as const;
 /** The language the console is in, for dates. Falls back to the browser's. */
 function useLocale(): string | undefined {
   const language = useLanguage();
-  return language ? (language.locale === 'hi' ? 'hi-IN' : 'en-IN') : undefined;
+  return language ? (intlTag(language.locale)) : undefined;
 }
 
 export interface Notice {

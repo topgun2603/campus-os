@@ -61,6 +61,7 @@ import type { EventForm, EventProblem } from './events.js';
 import { EventsError } from './events.source.js';
 import type { AudienceClass, CalendarEntry, EventsSnapshot, EventsSource, HolidayKind, SchoolEvent } from './events.source.js';
 import { TimeInput } from '../ui/index.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * /calendar: the school calendar - what the school puts on, for a campus, a
@@ -684,7 +685,7 @@ function DayPanel({
         <div className="min-w-0">
           <CardTitle>{t.calendarsUi.dayPanel}</CardTitle>
           <CardDescription data-part="day-label">
-            {day ? new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`)) : t.calendarsUi.pickDay}
+            {day ? new Intl.DateTimeFormat(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`)) : t.calendarsUi.pickDay}
           </CardDescription>
         </div>
         {day && onAdd ? (

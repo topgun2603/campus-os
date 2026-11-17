@@ -1040,7 +1040,7 @@ export function NewLessonForm({
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<'video' | 'notes' | 'question_bank' | 'pack' | 'checkpoint'>('video');
   const [seconds, setSeconds] = useState('');
-  const [language, setLanguage] = useState<'en' | 'hi'>('en');
+  const [language, setLanguage] = useState<'en' | 'ta' | 'hi'>('en');
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [created, setCreated] = useState(false);
@@ -1098,9 +1098,10 @@ export function NewLessonForm({
           <Select
             label={t.authoring.newLesson.language}
             value={language}
-            onChange={(v) => setLanguage(v === 'hi' ? 'hi' : 'en')}
+            onChange={(v) => setLanguage(v === 'ta' || v === 'hi' ? v : 'en')}
             options={[
               { value: 'en', label: t.authoring.newLesson.english },
+              { value: 'ta', label: t.authoring.newLesson.tamil },
               { value: 'hi', label: t.authoring.newLesson.hindi },
             ]}
           />

@@ -1,9 +1,10 @@
 import type { CareersStrings } from '../i18n/careers.strings.js';
 import { CareersError, schoolNotes, type Posting } from './careers.source.js';
+import { intlTag } from '../i18n/strings.js';
 
 /** What a person sees for a date: the day in India, in their language. */
 export function dayText(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+  return new Intl.DateTimeFormat(intlTag(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -12,7 +13,7 @@ export function dayText(iso: string, locale: string): string {
 }
 
 export function whenText(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+  return new Intl.DateTimeFormat(intlTag(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -55,7 +56,7 @@ export function saveFile(blob: Blob, name: string): void {
 /** 'YYYY-MM' as a month and year in the person's language: "Jun 2024". */
 export function monthText(month: string, locale: string): string {
   const [y, m] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
+  return new Intl.DateTimeFormat(intlTag(locale), { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, 1)),
   );
 }

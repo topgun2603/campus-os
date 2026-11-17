@@ -39,6 +39,7 @@ import { cn } from '../lib/cn.js';
 import { OpenSchoolForm, OpenedCard } from './OpenSchoolForm.js';
 import type { CreatedSchool, SchoolsSource } from './schools.source.js';
 import type { Plan } from './plans.source.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * The sales pipeline (owner, 2026-11-02, S4-PLT-37): every school we are
@@ -459,7 +460,7 @@ function NextStep({ lead }: { lead: Lead }) {
 }
 
 const day = (iso: string, locale: string) =>
-  new Date(iso.length === 10 ? `${iso}T00:00:00+05:30` : iso).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' });
+  new Date(iso.length === 10 ? `${iso}T00:00:00+05:30` : iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short' });
 
 function OwnerChip({ lead }: { lead: Lead }) {
   const s = useStrings().sales;

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Calendar, dateToDay, dayToDate } from './calendar.js';
 import { Popover } from './popover.js';
 import { cn } from '../lib/cn.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Date, date-and-time, time and month fields on shadcn (owner, 2026-11-01:
@@ -342,7 +343,7 @@ export function MonthInput(props: FieldProps & { locale?: string | undefined }) 
   const now = new Date();
   const [year, setYear] = useState(() => (props.value ? Number(props.value.slice(0, 4)) : now.getFullYear()));
   const names = Array.from({ length: 12 }, (_, i) =>
-    new Intl.DateTimeFormat(props.locale === 'hi' ? 'hi-IN' : 'en-IN', { month: 'short' }).format(new Date(2026, i, 1)),
+    new Intl.DateTimeFormat(intlTag(props.locale), { month: 'short' }).format(new Date(2026, i, 1)),
   );
   return (
     <Shell

@@ -144,8 +144,11 @@ test('theme and language are in the profile menu, and no longer in the bar', asy
   assert.ok(!m.q('header .theme-switch'), 'the theme switch is still in the bar');
   await openProfile(m);
   for (const part of ['system', 'light', 'dark']) assert.ok(m.q(`[data-theme-choice="${part}"]`), `no ${part}`);
-  assert.ok(m.q('[data-language-choice="en"]'));
-  assert.ok(m.q('[data-language-choice="hi"]'));
+  assert.deepEqual(
+    m.all('[data-language-choice]').map((el) => [el.getAttribute('data-language-choice'), el.textContent]),
+    [['en', 'English'], ['ta', 'தமிழ்'], ['hi', 'हिन्दी']],
+    'English, Tamil, Hindi, each in its own script',
+  );
   assert.match(m.q('.profile-menu').textContent, /Sign out/);
   await m.unmount();
 });
@@ -164,5 +167,9 @@ test('choosing a theme or a language applies it and keeps the menu open', async 
   // That the menu stays open here too was seen in Chrome: jsdom's focus handling
   // closes it when every label behind it changes.
   assert.match(m.q('.rail').textContent, /लोग/, 'the rail did not change language');
+  await click(m.q('[data-language-choice="ta"]'));
+  await settle();
+  assert.match(m.q('.rail').textContent, /[஀-௿]/, 'the rail did not change to Tamil');
+  assert.doesNotMatch(m.q('.rail').textContent, /लोग/);
   await m.unmount();
 });

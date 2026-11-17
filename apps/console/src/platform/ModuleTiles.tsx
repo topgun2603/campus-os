@@ -14,6 +14,7 @@ import { PRODUCT_TONES } from './product-tones.js';
 import type { ProductKey } from './products.source.js';
 import { ModulesError } from './modules.source.js';
 import type { PlatformModulesSource, PlugInModuleKey, SchoolModules, SchoolModuleState, SwitchModule } from './modules.source.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * A school's fourteen modules as tiles (S4-PLT-09, on S4-API-42; ADR-0029).
@@ -207,7 +208,7 @@ export function SchoolModulesPanel({
               <PriceStat label={t.moduleTiles.monthly} value={rupees(loaded.monthlyPaise)} tone="from-[#22C55E] to-[#15803D]" icon="ledger" />
               <PriceStat
                 label={t.moduleTiles.studentsLabel}
-                value={loaded.students.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN')}
+                value={loaded.students.toLocaleString(intlTag(locale))}
                 tone="from-[#38BDF8] to-[#0A66FF]"
                 icon="students"
               />

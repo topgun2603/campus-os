@@ -9,6 +9,7 @@ import { isOffline } from '../lms/LibraryPanel.js';
 import { GoLink } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
 import { FormDialog, FormFrame } from './FormDialog.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Overdue follow-up (owner, 2026-11-02, S4-PLT-32): who owes the platform
@@ -231,7 +232,7 @@ function SchoolRow({ school, suspendAfter, source, onChanged }: { school: Overdu
   const [days, setDays] = useState('7');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
-  const when = (iso: string) => new Date(iso).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' });
+  const when = (iso: string) => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short' });
 
   const openForm = (kind: 'remind' | 'snooze' | 'suspend') => {
     setRefused(null);

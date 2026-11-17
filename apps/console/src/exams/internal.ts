@@ -1,5 +1,6 @@
 import type { InternalStrings } from '../i18n/internal-assessment.strings.js';
 import type { InternalCell, InternalComponent, InternalEntry, InternalRow, InternalSheet } from './internal.source.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * The internal assessment sheet's own arithmetic, kept out of the components so
@@ -143,7 +144,7 @@ export function showStamp(iso: string | null, locale: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+  return new Intl.DateTimeFormat(intlTag(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

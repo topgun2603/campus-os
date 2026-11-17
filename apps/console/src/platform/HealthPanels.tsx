@@ -4,6 +4,7 @@ import { DatePicker, Skeleton } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import { GoLink } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * The parts of System health beyond the check cards (S4-PLT-24): what is down
@@ -36,7 +37,7 @@ function Heading({ title, lead }: { title: string; lead?: string }) {
   );
 }
 
-const tagFor = (locale: string) => (locale === 'hi' ? 'hi-IN' : 'en-IN');
+const tagFor = (locale: string) => (intlTag(locale));
 const clock = (iso: string, locale: string) => new Date(iso).toLocaleTimeString(tagFor(locale), { hour: '2-digit', minute: '2-digit' });
 const moment = (iso: string, locale: string) =>
   new Date(iso).toLocaleString(tagFor(locale), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

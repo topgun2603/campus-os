@@ -8,6 +8,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { GoLink } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Academic year rollover (owner, 2026-11-02, S4-PLT-28): per school, whether
@@ -101,7 +102,7 @@ export function RolloverScreen({ source }: { source: RolloverSource }) {
             : { kind: 'ready' };
 
   const starts = data
-    ? new Date(`${data.nextYearStarts}T00:00:00+05:30`).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? new Date(`${data.nextYearStarts}T00:00:00+05:30`).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
   const share = data && data.childrenEnrolled ? data.childrenMoved / data.childrenEnrolled : 0;
 

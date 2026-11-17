@@ -8,6 +8,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { GoLink } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Onboarding (owner, 2026-11-02, S4-PLT-26): each new school's setup
@@ -199,7 +200,7 @@ export function OnboardingScreen({ source }: { source: OnboardingSource }) {
 function SchoolRow({ school, locale }: { school: OnboardingSchool; locale: string }) {
   const o = useStrings().onboarding;
   const next = school.steps.find((s) => s.key === school.nextStep);
-  const opened = new Date(school.openedAt).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const opened = new Date(school.openedAt).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' });
   const share = school.done / school.total;
   return (
     <article

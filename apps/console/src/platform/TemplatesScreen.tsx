@@ -26,6 +26,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
 import { GST_STATE_OPTIONS } from '../settings/gst.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * Board templates and state holiday calendars (owner, 2026-11-02, S4-PLT-38):
@@ -452,7 +453,7 @@ function HolidaysCard({ source, year, states }: { source: TemplatesSource; year:
       setRefused(e.status === 0 ? s.offline : e.status === 403 ? s.mayNotChange : e.said ?? s.failedSave);
     }
   };
-  const day = (iso: string) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = (iso: string) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' });
   const options = (states.length ? states : GST_STATE_OPTIONS.map((o) => ({ code: o.code, name: o.name, holidays: 0 }))).map((o) => ({
     value: o.code,
     label: o.holidays ? `${o.name} (${o.holidays})` : o.name,

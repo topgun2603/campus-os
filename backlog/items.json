@@ -8309,6 +8309,17 @@
         "S4-API-115"
       ],
       "notes": "Owner, 2026-11-16: Tamil beside English and Hindi everywhere, listed English, Tamil, Hindi. apps/learn already switched en, ta, hi but its Tamil table held 17 words against Hindi 144; every word Hindi has is now in Tamil (sign-in, account, teach and checkout words), the studio payout words have Tamil beside Hindi, and studio/course.ts lists English, Tamil, Hindi before the other languages a course can be taught in. Untranslated keys still fall back to English. Tests: the switcher order and native names, Tamil covering every Hindi key with no Devanagari, the English fallback, the studio Tamil, the course language order. Tamil wording was written without a native review."
+    },
+    {
+      "id": "S4-WEB-112",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "The console in Tamil: a third language in every language menu, listed English, Tamil, Hindi",
+      "deps": [
+        "S4-API-115"
+      ],
+      "notes": "Owner, 2026-11-16: Tamil (ta, தமிழ்) everywhere the product offers English and Hindi, every menu ordered English, Tamil, Hindi. LOCALES is en, ta, hi (sign-in language select, profile menu, quote builder language, a new lesson language in course authoring). A Tamil table for every word the Hindi table has, strings.ts and the twelve *.strings.ts modules, typed TamilOf<Strings> (a deep partial) and read through withFallback (i18n/fallback.ts), so a word added later in English and Hindi only shows in English to a Tamil reader instead of failing the build - Hindi stays a full Strings. Dates and numbers through intlTag (en-IN, ta-IN, hi-IN) instead of the hi-or-en ternary in some thirty screens; the day picker in Tamil. Tests: menu order and native names, Tamil covering every Hindi key with no Devanagari, the English fallback, a Tamil sign-in, the profile menu switching to Tamil. Tamil wording was written without a native review: have a Tamil reader check it."
     }
   ]
 }

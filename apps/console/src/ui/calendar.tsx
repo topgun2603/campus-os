@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { DayPicker } from 'react-day-picker';
 import type { ClassNames, CustomComponents, DayButtonProps, Matcher } from 'react-day-picker';
-import { enIN, hi } from 'react-day-picker/locale';
+import { enIN, hi, ta } from 'react-day-picker/locale';
 import { cn } from '../lib/cn.js';
 
 /**
@@ -64,7 +64,7 @@ export function Calendar({
       {...(disableNavigation ? { disableNavigation } : {})}
       showOutsideDays
       weekStartsOn={1}
-      locale={locale === 'hi' ? hi : enIN}
+      locale={locale === 'ta' ? ta : locale === 'hi' ? hi : enIN}
       className={cn(large ? 'w-full' : 'p-1', className)}
       classNames={{
         root: 'w-full',

@@ -1,4 +1,5 @@
 import type { CampaignView, DonationView } from './alumni.source.js';
+import { intlTag } from '../i18n/strings.js';
 
 /**
  * The few rules the screen knows ahead of the API, so it does not offer what
@@ -46,7 +47,7 @@ export function paiseOf(text: string): number | null {
 /** Paise as the Indian grouping writes them: ₹2,50,000 or ₹2,500.50. */
 export function money(paise: number, locale = 'en-IN'): string {
   const rupees = paise / 100;
-  return `₹${rupees.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+  return `₹${rupees.toLocaleString(intlTag(locale), {
     minimumFractionDigits: paise % 100 ? 2 : 0,
     maximumFractionDigits: 2,
   })}`;
