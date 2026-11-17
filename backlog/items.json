@@ -8312,6 +8312,17 @@
       "notes": "Owner, 2026-11-16: \"The Teachers section is very long and not user friendly\" - a card per teacher, each repeating every subject, was 108 cards at a real school. The step now lists teachers (subjects as codes, classes, load against cap) with search and filters - all, not set up, over their cap, and a subject from the staffing strip, which shrinks to one chip per subject - beside one teacher's editor. Edits are drafts until saved, one teacher or Save N changes. Suggest subjects ticks, for teachers with none, the subjects their designation names (department when it names none): every word of a subject's name in the text, Maths as Mathematics, a language without a subject of its name as the first language, and nothing inside a longer match. Same caps for many sets per-week, per-day and in-a-row on ticked teachers, blank keeping theirs. API: TeacherLoad gains department. The staffing check is an even grid, short subjects first, under a count (N of M subjects short) that says once when no teacher has subjects; the classes a subject cannot reach are ranges (LKG-Std 12), the full list on hover (owner, 2026-11-16: \"looking awkward\"). Tested in timetable-creator.test.mjs (suggestSubjects against Sairam's designations)."
     },
     {
+      "id": "S4-API-121",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "The timetable solver finds a full week: search with plain rules, and explain an impossible week only once it is proven",
+      "deps": [
+        "S3-API-01"
+      ],
+      "notes": "Owner, 2026-11-16: \"while generating timetable, the solver ran out of time\". Sairam's week - 52 sections, every one of 42 periods taken, 374 lessons - found no grid in the creator's 30 seconds. Every constraint group sat behind an assumption literal so an infeasible week could be explained, and the literals stop presolve simplifying what they guard. The search now builds the model plain, with CP-SAT's at-most-one and, for a section whose lessons fill the week, exactly-one; the explaining model (literals, no objective) is built only when the search proves infeasibility, on the time left. The same week: first grid in about 5 seconds, proven most even in about 21. Tested in services/solver/tests/test_timetable.py on that week with anonymous ids (tests/fixtures/full_week.json), which times out on the old model."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",

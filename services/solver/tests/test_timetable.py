@@ -79,6 +79,62 @@ def test_a_small_week_solves_with_no_clashes():
     assert max(per_day.values()) <= 2
 
 
+def test_a_week_every_section_fills_is_found_quickly_with_a_lesson_in_every_slot():
+    """
+    Every period of every section taken, teachers shared across sections: the
+    shape of a real school's week (owner, 2026-11-16) that ran out of time
+    while every rule sat behind an assumption literal.
+    """
+    sections = [f"S{i}" for i in range(1, 7)]
+    subjects = ["a", "b", "c", "d", "e"]
+    lessons = [
+        # Each subject has two teachers, each taking three sections: 18 periods.
+        Lesson(f"{s}-{k}", s, k, f"{k}-{'x' if i < 3 else 'y'}", None, 6)
+        for i, s in enumerate(sections)
+        for k in subjects
+    ]
+    problem = Problem(days=DAYS, period_ids=PERIODS, lessons=lessons, max_per_day=2, time_limit_seconds=20)
+    started = time.monotonic()
+    result = solve(problem)
+    assert result["status"] in ("optimal", "feasible"), result
+    assert time.monotonic() - started < 15, "a full week is not a minute's spinner"
+
+    placed = result["assignments"]
+    by_id = {lesson.id: lesson for lesson in lessons}
+    filled = Counter((by_id[a["lessonId"]].section_id, a["day"], a["periodId"]) for a in placed)
+    assert len(filled) == len(sections) * len(DAYS) * len(PERIODS), "every slot of every section holds a lesson"
+    assert max(filled.values()) == 1
+    teachers = Counter((by_id[a["lessonId"]].teacher_id, a["day"], a["periodId"]) for a in placed)
+    assert max(teachers.values()) == 1, "no teacher in two places"
+
+
+def test_a_real_schools_full_week_is_found_within_the_creators_time():
+    """
+    52 sections, every one of 42 periods taken, 374 section-subject pairs
+    (2,184 periods), 100 teachers - a
+    real school's week (owner, 2026-11-16), ids made anonymous. With every rule
+    behind an assumption literal no week was found in 30 seconds; plain, a
+    week comes in about five.
+    """
+    from pathlib import Path
+    import json
+
+    from solver.timetable import parse
+
+    payload = json.loads((Path(__file__).parent / "fixtures" / "full_week.json").read_text())
+    payload["timeLimitSeconds"] = 15
+    problem = parse(payload)
+    result = solve(problem)
+    assert result["status"] in ("optimal", "feasible"), result.get("message", result["status"])
+
+    placed = result["assignments"]
+    assert len(placed) == sum(lesson.periods_per_week for lesson in problem.lessons)
+    by_id = {lesson.id: lesson for lesson in problem.lessons}
+    for key in (lambda l: l.section_id, lambda l: l.teacher_id):
+        seen = Counter((key(by_id[a["lessonId"]]), a["day"], a["periodId"]) for a in placed if key(by_id[a["lessonId"]]))
+        assert max(seen.values()) == 1, "nobody in two places"
+
+
 def test_the_same_input_proposes_the_same_week():
     first = solve(school())
     second = solve(school())

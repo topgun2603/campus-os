@@ -38,10 +38,13 @@ a teacher with 34 periods and 30 slots, a section with more lessons than the
 week has periods, a subject needed six times in a five-day week at one a day.
 Those are found without a solver and say exactly what to change.
 
-Only if the arithmetic passes does CP-SAT run, with every constraint group
-behind an assumption literal. If it proves infeasibility, the assumptions it
-needed are the conflicting groups - an explanation of which rules cannot all
-hold at once, rather than a status code.
+Only if the arithmetic passes does CP-SAT run - first with every rule plain,
+which is the search. If that proves infeasibility, a second model puts every
+constraint group behind an assumption literal, and the assumptions it needs
+are the conflicting groups - an explanation of which rules cannot all hold at
+once, rather than a status code. The literals are not in the first model
+because they stop presolve simplifying what they guard: a full week that
+solves in seconds plain did not solve in 30 seconds with them.
 """
 
 from __future__ import annotations
@@ -144,6 +147,91 @@ def solve(problem: Problem) -> dict[str, Any]:
     if conflicts:
         return answer({"status": "infeasible", "conflicts": conflicts})
 
+    limit = min(max(problem.time_limit_seconds, 0.1), MAX_TIME_LIMIT_SECONDS)
+
+    # The search itself, with every rule plain. Assumption literals on every
+    # group - which is what lets an impossible week be explained - also stop
+    # presolve from simplifying the rules they guard. On a full week (52
+    # sections, every period taken, owner 2026-11-16) that model found no grid
+    # in 30 seconds; this one finds one in about 5 and proves the most even in
+    # under 20. The explaining model is built only once a week is proven
+    # impossible, which is the one time its answer is needed.
+    built = build(problem, slots, explain=False)
+    solver = configured(problem, limit)
+    status = solver.Solve(built.model)
+
+    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        x = built.x
+        assignments = [
+            {"lessonId": lesson.id, "day": slots[si][0], "periodId": slots[si][1]}
+            for li, lesson in enumerate(problem.lessons)
+            for si in range(len(slots))
+            if solver.Value(x[li, si])
+        ]
+        return answer(
+            {
+                "status": "optimal" if status == cp_model.OPTIMAL else "feasible",
+                "assignments": assignments,
+                "objective": int(solver.ObjectiveValue()) if built.has_objective else 0,
+            }
+        )
+
+    if status == cp_model.INFEASIBLE:
+        # Proven impossible: now ask which rules collide, on the time left.
+        left = max(limit - (time.monotonic() - started), 1.0)
+        explaining = build(problem, slots, explain=True)
+        again = configured(problem, left)
+        if again.Solve(explaining.model) == cp_model.INFEASIBLE:
+            core = again.SufficientAssumptionsForInfeasibility()
+            index = {literal.Index(): i for i, literal in enumerate(explaining.literals)}
+            involved = [explaining.groups[index[c]] for c in core if c in index]
+            return answer({"status": "infeasible", "conflicts": explain_core(involved)})
+        # Impossible, but the reason did not come in time.
+        return answer({"status": "infeasible", "conflicts": []})
+
+    # UNKNOWN: the clock ran out before any week was found, which is not the
+    # same as there being none.
+    return answer(
+        {
+            "status": "timeout",
+            "message": (
+                f"No timetable was found within {limit:g} seconds. "
+                "That is not proof there is none - allow longer, or loosen a constraint."
+            ),
+        }
+    )
+
+
+@dataclass
+class Built:
+    model: cp_model.CpModel
+    x: dict[tuple[int, int], cp_model.IntVar]
+    groups: list[dict[str, Any]]
+    literals: list[cp_model.IntVar]
+    has_objective: bool
+
+
+def configured(problem: Problem, seconds: float) -> cp_model.CpSolver:
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = min(max(seconds, 0.1), MAX_TIME_LIMIT_SECONDS)
+    solver.parameters.num_workers = max(1, problem.workers)
+    # Same input, same grid. A school pressing "re-solve" twice and getting two
+    # different timetables would reasonably stop trusting the button.
+    solver.parameters.random_seed = 7
+    return solver
+
+
+def build(problem: Problem, slots: list[tuple[int, str]], explain: bool) -> Built:
+    """
+    The model, plain for searching or with every group behind an assumption
+    literal for explaining.
+
+    Searching uses CP-SAT's own at-most-one and exactly-one (a section whose
+    lessons fill the week takes exactly one lesson in every slot), which
+    propagate harder than the same rule written as a sum, and carries the
+    objective. Explaining keeps each group a sum it can switch off and has no
+    objective: it only has to prove which groups cannot all hold.
+    """
     model = cp_model.CpModel()
 
     blocked_teacher = blocked_slots(problem.teacher_blocks, problem.period_ids)
@@ -159,15 +247,29 @@ def solve(problem: Problem) -> dict[str, Any]:
     groups: list[dict[str, Any]] = []
     literals: list[cp_model.IntVar] = []
 
-    def group(description: dict[str, Any]) -> cp_model.IntVar:
+    def group(description: dict[str, Any]) -> cp_model.IntVar | None:
+        if not explain:
+            return None
         literal = model.NewBoolVar(f"g_{len(groups)}")
         groups.append(description)
         literals.append(literal)
         return literal
 
+    def add(constraint: Any, g: cp_model.IntVar | None) -> None:
+        if g is not None:
+            constraint.OnlyEnforceIf(g)
+
+    def at_most_one(terms: list[Any], g: cp_model.IntVar | None, exactly: bool = False) -> None:
+        if g is not None:
+            model.Add(sum(terms) <= 1).OnlyEnforceIf(g)
+        elif exactly:
+            model.AddExactlyOne(terms)
+        else:
+            model.AddAtMostOne(terms)
+
     for li, lesson in enumerate(problem.lessons):
         g = group({"kind": "demand", "lessonIds": [lesson.id]})
-        model.Add(sum(x[li, si] for si in range(len(slots))) == lesson.periods_per_week).OnlyEnforceIf(g)
+        add(model.Add(sum(x[li, si] for si in range(len(slots))) == lesson.periods_per_week), g)
 
     by_section: dict[str, list[int]] = defaultdict(list)
     by_teacher: dict[str, list[int]] = defaultdict(list)
@@ -183,29 +285,34 @@ def solve(problem: Problem) -> dict[str, Any]:
         if lesson.subject_id:
             by_subject[lesson.section_id, lesson.subject_id].append(li)
 
+    week = len(slots)
     for section_id, lis in by_section.items():
         g = group({"kind": "section", "sectionId": section_id, "lessonIds": ids(problem, lis)})
-        for si in range(len(slots)):
-            model.Add(sum(x[li, si] for li in lis) <= 1).OnlyEnforceIf(g)
+        # A section whose lessons fill the week has a lesson in every slot.
+        full = sum(problem.lessons[li].periods_per_week for li in lis) == week
+        for si in range(week):
+            at_most_one([x[li, si] for li in lis], g, exactly=full)
 
     for teacher_id, lis in by_teacher.items():
         g = group({"kind": "teacher", "teacherId": teacher_id, "lessonIds": ids(problem, lis)})
-        for si in range(len(slots)):
-            model.Add(sum(x[li, si] for li in lis) <= 1).OnlyEnforceIf(g)
+        for si in range(week):
+            at_most_one([x[li, si] for li in lis], g)
 
         away = [si for si, slot in enumerate(slots) if slot in blocked_teacher.get(teacher_id, ())]
         if away:
             g = group({"kind": "unavailable", "teacherId": teacher_id, "lessonIds": ids(problem, lis)})
             for si in away:
                 for li in lis:
-                    model.Add(x[li, si] == 0).OnlyEnforceIf(g)
+                    add(model.Add(x[li, si] == 0), g)
 
     for room, lis in by_room.items():
         g = group({"kind": "room", "room": room, "lessonIds": ids(problem, lis)})
         taken = blocked_room.get(room, ())
         for si, slot in enumerate(slots):
-            limit = 0 if slot in taken else 1
-            model.Add(sum(x[li, si] for li in lis) <= limit).OnlyEnforceIf(g)
+            if slot in taken:
+                add(model.Add(sum(x[li, si] for li in lis) == 0), g)
+            else:
+                at_most_one([x[li, si] for li in lis], g)
 
     day_slots = {d: [si for si, slot in enumerate(slots) if slot[0] == d] for d in problem.days}
     for (section_id, subject_id), lis in by_subject.items():
@@ -219,62 +326,24 @@ def solve(problem: Problem) -> dict[str, Any]:
             }
         )
         for sis in day_slots.values():
-            model.Add(sum(x[li, si] for li in lis for si in sis) <= problem.max_per_day).OnlyEnforceIf(g)
+            add(model.Add(sum(x[li, si] for li in lis for si in sis) <= problem.max_per_day), g)
 
-    # The preference: nobody's busiest day is busier than it has to be.
+    # The preference: nobody's busiest day is busier than it has to be. Only
+    # when searching - explaining has to prove which rules collide, not rank weeks.
     busiest = []
-    for teacher_id, lis in by_teacher.items():
-        peak = model.NewIntVar(0, len(problem.period_ids), f"peak_{teacher_id}")
-        for sis in day_slots.values():
-            model.Add(sum(x[li, si] for li in lis for si in sis) <= peak)
-        busiest.append(peak)
-    if busiest:
-        model.Minimize(sum(busiest))
+    if not explain:
+        for teacher_id, lis in by_teacher.items():
+            peak = model.NewIntVar(0, len(problem.period_ids), f"peak_{teacher_id}")
+            for sis in day_slots.values():
+                model.Add(sum(x[li, si] for li in lis for si in sis) <= peak)
+            busiest.append(peak)
+        if busiest:
+            model.Minimize(sum(busiest))
 
-    model.AddAssumptions(literals)
+    if literals:
+        model.AddAssumptions(literals)
 
-    solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = min(
-        max(problem.time_limit_seconds, 0.1), MAX_TIME_LIMIT_SECONDS
-    )
-    solver.parameters.num_workers = max(1, problem.workers)
-    # Same input, same grid. A school pressing "re-solve" twice and getting two
-    # different timetables would reasonably stop trusting the button.
-    solver.parameters.random_seed = 7
-    status = solver.Solve(model)
-
-    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        assignments = [
-            {"lessonId": lesson.id, "day": slots[si][0], "periodId": slots[si][1]}
-            for li, lesson in enumerate(problem.lessons)
-            for si in range(len(slots))
-            if solver.Value(x[li, si])
-        ]
-        return answer(
-            {
-                "status": "optimal" if status == cp_model.OPTIMAL else "feasible",
-                "assignments": assignments,
-                "objective": int(solver.ObjectiveValue()) if busiest else 0,
-            }
-        )
-
-    if status == cp_model.INFEASIBLE:
-        core = solver.SufficientAssumptionsForInfeasibility()
-        index = {literal.Index(): i for i, literal in enumerate(literals)}
-        involved = [groups[index[c]] for c in core if c in index]
-        return answer({"status": "infeasible", "conflicts": explain_core(involved)})
-
-    # UNKNOWN: the clock ran out before any week was found, which is not the
-    # same as there being none.
-    return answer(
-        {
-            "status": "timeout",
-            "message": (
-                f"No timetable was found within {solver.parameters.max_time_in_seconds:g} seconds. "
-                "That is not proof there is none - allow longer, or loosen a constraint."
-            ),
-        }
-    )
+    return Built(model=model, x=x, groups=groups, literals=literals, has_objective=bool(busiest))
 
 
 def ids(problem: Problem, lis: list[int]) -> list[str]:
