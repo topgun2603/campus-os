@@ -9757,6 +9757,81 @@
         ],
         "type": "object"
       },
+      "ClassTeacherOption": {
+        "properties": {
+          "category": {
+            "example": "teaching",
+            "nullable": true,
+            "type": "string"
+          },
+          "classTeacherOf": {
+            "description": "Other sections of the same year they are already class teacher of.",
+            "example": [
+              "Grade 6 A"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "designation": {
+            "example": "Trained Graduate Teacher (TGT) - Science",
+            "nullable": true,
+            "type": "string"
+          },
+          "employeeNo": {
+            "description": "Null for a login with no staff record.",
+            "example": "EMP-0041",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Meera Iyer",
+            "type": "string"
+          },
+          "holdsRole": {
+            "description": "Holds the class teacher role, in force, at this campus or for the whole school.",
+            "type": "boolean"
+          },
+          "userId": {
+            "description": "Their login: what classTeacherId names.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "fullName",
+          "employeeNo",
+          "designation",
+          "category",
+          "holdsRole",
+          "classTeacherOf"
+        ],
+        "type": "object"
+      },
+      "ClassTeacherOptions": {
+        "properties": {
+          "classTeacherRoleId": {
+            "description": "The school's class teacher role, to grant to somebody who lacks it. Null when the school has none.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "items": {
+            "description": "Teaching staff first, then the rest, each by name.",
+            "items": {
+              "$ref": "#/components/schemas/ClassTeacherOption"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "classTeacherRoleId"
+        ],
+        "type": "object"
+      },
       "ClaudeAddon": {
         "properties": {
           "capReached": {
@@ -58439,6 +58514,46 @@
           }
         ],
         "summary": "Rename a section, or change its room, capacity, teacher or standing",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/sections/{id}/class-teacher-options": {
+      "get": {
+        "description": "Active staff of the section’s campus who can sign in, teaching staff first, plus the current class teacher if they have no staff record. Each says whether they hold the class teacher role at this campus and which other sections of the year they already lead. classTeacherRoleId is the role to grant, through POST /v1/people/{userId}/grants, to somebody who lacks it.",
+        "operationId": "listClassTeacherOptions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassTeacherOptions"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such section."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Who may be made this section’s class teacher",
         "tags": [
           "academic"
         ]

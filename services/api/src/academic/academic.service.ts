@@ -11,6 +11,7 @@ import type {
   AcademicYearView,
   AmendClass,
   AmendSection,
+  ClassTeacherOptions,
   AmendSubject,
   AmendTerm,
   AcademicTerm,
@@ -570,6 +571,74 @@ export class AcademicService {
         after: { name, academicYear: year, created, skipped: classes.length - created },
       });
       return { created, skipped: classes.length - created };
+    });
+  }
+
+  /**
+   * Who may be made this section's class teacher (S4-WEB-121): staff of the
+   * section's campus who can sign in, because class_teacher_id names a login -
+   * a person with no login cannot open the register they would be in charge of.
+   * Teaching staff first. Each says whether they already hold the class teacher
+   * role, so the screen can offer it, and which other sections they already lead.
+   * The current class teacher is listed even when they have no staff record.
+   */
+  async classTeacherOptions(tenantId: string, sectionId: string): Promise<ClassTeacherOptions> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const section = await row<{ class_teacher_id: string | null; branch_id: string; academic_year: string }>(
+        client,
+        `SELECT sec.class_teacher_id, c.branch_id, c.academic_year
+           FROM section sec JOIN class c ON c.id = sec.class_id
+          WHERE sec.id = $1`,
+        [sectionId],
+        'No such section.',
+      );
+
+      const inForce = `g.valid_from <= now() AND (g.valid_until IS NULL OR g.valid_until > now())`;
+      const { rows } = await client.query<{
+        user_id: string; full_name: string; employee_no: string | null; designation: string | null; category: string | null;
+        holds_role: boolean; class_teacher_of: string[];
+      }>(
+        `WITH candidates AS (
+           SELECT st.user_id, st.full_name, st.employee_no, st.designation, st.category
+             FROM staff st JOIN app_user u ON u.id = st.user_id
+            WHERE st.branch_id = $1 AND st.status = 'active' AND u.status = 'active'
+           UNION ALL
+           SELECT u.id, u.full_name, NULL, NULL, NULL
+             FROM app_user u
+            WHERE u.id = $3
+              AND NOT EXISTS (SELECT 1 FROM staff st WHERE st.user_id = u.id AND st.branch_id = $1 AND st.status = 'active')
+         )
+         SELECT DISTINCT ON (k.user_id) k.user_id, k.full_name, k.employee_no, k.designation, k.category,
+                EXISTS (
+                  SELECT 1 FROM role_grant g JOIN role r ON r.id = g.role_id
+                   WHERE r.key = 'class_teacher' AND g.user_id = k.user_id AND ${inForce}
+                     AND (g.branch_id IS NULL OR g.branch_id = $1)
+                ) AS holds_role,
+                ARRAY(
+                  SELECT c2.name || ' ' || s2.name
+                    FROM section s2 JOIN class c2 ON c2.id = s2.class_id
+                   WHERE s2.class_teacher_id = k.user_id AND s2.id <> $4 AND s2.active
+                     AND c2.academic_year = $2
+                   ORDER BY c2.ordinal, c2.name, s2.name
+                ) AS class_teacher_of
+           FROM candidates k
+          ORDER BY k.user_id, k.employee_no NULLS LAST`,
+        [section.branch_id, section.academic_year, section.class_teacher_id, sectionId],
+      );
+
+      const role = await client.query<{ id: string }>("SELECT id FROM role WHERE key = 'class_teacher' LIMIT 1");
+      const items = rows
+        .map((r) => ({
+          userId: r.user_id,
+          fullName: r.full_name,
+          employeeNo: r.employee_no,
+          designation: r.designation,
+          category: r.category,
+          holdsRole: r.holds_role,
+          classTeacherOf: r.class_teacher_of,
+        }))
+        .sort((a, b) => Number(b.category === 'teaching') - Number(a.category === 'teaching') || a.fullName.localeCompare(b.fullName));
+      return { items, classTeacherRoleId: role.rows[0]?.id ?? null };
     });
   }
 

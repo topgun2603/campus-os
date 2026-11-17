@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -17,9 +18,16 @@ import type {
   AcademicClass,
   AcademicSection,
   AcademicSubject,
+  ClassTeacherOptions,
   NewSection,
   SectionEdit,
 } from './academic.source.js';
+
+/** The role to give alongside the pick, when the chosen teacher lacks it. */
+export interface ClassTeacherGrant {
+  userId: string;
+  roleId: string;
+}
 
 /**
  * Adding a class.
@@ -124,6 +132,7 @@ export function SectionDialog({
   section,
   busy,
   error,
+  loadTeachers,
   onSave,
   onClose,
 }: {
@@ -132,14 +141,71 @@ export function SectionDialog({
   section?: AcademicSection | undefined;
   busy: boolean;
   error?: string | null | undefined;
-  onSave: (body: NewSection | SectionEdit) => void;
+  /**
+   * Who may lead this section (S4-WEB-121). Editing only - the list is asked
+   * of a section that exists - and only when the source offers it.
+   */
+  loadTeachers?: (() => Promise<ClassTeacherOptions>) | undefined;
+  onSave: (body: NewSection | SectionEdit, grant?: ClassTeacherGrant) => void;
   onClose: () => void;
 }) {
   const t = useStrings();
+  const a = t.academic;
   const [name, setName] = useState(section?.name ?? '');
   const [room, setRoom] = useState(section?.room ?? '');
   const [capacity, setCapacity] = useState(section?.capacity ? String(section.capacity) : '');
   const title = section ? t.academic.editSection : t.academic.addSection;
+
+  // The class teacher picker. Empty string is "no class teacher".
+  const picking = Boolean(section && loadTeachers);
+  const [teachers, setTeachers] = useState<ClassTeacherOptions | null>(null);
+  const [teachersFailed, setTeachersFailed] = useState(false);
+  const [teacherId, setTeacherId] = useState(section?.classTeacherId ?? '');
+  const [search, setSearch] = useState('');
+  const [giveRole, setGiveRole] = useState(true);
+
+  // Once, when the dialog opens. The caller passes a fresh function on every
+  // render, so depending on it would reload the list on every keystroke.
+  const [load] = useState(() => loadTeachers);
+  useEffect(() => {
+    if (!picking || !load) return;
+    let live = true;
+    load().then(
+      (list) => live && setTeachers(list),
+      () => live && setTeachersFailed(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [picking, load]);
+
+  const chosen = teachers?.items.find((i) => i.userId === teacherId) ?? null;
+  // Narrowed by the search box, but the one already chosen always stays in
+  // the list - a Select whose value is not among its options shows nothing.
+  const groups = useMemo(() => {
+    if (!teachers) return [];
+    const q = search.trim().toLowerCase();
+    const shown = teachers.items.filter(
+      (i) =>
+        i.userId === teacherId ||
+        !q ||
+        [i.fullName, i.employeeNo ?? '', i.designation ?? ''].some((v) => v.toLowerCase().includes(q)),
+    );
+    const option = (i: (typeof shown)[number]) => ({
+      value: i.userId,
+      label: i.employeeNo ? `${i.fullName} · ${i.employeeNo}` : i.fullName,
+      ...(i.designation ? { hint: i.designation } : {}),
+    });
+    return [
+      { label: a.classTeacherTeaching, options: shown.filter((i) => i.category === 'teaching').map(option) },
+      { label: a.classTeacherOthers, options: shown.filter((i) => i.category !== 'teaching').map(option) },
+    ].filter((g) => g.options.length > 0);
+  }, [teachers, search, teacherId, a]);
+
+  const grantFor = (): ClassTeacherGrant | undefined =>
+    chosen && !chosen.holdsRole && giveRole && teachers?.classTeacherRoleId
+      ? { userId: chosen.userId, roleId: teachers.classTeacherRoleId }
+      : undefined;
 
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
@@ -161,15 +227,19 @@ export function SectionDialog({
             if (!trimmed || busy) return;
             const seats = Number.parseInt(capacity, 10);
             const capped = Number.isFinite(seats) && seats > 0;
+            // The teacher is sent only once the list has loaded: a failed list
+            // must not read as "clear the class teacher".
+            const teacher = picking && teachers ? { classTeacherId: teacherId || null } : {};
             onSave(
               section
                 ? // Empty clears on an edit: room as "", seats as null.
-                  { name: trimmed, room: room.trim(), capacity: capped ? seats : null }
+                  { name: trimmed, room: room.trim(), capacity: capped ? seats : null, ...teacher }
                 : {
                     name: trimmed,
                     ...(room.trim() ? { room: room.trim() } : {}),
                     ...(capped ? { capacity: seats } : {}),
                   },
+              grantFor(),
             );
           }}
         >
@@ -196,6 +266,67 @@ export function SectionDialog({
               />
             </Field>
           </div>
+
+          {picking ? (
+            <Field label={a.classTeacher} hint={a.classTeacherHint}>
+              {teachersFailed ? (
+                <p className="m-0 text-meta text-destructive" data-part="teachers-failed">
+                  {a.classTeacherFailed}
+                </p>
+              ) : !teachers ? (
+                <p className="m-0 flex items-center gap-2 text-meta text-muted-foreground" data-part="teachers-loading">
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  {a.classTeacherLoading}
+                </p>
+              ) : teachers.items.length === 0 ? (
+                <p className="m-0 text-meta text-muted-foreground" data-part="teachers-empty">
+                  {a.classTeacherEmpty}
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2" data-part="class-teacher">
+                  {teachers.items.length > 8 ? (
+                    <Input
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder={a.classTeacherSearch}
+                      aria-label={a.classTeacherSearch}
+                      data-field="teacher-search"
+                    />
+                  ) : null}
+                  <Select
+                    label={a.classTeacher}
+                    value={teacherId}
+                    onChange={(v) => setTeacherId(v)}
+                    clearable
+                    placeholder={a.classTeacherNone}
+                    options={[]}
+                    groups={groups}
+                  />
+                  {chosen && chosen.classTeacherOf.length > 0 ? (
+                    <p className="m-0 text-meta text-muted-foreground" data-part="also-leads">
+                      {a.classTeacherAlso(chosen.classTeacherOf.join(', '))}
+                    </p>
+                  ) : null}
+                  {chosen ? (
+                    chosen.holdsRole ? (
+                      <p className="m-0 text-meta text-muted-foreground" data-part="has-role">
+                        {a.classTeacherHasRole}
+                      </p>
+                    ) : teachers.classTeacherRoleId ? (
+                      <label className="flex items-center gap-2 text-body" data-part="give-role">
+                        <Checkbox checked={giveRole} onCheckedChange={(v) => setGiveRole(v === true)} />
+                        {a.classTeacherGiveRole}
+                      </label>
+                    ) : (
+                      <p className="m-0 text-meta text-destructive" data-part="no-role">
+                        {a.classTeacherNoRole}
+                      </p>
+                    )
+                  ) : null}
+                </div>
+              )}
+            </Field>
+          ) : null}
 
           {error ? (
             <p className="m-0 text-[12.5px] text-destructive" role="alert">

@@ -458,7 +458,29 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
           section={editing}
           busy={busy}
           error={error}
-          onSave={(body) => run(() => source.amendSection(editing.id, body))}
+          {...(source.classTeacherOptions
+            ? { loadTeachers: () => source.classTeacherOptions!(editing.id) }
+            : {})}
+          onSave={(body, grant) =>
+            run(async () => {
+              const next = await source.amendSection(editing.id, body);
+              // The role after the pick, through the people screen's own grant.
+              // If it is refused the pick still stands: show the new year and
+              // say why, rather than pretend nothing was saved.
+              if (grant && source.grantClassTeacherRole) {
+                try {
+                  await source.grantClassTeacherRole(grant.userId, grant.roleId, klass.branchId);
+                } catch (e) {
+                  setView(next);
+                  throw new AcademicError(
+                    e instanceof AcademicError ? e.status : 0,
+                    t.academic.classTeacherRoleFailed(e instanceof Error ? e.message : ''),
+                  );
+                }
+              }
+              return next;
+            })
+          }
           onClose={() => setEditing(null)}
         />
       ) : null}

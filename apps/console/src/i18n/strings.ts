@@ -1081,6 +1081,21 @@ export interface Strings {
     addSectionLead: (klass: string) => string;
     editSection: string;
     editSectionLead: (section: string) => string;
+    /** The class teacher picker in the section dialog (S4-WEB-121). */
+    classTeacher: string;
+    classTeacherHint: string;
+    classTeacherNone: string;
+    classTeacherSearch: string;
+    classTeacherTeaching: string;
+    classTeacherOthers: string;
+    classTeacherLoading: string;
+    classTeacherFailed: string;
+    classTeacherEmpty: string;
+    classTeacherAlso: (sections: string) => string;
+    classTeacherGiveRole: string;
+    classTeacherHasRole: string;
+    classTeacherNoRole: string;
+    classTeacherRoleFailed: (why: string) => string;
     roomHint: string;
     addClass: string;
     className: string;
@@ -7163,7 +7178,23 @@ const en: Strings = {
     addClassLead: (year) => `A new class in ${year}. Sections come next, once it exists.`,
     addSectionLead: (klass) => `A new section of ${klass}.`,
     editSection: 'Edit section',
-    editSectionLead: (section) => `Name, room and seats for ${section}.`,
+    editSectionLead: (section) => `Name, room, seats and class teacher for ${section}.`,
+    classTeacher: 'Class teacher',
+    classTeacherHint: 'Staff of this campus who can sign in.',
+    classTeacherNone: 'No class teacher',
+    classTeacherSearch: 'Search by name, number or designation',
+    classTeacherTeaching: 'Teaching staff',
+    classTeacherOthers: 'Other staff',
+    classTeacherLoading: 'Loading staff…',
+    classTeacherFailed: 'The staff list could not be loaded. The rest of the section can still be saved.',
+    classTeacherEmpty:
+      'Nobody at this campus can sign in yet. Give a teacher a login from Staff (the row menu), then choose them here.',
+    classTeacherAlso: (sections) => `Already class teacher of ${sections}.`,
+    classTeacherGiveRole: 'Also give them the Class teacher role for their own sections',
+    classTeacherHasRole: 'Already holds the Class teacher role here.',
+    classTeacherNoRole:
+      'This school has no Class teacher role, so they will not be able to open the register yet. Add one under Roles.',
+    classTeacherRoleFailed: (why) => `The class teacher is set, but the role could not be given: ${why}`,
     roomHint: 'Optional. One section per room.',
     retire: 'Retire',
     restore: 'Restore',
@@ -14234,7 +14265,23 @@ const hi: Strings = {
     addClassLead: (year) => `${year} में नई कक्षा। यह बन जाने पर अनुभाग जोड़े जा सकते हैं।`,
     addSectionLead: (klass) => `${klass} का नया अनुभाग।`,
     editSection: 'अनुभाग बदलें',
-    editSectionLead: (section) => `${section} का नाम, कमरा और सीटें।`,
+    editSectionLead: (section) => `${section} का नाम, कमरा, सीटें और कक्षा शिक्षक।`,
+    classTeacher: 'कक्षा शिक्षक',
+    classTeacherHint: 'इस परिसर के वे स्टाफ़ जो साइन इन कर सकते हैं।',
+    classTeacherNone: 'कोई कक्षा शिक्षक नहीं',
+    classTeacherSearch: 'नाम, नंबर या पद से खोजें',
+    classTeacherTeaching: 'शिक्षण स्टाफ़',
+    classTeacherOthers: 'अन्य स्टाफ़',
+    classTeacherLoading: 'स्टाफ़ लोड हो रहा है…',
+    classTeacherFailed: 'स्टाफ़ सूची लोड नहीं हो सकी। अनुभाग का बाकी हिस्सा फिर भी सहेजा जा सकता है।',
+    classTeacherEmpty:
+      'इस परिसर में अभी कोई साइन इन नहीं कर सकता। स्टाफ़ (पंक्ति मेनू) से किसी शिक्षक को लॉगिन दें, फिर यहाँ चुनें।',
+    classTeacherAlso: (sections) => `पहले से ${sections} के कक्षा शिक्षक हैं।`,
+    classTeacherGiveRole: 'उन्हें अपने सेक्शन के लिए कक्षा शिक्षक भूमिका भी दें',
+    classTeacherHasRole: 'यहाँ पहले से कक्षा शिक्षक भूमिका है।',
+    classTeacherNoRole:
+      'इस स्कूल में कक्षा शिक्षक भूमिका नहीं है, इसलिए वे अभी रजिस्टर नहीं खोल पाएँगे। भूमिकाएँ में जोड़ें।',
+    classTeacherRoleFailed: (why) => `कक्षा शिक्षक तय हो गया, पर भूमिका नहीं दी जा सकी: ${why}`,
     roomHint: 'वैकल्पिक। एक कमरे में एक ही अनुभाग।',
     retire: 'हटाकर रखें',
     restore: 'वापस लाएँ',

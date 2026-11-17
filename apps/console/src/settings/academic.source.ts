@@ -12,6 +12,8 @@ export type AcademicYearView = components['schemas']['AcademicYearView'];
 export type AcademicClass = components['schemas']['AcademicClass'];
 export type AcademicSection = components['schemas']['AcademicSection'];
 export type AcademicSubject = components['schemas']['AcademicSubject'];
+export type ClassTeacherOptions = components['schemas']['ClassTeacherOptions'];
+export type ClassTeacherOption = components['schemas']['ClassTeacherOption'];
 
 export interface NewClass {
   name: string;
@@ -80,6 +82,16 @@ export interface AcademicSource {
   createSection(classId: string, body: NewSection): Promise<AcademicYearView>;
   amendSection(id: string, body: SectionEdit): Promise<AcademicYearView>;
   deleteSection(id: string): Promise<AcademicYearView>;
+  /**
+   * Who may be made this section's class teacher (S4-WEB-121). Optional: a
+   * source without it shows the section dialog without the picker.
+   */
+  classTeacherOptions?(sectionId: string): Promise<ClassTeacherOptions>;
+  /**
+   * Gives the class teacher role for their own sections at one campus, through
+   * the people screen's own grant - so its no-escalation rule still decides.
+   */
+  grantClassTeacherRole?(userId: string, roleId: string, campusId: string): Promise<void>;
 
   createSubject(body: NewSubject): Promise<AcademicYearView>;
   amendSubject(id: string, body: SubjectEdit): Promise<AcademicYearView>;
@@ -160,6 +172,22 @@ export function apiAcademicSource(client: ApiClient): AcademicSource {
       return unwrap(
         await client.DELETE('/v1/academic/sections/{id}', { params: { path: { id } } }),
       );
+    },
+
+    async classTeacherOptions(sectionId) {
+      const r = await client.GET('/v1/academic/sections/{id}/class-teacher-options', {
+        params: { path: { id: sectionId } },
+      });
+      if (!r.data) throw new AcademicError(r.response.status, messageFrom(r.error));
+      return r.data;
+    },
+
+    async grantClassTeacherRole(userId, roleId, campusId) {
+      const r = await client.POST('/v1/people/{userId}/grants', {
+        params: { path: { userId } },
+        body: { roleId, reach: { campusId, ownSections: true } },
+      });
+      if (!r.response.ok) throw new AcademicError(r.response.status, messageFrom(r.error));
     },
 
     async createSubject(body) {

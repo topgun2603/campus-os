@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -31,6 +32,7 @@ import {
   AcademicYearView,
   AmendClass,
   AmendSection,
+  ClassTeacherOptions,
   AmendSubject,
   AmendTerm,
   BulkSections,
@@ -180,6 +182,24 @@ export class AcademicController {
   @ApiCreatedResponse({ type: BulkSectionsResult })
   createSectionsForAll(@Body() body: BulkSections): Promise<BulkSectionsResult> {
     return this.academic.createSectionsForAll(body);
+  }
+
+  @Get('sections/:id/class-teacher-options')
+  @RequirePermission({ module: 'roles_audit', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listClassTeacherOptions',
+    summary: 'Who may be made this section’s class teacher',
+    description:
+      'Active staff of the section’s campus who can sign in, teaching staff first, plus the current class ' +
+      'teacher if they have no staff record. Each says whether they hold the class teacher role at this ' +
+      'campus and which other sections of the year they already lead. classTeacherRoleId is the role to ' +
+      'grant, through POST /v1/people/{userId}/grants, to somebody who lacks it.',
+  })
+  @ApiOkResponse({ type: ClassTeacherOptions })
+  @ApiNotFoundResponse({ description: 'No such section.' })
+  classTeacherOptions(@Param('id', ParseUUIDPipe) id: string): Promise<ClassTeacherOptions> {
+    return this.academic.classTeacherOptions(this.tenant(), id);
   }
 
   @Patch('sections/:id')

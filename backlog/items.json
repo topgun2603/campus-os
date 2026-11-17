@@ -8279,6 +8279,17 @@
       "notes": "Owner, 2026-11-16: \"bulk import for staff is available in platform admin, but its not available for school admin\". POST /v1/staff/import (staff_hr_payroll W) runs S4-PLT-29's staff import inside the school: all or nothing, dryRun as the real validation, audited staff.imported. Adds reach: a row on a campus whose staff the caller does not manage is a problem by line and refuses the file, and a row with no campus goes to the only campus the caller can place staff on. The platform path passes no reach and is unchanged. The response is StaffImportResult, renamed from ImportResult, which collided with settlement recon's schema. Console: Import staff beside Add staff on the register, CSV or Excel, reusing the import centre's columns, template and reader. Tested in staff-import-api.test.mjs."
     },
     {
+      "id": "S4-WEB-121",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Choose a section's class teacher in the section dialog, and give them the role in the same step",
+      "deps": [
+        "S4-WEB-120"
+      ],
+      "notes": "Owner, 2026-11-16: \"we need to assign a teacher as class teacher how can we do that now\". section.class_teacher_id and PATCH /v1/academic/sections/:id already existed; no screen set it. GET /v1/academic/sections/:id/class-teacher-options (roles_audit R) lists active staff of the section's campus who can sign in - class_teacher_id names a login - teaching staff first, each with whether they hold the class teacher role there and which other sections of the year they lead, plus the school's class_teacher role id. The edit section dialog gets a searchable picker; saving sets the teacher, then, when the teacher lacks the role and the box is ticked, grants it with own_sections at the campus through POST /v1/people/:userId/grants, so the people screen's no-escalation rule still decides. A refused grant leaves the pick saved and says why. Tested in class-teacher-options-api.test.mjs."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",

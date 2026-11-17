@@ -303,6 +303,43 @@ export class CreateSection {
   classTeacherId?: string;
 }
 
+/** One person who may be made a section's class teacher (S4-WEB-121). */
+export class ClassTeacherOption {
+  @ApiProperty({ format: 'uuid', description: 'Their login: what classTeacherId names.' })
+  userId!: string;
+
+  @ApiProperty({ example: 'Meera Iyer' })
+  fullName!: string;
+
+  @ApiProperty({ nullable: true, type: String, example: 'EMP-0041', description: 'Null for a login with no staff record.' })
+  employeeNo!: string | null;
+
+  @ApiProperty({ nullable: true, type: String, example: 'Trained Graduate Teacher (TGT) - Science' })
+  designation!: string | null;
+
+  @ApiProperty({ nullable: true, type: String, example: 'teaching' })
+  category!: string | null;
+
+  @ApiProperty({ description: 'Holds the class teacher role, in force, at this campus or for the whole school.' })
+  holdsRole!: boolean;
+
+  @ApiProperty({ type: [String], example: ['Grade 6 A'], description: 'Other sections of the same year they are already class teacher of.' })
+  classTeacherOf!: string[];
+}
+
+export class ClassTeacherOptions {
+  @ApiProperty({ type: [ClassTeacherOption], description: 'Teaching staff first, then the rest, each by name.' })
+  items!: ClassTeacherOption[];
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    format: 'uuid',
+    description: "The school's class teacher role, to grant to somebody who lacks it. Null when the school has none.",
+  })
+  classTeacherRoleId!: string | null;
+}
+
 export class AmendSection {
   @ApiPropertyOptional({ example: 'B' })
   @IsOptional()
