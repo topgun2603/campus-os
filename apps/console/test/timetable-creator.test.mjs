@@ -181,13 +181,13 @@ test('the day: drawn from the school’s current bells, previewed, and applied w
 test('a day the API refuses says so in its own words, and nothing claims to be saved', async () => {
   const source = fakeSource({
     setDay: async () => {
-      throw new TimetableError(409, 'Period 3 has 12 lessons in it, and a day of 2 teaching periods has no place for it. Move them first, or keep the period.');
+      throw new TimetableError(409, 'Period 3 has 12 classes in it, and a day of 2 teaching periods has no place for it. Move them first, or keep the period.');
     },
   });
   const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
   await click(m.q('[data-action="apply-day"]'));
   await settle();
-  assert.match(m.q('[data-part="day-error"]').textContent, /Period 3 has 12 lessons in it/);
+  assert.match(m.q('[data-part="day-error"]').textContent, /Period 3 has 12 classes in it/);
   assert.doesNotMatch(m.container.textContent, /The day is saved/);
   await m.unmount();
 });
@@ -445,7 +445,7 @@ test('fewer periods: the refusal offers the way out, and only that press removes
   const source = fakeSource({
     setDay: async (_scope, rows, dropLessons) => {
       sent.push(dropLessons === true);
-      if (!dropLessons) throw new DayRefused(409, 'Period 5 has 58 lessons in it, and a day of 4 teaching periods has no place for it.', 58);
+      if (!dropLessons) throw new DayRefused(409, 'Period 5 has 58 classes in it, and a day of 4 teaching periods has no place for it.', 58);
       return PERIODS;
     },
   });
@@ -453,8 +453,8 @@ test('fewer periods: the refusal offers the way out, and only that press removes
   assert.equal(m.q('[data-action="drop-lessons"]'), null);
   await click(m.q('[data-action="apply-day"]'));
   await settle();
-  assert.match(m.q('[data-part="day-error"]').textContent, /Period 5 has 58 lessons/);
-  assert.match(m.q('[data-part="drop-lessons"]').textContent, /58 lessons/);
+  assert.match(m.q('[data-part="day-error"]').textContent, /Period 5 has 58 classes/);
+  assert.match(m.q('[data-part="drop-lessons"]').textContent, /58 classes/);
   assert.deepEqual(sent, [false], 'nothing removed yet');
   await click(m.q('[data-action="drop-lessons"]'));
   await settle();

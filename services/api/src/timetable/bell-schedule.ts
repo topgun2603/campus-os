@@ -120,7 +120,7 @@ export class BellScheduleService {
               entityType: 'branch',
               entityId: body.branchId,
               branchId: body.branchId,
-              summary: `${rowCount} lesson${rowCount === 1 ? '' : 's'} removed with the periods the new day no longer has`,
+              summary: `${rowCount} class${rowCount === 1 ? '' : 'es'} removed with the periods the new day no longer has`,
               after: { periods: left.map((p) => p.name), lessons: rowCount },
             });
           }
@@ -138,8 +138,8 @@ export class BellScheduleService {
             reason: 'lessons_in_the_way',
             lessons: rows.reduce((sum, r) => sum + Number(r.n), 0),
             message:
-            `${busy.name} has ${Number(busy.n) === 1 ? 'a lesson' : `${busy.n} lessons`} in it, and a day of ` +
-              `${teaching} teaching period${teaching === 1 ? '' : 's'} has no place for it. Remove those lessons with the new day, or keep the period.`,
+            `${busy.name} has ${Number(busy.n) === 1 ? 'a class' : `${busy.n} classes`} in it, and a day of ` +
+              `${teaching} teaching period${teaching === 1 ? '' : 's'} has no place for it. Remove those classes with the new day, or keep the period.`,
           });
         }
         await guarded(() => client.query('DELETE FROM period WHERE id = ANY($1::uuid[])', [left.map((p) => p.id)]));

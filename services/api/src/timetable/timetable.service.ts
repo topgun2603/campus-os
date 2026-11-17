@@ -181,7 +181,7 @@ export class TimetableService {
         const lessons = Number(rows[0]?.n ?? 0);
         if (lessons > 0) {
           throw new ConflictException(
-            `${before.name} has ${lessons === 1 ? 'a lesson' : `${lessons} lessons`} in it, so it ` +
+            `${before.name} has ${lessons === 1 ? 'a class' : `${lessons} classes`} in it, so it ` +
               'cannot become a break. Move them first.',
           );
         }
@@ -225,7 +225,7 @@ export class TimetableService {
       const lessons = Number(rows[0]?.n ?? 0);
       if (lessons > 0) {
         throw new ConflictException(
-          `${before.name} still has ${lessons === 1 ? 'a lesson' : `${lessons} lessons`} in it. ` +
+          `${before.name} still has ${lessons === 1 ? 'a class' : `${lessons} classes`} in it. ` +
             'Move or remove them first.',
         );
       }
@@ -315,7 +315,7 @@ export class TimetableService {
 
   async amendEntry(id: string, body: AmendEntry): Promise<TimetableEntry> {
     return this.db.mutate(async (client, audit) => {
-      await one(client, 'SELECT id FROM timetable_entry WHERE id = $1 FOR UPDATE', [id], 'No such lesson.');
+      await one(client, 'SELECT id FROM timetable_entry WHERE id = $1 FOR UPDATE', [id], 'No such period on the timetable.');
       const before = await entryById(client, id);
       const section = await sectionOf(client, before.sectionId);
 
@@ -367,7 +367,7 @@ export class TimetableService {
    */
   async deleteEntry(id: string): Promise<void> {
     await this.db.mutate(async (client, audit) => {
-      await one(client, 'SELECT id FROM timetable_entry WHERE id = $1 FOR UPDATE', [id], 'No such lesson.');
+      await one(client, 'SELECT id FROM timetable_entry WHERE id = $1 FOR UPDATE', [id], 'No such period on the timetable.');
       const before = await entryById(client, id);
       await client.query('DELETE FROM timetable_entry WHERE id = $1', [id]);
       audit({
@@ -455,5 +455,5 @@ async function checkTeacher(client: PoolClient, staffId: string): Promise<void> 
 }
 
 async function entryById(client: PoolClient, id: string): Promise<TimetableEntry> {
-  return toEntry(await one<EntryRow>(client, `${ENTRY_SELECT} WHERE e.id = $1`, [id], 'No such lesson.'));
+  return toEntry(await one<EntryRow>(client, `${ENTRY_SELECT} WHERE e.id = $1`, [id], 'No such period on the timetable.'));
 }

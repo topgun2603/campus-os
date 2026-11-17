@@ -126,12 +126,12 @@ export class SubstitutionsService {
            FROM timetable_entry e LEFT JOIN staff st ON st.id = e.teacher_staff_id
           WHERE e.id = $1`,
         [body.timetableEntryId, body.onDate],
-        'No such lesson.',
+        'No such period on the timetable.',
       );
 
       if (!entry.teacher_staff_id) {
         throw new ConflictException(
-          'Nobody teaches that lesson, so there is nobody to cover for. Assign it a teacher instead.',
+          'Nobody teaches that period, so there is nobody to cover for. Assign it a teacher instead.',
         );
       }
       // The schema would refuse this too, as a foreign key failure. A cover
@@ -139,7 +139,7 @@ export class SubstitutionsService {
       // teacher to an empty room, and deserves a sentence.
       if (entry.weekday_of_date !== entry.day_of_week) {
         throw new ConflictException(
-          `${body.onDate} is a ${WEEKDAYS[entry.weekday_of_date]}; that lesson is on ${WEEKDAYS[entry.day_of_week]}s.`,
+          `${body.onDate} is a ${WEEKDAYS[entry.weekday_of_date]}; that period is on ${WEEKDAYS[entry.day_of_week]}s.`,
         );
       }
 
@@ -196,7 +196,7 @@ export class SubstitutionsService {
         throw new ConflictException('That cover was cancelled. Raise a new one if it is needed again.');
       }
       if (body.substituteStaffId === before.absent_staff_id) {
-        throw new ConflictException('A teacher cannot cover their own lesson.');
+        throw new ConflictException('A teacher cannot cover their own class.');
       }
 
       const person = await one<{ full_name: string; status: string }>(
@@ -452,7 +452,7 @@ async function busyReason(
         AND p.academic_year = (SELECT academic_year FROM slot)
         AND p.during && (SELECT during FROM slot)
      UNION ALL
-     SELECT 'is already covering another lesson then'
+     SELECT 'is already covering another class then'
        FROM substitution x JOIN period p ON p.id = x.period_id
       WHERE x.substitute_staff_id = $1 AND x.on_date = $3::date AND x.status = 'assigned'
         AND x.id <> $5 AND p.during && (SELECT during FROM slot)

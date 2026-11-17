@@ -1812,7 +1812,7 @@ function GenerateStep({
   return (
     <div className="flex flex-col gap-[var(--cos-space-base)]">
       <StatRow>
-        <StatCard label={c.planStats.lessons} value={String(planned.lessons.length)} icon={<BookOpen />} tint="blue" />
+        <StatCard label={c.planStats.lessons} value={String(planned.lessons.length)} note={c.planStats.lessonsNote(planned.lessons.length)} icon={<BookOpen />} tint="blue" />
         <StatCard label={c.planStats.periods} value={String(periods)} icon={<Layers />} tint="teal" />
         <StatCard label={c.planStats.teachers} value={String(used)} icon={<Users />} tint="purple" />
         <StatCard label={c.planStats.unstaffed} value={String(planned.unstaffed.length)} icon={<UserX />} tint={planned.unstaffed.length ? 'rose' : 'green'} />

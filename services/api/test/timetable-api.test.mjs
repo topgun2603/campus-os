@@ -437,7 +437,7 @@ test('a cover is for a date on the lesson’s weekday, once', async () => {
     onDate: TUESDAY,
   });
   assert.equal(wrongDay.status, 409);
-  assert.match(wrongDay.body.message, /is a Tuesday; that lesson is on Mondays/);
+  assert.match(wrongDay.body.message, /is a Tuesday; that period is on Mondays/);
 
   const raised = await post('principal', '/substitutions', {
     timetableEntryId: s.iyerMondayP1,
@@ -651,7 +651,7 @@ test('a week that cannot be built says which rules collide, in names, and writes
   assert.equal(body.outcome, 'infeasible');
   assert.equal(body.conflicts[0].message, 'Ramesh Iyer has 14 periods to teach and is free for 6.');
   assert.equal(body.conflicts[0].teacherStaffId, s.iyer);
-  assert.match(body.conflicts[1].message, /Grade 8-B has one lesson at a time; Ramesh Iyer is away when asked/);
+  assert.match(body.conflicts[1].message, /Grade 8-B has one class at a time; Ramesh Iyer is away when asked/);
   const { rows: after } = await owner.query('SELECT count(*)::int AS n FROM timetable_proposal');
   assert.equal(after[0].n, before[0].n);
 });
@@ -1184,7 +1184,7 @@ test('a day that drops a period with lessons, overlaps or teaches nothing is ref
     periods: [{ name: 'Only period', startsAt: '08:00', endsAt: '08:45', kind: 'teaching' }],
   });
   assert.equal(short.status, 409, JSON.stringify(short.body));
-  assert.match(short.body.message, /lessons? in it, and a day of 1 teaching period has no place for it/);
+  assert.match(short.body.message, /class(es)? in it, and a day of 1 teaching period has no place for it/);
   // The refusal says how many, so the page can offer the way out, and removed nothing.
   assert.equal(short.body.reason, 'lessons_in_the_way');
   assert.ok(short.body.lessons > 0);

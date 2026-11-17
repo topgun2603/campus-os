@@ -8323,6 +8323,17 @@
       "notes": "Owner, 2026-11-16: \"while generating timetable, the solver ran out of time\". Sairam's week - 52 sections, every one of 42 periods taken, 374 lessons - found no grid in the creator's 30 seconds. Every constraint group sat behind an assumption literal so an infeasible week could be explained, and the literals stop presolve simplifying what they guard. The search now builds the model plain, with CP-SAT's at-most-one and, for a section whose lessons fill the week, exactly-one; the explaining model (literals, no objective) is built only when the search proves infeasibility, on the time left. The same week: first grid in about 5 seconds, proven most even in about 21. Tested in services/solver/tests/test_timetable.py on that week with anonymous ids (tests/fixtures/full_week.json), which times out on the old model."
     },
     {
+      "id": "S4-WEB-124",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The timetable says class and period, never lesson",
+      "deps": [
+        "S4-WEB-123"
+      ],
+      "notes": "Owner, 2026-11-16/17: \"don't mention as lesson ... this is not ideal and correct\". A cell of the grid is a class (a section in a period); a weekly count is periods. The timetable screen, the creator, and the API's timetable, bell-schedule, proposal and cover messages say class or period. Courses keep lesson: there it is a recorded lesson. The solver's Lesson type and the lessonId field are internal and unchanged."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",

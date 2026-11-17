@@ -400,8 +400,8 @@ test('the week is drawn: bell rows, open days only, breaks as a band, gaps count
   assert.equal($$('tbody tr').length, 3);
   assert.ok($('tr[data-kind="break"] [data-part="band"]'), 'the break is a band');
   assert.equal($('tr[data-kind="break"] [data-cell]') === null, true, 'no lessons in a break');
-  assert.match($('[data-cell="1:p1"]').textContent, /2 lessons/);
-  assert.match($('[data-part="counts"]').textContent, /4 lessons · 1 gap/);
+  assert.match($('[data-cell="1:p1"]').textContent, /2 classes/);
+  assert.match($('[data-part="counts"]').textContent, /4 classes · 1 gap/);
   assert.equal($('[data-panel="gaps"] [data-gap="l2"]') !== null, true, 'the gap is listed');
   assert.match($('[data-panel="gaps"]').textContent, /9-B · Maths · Mon, Period 2/);
   assert.match(text(), /Period 1/);
@@ -606,7 +606,7 @@ test('re-solve asks the solver for the open days and only shows a proposal, comm
   await click($('[data-action="resolve"]'));
   await settle();
   assert.deepEqual(source.calls.solve, [[{ branchId: MAIN, academicYear: '2026-27' }, [1, 2, 3, 4, 5, 6]]]);
-  assert.match($('[data-proposal="prop1"] [data-part="summary"]').textContent, /2 lessons, 1 in a new place, 0 without a teacher/);
+  assert.match($('[data-proposal="prop1"] [data-part="summary"]').textContent, /2 periods, 1 in a new place, 0 without a teacher/);
   assert.match($('[data-proposal="prop1"]').textContent, /Most even week found/);
   assert.deepEqual(source.calls.commit, [], 'solving commits nothing');
   assert.equal(source.calls.grid, 1, 'and the grid was not re-read');

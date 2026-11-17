@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 431 items, 800.95 engineer-days
+Weeks 15-22 - 432 items, 801.45 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -793,6 +793,7 @@ Weeks 15-22 - 431 items, 800.95 engineer-days
 | `S4-WEB-122` | WEB | 1 | Subjects per class, one class at a time: a rail of classes with their totals, the chosen class's subjects as rows, and copy to other classes | S4-WEB-51 |
 | `S4-WEB-123` | WEB | 1 | Teachers in the timetable creator, one at a time: a searchable, filterable list beside one teacher's settings, subjects suggested from designations, and the same caps for many | S4-WEB-122 |
 | `S4-API-121` | API | 1 | The timetable solver finds a full week: search with plain rules, and explain an impossible week only once it is proven | S3-API-01 |
+| `S4-WEB-124` | WEB | 0.5 | The timetable says class and period, never lesson | S4-WEB-123 |
 | `S4-MOB-32` | MOB | 2 | The parent app shows the term result: subject totals, internal marks by component, and the report card | S4-API-109, S3-API-31 |
 | `S4-MOB-33` | MOB | 1 | Sign in to the school apps with email and password beside the phone code | S1-API-02 |
 | `S4-API-115` | API | 0.5 | Tamil beside English and Hindi in the API: WhatsApp and SMS wording, a phone that reports Tamil, quotes and invoices printed in Tamil | - |

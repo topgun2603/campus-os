@@ -200,7 +200,7 @@ export class ProposalsService {
         entityType: 'timetable_proposal',
         entityId: proposal.id,
         branchId: proposal.branchId,
-        summary: `${entries.length} lessons for ${facts.sectionIds.length} sections, ${answer.status}`,
+        summary: `${entries.length} periods for ${facts.sectionIds.length} sections, ${answer.status}`,
         after: {
           academicYear: proposal.academicYear,
           sectionIds: proposal.sectionIds,
@@ -298,7 +298,7 @@ export class ProposalsService {
         entityType: 'timetable_proposal',
         entityId: id,
         branchId: proposal.branch_id,
-        summary: `${proposal.entries.length} lessons replaced ${removed ?? 0}`,
+        summary: `${proposal.entries.length} periods replaced ${removed ?? 0}`,
         before: { lessons: removed ?? 0, status: 'proposed' },
         after: {
           lessons: proposal.entries.length,
@@ -474,7 +474,7 @@ async function gather(client: PoolClient, body: SolveTimetable, days: number[]) 
   }
   if (!lessons.length) {
     throw new UnprocessableEntityException(
-      'There is nothing to schedule: these sections have no lessons in the grid, and none were given.',
+      'There is nothing to schedule: these sections have no classes in the grid, and none were given.',
     );
   }
 
@@ -570,17 +570,17 @@ function explain(raw: SolverConflictRaw, lessons: PlannedLesson[], names: Names)
       const rule = (r: SolverRule): string => {
         switch (r.kind) {
           case 'section':
-            return `${section(r.sectionId)} has one lesson at a time`;
+            return `${section(r.sectionId)} has one class at a time`;
           case 'teacher':
-            return `${teacher(r.teacherId)} teaches one lesson at a time`;
+            return `${teacher(r.teacherId)} teaches one class at a time`;
           case 'room':
-            return `${room(r.room)} holds one lesson at a time`;
+            return `${room(r.room)} holds one class at a time`;
           case 'unavailable':
             return `${teacher(r.teacherId)} is away when asked`;
           case 'spacing':
             return `${section(r.sectionId)} takes ${subject(r.subjectId)} at most ${r.maxPerDay} times a day`;
           default:
-            return 'every lesson is taught as often as planned';
+            return 'every subject is taught as often as planned';
         }
       };
       const rules = raw.rules ?? [];
@@ -588,7 +588,7 @@ function explain(raw: SolverConflictRaw, lessons: PlannedLesson[], names: Names)
         kind: 'combination',
         message: rules.length
           ? `These cannot all hold at once: ${rules.map(rule).join('; ')}.`
-          : 'The lessons asked for cannot all be placed in the week.',
+          : 'The periods asked for cannot all be placed in the week.',
       };
     }
   }
