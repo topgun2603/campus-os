@@ -12,36 +12,33 @@ class AppLocalizationsTa extends AppLocalizations {
   String get signInTitle => 'உள்நுழைக';
 
   @override
-  String get languageToggle => 'தமிழ்';
+  String get syncDebugTitle => 'ஒத்திசைவு';
 
   @override
-  String get syncDebugTitle => 'Sync';
+  String get syncDebugRunning => 'ஒத்திசைக்கிறது…';
 
   @override
-  String get syncDebugRunning => 'Syncing…';
+  String get syncDebugIdle => 'இப்போது ஒத்திசைக்கவில்லை';
 
   @override
-  String get syncDebugIdle => 'Not syncing right now';
+  String get syncDebugNow => 'இப்போது ஒத்திசை';
 
   @override
-  String get syncDebugNow => 'Sync now';
-
-  @override
-  String get syncDebugNever => 'not yet';
+  String get syncDebugNever => 'இன்னும் இல்லை';
 
   @override
   String syncDebugLastComplete(String time) {
-    return 'Last complete sync: $time';
+    return 'கடைசி முழு ஒத்திசைவு: $time';
   }
 
   @override
   String syncDebugNextAttempt(String time) {
-    return 'Next try: $time';
+    return 'அடுத்த முயற்சி: $time';
   }
 
   @override
   String syncDebugLastError(String error) {
-    return 'Last error: $error';
+    return 'கடைசிப் பிழை: $error';
   }
 
   @override
@@ -49,43 +46,43 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count rows on this phone',
-      one: '1 row on this phone',
+      other: 'இந்த போனில் $count வரிசைகள்',
+      one: 'இந்த போனில் 1 வரிசை',
     );
     return '$_temp0';
   }
 
   @override
   String syncDebugCursor(String cursor) {
-    return 'Cursor $cursor';
+    return 'கர்சர் $cursor';
   }
 
   @override
-  String get syncDebugNoCursor => 'No cursor yet';
+  String get syncDebugNoCursor => 'இன்னும் கர்சர் இல்லை';
 
   @override
   String syncDebugPulledAt(String time) {
-    return 'Last page: $time';
+    return 'கடைசிப் பக்கம்: $time';
   }
 
   @override
-  String get syncDebugRestarting => 'Starting over';
+  String get syncDebugRestarting => 'மீண்டும் தொடங்குகிறது';
 
   @override
   String get syncDebugDenied =>
-      'Not allowed for this account, so nothing is kept';
+      'இந்தக் கணக்குக்கு அனுமதி இல்லை, அதனால் எதுவும் சேமிக்கப்படவில்லை';
 
   @override
-  String get syncDebugOutbox => 'Waiting to send';
+  String get syncDebugOutbox => 'அனுப்பக் காத்திருப்பவை';
 
   @override
   String syncDebugQueued(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count changes waiting',
-      one: '1 change waiting',
-      zero: 'Nothing waiting',
+      other: '$count மாற்றங்கள் காத்திருக்கின்றன',
+      one: '1 மாற்றம் காத்திருக்கிறது',
+      zero: 'எதுவும் காத்திருக்கவில்லை',
     );
     return '$_temp0';
   }
@@ -95,144 +92,145 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count need attention',
-      one: '1 needs attention',
+      other: '$count கவனிக்க வேண்டியவை',
+      one: '1 கவனிக்க வேண்டியது',
     );
     return '$_temp0';
   }
 
   @override
-  String get outboxWillSend => 'Will send when online';
+  String get outboxWillSend => 'இணைப்பு வந்ததும் அனுப்பப்படும்';
 
   @override
-  String get outboxSending => 'Sending…';
+  String get outboxSending => 'அனுப்புகிறது…';
 
   @override
-  String get outboxFailed => 'Not sent. Tap to try again or discard.';
+  String get outboxFailed =>
+      'அனுப்பப்படவில்லை. மீண்டும் முயல அல்லது கைவிடத் தட்டவும்.';
 
   @override
   String get outboxConflict =>
-      'The school\'s record shows something else, and that is what stands.';
+      'பள்ளியின் பதிவில் வேறு உள்ளது; அதுவே நிலைக்கும்.';
 
   @override
-  String get outboxTryAgain => 'Try again';
+  String get outboxTryAgain => 'மீண்டும் முயலவும்';
 
   @override
-  String get outboxDiscard => 'Discard';
+  String get outboxDiscard => 'கைவிடு';
 
   @override
-  String get attentionTitle => 'Needs attention';
+  String get attentionTitle => 'கவனம் தேவை';
 
   @override
   String attentionHeadline(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count changes didn\'t reach the school',
-      one: '1 change didn\'t reach the school',
+      other: '$count மாற்றங்கள் பள்ளியைச் சேரவில்லை',
+      one: '1 மாற்றம் பள்ளியைச் சேரவில்லை',
     );
     return '$_temp0';
   }
 
   @override
   String get attentionHeadlineSub =>
-      'Nothing is lost until you discard it. Try again, or let it go.';
+      'நீங்கள் கைவிடும் வரை எதுவும் இழக்கப்படாது. மீண்டும் முயலவும், அல்லது விட்டுவிடவும்.';
 
   @override
-  String get attentionEmptyTitle => 'Everything has been sent';
+  String get attentionEmptyTitle => 'எல்லாம் அனுப்பப்பட்டது';
 
   @override
   String get attentionEmptyBody =>
-      'A change that cannot be sent waits here for you.';
+      'அனுப்ப முடியாத மாற்றம் உங்களுக்காக இங்கே காத்திருக்கும்.';
 
   @override
-  String get attentionErrorTitle => 'The list didn\'t load';
+  String get attentionErrorTitle => 'பட்டியல் ஏற்றப்படவில்லை';
 
   @override
   String get attentionErrorBody =>
-      'Your changes are still on this phone. Try again.';
+      'உங்கள் மாற்றங்கள் இன்னும் இந்த போனில் உள்ளன. மீண்டும் முயலவும்.';
 
   @override
   String get attentionNoPermissionBody =>
-      'Sign in again to see the changes waiting on this phone.';
+      'இந்த போனில் காத்திருக்கும் மாற்றங்களைப் பார்க்க மீண்டும் உள்நுழையவும்.';
 
   @override
   String get attentionOffline =>
-      'You are offline. Trying again sends the change once you are back online.';
+      'இணைப்பு இல்லை. இணைப்பு வந்ததும் மீண்டும் முயன்றால் மாற்றம் அனுப்பப்படும்.';
 
   @override
-  String get attentionDismiss => 'Got it';
+  String get attentionDismiss => 'சரி';
 
   @override
-  String get attentionDiscardTitle => 'Discard this change?';
+  String get attentionDiscardTitle => 'இந்த மாற்றத்தைக் கைவிடவா?';
 
   @override
   String get attentionDiscardBody =>
-      'It is deleted from this phone, and the school never receives it.';
+      'இது இந்த போனிலிருந்து நீக்கப்படும்; பள்ளிக்கு ஒருபோதும் சேராது.';
 
   @override
-  String get attentionKeep => 'Keep it';
+  String get attentionKeep => 'வைத்திரு';
 
   @override
   String get attentionWhyForbidden =>
-      'The school does not let this login make that change.';
+      'இந்த உள்நுழைவுக்கு அந்த மாற்றம் செய்யப் பள்ளி அனுமதிக்கவில்லை.';
 
   @override
-  String get attentionWhyRejected => 'The school refused this change.';
+  String get attentionWhyRejected => 'பள்ளி இந்த மாற்றத்தை மறுத்தது.';
 
   @override
   String get attentionWhyServer =>
-      'The school\'s server kept failing. Try again later.';
+      'பள்ளியின் சர்வர் தொடர்ந்து தோல்வியடைந்தது. பிறகு முயலவும்.';
 
   @override
   String get attentionWhyOutranked =>
-      'The school\'s record shows something else, and that is what stands.';
+      'பள்ளியின் பதிவில் வேறு உள்ளது; அதுவே நிலைக்கும்.';
 
   @override
-  String get attentionWhyOther => 'It could not be sent.';
+  String get attentionWhyOther => 'இதை அனுப்ப முடியவில்லை.';
 
   @override
   String attentionKindAttendance(String name) {
-    return 'Attendance for $name';
+    return '$name-இன் வருகைப்பதிவு';
   }
 
   @override
   String attentionKindRemark(String name) {
-    return 'Remark removed for $name';
+    return '$name-இன் குறிப்பு நீக்கப்பட்டது';
   }
 
   @override
-  String get attentionKindChat => 'A message';
+  String get attentionKindChat => 'ஒரு செய்தி';
 
   @override
-  String get attentionKindProgress => 'Lesson progress';
+  String get attentionKindProgress => 'பாட முன்னேற்றம்';
 
   @override
-  String get attentionKindHomeworkSubmit => 'A homework hand-in';
+  String get attentionKindHomeworkSubmit => 'வீட்டுப்பாட ஒப்படைப்பு';
 
   @override
-  String get attentionKindHomeworkMark => 'Homework marks';
+  String get attentionKindHomeworkMark => 'வீட்டுப்பாட மதிப்பெண்கள்';
 
   @override
-  String get attentionKindHomeworkCreate => 'New homework';
+  String get attentionKindHomeworkCreate => 'புதிய வீட்டுப்பாடம்';
 
   @override
-  String get attentionKindPractice => 'Practice answers';
+  String get attentionKindPractice => 'பயிற்சி விடைகள்';
 
   @override
-  String get attentionKindCheckpoint => 'A lesson checkpoint';
+  String get attentionKindCheckpoint => 'பாடச் சோதனைப் புள்ளி';
 
   @override
-  String get attentionKindOther => 'A change made on this phone';
+  String get attentionKindOther => 'இந்த போனில் செய்த மாற்றம்';
 
   @override
   String attentionAttendanceDetail(String state, String date) {
-    return '$state on $date';
+    return '$date அன்று $state';
   }
 
   @override
   String attentionOnDate(String date) {
-    return 'For $date';
+    return '$date-க்கு';
   }
 
   @override
@@ -240,17 +238,17 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count changes need you',
-      one: '1 change needs you',
+      other: '$count மாற்றங்களுக்கு நீங்கள் தேவை',
+      one: '1 மாற்றத்துக்கு நீங்கள் தேவை',
     );
     return '$_temp0';
   }
 
   @override
-  String get attentionBannerAction => 'Review';
+  String get attentionBannerAction => 'பார்';
 
   @override
-  String get attentionMenu => 'Changes that need you';
+  String get attentionMenu => 'உங்கள் கவனம் தேவைப்படும் மாற்றங்கள்';
 
   @override
   String outboxSignOutWarning(int count) {
@@ -258,8 +256,9 @@ class AppLocalizationsTa extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count changes on this phone have not been sent. Signing out deletes them.',
-      one: '1 change on this phone has not been sent. Signing out deletes it.',
+          'இந்த போனில் $count மாற்றங்கள் அனுப்பப்படவில்லை. வெளியேறினால் அவை நீக்கப்படும்.',
+      one:
+          'இந்த போனில் 1 மாற்றம் அனுப்பப்படவில்லை. வெளியேறினால் அது நீக்கப்படும்.',
     );
     return '$_temp0';
   }
@@ -407,7 +406,7 @@ class AppLocalizationsTa extends AppLocalizations {
       'மின்னஞ்சல் அல்லது கடவுச்சொல் சரியில்லை. 10 தவறான முயற்சிகளுக்குப் பிறகு உள்நுழைவு 15 நிமிடங்கள் பூட்டப்படும்.';
 
   @override
-  String get loading => 'Loading…';
+  String get loading => 'ஏற்றுகிறது…';
 
   @override
   String get signOut => 'வெளியேறு';
@@ -416,7 +415,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get retry => 'மீண்டும் முயல்க';
 
   @override
-  String get signOutUnsentTitle => 'Some changes haven\'t reached the school';
+  String get signOutUnsentTitle => 'சில மாற்றங்கள் பள்ளியைச் சேரவில்லை';
 
   @override
   String signOutUnsentBody(int count) {
@@ -424,68 +423,68 @@ class AppLocalizationsTa extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count changes made on this phone have not been sent yet. Signing out deletes them.',
+          'இந்த போனில் செய்த $count மாற்றங்கள் இன்னும் அனுப்பப்படவில்லை. வெளியேறினால் அவை நீக்கப்படும்.',
       one:
-          '1 change made on this phone has not been sent yet. Signing out deletes it.',
+          'இந்த போனில் செய்த 1 மாற்றம் இன்னும் அனுப்பப்படவில்லை. வெளியேறினால் அது நீக்கப்படும்.',
     );
     return '$_temp0';
   }
 
   @override
-  String get signOutStay => 'Stay signed in';
+  String get signOutStay => 'உள்நுழைந்தே இரு';
 
   @override
-  String get signOutAnyway => 'Sign out anyway';
+  String get signOutAnyway => 'பரவாயில்லை, வெளியேறு';
 
   @override
-  String get sectionParent => 'Parent';
+  String get sectionParent => 'பெற்றோர்';
 
   @override
-  String get sectionStudent => 'Student';
+  String get sectionStudent => 'மாணவர்';
 
   @override
-  String get sectionTeacher => 'Teacher';
+  String get sectionTeacher => 'ஆசிரியர்';
 
   @override
   String homeArrivesIn(String item) {
-    return 'The home screen arrives in $item.';
+    return 'முகப்புத் திரை $item-இல் வரும்.';
   }
 
   @override
-  String get selectedChild => 'Showing';
+  String get selectedChild => 'காட்டப்படுவது';
 
   @override
-  String get switchChild => 'Switch child';
+  String get switchChild => 'குழந்தையை மாற்று';
 
   @override
-  String get childrenTitle => 'Your children';
+  String get childrenTitle => 'உங்கள் குழந்தைகள்';
 
   @override
-  String get childUnplaced => 'Not placed in a class yet';
+  String get childUnplaced => 'இன்னும் வகுப்பில் சேர்க்கப்படவில்லை';
 
   @override
-  String get noChildrenTitle => 'No children linked yet';
+  String get noChildrenTitle => 'இன்னும் குழந்தைகள் இணைக்கப்படவில்லை';
 
   @override
   String get noChildrenBody =>
-      'This number is not linked to any pupil. Ask the school office to add you as a guardian.';
+      'இந்த எண் எந்த மாணவருடனும் இணைக்கப்படவில்லை. உங்களைப் பாதுகாவலராகச் சேர்க்கப் பள்ளி அலுவலகத்திடம் கேட்கவும்.';
 
   @override
-  String get childrenErrorTitle => 'Could not load your children';
+  String get childrenErrorTitle => 'உங்கள் குழந்தைகளை ஏற்ற முடியவில்லை';
 
   @override
   String get offlineTitle => 'இணைப்பு இல்லை';
 
   @override
   String get offlineBody =>
-      'Your children will show here when the connection is back.';
+      'இணைப்பு திரும்பியதும் உங்கள் குழந்தைகள் இங்கே தோன்றுவார்கள்.';
 
   @override
   String get noPermissionTitle => 'உங்களுக்குக் கிடைக்காது';
 
   @override
   String get noPermissionBody =>
-      'Your school has not given this account access here. Ask the school office.';
+      'உங்கள் பள்ளி இந்தக் கணக்குக்கு இங்கே அனுமதி தரவில்லை. பள்ளி அலுவலகத்திடம் கேட்கவும்.';
 
   @override
   String get learnTitle => 'பாடங்கள்';
@@ -838,7 +837,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get courseNotForSale =>
-      'Not sold separately. The school puts children on this course.';
+      'தனியாக விற்கப்படுவதில்லை. பள்ளியே குழந்தைகளை இந்தப் பாடநெறியில் சேர்க்கிறது.';
 
   @override
   String get courseHeld => 'இந்தப் பாடம் உங்களிடம் உள்ளது';
@@ -881,12 +880,12 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String courseDiscussionArrives(String item) {
-    return 'The course\'s moderated discussion arrives with $item.';
+    return 'பாடநெறியின் கண்காணிக்கப்படும் கலந்துரையாடல் $item உடன் வரும்.';
   }
 
   @override
   String get courseDiscussionLater =>
-      'The course\'s moderated discussion is on its way.';
+      'பாடநெறியின் கண்காணிக்கப்படும் கலந்துரையாடல் விரைவில் வரும்.';
 
   @override
   String get buyOpening => 'பணம் செலுத்துதலைத் திறக்கிறது…';
@@ -937,7 +936,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get buyNeedsChild =>
-      'Link a child to this account to buy a course for them.';
+      'குழந்தைக்குப் பாடநெறி வாங்க, அவரை இந்தக் கணக்குடன் இணைக்கவும்.';
 
   @override
   String get lessonTitle => 'பாடம்';
@@ -999,20 +998,21 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String lessonProgressRefused(String name) {
-    return '$name\'s progress is saved on this phone. The school has not let this account record it yet.';
+    return '$name-இன் முன்னேற்றம் இந்த போனில் சேமிக்கப்பட்டுள்ளது. இதைப் பதிவு செய்ய இந்தக் கணக்குக்குப் பள்ளி இன்னும் அனுமதிக்கவில்லை.';
   }
 
   @override
   String get lessonComplete => 'பாடம் முடிந்தது';
 
   @override
-  String get taglineParent => 'Your child\'s school day, at a glance.';
+  String get taglineParent => 'உங்கள் குழந்தையின் பள்ளி நாள், ஒரே பார்வையில்.';
 
   @override
-  String get taglineStudent => 'Learn, practise, and see how far you\'ve come.';
+  String get taglineStudent =>
+      'கற்கவும், பயிற்சி செய்யவும், எவ்வளவு முன்னேறினீர்கள் என்று பார்க்கவும்.';
 
   @override
-  String get taglineTeacher => 'Your classes, in half a minute.';
+  String get taglineTeacher => 'உங்கள் வகுப்புகள், அரை நிமிடத்தில்.';
 
   @override
   String signInStep(int number, int total) {
@@ -1029,96 +1029,96 @@ class AppLocalizationsTa extends AppLocalizations {
   String get greetingEvening => 'மாலை வணக்கம்';
 
   @override
-  String get parentOf => 'Parent of';
+  String get parentOf => 'பெற்றோர்:';
 
   @override
-  String get notifications => 'Notifications';
+  String get notifications => 'அறிவிப்புகள்';
 
   @override
   String get account => 'கணக்கு';
 
   @override
-  String get designKit => 'Design kit';
+  String get designKit => 'வடிவமைப்புக் கருவி';
 
   @override
   String childChosen(String name) {
-    return '$name, showing now';
+    return '$name, இப்போது காட்டப்படுகிறது';
   }
 
   @override
   String childChoose(String name) {
-    return 'Show $name';
+    return '$name-ஐக் காட்டு';
   }
 
   @override
   String get navHome => 'முகப்பு';
 
   @override
-  String get navToday => 'Today';
+  String get navToday => 'இன்று';
 
   @override
-  String get navBus => 'Bus';
+  String get navBus => 'பேருந்து';
 
   @override
-  String get navFees => 'Fees';
+  String get navFees => 'கட்டணம்';
 
   @override
   String get navLearn => 'கற்க';
 
   @override
-  String get navMessages => 'Messages';
+  String get navMessages => 'செய்திகள்';
 
   @override
-  String get navHomework => 'Homework';
+  String get navHomework => 'வீட்டுப்பாடம்';
 
   @override
-  String get navPractice => 'Practice';
+  String get navPractice => 'பயிற்சி';
 
   @override
-  String get navClass => 'Class';
+  String get navClass => 'வகுப்பு';
 
   @override
-  String get navAttendance => 'Attend';
+  String get navAttendance => 'வருகை';
 
   @override
-  String get navLibrary => 'Library';
+  String get navLibrary => 'நூலகம்';
 
   @override
   String comingSoonTitle(String feature) {
-    return '$feature is on its way';
+    return '$feature விரைவில் வருகிறது';
   }
 
   @override
   String comingSoonBody(String item) {
-    return 'This part of the app is being built, and arrives with $item. It will work offline like the rest.';
+    return 'செயலியின் இந்தப் பகுதி உருவாக்கப்படுகிறது, $item உடன் வரும். மற்றவை போலவே இணைப்பு இல்லாமலும் வேலை செய்யும்.';
   }
 
   @override
   String get comingSoonBodyLater =>
-      'This part of the app is being built. It will work offline like the rest.';
+      'செயலியின் இந்தப் பகுதி உருவாக்கப்படுகிறது. மற்றவை போலவே இணைப்பு இல்லாமலும் வேலை செய்யும்.';
 
   @override
   String get homeLearningTitle => 'கற்றல்';
 
   @override
-  String get homeShortcutsTitle => 'Shortcuts';
+  String get homeShortcutsTitle => 'குறுக்குவழிகள்';
 
   @override
-  String get homeTodayTitle => 'Your day';
+  String get homeTodayTitle => 'உங்கள் நாள்';
 
   @override
   String insightCourseFinished(String name, String course) {
-    return '$name finished $course';
+    return '$name $course முடித்தார்';
   }
 
   @override
   String insightCourseNotStarted(String name, String course) {
-    return '$name has not started $course yet';
+    return '$name இன்னும் $course தொடங்கவில்லை';
   }
 
   @override
   String insightCourseProgress(String name, int percent, String course) {
-    return '$name is $percent% through $course';
+    return '$name $course-இல் $percent% முடித்துள்ளார்';
   }
 
   @override
@@ -1138,7 +1138,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String mirrorStale(String time) {
-    return 'Could not refresh. Last updated $time';
+    return 'புதுப்பிக்க முடியவில்லை. கடைசியாகப் புதுப்பித்தது $time';
   }
 
   @override
@@ -1158,7 +1158,7 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get willSendOnline => 'Will send when online';
+  String get willSendOnline => 'இணைப்பு வந்ததும் அனுப்பப்படும்';
 
   @override
   String errorReference(String id) {
@@ -1172,269 +1172,271 @@ class AppLocalizationsTa extends AppLocalizations {
   String get copied => 'நகலெடுக்கப்பட்டது';
 
   @override
-  String get nothingWritten => 'Nothing was saved, so it is safe to try again.';
+  String get nothingWritten =>
+      'எதுவும் சேமிக்கப்படவில்லை, அதனால் மீண்டும் முயலலாம்.';
 
   @override
-  String get done => 'Done';
+  String get done => 'முடிந்தது';
 
   @override
   String percentValue(int value) {
-    return '$value percent';
+    return '$value சதவீதம்';
   }
 
   @override
   String deltaUp(String value) {
-    return 'up $value';
+    return '$value உயர்வு';
   }
 
   @override
   String deltaDown(String value) {
-    return 'down $value';
+    return '$value குறைவு';
   }
 
   @override
-  String get deltaSame => 'no change';
+  String get deltaSame => 'மாற்றம் இல்லை';
 
   @override
-  String get dayPresent => 'Present';
+  String get dayPresent => 'வருகை';
 
   @override
-  String get dayAbsent => 'Absent';
+  String get dayAbsent => 'வரவில்லை';
 
   @override
-  String get dayLate => 'Late';
+  String get dayLate => 'தாமதம்';
 
   @override
-  String get dayHoliday => 'Holiday';
+  String get dayHoliday => 'விடுமுறை';
 
   @override
-  String get dayUpcoming => 'Not yet';
+  String get dayUpcoming => 'இன்னும் இல்லை';
 
   @override
-  String get celebrateSkip => 'Tap anywhere to continue';
+  String get celebrateSkip => 'தொடர எங்கேனும் தட்டவும்';
 
   @override
   String streakDays(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count-day streak',
-      one: '1-day streak',
+      other: '$count நாள் தொடர்ச்சி',
+      one: '1 நாள் தொடர்ச்சி',
     );
     return '$_temp0';
   }
 
   @override
-  String get badgeEarned => 'Earned';
+  String get badgeEarned => 'பெற்றது';
 
   @override
-  String get badgeLocked => 'Not earned yet';
+  String get badgeLocked => 'இன்னும் பெறவில்லை';
 
   @override
-  String get chatYou => 'You';
+  String get chatYou => 'நீங்கள்';
 
   @override
-  String get chatToday => 'Today';
+  String get chatToday => 'இன்று';
 
   @override
-  String get chatYesterday => 'Yesterday';
+  String get chatYesterday => 'நேற்று';
 
   @override
-  String get chatTyping => 'typing…';
+  String get chatTyping => 'தட்டச்சு செய்கிறார்…';
 
   @override
   String chatTypingName(String name) {
-    return '$name is typing…';
+    return '$name தட்டச்சு செய்கிறார்…';
   }
 
   @override
-  String get chatStatusQueued => 'Waiting to send';
+  String get chatStatusQueued => 'அனுப்பக் காத்திருக்கிறது';
 
   @override
-  String get chatStatusSent => 'Sent';
+  String get chatStatusSent => 'அனுப்பப்பட்டது';
 
   @override
-  String get chatStatusDelivered => 'Delivered';
+  String get chatStatusDelivered => 'சேர்ந்தது';
 
   @override
-  String get chatStatusRead => 'Read';
+  String get chatStatusRead => 'படிக்கப்பட்டது';
 
   @override
-  String get chatStatusFailed => 'Not sent. Tap to try again.';
+  String get chatStatusFailed => 'அனுப்பப்படவில்லை. மீண்டும் முயலத் தட்டவும்.';
 
   @override
-  String get chatEdited => 'edited';
+  String get chatEdited => 'திருத்தப்பட்டது';
 
   @override
-  String get chatWithdrawn => 'This message was withdrawn';
+  String get chatWithdrawn => 'இந்தச் செய்தி திரும்பப் பெறப்பட்டது';
 
   @override
   String chatVoiceNote(String duration) {
-    return 'Voice message, $duration';
+    return 'குரல் செய்தி, $duration';
   }
 
   @override
-  String get chatPhoto => 'Photo';
+  String get chatPhoto => 'புகைப்படம்';
 
   @override
-  String get chatDocument => 'Document';
+  String get chatDocument => 'ஆவணம்';
 
   @override
   String chatReplyingTo(String name) {
-    return 'Replying to $name';
+    return '$name-க்குப் பதில்';
   }
 
   @override
-  String get chatComposerHint => 'Message';
+  String get chatComposerHint => 'செய்தி';
 
   @override
-  String get chatAttach => 'Attach';
+  String get chatAttach => 'இணை';
 
   @override
-  String get chatRecordVoice => 'Record a voice message';
+  String get chatRecordVoice => 'குரல் செய்தியைப் பதிவு செய்';
 
   @override
-  String get chatSend => 'Send';
+  String get chatSend => 'அனுப்பு';
 
   @override
-  String get chatCancelReply => 'Cancel reply';
+  String get chatCancelReply => 'பதிலை ரத்துசெய்';
 
   @override
-  String get chatModerated => 'Moderated by the school';
+  String get chatModerated => 'பள்ளியால் கண்காணிக்கப்படுகிறது';
 
   @override
   String get chatModeratedBody =>
-      'Teachers and the school office can read this chat.';
+      'ஆசிரியர்களும் பள்ளி அலுவலகமும் இந்த அரட்டையைப் படிக்கலாம்.';
 
   @override
-  String get chatAnnouncementTitle => 'Announcements only';
+  String get chatAnnouncementTitle => 'அறிவிப்புகள் மட்டும்';
 
   @override
   String get chatAnnouncementBody =>
-      'Only teachers post here. You can read and react.';
+      'இங்கே ஆசிரியர்கள் மட்டுமே பதிவிடுவார்கள். நீங்கள் படித்து எதிர்வினையாற்றலாம்.';
 
   @override
   String chatMembers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count members',
-      one: '1 member',
+      other: '$count உறுப்பினர்கள்',
+      one: '1 உறுப்பினர்',
     );
     return '$_temp0';
   }
 
   @override
-  String get chatModerator => 'Moderator';
+  String get chatModerator => 'கண்காணிப்பாளர்';
 
   @override
-  String get chatPinned => 'Pinned';
+  String get chatPinned => 'பின் செய்யப்பட்டது';
 
   @override
-  String get chatMuted => 'Muted';
+  String get chatMuted => 'ஒலியடக்கப்பட்டது';
 
   @override
   String chatUnread(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unread messages',
-      one: '1 unread message',
+      other: '$count படிக்காத செய்திகள்',
+      one: '1 படிக்காத செய்தி',
     );
     return '$_temp0';
   }
 
   @override
-  String get chatDraft => 'Draft';
+  String get chatDraft => 'வரைவு';
 
   @override
-  String get chatOpen => 'Open';
+  String get chatOpen => 'திற';
 
   @override
   String chatReactions(int count, String emoji) {
-    return '$count reacted with $emoji';
+    return '$count பேர் $emoji எதிர்வினை';
   }
 
   @override
-  String get dayPartial => 'Part of the day';
+  String get dayPartial => 'நாளின் ஒரு பகுதி';
 
   @override
-  String get dayUnmarked => 'Not marked';
+  String get dayUnmarked => 'குறிக்கப்படவில்லை';
 
   @override
-  String get dayNoSchool => 'No school';
+  String get dayNoSchool => 'பள்ளி இல்லை';
 
   @override
   String get parentOfflineNothingSaved =>
-      'You\'re offline, and nothing from here was saved on this phone yet. Try again when you have a signal.';
+      'இணைப்பு இல்லை, இங்கிருந்து எதுவும் இன்னும் இந்த போனில் சேமிக்கப்படவில்லை. சிக்னல் கிடைத்ததும் மீண்டும் முயலவும்.';
 
   @override
-  String get parentComingTitle => 'Coming to the app soon';
+  String get parentComingTitle => 'விரைவில் செயலியில் வரும்';
 
   @override
   String get parentComingBody =>
-      'Your school\'s system does not share this with the app yet. The school office can help meanwhile.';
+      'உங்கள் பள்ளியின் அமைப்பு இதை இன்னும் செயலியுடன் பகிரவில்லை. அதுவரை பள்ளி அலுவலகம் உதவும்.';
 
   @override
-  String get parentErrorTitle => 'This could not be loaded';
+  String get parentErrorTitle => 'இதை ஏற்ற முடியவில்லை';
 
   @override
   String parentArrivesWith(String item) {
-    return 'Arrives with $item';
+    return '$item உடன் வரும்';
   }
 
   @override
   String parentForChild(String name) {
-    return 'For $name';
+    return '$name-க்கு';
   }
 
   @override
   String parentVsExam(String change, String exam) {
-    return '$change since $exam';
+    return '$exam முதல் $change';
   }
 
   @override
-  String get parentVsLastMonth => 'Change since last month';
+  String get parentVsLastMonth => 'கடந்த மாதத்திலிருந்து மாற்றம்';
 
   @override
   String parentResultsWas(String exam, String percent) {
-    return '$exam was $percent';
+    return '$exam: $percent';
   }
 
   @override
   String parentSinceExam(String exam) {
-    return 'Change since $exam';
+    return '$exam முதல் மாற்றம்';
   }
 
   @override
-  String get parentThisMonth => 'This month';
+  String get parentThisMonth => 'இந்த மாதம்';
 
   @override
-  String get parentThisWeek => 'This week';
+  String get parentThisWeek => 'இந்த வாரம்';
 
   @override
   String parentLastMonthWas(String percent) {
-    return 'last month $percent';
+    return 'கடந்த மாதம் $percent';
   }
 
   @override
-  String get parentPreviousMonth => 'Previous month';
+  String get parentPreviousMonth => 'முந்தைய மாதம்';
 
   @override
-  String get parentNextMonth => 'Next month';
+  String get parentNextMonth => 'அடுத்த மாதம்';
 
   @override
-  String get parentAttendanceLabel => 'Attendance · this week';
+  String get parentAttendanceLabel => 'வருகைப்பதிவு · இந்த வாரம்';
 
   @override
-  String get parentAttendanceTitle => 'Attendance';
+  String get parentAttendanceTitle => 'வருகைப்பதிவு';
 
   @override
-  String get parentAttendanceRowSub => 'Every day, with the teacher\'s notes';
+  String get parentAttendanceRowSub =>
+      'ஒவ்வொரு நாளும், ஆசிரியரின் குறிப்புகளுடன்';
 
   @override
   String parentAttendanceWeekAll(String name) {
-    return '$name was at school every day this week';
+    return 'இந்த வாரம் $name ஒவ்வொரு நாளும் பள்ளிக்கு வந்தார்';
   }
 
   @override
@@ -1442,8 +1444,8 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$name missed $count days this week',
-      one: '$name missed 1 day this week',
+      other: 'இந்த வாரம் $name $count நாட்கள் வரவில்லை',
+      one: 'இந்த வாரம் $name 1 நாள் வரவில்லை',
     );
     return '$_temp0';
   }
@@ -1453,8 +1455,8 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$name missed part of $count days this week',
-      one: '$name missed part of a day this week',
+      other: 'இந்த வாரம் $name $count நாட்களின் பகுதிக்கு வரவில்லை',
+      one: 'இந்த வாரம் $name ஒரு நாளின் பகுதிக்கு வரவில்லை',
     );
     return '$_temp0';
   }
@@ -1464,112 +1466,114 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$name was late $count times this week',
-      one: '$name was late once this week',
+      other: 'இந்த வாரம் $name $count முறை தாமதமாக வந்தார்',
+      one: 'இந்த வாரம் $name ஒருமுறை தாமதமாக வந்தார்',
     );
     return '$_temp0';
   }
 
   @override
-  String get parentAttendanceWeekNone => 'No register taken yet this week';
+  String get parentAttendanceWeekNone =>
+      'இந்த வாரம் இன்னும் வருகைப்பதிவு எடுக்கப்படவில்லை';
 
   @override
   String parentAttendanceDaysMarked(int attended, int marked) {
-    return '$attended of $marked days at school';
+    return '$marked நாட்களில் $attended நாட்கள் பள்ளியில்';
   }
 
   @override
   String parentAttendanceLastWeek(int attended, int marked) {
-    return 'Last week $attended of $marked days';
+    return 'கடந்த வாரம் $marked-இல் $attended நாட்கள்';
   }
 
   @override
   String parentAttendanceClass(String percent) {
-    return 'Class: $percent';
+    return 'வகுப்பு: $percent';
   }
 
   @override
   String parentResultsClass(String percent) {
-    return 'Class average $percent';
+    return 'வகுப்புச் சராசரி $percent';
   }
 
   @override
   String parentAttendanceMonth(String percent) {
-    return '$percent this month';
+    return 'இந்த மாதம் $percent';
   }
 
   @override
   String parentAttendanceMonthVs(String percent, String previous) {
-    return '$percent this month (last month $previous)';
+    return 'இந்த மாதம் $percent (கடந்த மாதம் $previous)';
   }
 
   @override
   String parentAttendanceNone(String name) {
-    return 'No attendance for $name yet';
+    return '$name-க்கு இன்னும் வருகைப்பதிவு இல்லை';
   }
 
   @override
   String get parentAttendanceNoneSupport =>
-      'Each day appears here once the class teacher takes the register.';
+      'வகுப்பு ஆசிரியர் வருகைப்பதிவு எடுத்ததும் ஒவ்வொரு நாளும் இங்கே தோன்றும்.';
 
   @override
   String get parentAttendanceNotShared =>
-      'Attendance is not shared with this login. The school office can change that.';
+      'வருகைப்பதிவு இந்த உள்நுழைவுடன் பகிரப்படவில்லை. பள்ளி அலுவலகம் இதை மாற்றலாம்.';
 
   @override
   String get parentAttendanceOffline =>
-      'You\'re offline and the register has not reached this phone yet. It arrives the next time you have a signal.';
+      'இணைப்பு இல்லை, வருகைப்பதிவு இன்னும் இந்த போனுக்கு வரவில்லை. அடுத்த முறை சிக்னல் கிடைக்கும்போது வரும்.';
 
   @override
-  String get parentSeeAttendance => 'See attendance';
+  String get parentSeeAttendance => 'வருகைப்பதிவைப் பார்';
 
   @override
-  String get parentDaysAtSchool => 'days at school';
+  String get parentDaysAtSchool => 'பள்ளியில் இருந்த நாட்கள்';
 
   @override
   String parentAttendanceToNote(String month) {
-    return 'To note in $month';
+    return '$month-இல் கவனிக்க';
   }
 
   @override
   String parentAttendanceAllPresent(String name) {
-    return '$name was present every day marked this month.';
+    return 'இந்த மாதம் குறிக்கப்பட்ட ஒவ்வொரு நாளும் $name வந்திருந்தார்.';
   }
 
   @override
-  String get parentAttendanceMonthEmpty => 'No register was taken this month.';
+  String get parentAttendanceMonthEmpty =>
+      'இந்த மாதம் வருகைப்பதிவு எடுக்கப்படவில்லை.';
 
   @override
-  String get parentNoNote => 'No note from the teacher';
+  String get parentNoNote => 'ஆசிரியரின் குறிப்பு இல்லை';
 
   @override
   String get parentAttendanceComparedNote =>
-      'Compared with your child\'s own earlier weeks and months. The class\'s figure is not shared with the app yet.';
+      'உங்கள் குழந்தையின் முந்தைய வாரங்கள், மாதங்களுடன் ஒப்பிடப்பட்டது. வகுப்பின் விவரம் இன்னும் செயலியுடன் பகிரப்படவில்லை.';
 
   @override
   String parentAttendanceComparedClass(String percent) {
-    return 'Compared with your child\'s own earlier weeks and months. This month the class as a whole was at school $percent of the time.';
+    return 'உங்கள் குழந்தையின் முந்தைய வாரங்கள், மாதங்களுடன் ஒப்பிடப்பட்டது. இந்த மாதம் வகுப்பு முழுவதும் $percent நேரம் பள்ளியில் இருந்தது.';
   }
 
   @override
-  String get parentFeesLabel => 'Fees';
+  String get parentFeesLabel => 'கட்டணம்';
 
   @override
-  String get parentSeeFees => 'See fees';
+  String get parentSeeFees => 'கட்டணத்தைப் பார்';
 
   @override
   String parentFeesDue(String amount, String name) {
-    return '$amount to pay for $name';
+    return '$name-க்கு $amount செலுத்த வேண்டும்';
   }
 
   @override
   String parentFeesOverdue(String amount, String name) {
-    return '$amount overdue for $name';
+    return '$name-க்கு $amount தாமத நிலுவை';
   }
 
   @override
   String parentFeesClear(String name) {
-    return '$name\'s fees are paid up';
+    return '$name-இன் கட்டணம் முழுவதும் செலுத்தப்பட்டது';
   }
 
   @override
@@ -1577,182 +1581,184 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Oldest bill $count days late',
-      one: 'Oldest bill 1 day late',
+      other: 'பழைய பில் $count நாள் தாமதம்',
+      one: 'பழைய பில் 1 நாள் தாமதம்',
     );
     return '$_temp0';
   }
 
   @override
   String parentFeesDueBy(String date) {
-    return 'Next due $date';
+    return 'அடுத்த நிலுவை $date';
   }
 
   @override
-  String get parentFeesNothingOverdue => 'Nothing overdue yet';
+  String get parentFeesNothingOverdue => 'இன்னும் தாமத நிலுவை இல்லை';
 
   @override
   String parentFeesBills(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count bills',
-      one: '1 bill',
+      other: '$count பில்கள்',
+      one: '1 பில்',
     );
     return '$_temp0';
   }
 
   @override
   String parentFeesOwedInAll(String amount) {
-    return '$amount in all';
+    return 'மொத்தம் $amount';
   }
 
   @override
   String parentFeesYear(String collected, String billed, String year) {
-    return 'Family has paid $collected of $billed for $year';
+    return '$year-க்கு $billed-இல் $collected குடும்பம் செலுத்தியுள்ளது';
   }
 
   @override
-  String get parentFeesNoneBilled => 'Nothing has been billed this year yet.';
+  String get parentFeesNoneBilled =>
+      'இந்த ஆண்டு இன்னும் எதுவும் பில் செய்யப்படவில்லை.';
 
   @override
   String get parentFeesNotShared =>
-      'Fees are not shared with this login. The school office can change that.';
+      'கட்டணம் இந்த உள்நுழைவுடன் பகிரப்படவில்லை. பள்ளி அலுவலகம் இதை மாற்றலாம்.';
 
   @override
   String parentFeesYearLabel(String year) {
-    return 'Academic year $year';
+    return 'கல்வியாண்டு $year';
   }
 
   @override
-  String get parentFeesFamilyLabel => 'Your family · to pay';
+  String get parentFeesFamilyLabel => 'உங்கள் குடும்பம் · செலுத்த வேண்டியது';
 
   @override
   String parentFeesToPay(String amount) {
-    return '$amount to pay';
+    return '$amount செலுத்த வேண்டும்';
   }
 
   @override
-  String get parentFeesAllPaid => 'All paid up';
+  String get parentFeesAllPaid => 'முழுவதும் செலுத்தப்பட்டது';
 
   @override
-  String get parentFeesNothingToPay => 'Nothing to pay right now';
+  String get parentFeesNothingToPay => 'இப்போது செலுத்த எதுவும் இல்லை';
 
   @override
   String parentFeesPaidShare(String collected, String billed, String percent) {
-    return 'Paid $collected of $billed this year · $percent';
+    return 'இந்த ஆண்டு $billed-இல் $collected செலுத்தப்பட்டது · $percent';
   }
 
   @override
-  String get parentFeesByChild => 'By child';
+  String get parentFeesByChild => 'குழந்தை வாரியாக';
 
   @override
-  String get parentFeesChildClear => 'Paid up';
+  String get parentFeesChildClear => 'செலுத்தப்பட்டது';
 
   @override
   String get parentFeesHowPaid =>
-      'Payments go through the school\'s payment partner, straight to the school. The app never holds your money.';
+      'பணம் பள்ளியின் கட்டணக் கூட்டாளர் வழியாக நேரடியாகப் பள்ளிக்குச் செல்லும். செயலி உங்கள் பணத்தை ஒருபோதும் வைத்திருக்காது.';
 
   @override
   String parentFeesFor(String name) {
-    return '$name\'s fees';
+    return '$name-இன் கட்டணம்';
   }
 
   @override
   String get parentFeesNotYourChild =>
-      'This child is not linked to your login. Ask the school office if that is wrong.';
+      'இந்தக் குழந்தை உங்கள் உள்நுழைவுடன் இணைக்கப்படவில்லை. இது தவறு என்றால் பள்ளி அலுவலகத்திடம் கேட்கவும்.';
 
   @override
-  String get parentToPay => 'To pay';
+  String get parentToPay => 'செலுத்த வேண்டியது';
 
   @override
-  String get parentPaid => 'Paid';
+  String get parentPaid => 'செலுத்தப்பட்டது';
 
   @override
-  String get parentDue => 'Due';
+  String get parentDue => 'நிலுவை';
 
   @override
-  String get parentOverdue => 'Overdue';
+  String get parentOverdue => 'தாமத நிலுவை';
 
   @override
-  String get parentPartPaid => 'Part paid';
+  String get parentPartPaid => 'பகுதி செலுத்தப்பட்டது';
 
   @override
-  String get parentVoided => 'Cancelled';
+  String get parentVoided => 'ரத்துசெய்யப்பட்டது';
 
   @override
-  String get parentPending => 'Pending';
+  String get parentPending => 'நிலுவையில்';
 
   @override
-  String get parentFailed => 'Failed';
+  String get parentFailed => 'தோல்வி';
 
   @override
-  String get parentRefunded => 'Refunded';
+  String get parentRefunded => 'பணம் திருப்பப்பட்டது';
 
   @override
-  String get parentBillsTitle => 'Bills';
+  String get parentBillsTitle => 'பில்கள்';
 
   @override
-  String get parentBillsNone => 'No bills this year';
+  String get parentBillsNone => 'இந்த ஆண்டு பில்கள் இல்லை';
 
   @override
   String get parentBillsNoneBody =>
-      'When the school bills a term\'s fees, the bill appears here.';
+      'பள்ளி ஒரு பருவக் கட்டணத்துக்கு பில் போட்டதும் அது இங்கே தோன்றும்.';
 
   @override
-  String get parentBillsComingTitle => 'Each bill will be listed here';
+  String get parentBillsComingTitle =>
+      'ஒவ்வொரு பில்லும் இங்கே பட்டியலிடப்படும்';
 
   @override
   String get parentBillsComingBody =>
-      'Your school\'s system does not share each bill with the app yet. The total above is up to date; the school office can give you a copy of any bill.';
+      'உங்கள் பள்ளியின் அமைப்பு ஒவ்வொரு பில்லையும் இன்னும் செயலியுடன் பகிரவில்லை. மேலே உள்ள மொத்தம் புதுப்பிக்கப்பட்டது; எந்த பில்லின் நகலையும் பள்ளி அலுவலகம் தரும்.';
 
   @override
   String parentBillOwed(String amount, String date) {
-    return '$amount due $date';
+    return '$amount நிலுவை $date';
   }
 
   @override
   String parentBillPaidOf(String amount) {
-    return '$amount paid';
+    return '$amount செலுத்தப்பட்டது';
   }
 
   @override
-  String get parentReceiptsTitle => 'Receipts';
+  String get parentReceiptsTitle => 'ரசீதுகள்';
 
   @override
-  String get parentReceiptsNone => 'No payments yet';
+  String get parentReceiptsNone => 'இன்னும் பணம் செலுத்தவில்லை';
 
   @override
   String get parentReceiptsNoneBody =>
-      'Every payment you make appears here with its receipt.';
+      'நீங்கள் செலுத்தும் ஒவ்வொரு தொகையும் அதன் ரசீதுடன் இங்கே தோன்றும்.';
 
   @override
-  String get parentReceiptsComingTitle => 'Receipts will be listed here';
+  String get parentReceiptsComingTitle => 'ரசீதுகள் இங்கே பட்டியலிடப்படும்';
 
   @override
   String get parentReceiptsComingBody =>
-      'Your school\'s system does not share payment history with the app yet. Every receipt is also sent to you by the school.';
+      'உங்கள் பள்ளியின் அமைப்பு பணம் செலுத்திய வரலாற்றை இன்னும் செயலியுடன் பகிரவில்லை. ஒவ்வொரு ரசீதும் பள்ளியால் உங்களுக்கும் அனுப்பப்படும்.';
 
   @override
   String parentReceiptRef(String reference) {
-    return 'Ref $reference';
+    return 'குறிப்பு $reference';
   }
 
   @override
   String get parentMethodUpi => 'UPI';
 
   @override
-  String get parentMethodCard => 'Card';
+  String get parentMethodCard => 'கார்டு';
 
   @override
-  String get parentMethodNetbanking => 'Net banking';
+  String get parentMethodNetbanking => 'நெட் பேங்கிங்';
 
   @override
-  String get parentMethodCash => 'Cash at the office';
+  String get parentMethodCash => 'அலுவலகத்தில் ரொக்கம்';
 
   @override
   String parentPayAmount(String amount) {
-    return 'Pay $amount';
+    return '$amount செலுத்து';
   }
 
   @override
@@ -1761,173 +1767,177 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get parentPayInSheet => 'Finish paying in the payment window.';
+  String get parentPayInSheet =>
+      'கட்டணச் சாளரத்தில் பணம் செலுத்துதலை முடிக்கவும்.';
 
   @override
   String get parentPayConfirming =>
-      'Checking with the school that the payment arrived…';
+      'பணம் வந்ததா எனப் பள்ளியிடம் சரிபார்க்கிறது…';
 
   @override
   String parentPayDone(String amount) {
-    return '$amount paid. The receipt is on its way.';
+    return '$amount செலுத்தப்பட்டது. ரசீது வந்துகொண்டிருக்கிறது.';
   }
 
   @override
   String get parentPayAwaiting =>
-      'Your bank is still confirming. It shows here as soon as the school receives it - no need to pay again.';
+      'உங்கள் வங்கி இன்னும் உறுதிப்படுத்துகிறது. பள்ளி பெற்றவுடன் இங்கே தெரியும் - மீண்டும் செலுத்த வேண்டாம்.';
 
   @override
-  String get parentPayCheckAgain => 'Check again';
+  String get parentPayCheckAgain => 'மீண்டும் பார்';
 
   @override
   String get parentPayFailed =>
-      'The payment did not go through. No money was taken.';
+      'பணம் செலுத்துதல் நடக்கவில்லை. பணம் எடுக்கப்படவில்லை.';
 
   @override
   String get parentPayClosed =>
-      'Payment closed before paying. No money was taken.';
+      'செலுத்தும் முன் கட்டணச் சாளரம் மூடப்பட்டது. பணம் எடுக்கப்படவில்லை.';
 
   @override
-  String get parentPayNothingDue => 'Nothing is due for this child right now.';
+  String get parentPayNothingDue =>
+      'இந்தக் குழந்தைக்கு இப்போது நிலுவை எதுவும் இல்லை.';
 
   @override
   String get parentPayNotAllowedTitle =>
-      'Paying in the app is not switched on yet';
+      'செயலியில் பணம் செலுத்துதல் இன்னும் இயக்கப்படவில்லை';
 
   @override
   String get parentPayNotAllowedBody =>
-      'Your school has not turned on fee payments for parents in the app. Pay at the school office, or with the link the school sends, and it shows here.';
+      'செயலியில் பெற்றோர் கட்டணம் செலுத்துவதை உங்கள் பள்ளி இன்னும் இயக்கவில்லை. பள்ளி அலுவலகத்தில், அல்லது பள்ளி அனுப்பும் இணைப்பில் செலுத்தவும்; அது இங்கே தெரியும்.';
 
   @override
-  String get parentPayUnavailableTitle => 'Paying in the app is coming soon';
+  String get parentPayUnavailableTitle =>
+      'செயலியில் பணம் செலுத்துதல் விரைவில் வரும்';
 
   @override
   String get parentPayUnavailableBody =>
-      'The amount above is up to date. Until you can pay here, pay at the school office or with the link the school sends.';
+      'மேலே உள்ள தொகை புதுப்பிக்கப்பட்டது. இங்கே செலுத்த முடியும் வரை, பள்ளி அலுவலகத்தில் அல்லது பள்ளி அனுப்பும் இணைப்பில் செலுத்தவும்.';
 
   @override
   String get parentPayOffline =>
-      'You\'re offline. Payments never wait on the phone, so nothing was charged. Try again with a signal.';
+      'இணைப்பு இல்லை. பணம் செலுத்துதல் போனில் காத்திருக்காது, அதனால் எதுவும் வசூலிக்கப்படவில்லை. சிக்னல் கிடைத்ததும் மீண்டும் முயலவும்.';
 
   @override
   String get parentPayAlreadyPaid =>
-      'This bill is already paid in full, or the rest of it is in a payment still in progress.';
+      'இந்த பில் ஏற்கெனவே முழுமையாகச் செலுத்தப்பட்டது, அல்லது மீதம் நடந்துகொண்டிருக்கும் ஒரு கட்டணத்தில் உள்ளது.';
 
   @override
   String get parentPayNotPayable =>
-      'This bill cannot be paid right now. The school office can tell you why.';
+      'இந்த பில்லை இப்போது செலுத்த முடியாது. காரணத்தைப் பள்ளி அலுவலகம் சொல்லும்.';
 
   @override
-  String get parentPayNothingCharged => 'Nothing was charged.';
+  String get parentPayNothingCharged => 'எதுவும் வசூலிக்கப்படவில்லை.';
 
   @override
-  String get parentPaySheetTitle => 'How much to pay';
+  String get parentPaySheetTitle => 'எவ்வளவு செலுத்த வேண்டும்';
 
   @override
   String parentPayLeft(String amount) {
-    return 'Left to pay: $amount';
+    return 'செலுத்த மீதம்: $amount';
   }
 
   @override
   String parentPayHeldInProgress(String amount) {
-    return '$amount is already in a payment still in progress, so it is not counted here.';
+    return '$amount ஏற்கெனவே நடந்துகொண்டிருக்கும் ஒரு கட்டணத்தில் உள்ளது, அதனால் இங்கே கணக்கிடப்படவில்லை.';
   }
 
   @override
-  String get parentPayAmountLabel => 'Amount';
+  String get parentPayAmountLabel => 'தொகை';
 
   @override
   String parentPayAmountHelp(String amount) {
-    return 'Any amount from ₹1 to $amount';
+    return '₹1 முதல் $amount வரை எந்தத் தொகையும்';
   }
 
   @override
-  String get parentPayAmountEmpty => 'Enter an amount.';
+  String get parentPayAmountEmpty => 'தொகையை உள்ளிடுக.';
 
   @override
-  String get parentPayAmountMalformed => 'Enter rupees, like 1500 or 1500.50.';
+  String get parentPayAmountMalformed =>
+      '1500 அல்லது 1500.50 போல ரூபாயில் உள்ளிடுக.';
 
   @override
-  String get parentPayAmountTooSmall => 'The smallest payment is ₹1.';
+  String get parentPayAmountTooSmall => 'குறைந்தபட்சத் தொகை ₹1.';
 
   @override
   String parentPayAmountTooBig(String amount) {
-    return 'That is more than the $amount left to pay.';
+    return 'இது செலுத்த மீதமுள்ள $amount-ஐ விட அதிகம்.';
   }
 
   @override
   String parentPayAll(String amount) {
-    return 'Pay all $amount';
+    return 'முழுத் தொகை $amount செலுத்து';
   }
 
   @override
-  String get parentPayWithUpi => 'Pay with UPI';
+  String get parentPayWithUpi => 'UPI மூலம் செலுத்து';
 
   @override
   String parentPayAmountWithUpi(String amount) {
-    return 'Pay $amount with UPI';
+    return 'UPI மூலம் $amount செலுத்து';
   }
 
   @override
   String get parentPayUpiApps =>
-      'Opens GPay, PhonePe, Paytm or any UPI app on this phone. You approve the payment there with your UPI PIN.';
+      'இந்த போனில் உள்ள GPay, PhonePe, Paytm அல்லது ஏதேனும் UPI செயலியைத் திறக்கும். அங்கே உங்கள் UPI PIN மூலம் பணம் செலுத்துதலை அங்கீகரிக்கவும்.';
 
   @override
   String get parentPayAllInProgress =>
-      'The rest of this bill is in a payment still in progress. If it does not go through, you can pay here again in about half an hour.';
+      'இந்த பில்லின் மீதம் நடந்துகொண்டிருக்கும் ஒரு கட்டணத்தில் உள்ளது. அது நடக்கவில்லை என்றால், சுமார் அரை மணி நேரத்தில் இங்கே மீண்டும் செலுத்தலாம்.';
 
   @override
-  String get parentInProgressTitle => 'In progress';
+  String get parentInProgressTitle => 'நடந்துகொண்டிருக்கிறது';
 
   @override
   String parentInProgressStarted(String time) {
-    return 'Started $time';
+    return '$time தொடங்கியது';
   }
 
   @override
   String get parentInProgressNote =>
-      'Your bank has not confirmed these yet, so there is no need to pay again. Each moves to Receipts when the school receives it; one that does not go through takes no money and leaves this list.';
+      'உங்கள் வங்கி இவற்றை இன்னும் உறுதிப்படுத்தவில்லை, அதனால் மீண்டும் செலுத்த வேண்டாம். பள்ளி பெற்றதும் ஒவ்வொன்றும் ரசீதுகளுக்குச் செல்லும்; நடக்காதது பணம் எடுக்காமல் இந்தப் பட்டியலிலிருந்து நீங்கும்.';
 
   @override
-  String get parentResultsLabel => 'Results';
+  String get parentResultsLabel => 'முடிவுகள்';
 
   @override
   String parentResultsLabelExam(String exam) {
-    return 'Results · $exam';
+    return 'முடிவுகள் · $exam';
   }
 
   @override
-  String get parentResultsTitle => 'Results and report cards';
+  String get parentResultsTitle => 'முடிவுகளும் மதிப்பெண் அட்டைகளும்';
 
   @override
-  String get parentResultsRowSub => 'Every exam, subject by subject';
+  String get parentResultsRowSub => 'ஒவ்வொரு தேர்வும், பாடம் வாரியாக';
 
   @override
   String parentResultsScored(String name, String percent, String exam) {
-    return '$name scored $percent in $exam';
+    return '$exam-இல் $name பெற்றது $percent';
   }
 
   @override
   String parentResultsOut(String name, String exam) {
-    return '$name\'s $exam results are out';
+    return '$name-இன் $exam முடிவுகள் வந்துவிட்டன';
   }
 
   @override
   String parentResultsNone(String name) {
-    return 'No results for $name yet';
+    return '$name-க்கு இன்னும் முடிவுகள் இல்லை';
   }
 
   @override
   String get parentResultsNoneSupport =>
-      'Marks appear once the school publishes them.';
+      'பள்ளி வெளியிட்டதும் மதிப்பெண்கள் தோன்றும்.';
 
   @override
   String get parentResultsEmptyBody =>
-      'When the school publishes an exam\'s marks, it appears here with a report card for each subject.';
+      'பள்ளி ஒரு தேர்வின் மதிப்பெண்களை வெளியிட்டதும், ஒவ்வொரு பாடத்துக்கும் மதிப்பெண் அட்டையுடன் இங்கே தோன்றும்.';
 
   @override
   String parentResultsBest(String subject, String mark) {
-    return 'Strongest in $subject ($mark)';
+    return '$subject-இல் சிறப்பு ($mark)';
   }
 
   @override
@@ -1935,8 +1945,8 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Needs support in $count subjects',
-      one: 'Needs support in 1 subject',
+      other: '$count பாடங்களில் உதவி தேவை',
+      one: '1 பாடத்தில் உதவி தேவை',
     );
     return '$_temp0';
   }
@@ -1946,70 +1956,70 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count subjects',
-      one: '1 subject',
+      other: '$count பாடங்கள்',
+      one: '1 பாடம்',
     );
     return '$_temp0';
   }
 
   @override
   String parentResultsTrend(String values) {
-    return 'Scores across exams: $values';
+    return 'தேர்வுகளின் மதிப்பெண்கள்: $values';
   }
 
   @override
-  String get parentSeeResults => 'See report card';
+  String get parentSeeResults => 'மதிப்பெண் அட்டையைப் பார்';
 
   @override
   String get parentResultsNotShared =>
-      'Results are not shared with this login. The school office can change that.';
+      'முடிவுகள் இந்த உள்நுழைவுடன் பகிரப்படவில்லை. பள்ளி அலுவலகம் இதை மாற்றலாம்.';
 
   @override
-  String get parentResultsExams => 'Exams';
+  String get parentResultsExams => 'தேர்வுகள்';
 
   @override
   String parentResultsExamSub(int count, String date) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count subjects · published $date',
-      one: '1 subject · published $date',
+      other: '$count பாடங்கள் · வெளியீடு $date',
+      one: '1 பாடம் · வெளியீடு $date',
     );
     return '$_temp0';
   }
 
   @override
-  String get parentResultsAcross => 'Across exams';
+  String get parentResultsAcross => 'தேர்வுகள் முழுவதும்';
 
   @override
   String parentResultsUp(String name, String change, String exam) {
-    return '$name is up $change since $exam';
+    return '$exam முதல் $name $change உயர்ந்துள்ளார்';
   }
 
   @override
   String parentResultsDown(String name, String change, String exam) {
-    return '$name is down $change since $exam';
+    return '$exam முதல் $name $change குறைந்துள்ளார்';
   }
 
   @override
   String parentResultsSteady(String name) {
-    return '$name is holding steady';
+    return '$name சீராக இருக்கிறார்';
   }
 
   @override
   String parentResultsRange(String low, String high, int count) {
-    return 'Between $low and $high over $count exams';
+    return '$count தேர்வுகளில் $low முதல் $high வரை';
   }
 
   @override
-  String get parentReportTitle => 'Report card';
+  String get parentReportTitle => 'மதிப்பெண் அட்டை';
 
   @override
-  String get parentReportOverall => 'Overall';
+  String get parentReportOverall => 'மொத்தமாக';
 
   @override
   String parentReportTotal(String marks, String total) {
-    return '$marks of $total marks';
+    return '$total-இல் $marks மதிப்பெண்கள்';
   }
 
   @override
@@ -2017,36 +2027,36 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'absent for $count papers',
-      one: 'absent for 1 paper',
+      other: '$count தாள்களுக்கு வரவில்லை',
+      one: '1 தாளுக்கு வரவில்லை',
     );
     return '$_temp0';
   }
 
   @override
-  String get parentReportSubjects => 'Subjects';
+  String get parentReportSubjects => 'பாடங்கள்';
 
   @override
   String parentReportSignedOff(String names) {
-    return 'Signed off by $names';
+    return '$names கையொப்பமிட்டது';
   }
 
   @override
   String parentReportScale(String scale) {
-    return 'Graded on $scale';
+    return '$scale அளவில் தரம்';
   }
 
   @override
   String parentReportPublished(String date) {
-    return 'Published $date';
+    return 'வெளியீடு $date';
   }
 
   @override
-  String get parentReportGoneTitle => 'This report card is not available';
+  String get parentReportGoneTitle => 'இந்த மதிப்பெண் அட்டை கிடைக்கவில்லை';
 
   @override
   String get parentReportGoneBody =>
-      'It may be for another child, or the school is correcting it. It comes back once it is published again.';
+      'இது வேறொரு குழந்தையினுடையதாக இருக்கலாம், அல்லது பள்ளி திருத்திக்கொண்டிருக்கலாம். மீண்டும் வெளியிட்டதும் திரும்ப வரும்.';
 
   @override
   String parentMarksOf(String marks, String total) {
@@ -2054,7 +2064,7 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get parentNotPassed => 'Below the pass mark';
+  String get parentNotPassed => 'தேர்ச்சி மதிப்பெண்ணுக்குக் கீழ்';
 
   @override
   String parentTeacherRemark(String remark) {
@@ -2062,95 +2072,95 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get parentMessagesLabel => 'Messages';
+  String get parentMessagesLabel => 'செய்திகள்';
 
   @override
-  String get parentMessagesNone => 'You\'re all caught up';
+  String get parentMessagesNone => 'எல்லாம் படித்துவிட்டீர்கள்';
 
   @override
   String get parentMessagesNoneSupport =>
-      'New messages from teachers and the school appear here.';
+      'ஆசிரியர்களிடமிருந்தும் பள்ளியிடமிருந்தும் வரும் புதிய செய்திகள் இங்கே தோன்றும்.';
 
   @override
   String get parentMessagesSupport =>
-      'From your children\'s teachers and the school';
+      'உங்கள் குழந்தைகளின் ஆசிரியர்களிடமிருந்தும் பள்ளியிடமிருந்தும்';
 
   @override
-  String get parentDayLabel => 'Today\'s timetable';
+  String get parentDayLabel => 'இன்றைய கால அட்டவணை';
 
   @override
   String parentDayLessons(String name, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count lessons',
-      one: '1 lesson',
+      other: '$count பாடவேளைகள்',
+      one: '1 பாடவேளை',
     );
-    return '$name has $_temp0 today';
+    return 'இன்று $name-க்கு $_temp0';
   }
 
   @override
   String parentDayHours(String from, String to) {
-    return '$from to $to';
+    return '$from முதல் $to வரை';
   }
 
   @override
   String parentDayStarts(String from, String to, String subject) {
-    return '$from to $to · starts with $subject';
+    return '$from முதல் $to வரை · முதலில் $subject';
   }
 
   @override
   String parentDayAlso(String title) {
-    return 'Also today: $title';
+    return 'இன்று மேலும்: $title';
   }
 
   @override
   String parentDayClosed(String title) {
-    return 'No school today: $title';
+    return 'இன்று பள்ளி இல்லை: $title';
   }
 
   @override
   String parentDayClosedSupport(String name) {
-    return '$name has no lessons today.';
+    return 'இன்று $name-க்குப் பாடவேளைகள் இல்லை.';
   }
 
   @override
   String parentDayNone(String name) {
-    return 'No lessons for $name today';
+    return 'இன்று $name-க்குப் பாடவேளைகள் இல்லை';
   }
 
   @override
   String get parentDayNoneSupport =>
-      'Nothing is on the timetable for today. The school may not have published it yet.';
+      'இன்றைய கால அட்டவணையில் எதுவும் இல்லை. பள்ளி இன்னும் வெளியிடாமல் இருக்கலாம்.';
 
   @override
   String get parentDayNotShared =>
-      'The timetable is not shared with this login. The school office can change that.';
+      'கால அட்டவணை இந்த உள்நுழைவுடன் பகிரப்படவில்லை. பள்ளி அலுவலகம் இதை மாற்றலாம்.';
 
   @override
   String get parentDayOffline =>
-      'Today\'s timetable needs a connection. It will show here once you are back online.';
+      'இன்றைய கால அட்டவணைக்கு இணைப்பு தேவை. இணைப்பு வந்ததும் இங்கே தோன்றும்.';
 
   @override
-  String get parentOpenMessages => 'Open messages';
+  String get parentOpenMessages => 'செய்திகளைத் திற';
 
   @override
-  String get parentHomeworkLabel => 'Homework';
+  String get parentHomeworkLabel => 'வீட்டுப்பாடம்';
 
   @override
   String parentHomeworkDue(String name, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$name has $count pieces of homework due',
-      one: '$name has 1 piece of homework due',
+      other: '$name $count வீட்டுப்பாடங்கள் ஒப்படைக்க வேண்டும்',
+      one: '$name 1 வீட்டுப்பாடம் ஒப்படைக்க வேண்டும்',
     );
     return '$_temp0';
   }
 
   @override
   String parentHomeworkNone(String name) {
-    return '$name has no homework due';
+    return '$name-க்கு நிலுவை வீட்டுப்பாடம் இல்லை';
   }
 
   @override
@@ -2158,36 +2168,36 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count past their date',
-      one: '1 past its date',
+      other: '$count தேதி கடந்தவை',
+      one: '1 தேதி கடந்தது',
     );
     return '$_temp0';
   }
 
   @override
   String parentHomeworkNext(String title, String date) {
-    return 'Next: $title, $date';
+    return 'அடுத்தது: $title, $date';
   }
 
   @override
-  String get parentHomeworkComing => 'Arrives with the learning update';
+  String get parentHomeworkComing => 'கற்றல் புதுப்பிப்புடன் வரும்';
 
   @override
-  String get parentNoticesTitle => 'Notices';
+  String get parentNoticesTitle => 'அறிவிப்புகள்';
 
   @override
-  String get parentNoticesRowSub => 'Announcements from the school';
+  String get parentNoticesRowSub => 'பள்ளியின் அறிவிப்புகள்';
 
   @override
-  String get parentNoticesNone => 'No notices yet';
+  String get parentNoticesNone => 'இன்னும் அறிவிப்புகள் இல்லை';
 
   @override
   String get parentNoticesNoneBody =>
-      'When the school posts an announcement - a holiday, a meeting, a change of timing - it appears here.';
+      'பள்ளி ஒரு அறிவிப்பை வெளியிட்டதும் - விடுமுறை, கூட்டம், நேர மாற்றம் - அது இங்கே தோன்றும்.';
 
   @override
   String get parentNoticesNotShared =>
-      'Notices are not shared with this login. The school office can change that.';
+      'அறிவிப்புகள் இந்த உள்நுழைவுடன் பகிரப்படவில்லை. பள்ளி அலுவலகம் இதை மாற்றலாம்.';
 
   @override
   String parentNoticeBy(String author, String time) {
@@ -2195,45 +2205,48 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get parentBusComingTitle => 'Live bus tracking is on its way';
+  String get parentBusComingTitle =>
+      'நேரலைப் பேருந்துக் கண்காணிப்பு விரைவில் வருகிறது';
 
   @override
   String parentBusComingBody(String name) {
-    return 'Soon you will see where $name\'s bus is, how far it is from your stop, and when $name gets on and off - right here.';
+    return '$name-இன் பேருந்து எங்கே உள்ளது, உங்கள் நிறுத்தத்திலிருந்து எவ்வளவு தொலைவு, $name எப்போது ஏறி இறங்குகிறார் என்பதை விரைவில் இங்கேயே பார்க்கலாம்.';
   }
 
   @override
   String get parentBusComingBodyAny =>
-      'Soon you will see where your child\'s bus is, how far it is from your stop, and when they get on and off - right here.';
+      'உங்கள் குழந்தையின் பேருந்து எங்கே உள்ளது, உங்கள் நிறுத்தத்திலிருந்து எவ்வளவு தொலைவு, அவர் எப்போது ஏறி இறங்குகிறார் என்பதை விரைவில் இங்கேயே பார்க்கலாம்.';
 
   @override
-  String get parentBusWhatYouSee => 'What you will see';
+  String get parentBusWhatYouSee => 'நீங்கள் பார்ப்பவை';
 
   @override
-  String get parentBusLive => 'The bus on a map, live';
+  String get parentBusLive => 'வரைபடத்தில் பேருந்து, நேரலையாக';
 
   @override
-  String get parentBusLiveSub => 'Updated every few seconds while it runs';
+  String get parentBusLiveSub =>
+      'இயங்கும்போது சில வினாடிகளுக்கு ஒருமுறை புதுப்பிக்கப்படும்';
 
   @override
-  String get parentBusNear => 'A nudge before your stop';
+  String get parentBusNear => 'உங்கள் நிறுத்தத்துக்கு முன் ஒரு நினைவூட்டல்';
 
   @override
-  String get parentBusNearSub => '\"2 stops away\", so nobody waits in the sun';
+  String get parentBusNearSub =>
+      '\"இன்னும் 2 நிறுத்தங்கள்\", வெயிலில் யாரும் காத்திருக்க வேண்டாம்';
 
   @override
-  String get parentBusBoarded => 'Boarded and dropped';
+  String get parentBusBoarded => 'ஏறியது, இறங்கியது';
 
   @override
   String get parentBusBoardedSub =>
-      'When your child\'s card is read on the bus';
+      'பேருந்தில் உங்கள் குழந்தையின் அட்டை படிக்கப்படும்போது';
 
   @override
   String get parentBusMeanwhile =>
-      'Until then, the school office has the route, the stops and the timings.';
+      'அதுவரை வழித்தடம், நிறுத்தங்கள், நேரங்கள் பள்ளி அலுவலகத்திடம் உள்ளன.';
 
   @override
-  String get parentBusPicture => 'A bus on its way from home to school';
+  String get parentBusPicture => 'வீட்டிலிருந்து பள்ளிக்குச் செல்லும் பேருந்து';
 
   @override
   String studentTodayGreeting(String greeting, String name) {
@@ -2241,106 +2254,107 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get studentTodayError => 'Today didn\'t load';
+  String get studentTodayError => 'இன்றைய விவரம் ஏற்றப்படவில்லை';
 
   @override
   String get studentOfflineBody =>
-      'This needs the internet. It loads as soon as you\'re back online.';
+      'இதற்கு இணையம் தேவை. இணைப்பு வந்ததும் ஏற்றப்படும்.';
 
   @override
   String get studentNoPermissionBody =>
-      'Your school decides what a pupil\'s login can show. Ask your class teacher about it.';
+      'மாணவரின் உள்நுழைவில் என்ன காட்டலாம் என்பதைப் பள்ளி முடிவு செய்கிறது. உங்கள் வகுப்பு ஆசிரியரிடம் கேட்கவும்.';
 
   @override
-  String get studentNotPupilTitle => 'This login isn\'t linked to a pupil yet';
+  String get studentNotPupilTitle =>
+      'இந்த உள்நுழைவு இன்னும் மாணவருடன் இணைக்கப்படவில்லை';
 
   @override
   String get studentNotPupilBody =>
-      'Your timetable and results appear here once your school links this login to your record. Your courses already work.';
+      'உங்கள் பள்ளி இந்த உள்நுழைவை உங்கள் பதிவுடன் இணைத்ததும் கால அட்டவணையும் முடிவுகளும் இங்கே தோன்றும். உங்கள் பாடநெறிகள் ஏற்கெனவே வேலை செய்கின்றன.';
 
   @override
   String get studentReadError =>
-      'We couldn\'t load this. Nothing was changed - try again in a moment.';
+      'இதை ஏற்ற முடியவில்லை. எதுவும் மாற்றப்படவில்லை - சிறிது நேரத்தில் மீண்டும் முயலவும்.';
 
   @override
   String get studentComingSoonBody =>
-      'This part of the app is coming soon. It will work offline like the rest.';
+      'செயலியின் இந்தப் பகுதி விரைவில் வரும். மற்றவை போலவே இணைப்பு இல்லாமலும் வேலை செய்யும்.';
 
   @override
-  String get studentYourDay => 'Your day';
+  String get studentYourDay => 'உங்கள் நாள்';
 
   @override
-  String get studentFullWeek => 'Full week';
+  String get studentFullWeek => 'முழு வாரம்';
 
   @override
   String studentDayLabel(String day) {
-    return 'Today · $day';
+    return 'இன்று · $day';
   }
 
   @override
   String studentNowOn(String subject, String time) {
-    return '$subject is on now, until $time';
+    return 'இப்போது $subject, $time வரை';
   }
 
   @override
   String studentNextUp(String subject, String time) {
-    return '$subject is next, at $time';
+    return 'அடுத்தது $subject, $time-க்கு';
   }
 
   @override
   String studentThenNext(String subject, String time) {
-    return 'then $subject at $time';
+    return 'பிறகு $time-க்கு $subject';
   }
 
   @override
   String studentLessonsLeft(int left, int total) {
-    return '$left of $total lessons to go';
+    return '$total-இல் $left பாடவேளைகள் மீதம்';
   }
 
   @override
-  String get studentDayDone => 'That\'s all your lessons for today';
+  String get studentDayDone => 'இன்றைய பாடவேளைகள் அனைத்தும் முடிந்தன';
 
   @override
-  String get studentNoLessonsToday => 'No lessons today';
+  String get studentNoLessonsToday => 'இன்று பாடவேளைகள் இல்லை';
 
   @override
   String studentNextSchoolDay(String subject, String day, String time) {
-    return 'Next: $subject, $day at $time';
+    return 'அடுத்தது: $subject, $day $time-க்கு';
   }
 
   @override
   String studentDayRing(int done, int total) {
-    return '$done of $total lessons done today';
+    return 'இன்று $total-இல் $done பாடவேளைகள் முடிந்தன';
   }
 
   @override
-  String get studentLessonUnnamed => 'Lesson';
+  String get studentLessonUnnamed => 'பாடவேளை';
 
   @override
-  String get studentNow => 'Now';
+  String get studentNow => 'இப்போது';
 
   @override
-  String get studentBreak => 'Break';
+  String get studentBreak => 'இடைவேளை';
 
   @override
-  String get studentFreePeriod => 'Free period';
+  String get studentFreePeriod => 'ஓய்வுப் பாடவேளை';
 
   @override
-  String get studentTimetableTitle => 'Timetable';
+  String get studentTimetableTitle => 'கால அட்டவணை';
 
   @override
-  String get studentTimetableError => 'Your timetable didn\'t load';
+  String get studentTimetableError => 'உங்கள் கால அட்டவணை ஏற்றப்படவில்லை';
 
   @override
-  String get studentTimetableEmptyTitle => 'No timetable yet';
+  String get studentTimetableEmptyTitle => 'இன்னும் கால அட்டவணை இல்லை';
 
   @override
   String get studentTimetableEmptyBody =>
-      'Your timetable appears here once your school publishes it.';
+      'உங்கள் பள்ளி வெளியிட்டதும் கால அட்டவணை இங்கே தோன்றும்.';
 
   @override
   String studentTimetableNoDay(String day) {
-    return 'No lessons on $day';
+    return '$day அன்று பாடவேளைகள் இல்லை';
   }
 
   @override
@@ -2348,140 +2362,143 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count lessons',
-      one: '1 lesson',
+      other: '$count பாடவேளைகள்',
+      one: '1 பாடவேளை',
     );
-    return '$day · $_temp0, $from to $to';
+    return '$day · $_temp0, $from முதல் $to வரை';
   }
 
   @override
-  String get studentHomeworkLabel => 'Homework · this week';
+  String get studentHomeworkLabel => 'வீட்டுப்பாடம் · இந்த வாரம்';
 
   @override
   String studentHomeworkDue(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pieces of homework to hand in',
-      one: '1 piece of homework to hand in',
+      other: 'ஒப்படைக்க $count வீட்டுப்பாடங்கள்',
+      one: 'ஒப்படைக்க 1 வீட்டுப்பாடம்',
     );
     return '$_temp0';
   }
 
   @override
   String studentHomeworkNext(String subject, String title, String due) {
-    return 'Next: $subject · $title, $due';
+    return 'அடுத்தது: $subject · $title, $due';
   }
 
   @override
-  String get studentHomeworkAllDone => 'You\'re all caught up on homework';
+  String get studentHomeworkAllDone => 'எல்லா வீட்டுப்பாடமும் முடிந்தது';
 
   @override
-  String get studentHomeworkNothingDue => 'Nothing due in the next 7 days';
+  String get studentHomeworkNothingDue =>
+      'அடுத்த 7 நாட்களில் நிலுவை எதுவும் இல்லை';
 
   @override
   String studentHomeworkHandedIn(int done, int total) {
-    return '$done of $total handed in';
+    return '$total-இல் $done ஒப்படைக்கப்பட்டது';
   }
 
   @override
-  String get studentHomeworkOpen => 'Open homework';
+  String get studentHomeworkOpen => 'வீட்டுப்பாடத்தைத் திற';
 
   @override
-  String get studentHomeworkError => 'Homework didn\'t load';
+  String get studentHomeworkError => 'வீட்டுப்பாடம் ஏற்றப்படவில்லை';
 
   @override
-  String get studentAllDone => 'All done';
+  String get studentAllDone => 'எல்லாம் முடிந்தது';
 
   @override
-  String get studentDueToday => 'due today';
+  String get studentDueToday => 'இன்று நிலுவை';
 
   @override
-  String get studentDueTomorrow => 'due tomorrow';
+  String get studentDueTomorrow => 'நாளை நிலுவை';
 
   @override
   String studentDueOn(String day) {
-    return 'due $day';
+    return '$day நிலுவை';
   }
 
   @override
-  String get studentOverdue => 'overdue';
+  String get studentOverdue => 'தாமதம்';
 
   @override
   String studentDueTodayCount(int count) {
-    return '$count due today';
+    return 'இன்று $count நிலுவை';
   }
 
   @override
   String studentOverdueCount(int count) {
-    return '$count overdue';
+    return '$count தாமதம்';
   }
 
   @override
-  String get studentStreakLabel => 'Learning streak';
+  String get studentStreakLabel => 'கற்றல் தொடர்';
 
   @override
   String studentStreakSentence(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days of learning in a row',
-      one: '1 day of learning in a row',
-      zero: 'Start a streak today',
+      other: 'தொடர்ந்து $count நாட்கள் கற்றல்',
+      one: 'தொடர்ந்து 1 நாள் கற்றல்',
+      zero: 'இன்றே ஒரு தொடரைத் தொடங்குங்கள்',
     );
     return '$_temp0';
   }
 
   @override
-  String get studentStreakTodayDone => 'Today counts - see you tomorrow';
+  String get studentStreakTodayDone =>
+      'இன்று கணக்கில் சேர்ந்தது - நாளை சந்திப்போம்';
 
   @override
-  String get studentStreakKeepGoing => 'Learn something today to keep it going';
+  String get studentStreakKeepGoing =>
+      'தொடரைத் தக்கவைக்க இன்று ஏதாவது கற்றுக்கொள்ளுங்கள்';
 
   @override
   String studentStreakBest(int count) {
-    return 'your best: $count days';
+    return 'உங்கள் சிறந்தது: $count நாட்கள்';
   }
 
   @override
-  String get studentStreakPersonalBest => 'Your best yet';
+  String get studentStreakPersonalBest => 'உங்கள் இதுவரையிலான சிறந்தது';
 
   @override
   String studentStreakWeek(int count) {
-    return 'Learned on $count of the last 7 days';
+    return 'கடந்த 7 நாட்களில் $count நாட்கள் கற்றீர்கள்';
   }
 
   @override
   String studentStreakCelebrateTitle(int count) {
-    return '$count-day streak!';
+    return '$count நாள் தொடர்!';
   }
 
   @override
   String studentStreakCelebrateBody(int count) {
-    return 'You\'ve learned something every day for $count days. Keep it up!';
+    return '$count நாட்களாகத் தினமும் ஏதாவது கற்றுள்ளீர்கள். தொடருங்கள்!';
   }
 
   @override
-  String get studentResultsTitle => 'Results';
+  String get studentResultsTitle => 'முடிவுகள்';
 
   @override
   String studentResultsLabel(String exam) {
-    return 'Results · $exam';
+    return 'முடிவுகள் · $exam';
   }
 
   @override
   String studentResultsOut(String exam) {
-    return 'Your $exam results are out';
+    return 'உங்கள் $exam முடிவுகள் வெளிவந்துள்ளன';
   }
 
   @override
   String studentStrongest(String subject, String exam) {
-    return '$subject is your strongest subject in $exam';
+    return '$exam-இல் உங்கள் வலுவான பாடம் $subject';
   }
 
   @override
   String studentOverallWas(String overall, String previous, String before) {
-    return 'Overall $overall · $previous was $before';
+    return 'மொத்தம் $overall · $previous-இல் $before';
   }
 
   @override
@@ -2489,41 +2506,41 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Overall $overall across $count subjects',
-      one: 'Overall $overall in 1 subject',
+      other: '$count பாடங்களில் மொத்தம் $overall',
+      one: '1 பாடத்தில் மொத்தம் $overall',
     );
     return '$_temp0';
   }
 
   @override
-  String get studentSeeResults => 'See all results';
+  String get studentSeeResults => 'எல்லா முடிவுகளையும் பார்';
 
   @override
-  String get studentResultsEmptyTitle => 'No results yet';
+  String get studentResultsEmptyTitle => 'இன்னும் முடிவுகள் இல்லை';
 
   @override
   String get studentResultsEmptyBody =>
-      'Results appear here once your teachers publish them, after the head of department signs them off.';
+      'துறைத் தலைவர் ஒப்புதல் தந்த பிறகு ஆசிரியர்கள் வெளியிட்டதும் முடிவுகள் இங்கே தோன்றும்.';
 
   @override
   String get studentResultsNoPermissionTitle =>
-      'Results aren\'t open to your login yet';
+      'உங்கள் உள்நுழைவுக்கு முடிவுகள் இன்னும் திறக்கப்படவில்லை';
 
   @override
   String get studentResultsNoPermissionBody =>
-      'Your school decides what a pupil\'s login can show. Ask your class teacher about it.';
+      'மாணவரின் உள்நுழைவில் என்ன தெரியும் என்பதைப் பள்ளி முடிவு செய்கிறது. உங்கள் வகுப்பு ஆசிரியரிடம் கேளுங்கள்.';
 
   @override
-  String get studentResultsError => 'Results didn\'t load';
+  String get studentResultsError => 'முடிவுகளை ஏற்ற முடியவில்லை';
 
   @override
   String studentExamOverall(String exam) {
-    return '$exam · overall';
+    return '$exam · மொத்தம்';
   }
 
   @override
   String studentScored(String overall, String exam) {
-    return 'You scored $overall overall in $exam';
+    return '$exam-இல் நீங்கள் மொத்தம் $overall பெற்றீர்கள்';
   }
 
   @override
@@ -2533,38 +2550,38 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String studentStrongestLine(String subject) {
-    return 'strongest: $subject';
+    return 'வலுவானது: $subject';
   }
 
   @override
   String studentOverallTrend(String values) {
-    return 'Overall across exams: $values';
+    return 'தேர்வுகள் வாரியாக மொத்தம்: $values';
   }
 
   @override
-  String get studentBySubject => 'Subject by subject';
+  String get studentBySubject => 'பாடம் வாரியாக';
 
   @override
   String studentSubjectTrend(String subject, String values) {
-    return '$subject across exams: $values';
+    return 'தேர்வுகள் வாரியாக $subject: $values';
   }
 
   @override
   String studentNextBand(String points, String grade) {
-    return '$points more reaches $grade';
+    return 'இன்னும் $points பெற்றால் $grade';
   }
 
   @override
-  String get studentTopBand => 'Top grade - keep it up';
+  String get studentTopBand => 'உயர் தரம் - தொடருங்கள்';
 
   @override
-  String get studentAbsent => 'Absent';
+  String get studentAbsent => 'வரவில்லை';
 
   @override
-  String get studentAbsentBody => 'No marks for this paper';
+  String get studentAbsentBody => 'இந்தத் தாளுக்கு மதிப்பெண்கள் இல்லை';
 
   @override
-  String get studentNoGrade => 'No grade';
+  String get studentNoGrade => 'தரம் இல்லை';
 
   @override
   String studentTeacherSays(String remark) {
@@ -2572,18 +2589,18 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get studentGradeMeaningTitle => 'What your grade means';
+  String get studentGradeMeaningTitle => 'உங்கள் தரத்தின் பொருள்';
 
   @override
   String get studentGradeMeaningBody =>
-      'Your grade comes from your percentage, on the scale your school used when these results were published.';
+      'இந்த முடிவுகள் வெளியிடப்பட்டபோது பள்ளி பயன்படுத்திய அளவுகோலின்படி, உங்கள் சதவீதத்திலிருந்து தரம் வருகிறது.';
 
   @override
-  String get studentGradeMeaningError => 'The grade scale didn\'t load';
+  String get studentGradeMeaningError => 'தர அளவுகோலை ஏற்ற முடியவில்லை';
 
   @override
   String studentScaleName(String name, int revision) {
-    return '$name · revision $revision';
+    return '$name · திருத்தம் $revision';
   }
 
   @override
@@ -2593,27 +2610,27 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String studentGradePoint(String point) {
-    return 'grade point $point';
+    return 'தரப் புள்ளி $point';
   }
 
   @override
-  String get studentBelowPass => 'below the pass mark';
+  String get studentBelowPass => 'தேர்ச்சி மதிப்பெண்ணுக்குக் கீழ்';
 
   @override
-  String get studentNoticesTitle => 'From school';
+  String get studentNoticesTitle => 'பள்ளியிலிருந்து';
 
   @override
-  String get studentSeeAll => 'See all';
+  String get studentSeeAll => 'அனைத்தையும் பார்';
 
   @override
-  String get studentNoticesEmptyTitle => 'No notices right now';
+  String get studentNoticesEmptyTitle => 'இப்போது அறிவிப்புகள் இல்லை';
 
   @override
   String get studentNoticesEmptyBody =>
-      'Notices from your school and class teacher appear here.';
+      'பள்ளி மற்றும் வகுப்பு ஆசிரியரின் அறிவிப்புகள் இங்கே தோன்றும்.';
 
   @override
-  String get studentNoticesError => 'Notices didn\'t load';
+  String get studentNoticesError => 'அறிவிப்புகளை ஏற்ற முடியவில்லை';
 
   @override
   String studentNoticeFrom(String from, String when) {
@@ -2621,33 +2638,34 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get studentPinned => 'Pinned';
+  String get studentPinned => 'பின் செய்யப்பட்டது';
 
   @override
   String studentPostedToday(String time) {
-    return 'Today, $time';
+    return 'இன்று, $time';
   }
 
   @override
-  String get studentPostedYesterday => 'Yesterday';
+  String get studentPostedYesterday => 'நேற்று';
 
   @override
-  String get studentClassError => 'Your class didn\'t load';
+  String get studentClassError => 'உங்கள் வகுப்பை ஏற்ற முடியவில்லை';
 
   @override
-  String get studentClassUnplaced => 'Not placed in a class yet';
+  String get studentClassUnplaced =>
+      'இன்னும் எந்த வகுப்பிலும் சேர்க்கப்படவில்லை';
 
   @override
   String studentClassAdmission(String number) {
-    return 'Admission no. $number';
+    return 'சேர்க்கை எண் $number';
   }
 
   @override
-  String get studentClassInsightLabel => 'Your class · each week';
+  String get studentClassInsightLabel => 'உங்கள் வகுப்பு · ஒவ்வொரு வாரமும்';
 
   @override
   String studentClassWeek(String subjects, String teachers) {
-    return '$subjects with $teachers';
+    return '$subjects, $teachers';
   }
 
   @override
@@ -2655,8 +2673,8 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count subjects',
-      one: '1 subject',
+      other: '$count பாடங்கள்',
+      one: '1 பாடம்',
     );
     return '$_temp0';
   }
@@ -2666,8 +2684,8 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count teachers',
-      one: '1 teacher',
+      other: '$count ஆசிரியர்கள்',
+      one: '1 ஆசிரியர்',
     );
     return '$_temp0';
   }
@@ -2677,134 +2695,137 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count lessons a week',
-      one: '1 lesson a week',
+      other: 'வாரம் $count பாடவேளைகள்',
+      one: 'வாரம் 1 பாடவேளை',
     );
     return '$_temp0';
   }
 
   @override
   String studentMostOften(String subject, int count) {
-    return 'most often $subject ($count)';
+    return 'அதிகம் $subject ($count)';
   }
 
   @override
   String studentSubjectLoad(String subject, int count) {
-    return '$subject: $count a week';
+    return '$subject: வாரம் $count';
   }
 
   @override
-  String get studentTeachersTitle => 'Your teachers';
+  String get studentTeachersTitle => 'உங்கள் ஆசிரியர்கள்';
 
   @override
   String get studentTeachersEmpty =>
-      'Your teachers appear here once the timetable names them.';
+      'கால அட்டவணையில் பெயர்கள் சேர்ந்ததும் உங்கள் ஆசிரியர்கள் இங்கே தோன்றுவார்கள்.';
 
   @override
-  String get studentClassAndSchool => 'Class and school';
+  String get studentClassAndSchool => 'வகுப்பும் பள்ளியும்';
 
   @override
-  String get studentRowTimetable => 'The whole week, period by period';
+  String get studentRowTimetable => 'முழு வாரம், பாடவேளை வாரியாக';
 
   @override
-  String get studentRowResults => 'Every exam, subject by subject';
+  String get studentRowResults => 'ஒவ்வொரு தேர்வும், பாடம் வாரியாக';
 
   @override
-  String get studentRowNotices => 'From your school and class teacher';
+  String get studentRowNotices => 'பள்ளி மற்றும் வகுப்பு ஆசிரியரிடமிருந்து';
 
   @override
   String get studentClassmatesNote =>
-      'Classmates aren\'t listed here: each pupil\'s record is private to them and their family.';
+      'வகுப்புத் தோழர்கள் இங்கே பட்டியலிடப்படவில்லை: ஒவ்வொரு மாணவரின் விவரமும் அவருக்கும் அவர் குடும்பத்துக்கும் மட்டுமே.';
 
   @override
-  String get studentAskParentTitle => 'Ask a parent to get this course';
+  String get studentAskParentTitle =>
+      'இந்தப் பாடநெறியை வாங்கப் பெற்றோரிடம் கேளுங்கள்';
 
   @override
   String get studentAskParentBody =>
-      'Courses are bought by a parent or your school. Show them this course in their app.';
+      'பாடநெறிகளைப் பெற்றோர் அல்லது பள்ளி வாங்கும். அவர்கள் செயலியில் இந்தப் பாடநெறியைக் காட்டுங்கள்.';
 
   @override
   String get studentBuyCheckFailed =>
-      'We couldn\'t check who can buy this course. Nothing was bought - try again.';
+      'இந்தப் பாடநெறியை யார் வாங்கலாம் என்று சரிபார்க்க முடியவில்லை. எதுவும் வாங்கப்படவில்லை - மீண்டும் முயலவும்.';
 
   @override
   String get teacherOfflineBody =>
-      'Your classes show here once the phone has connected once. After that they work without a signal.';
+      'போன் ஒருமுறை இணைந்ததும் உங்கள் வகுப்புகள் இங்கே தெரியும். அதன் பிறகு சிக்னல் இல்லாமலும் வேலை செய்யும்.';
 
   @override
-  String get teacherErrorTitle => 'Could not load your classes';
+  String get teacherErrorTitle => 'உங்கள் வகுப்புகளை ஏற்ற முடியவில்லை';
 
   @override
   String get teacherErrorBody =>
-      'The school\'s server did not answer properly. Nothing on this phone was changed, so it is safe to try again.';
+      'பள்ளியின் சர்வர் சரியாகப் பதில் தரவில்லை. இந்த போனில் எதுவும் மாறவில்லை, மீண்டும் முயலலாம்.';
 
   @override
   String get teacherNoPermissionBody =>
-      'Your role does not include attendance or student records. The school\'s admin can add them to your role.';
+      'உங்கள் பங்கில் வருகைப்பதிவு அல்லது மாணவர் விவரங்கள் இல்லை. பள்ளி நிர்வாகி அவற்றை உங்கள் பங்கில் சேர்க்கலாம்.';
 
   @override
-  String get teacherNoSectionsTitle => 'No classes yet';
+  String get teacherNoSectionsTitle => 'இன்னும் வகுப்புகள் இல்லை';
 
   @override
   String get teacherNoSectionsBody =>
-      'Your sections appear here once the school office places children in a class you teach.';
+      'நீங்கள் கற்பிக்கும் வகுப்பில் பள்ளி அலுவலகம் குழந்தைகளைச் சேர்த்ததும் உங்கள் பிரிவுகள் இங்கே தோன்றும்.';
 
   @override
-  String get teacherNoStudentsYet => 'Your sections have no children yet';
+  String get teacherNoStudentsYet =>
+      'உங்கள் பிரிவுகளில் இன்னும் குழந்தைகள் இல்லை';
 
   @override
-  String get teacherRegistersLabel => 'Registers · today';
+  String get teacherRegistersLabel => 'வருகைப் பதிவேடுகள் · இன்று';
 
   @override
-  String get teacherRegistersAllTaken => 'Every register is taken for today';
+  String get teacherRegistersAllTaken =>
+      'இன்றைய எல்லாப் பதிவேடுகளும் எடுக்கப்பட்டன';
 
   @override
   String teacherRegistersNone(int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'None of your $total registers is taken yet',
-      one: 'Today\'s register is not taken yet',
+      other: 'உங்கள் $total பதிவேடுகளில் எதுவும் இன்னும் எடுக்கப்படவில்லை',
+      one: 'இன்றைய பதிவேடு இன்னும் எடுக்கப்படவில்லை',
     );
     return '$_temp0';
   }
 
   @override
   String teacherRegistersSome(int taken, int total) {
-    return '$taken of $total registers taken';
+    return '$total-இல் $taken பதிவேடுகள் எடுக்கப்பட்டன';
   }
 
   @override
   String teacherRegistersLeft(String sections) {
-    return 'Still to take: $sections';
+    return 'இன்னும் எடுக்க வேண்டியவை: $sections';
   }
 
   @override
   String teacherChildrenMarked(int marked, int children) {
-    return '$marked of $children children marked';
+    return '$children-இல் $marked குழந்தைகள் குறிக்கப்பட்டனர்';
   }
 
   @override
   String teacherTakeRegister(String section) {
-    return 'Take $section\'s register';
+    return '$section பதிவேட்டை எடு';
   }
 
   @override
-  String get teacherAttendanceLabel => 'Attendance · today';
+  String get teacherAttendanceLabel => 'வருகைப்பதிவு · இன்று';
 
   @override
   String teacherAttendanceToday(int percent) {
-    return '$percent% of your children are in today';
+    return 'இன்று உங்கள் குழந்தைகளில் $percent% வந்துள்ளனர்';
   }
 
   @override
   String teacherAttendanceSoFar(int percent) {
-    return '$percent% in so far today';
+    return 'இன்று இதுவரை $percent% வருகை';
   }
 
   @override
   String teacherAttendanceLastDay(int percent) {
-    return '$percent% were in on the last school day';
+    return 'கடந்த பள்ளி நாளில் $percent% வந்தனர்';
   }
 
   @override
@@ -2812,27 +2833,27 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'Last $days school days: $percent% on average',
-      one: 'The school day before: $percent%',
+      other: 'கடந்த $days பள்ளி நாட்கள்: சராசரி $percent%',
+      one: 'முந்தைய பள்ளி நாள்: $percent%',
     );
     return '$_temp0';
   }
 
   @override
   String teacherAttendanceTrend(int days, int from, int to) {
-    return 'In the room over the last $days school days, from $from% to $to%';
+    return 'கடந்த $days பள்ளி நாட்களில் வருகை $from%-இலிருந்து $to%';
   }
 
   @override
-  String get teacherMarkingLabel => 'Homework · to mark';
+  String get teacherMarkingLabel => 'வீட்டுப்பாடம் · திருத்த வேண்டியவை';
 
   @override
   String teacherMarkingCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count submissions to mark',
-      one: '1 submission to mark',
+      other: 'திருத்த $count சமர்ப்பிப்புகள்',
+      one: 'திருத்த 1 சமர்ப்பிப்பு',
     );
     return '$_temp0';
   }
@@ -2842,39 +2863,39 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pieces of homework',
-      one: '1 piece of homework',
+      other: '$count வீட்டுப்பாடங்கள்',
+      one: '1 வீட்டுப்பாடம்',
     );
     return '$_temp0';
   }
 
   @override
   String teacherMarkingOldest(String day) {
-    return 'oldest from $day';
+    return 'பழையது $day முதல்';
   }
 
   @override
-  String get teacherMarkingNone => 'Nothing waiting to be marked';
+  String get teacherMarkingNone => 'திருத்த எதுவும் காத்திருக்கவில்லை';
 
   @override
-  String get teacherMarkingOpen => 'Start marking';
+  String get teacherMarkingOpen => 'திருத்தத் தொடங்கு';
 
   @override
-  String get teacherAlertsTitle => 'Needs a look';
+  String get teacherAlertsTitle => 'கவனிக்க வேண்டியவை';
 
   @override
   String teacherAlertAbsent(String name, int days) {
-    return '$name has been absent $days days running';
+    return '$name தொடர்ந்து $days நாட்களாக வரவில்லை';
   }
 
   @override
   String teacherAlertSince(String day) {
-    return 'since $day';
+    return '$day முதல்';
   }
 
   @override
   String teacherAlertLastIn(String day) {
-    return 'last in on $day';
+    return 'கடைசியாக $day அன்று வந்தார்';
   }
 
   @override
@@ -2882,8 +2903,8 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count marks were not sent',
-      one: '1 mark was not sent',
+      other: '$count பதிவுகள் அனுப்பப்படவில்லை',
+      one: '1 பதிவு அனுப்பப்படவில்லை',
     );
     return '$_temp0';
   }
@@ -2893,75 +2914,76 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'The school kept different marks for $count children',
-      one: 'The school kept a different mark for 1 child',
+      other: '$count குழந்தைகளுக்குப் பள்ளி வேறு பதிவுகளை வைத்துள்ளது',
+      one: '1 குழந்தைக்குப் பள்ளி வேறு பதிவை வைத்துள்ளது',
     );
     return '$_temp0';
   }
 
   @override
-  String get teacherAlertOpenRegister => 'Open the register to see it';
+  String get teacherAlertOpenRegister => 'பார்க்கப் பதிவேட்டைத் திறக்கவும்';
 
   @override
-  String get teacherPeriodsTitle => 'Your periods today';
+  String get teacherPeriodsTitle => 'இன்றைய உங்கள் பாடவேளைகள்';
 
   @override
-  String get teacherNoPeriods => 'No lessons on your timetable today';
+  String get teacherNoPeriods =>
+      'இன்று உங்கள் கால அட்டவணையில் பாடவேளைகள் இல்லை';
 
   @override
-  String get teacherPeriodNow => 'Now';
+  String get teacherPeriodNow => 'இப்போது';
 
   @override
-  String get teacherPeriodCover => 'Cover';
+  String get teacherPeriodCover => 'மாற்று';
 
   @override
   String get teacherTimetablePending =>
-      'Your periods will show here once the school\'s timetable reaches the app.';
+      'பள்ளியின் கால அட்டவணை செயலிக்கு வந்ததும் உங்கள் பாடவேளைகள் இங்கே தெரியும்.';
 
   @override
-  String get teacherSectionsTitle => 'Your sections';
+  String get teacherSectionsTitle => 'உங்கள் பிரிவுகள்';
 
   @override
-  String get teacherClassTeacher => 'Class teacher';
+  String get teacherClassTeacher => 'வகுப்பு ஆசிரியர்';
 
   @override
   String teacherStudents(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count children',
-      one: '1 child',
-      zero: 'No children',
+      other: '$count குழந்தைகள்',
+      one: '1 குழந்தை',
+      zero: 'குழந்தைகள் இல்லை',
     );
     return '$_temp0';
   }
 
   @override
   String teacherRoom(String room) {
-    return 'Room $room';
+    return 'அறை $room';
   }
 
   @override
-  String get teacherRegisterTaken => 'Register taken';
+  String get teacherRegisterTaken => 'பதிவேடு எடுக்கப்பட்டது';
 
   @override
   String teacherRegisterTakenAt(String time) {
-    return 'Taken · last saved at $time';
+    return 'எடுக்கப்பட்டது · கடைசியாக $time-க்குச் சேமிக்கப்பட்டது';
   }
 
   @override
-  String get teacherRegisterNotTaken => 'Not taken';
+  String get teacherRegisterNotTaken => 'எடுக்கப்படவில்லை';
 
   @override
   String teacherRegisterPartial(int marked, int total) {
-    return '$marked of $total marked';
+    return '$total-இல் $marked குறிக்கப்பட்டது';
   }
 
   @override
-  String get teacherPillTaken => 'Taken';
+  String get teacherPillTaken => 'எடுக்கப்பட்டது';
 
   @override
-  String get teacherPillWaiting => 'To send';
+  String get teacherPillWaiting => 'அனுப்ப வேண்டும்';
 
   @override
   String teacherPillPartial(int marked, int total) {
@@ -2970,48 +2992,48 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get teacherRegisterNew =>
-      'Not taken yet. Everyone starts present: tap anyone who is not here.';
+      'இன்னும் எடுக்கப்படவில்லை. அனைவரும் வருகை எனத் தொடங்குவர்: இங்கே இல்லாதவரைத் தட்டவும்.';
 
   @override
-  String get teacherAttendanceTitle => 'Attendance';
+  String get teacherAttendanceTitle => 'வருகைப்பதிவு';
 
   @override
-  String get teacherChooseSection => 'Section';
+  String get teacherChooseSection => 'பிரிவு';
 
   @override
-  String get teacherDateToday => 'Today';
+  String get teacherDateToday => 'இன்று';
 
   @override
-  String get teacherDateYesterday => 'Yesterday';
+  String get teacherDateYesterday => 'நேற்று';
 
   @override
-  String get teacherPreviousDay => 'Previous day';
+  String get teacherPreviousDay => 'முந்தைய நாள்';
 
   @override
-  String get teacherNextDay => 'Next day';
+  String get teacherNextDay => 'அடுத்த நாள்';
 
   @override
   String teacherPastDayNotice(String day) {
-    return 'You are looking at the register for $day. A change here corrects that day.';
+    return '$day அன்றைய பதிவேட்டைப் பார்க்கிறீர்கள். இங்கே செய்யும் மாற்றம் அந்த நாளைத் திருத்தும்.';
   }
 
   @override
   String teacherEmptySectionTitle(String section) {
-    return 'No children in $section yet';
+    return '$section-இல் இன்னும் குழந்தைகள் இல்லை';
   }
 
   @override
   String get teacherEmptySectionBody =>
-      'Children appear here once the school office places them in this section.';
+      'பள்ளி அலுவலகம் இந்தப் பிரிவில் குழந்தைகளைச் சேர்த்ததும் அவர்கள் இங்கே தோன்றுவார்கள்.';
 
   @override
   String teacherOfTotal(int total) {
-    return 'of $total';
+    return '/ $total';
   }
 
   @override
   String teacherSummarySemantics(int present, int absent, int late, int total) {
-    return '$present present, $absent absent, $late late, of $total';
+    return '$total-இல் $present வருகை, $absent வரவில்லை, $late தாமதம்';
   }
 
   @override
@@ -3019,24 +3041,24 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count marks will send when online',
-      one: '1 mark will send when online',
+      other: 'இணைப்பு வந்ததும் $count பதிவுகள் அனுப்பப்படும்',
+      one: 'இணைப்பு வந்ததும் 1 பதிவு அனுப்பப்படும்',
     );
     return '$_temp0';
   }
 
   @override
-  String get teacherAllPresent => 'All present';
+  String get teacherAllPresent => 'அனைவரும் வருகை';
 
   @override
-  String get teacherAllAbsent => 'All absent';
+  String get teacherAllAbsent => 'அனைவரும் வரவில்லை';
 
   @override
-  String get teacherUndoChanges => 'Undo changes';
+  String get teacherUndoChanges => 'மாற்றங்களைத் திரும்பப் பெறு';
 
   @override
   String teacherSubmitRegister(int count) {
-    return 'Submit register · $count';
+    return 'பதிவேட்டைச் சமர்ப்பி · $count';
   }
 
   @override
@@ -3044,209 +3066,212 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Save $count changes',
-      one: 'Save 1 change',
+      other: '$count மாற்றங்களைச் சேமி',
+      one: '1 மாற்றத்தைச் சேமி',
     );
     return '$_temp0';
   }
 
   @override
   String teacherConfirmTitle(String section) {
-    return 'Register taken for $section';
+    return '$section பதிவேடு எடுக்கப்பட்டது';
   }
 
   @override
   String teacherConfirmBody(int present, int absent, int late) {
-    return '$present present · $absent absent · $late late';
+    return '$present வருகை · $absent வரவில்லை · $late தாமதம்';
   }
 
   @override
-  String get teacherConfirmSent => 'Sent to the school';
+  String get teacherConfirmSent => 'பள்ளிக்கு அனுப்பப்பட்டது';
 
   @override
-  String get teacherRowChanged => 'Changed · not submitted yet';
+  String get teacherRowChanged => 'மாற்றப்பட்டது · இன்னும் சமர்ப்பிக்கவில்லை';
 
   @override
-  String get teacherRowNotSent => 'Not sent. Try again, or discard the change.';
+  String get teacherRowNotSent =>
+      'அனுப்பப்படவில்லை. மீண்டும் முயலவும், அல்லது மாற்றத்தைக் கைவிடவும்.';
 
   @override
-  String get teacherConflictOk => 'Got it';
+  String get teacherConflictOk => 'சரி';
 
   @override
-  String get teacherMarkedByBus => 'From the bus · the register confirms it';
+  String get teacherMarkedByBus =>
+      'பேருந்திலிருந்து · பதிவேடு உறுதிப்படுத்துகிறது';
 
   @override
   String get teacherMarkedByGate =>
-      'From the gate reader · the register confirms it';
+      'வாயில் ரீடரிலிருந்து · பதிவேடு உறுதிப்படுத்துகிறது';
 
   @override
-  String get teacherHintMarkAbsent => 'Double tap to mark absent';
+  String get teacherHintMarkAbsent => 'வரவில்லை எனக் குறிக்க இருமுறை தட்டவும்';
 
   @override
-  String get teacherHintMarkPresent => 'Double tap to mark present';
+  String get teacherHintMarkPresent => 'வருகை எனக் குறிக்க இருமுறை தட்டவும்';
 
   @override
-  String get teacherActionPresent => 'Mark present';
+  String get teacherActionPresent => 'வருகை எனக் குறி';
 
   @override
-  String get teacherActionAbsent => 'Mark absent';
+  String get teacherActionAbsent => 'வரவில்லை எனக் குறி';
 
   @override
-  String get teacherActionLate => 'Mark late';
+  String get teacherActionLate => 'தாமதம் எனக் குறி';
 
   @override
-  String get teacherActionRemark => 'Add a remark';
+  String get teacherActionRemark => 'குறிப்பைச் சேர்';
 
   @override
-  String get teacherSwipeRemark => 'Remark';
+  String get teacherSwipeRemark => 'குறிப்பு';
 
   @override
   String teacherRemarkFor(String day) {
-    return 'Remark for $day';
+    return '$day-க்கான குறிப்பு';
   }
 
   @override
-  String get teacherRemarkLabel => 'Remark';
+  String get teacherRemarkLabel => 'குறிப்பு';
 
   @override
-  String get teacherRemarkHint => 'e.g. Left at noon, dentist';
+  String get teacherRemarkHint => 'எ.கா. மதியம் சென்றார், பல் மருத்துவர்';
 
   @override
   String get teacherRemarkHelp =>
-      'Goes with the register when you submit. Parents may ask about it, so keep it to the facts.';
+      'சமர்ப்பிக்கும்போது பதிவேட்டுடன் செல்லும். பெற்றோர் இதைப் பற்றிக் கேட்கலாம், எனவே உண்மைகளை மட்டும் எழுதவும்.';
 
   @override
   String get teacherRemarkKept =>
-      'A remark already saved stays unless you remove it.';
+      'ஏற்கெனவே சேமித்த குறிப்பை நீங்கள் நீக்காதவரை அது இருக்கும்.';
 
   @override
-  String get teacherRemarkRemove => 'Remove the saved remark';
+  String get teacherRemarkRemove => 'சேமித்த குறிப்பை நீக்கு';
 
   @override
-  String get teacherClassTitle => 'Class';
+  String get teacherClassTitle => 'வகுப்பு';
 
   @override
-  String get teacherSearchHint => 'Search your students';
+  String get teacherSearchHint => 'உங்கள் மாணவர்களைத் தேடு';
 
   @override
   String teacherSearchEmpty(String query) {
-    return 'No child in your classes matches “$query”';
+    return 'உங்கள் வகுப்புகளில் “$query” உடன் பொருந்தும் குழந்தை இல்லை';
   }
 
   @override
-  String get teacherSectionGoneTitle => 'This section is not one of yours';
+  String get teacherSectionGoneTitle => 'இந்தப் பிரிவு உங்களுடையது அல்ல';
 
   @override
   String get teacherGoneBody =>
-      'They may have moved, or your access changed. The school office can tell you more.';
+      'அவர்கள் மாறியிருக்கலாம், அல்லது உங்கள் அணுகல் மாறியிருக்கலாம். பள்ளி அலுவலகம் மேலும் சொல்லும்.';
 
   @override
-  String get teacherRosterTitle => 'Children';
+  String get teacherRosterTitle => 'குழந்தைகள்';
 
   @override
-  String get teacherEnrolled => 'Enrolled in this section';
+  String get teacherEnrolled => 'இந்தப் பிரிவில் சேர்ந்தவர்கள்';
 
   @override
   String teacherCapacity(int capacity) {
-    return 'Room for $capacity';
+    return '$capacity பேருக்கு இடம்';
   }
 
   @override
-  String get teacherThisWeek => 'This week';
+  String get teacherThisWeek => 'இந்த வாரம்';
 
   @override
   String teacherLastWeek(int percent) {
-    return 'Last week $percent%';
+    return 'கடந்த வாரம் $percent%';
   }
 
   @override
-  String get teacherNoMarksLastWeek => 'No marks last week';
+  String get teacherNoMarksLastWeek => 'கடந்த வாரம் பதிவுகள் இல்லை';
 
   @override
-  String get teacherNoMarksYet => 'No attendance marked yet';
+  String get teacherNoMarksYet => 'இன்னும் வருகை குறிக்கப்படவில்லை';
 
   @override
   String teacherAttendedShare(int percent, int weeks) {
-    return 'in the room $percent% of the time over the last $weeks weeks';
+    return 'கடந்த $weeks வாரங்களில் $percent% நேரம் வகுப்பில் இருந்தார்';
   }
 
   @override
-  String get teacherStudentTitle => 'Student';
+  String get teacherStudentTitle => 'மாணவர்';
 
   @override
-  String get teacherStudentGoneTitle => 'This child is not in your classes';
+  String get teacherStudentGoneTitle =>
+      'இந்தக் குழந்தை உங்கள் வகுப்புகளில் இல்லை';
 
   @override
   String teacherAdmissionNo(String number) {
-    return 'Adm. $number';
+    return 'சேர்க்கை $number';
   }
 
   @override
   String teacherStudentAttendanceLabel(int weeks) {
-    return 'Attendance · last $weeks weeks';
+    return 'வருகைப்பதிவு · கடந்த $weeks வாரங்கள்';
   }
 
   @override
   String teacherStudentInRoom(int attended, int days) {
-    return 'In the room $attended of $days school days';
+    return '$days பள்ளி நாட்களில் $attended நாள் வகுப்பில்';
   }
 
   @override
   String teacherPercentOfDays(int percent) {
-    return '$percent% of the days marked · this week below';
+    return 'குறிக்கப்பட்ட நாட்களில் $percent% · இந்த வாரம் கீழே';
   }
 
   @override
-  String get teacherRecentAbsences => 'Recent absences and late days';
+  String get teacherRecentAbsences => 'சமீபத்திய வராத, தாமத நாட்கள்';
 
   @override
-  String get teacherNoAbsences => 'Not absent or late in the last six weeks';
+  String get teacherNoAbsences => 'கடந்த ஆறு வாரங்களில் வராமலோ தாமதமாகவோ இல்லை';
 
   @override
-  String get teacherMedicalNote => 'Medical note';
+  String get teacherMedicalNote => 'மருத்துவக் குறிப்பு';
 
   @override
-  String get teacherCounsellorNote => 'Counsellor\'s note';
+  String get teacherCounsellorNote => 'ஆலோசகரின் குறிப்பு';
 
   @override
-  String get teacherDetails => 'Details';
+  String get teacherDetails => 'விவரங்கள்';
 
   @override
   String teacherBorn(int age) {
-    return 'Date of birth · $age years old';
+    return 'பிறந்த தேதி · $age வயது';
   }
 
   @override
-  String get teacherGender => 'Gender';
+  String get teacherGender => 'பாலினம்';
 
   @override
-  String get teacherStatus => 'Status';
+  String get teacherStatus => 'நிலை';
 
   @override
-  String get teacherStatusEnrolled => 'Enrolled';
+  String get teacherStatusEnrolled => 'சேர்ந்துள்ளார்';
 
   @override
-  String get teacherStatusSuspended => 'Suspended';
+  String get teacherStatusSuspended => 'இடைநீக்கம்';
 
   @override
-  String get teacherStatusWithdrawn => 'Withdrawn';
+  String get teacherStatusWithdrawn => 'விலகினார்';
 
   @override
-  String get teacherStatusAlumni => 'Alumni';
+  String get teacherStatusAlumni => 'முன்னாள் மாணவர்';
 
   @override
   String get teacherMaskNote =>
-      'You see what your role allows. Some details are kept for the school office.';
+      'உங்கள் பங்கு அனுமதிப்பதை மட்டும் பார்க்கிறீர்கள். சில விவரங்கள் பள்ளி அலுவலகத்துக்கு மட்டும்.';
 
   @override
-  String get learnPreviewLabel => 'Preview:';
+  String get learnPreviewLabel => 'முன்னோட்டம்:';
 
   @override
-  String get learnComingTitle => 'Coming soon';
+  String get learnComingTitle => 'விரைவில் வருகிறது';
 
   @override
   String get learnComingBody =>
-      'The school\'s system does not offer this yet. It will appear here on its own when it does.';
+      'பள்ளியின் அமைப்பில் இது இன்னும் இல்லை. வந்ததும் இங்கே தானாகத் தோன்றும்.';
 
   @override
   String get learnOfflineGeneric => 'இணைப்பு திரும்பியதும் இது இங்கே தோன்றும்.';
@@ -3256,37 +3281,37 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days days late',
-      one: '1 day late',
+      other: '$days நாட்கள் தாமதம்',
+      one: '1 நாள் தாமதம்',
     );
     return '$_temp0';
   }
 
   @override
   String learnDueToday(String time) {
-    return 'Due today, $time';
+    return 'இன்று $time-க்குள்';
   }
 
   @override
   String learnDueTomorrow(String time) {
-    return 'Due tomorrow, $time';
+    return 'நாளை $time-க்குள்';
   }
 
   @override
   String learnDueOn(String day) {
-    return 'Due $day';
+    return '$day-க்குள்';
   }
 
   @override
   String learnDueWas(String day) {
-    return 'Was due $day';
+    return '$day-க்குள் முடிக்க வேண்டியது';
   }
 
   @override
-  String get learnHwQueued => 'Handed in · will send';
+  String get learnHwQueued => 'ஒப்படைக்கப்பட்டது · அனுப்பப்படும்';
 
   @override
-  String get learnHwChecked => 'Checked';
+  String get learnHwChecked => 'சரிபார்க்கப்பட்டது';
 
   @override
   String learnHwMarks(String marks, int max) {
@@ -3294,116 +3319,117 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get learnHwSubmitted => 'Handed in';
+  String get learnHwSubmitted => 'ஒப்படைக்கப்பட்டது';
 
   @override
-  String get learnHwSubmittedLate => 'Handed in late';
+  String get learnHwSubmittedLate => 'தாமதமாக ஒப்படைக்கப்பட்டது';
 
   @override
-  String get learnHwReturned => 'Redo';
+  String get learnHwReturned => 'மீண்டும் செய்';
 
   @override
-  String get learnHwOverdue => 'Overdue';
+  String get learnHwOverdue => 'தாமதம்';
 
   @override
-  String get learnHwDueToday => 'Due today';
+  String get learnHwDueToday => 'இன்று நிலுவை';
 
   @override
-  String get learnHwToDo => 'To do';
+  String get learnHwToDo => 'செய்ய வேண்டியவை';
 
   @override
   String learnWhenToday(String time) {
-    return 'today, $time';
+    return 'இன்று, $time';
   }
 
   @override
   String learnWhenTomorrow(String time) {
-    return 'tomorrow, $time';
+    return 'நாளை, $time';
   }
 
   @override
   String learnHwAssignmentOf(String subject) {
-    return 'Assignment · $subject';
+    return 'ஒப்படைப்பு · $subject';
   }
 
   @override
   String learnHwSetBy(String name) {
-    return 'Set by $name';
+    return 'கொடுத்தவர் $name';
   }
 
   @override
-  String get learnHwTabSubtitle => 'Due, handed in and marked';
+  String get learnHwTabSubtitle => 'நிலுவை, ஒப்படைத்தவை, திருத்தியவை';
 
   @override
-  String get learnHwErrorTitle => 'Could not load the homework';
+  String get learnHwErrorTitle => 'வீட்டுப்பாடத்தை ஏற்ற முடியவில்லை';
 
   @override
-  String get learnNoStudentTitle => 'No student record on this login';
+  String get learnNoStudentTitle => 'இந்த உள்நுழைவில் மாணவர் விவரம் இல்லை';
 
   @override
   String get learnNoStudentBody =>
-      'This account is not linked to a student yet. The school office can link it.';
+      'இந்தக் கணக்கு இன்னும் மாணவருடன் இணைக்கப்படவில்லை. பள்ளி அலுவலகம் இணைக்கலாம்.';
 
   @override
   String get learnHwPreview =>
-      'sample homework, so you can try this screen. Nothing here reaches the school.';
+      'இந்தத் திரையை முயல மாதிரி வீட்டுப்பாடம். இங்குள்ள எதுவும் பள்ளிக்குச் செல்லாது.';
 
   @override
-  String get learnHwComingTitle => 'Homework is coming to the app';
+  String get learnHwComingTitle => 'வீட்டுப்பாடம் செயலிக்கு வருகிறது';
 
   @override
   String get learnHwComingBody =>
-      'Homework from your teachers will appear here as soon as the school\'s system offers it. Until then it is shared in class.';
+      'பள்ளியின் அமைப்பில் வந்ததும் ஆசிரியர்களின் வீட்டுப்பாடம் இங்கே தோன்றும். அதுவரை வகுப்பில் கொடுக்கப்படும்.';
 
   @override
   String learnHwFilterTodo(int count) {
-    return 'To do · $count';
+    return 'செய்ய வேண்டியவை · $count';
   }
 
   @override
   String learnHwFilterHandedIn(int count) {
-    return 'Handed in · $count';
+    return 'ஒப்படைத்தவை · $count';
   }
 
   @override
   String learnHwFilterMarked(int count) {
-    return 'Marked · $count';
+    return 'திருத்தியவை · $count';
   }
 
   @override
-  String get learnHwAllDoneTitle => 'All caught up!';
+  String get learnHwAllDoneTitle => 'எல்லாம் முடிந்தது!';
 
   @override
   String get learnHwAllDoneBody =>
-      'Nothing left to do. New homework from your teachers will appear here.';
+      'செய்ய எதுவும் இல்லை. ஆசிரியர்களின் புதிய வீட்டுப்பாடம் இங்கே தோன்றும்.';
 
   @override
-  String get learnHwNoneWaitingTitle => 'Nothing waiting for a teacher';
+  String get learnHwNoneWaitingTitle =>
+      'ஆசிரியருக்காக எதுவும் காத்திருக்கவில்லை';
 
   @override
   String get learnHwNoneWaitingBody =>
-      'Work you hand in waits here until it is marked.';
+      'நீங்கள் ஒப்படைப்பவை திருத்தப்படும் வரை இங்கே இருக்கும்.';
 
   @override
-  String get learnHwNoneMarkedTitle => 'Nothing marked yet';
+  String get learnHwNoneMarkedTitle => 'இன்னும் எதுவும் திருத்தப்படவில்லை';
 
   @override
   String get learnHwNoneMarkedBody =>
-      'Marks and your teachers\' notes will show here.';
+      'மதிப்பெண்களும் ஆசிரியர்களின் குறிப்புகளும் இங்கே தெரியும்.';
 
   @override
-  String get learnHwWeekLabel => 'Homework · this week';
+  String get learnHwWeekLabel => 'வீட்டுப்பாடம் · இந்த வாரம்';
 
   @override
-  String get learnHwWeekClear => 'You are all caught up this week.';
+  String get learnHwWeekClear => 'இந்த வாரம் எல்லாம் முடித்துவிட்டீர்கள்.';
 
   @override
   String learnHwWeekOnlyLate(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pieces are late. Hand them in today.',
-      one: '1 piece is late. Hand it in today.',
+      other: '$count தாமதமாகியுள்ளன. இன்றே ஒப்படையுங்கள்.',
+      one: '1 தாமதமாகியுள்ளது. இன்றே ஒப்படையுங்கள்.',
     );
     return '$_temp0';
   }
@@ -3413,15 +3439,15 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pieces due',
-      one: '1 piece due',
+      other: '$count நிலுவையில்',
+      one: '1 நிலுவையில்',
     );
-    return '$_temp0. Next is $subject, $when.';
+    return '$_temp0. அடுத்தது $subject, $when.';
   }
 
   @override
   String learnHwWeekDone(int done, int total) {
-    return '$done of $total this week handed in';
+    return 'இந்த வாரம் $total-இல் $done ஒப்படைக்கப்பட்டன';
   }
 
   @override
@@ -3429,124 +3455,125 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count are overdue',
-      one: '1 is overdue',
+      other: '$count தாமதம்',
+      one: '1 தாமதம்',
     );
     return '$_temp0';
   }
 
   @override
-  String get learnHwAssignment => 'Assignment';
+  String get learnHwAssignment => 'ஒப்படைப்பு';
 
   @override
-  String get learnHwHomework => 'Homework';
+  String get learnHwHomework => 'வீட்டுப்பாடம்';
 
   @override
-  String get learnHwNotFoundTitle => 'This homework is not here any more';
+  String get learnHwNotFoundTitle => 'இந்த வீட்டுப்பாடம் இப்போது இல்லை';
 
   @override
   String get learnHwNotFoundBody =>
-      'The teacher may have taken it down. Pull down on the list to refresh it.';
+      'ஆசிரியர் இதை நீக்கியிருக்கலாம். புதுப்பிக்கப் பட்டியலைக் கீழே இழுக்கவும்.';
 
   @override
   String learnHwOutOf(int max) {
-    return 'Out of $max';
+    return '$max-க்கு';
   }
 
   @override
   String learnHwSetByOn(String name, String day) {
-    return 'Set by $name on $day';
+    return '$day அன்று $name கொடுத்தது';
   }
 
   @override
-  String get learnHwReturnedTitle => 'Sent back to do again';
+  String get learnHwReturnedTitle => 'மீண்டும் செய்யத் திருப்பி அனுப்பப்பட்டது';
 
   @override
-  String get learnHwHandedInQueued => 'Handed in on this phone';
+  String get learnHwHandedInQueued => 'இந்த போனில் ஒப்படைக்கப்பட்டது';
 
   @override
   String learnHwHandedInAt(String day, String time) {
-    return 'Handed in $day, $time';
+    return '$day, $time ஒப்படைக்கப்பட்டது';
   }
 
   @override
-  String get learnHwParentNotYet => 'Not handed in yet.';
+  String get learnHwParentNotYet => 'இன்னும் ஒப்படைக்கவில்லை.';
 
   @override
-  String get learnHwResult => 'Result';
+  String get learnHwResult => 'முடிவு';
 
   @override
   String learnHwNoteBy(String name) {
-    return 'From $name';
+    return '$name அவர்களிடமிருந்து';
   }
 
   @override
-  String get learnHwAttachFailed => 'Could not attach that. Try again.';
+  String get learnHwAttachFailed => 'இணைக்க முடியவில்லை. மீண்டும் முயலவும்.';
 
   @override
-  String get learnHwYourAnswer => 'Your answer';
+  String get learnHwYourAnswer => 'உங்கள் விடை';
 
   @override
   String get learnHwAnswerHint =>
-      'Type your answer, or add photos of your notebook';
+      'விடையை எழுதுங்கள், அல்லது நோட்டுப் புத்தகத்தின் படங்களைச் சேருங்கள்';
 
   @override
-  String get learnHwTakePhoto => 'Take a photo';
+  String get learnHwTakePhoto => 'படம் எடு';
 
   @override
-  String get learnHwFromGallery => 'Gallery';
+  String get learnHwFromGallery => 'கேலரி';
 
   @override
-  String get learnHwAttachFile => 'Attach a file';
+  String get learnHwAttachFile => 'கோப்பை இணை';
 
   @override
   String get learnHwDraftHint =>
-      'Your answer is saved on this phone as you go.';
+      'நீங்கள் எழுதும்போதே விடை இந்த போனில் சேமிக்கப்படும்.';
 
   @override
   String learnHwDraftSaved(String time) {
-    return 'Draft saved on this phone at $time';
+    return 'வரைவு இந்த போனில் $time-க்குச் சேமிக்கப்பட்டது';
   }
 
   @override
   String get learnHwLateNotice =>
-      'This is past its due date. Your teacher will see it was handed in late.';
+      'இதன் கடைசித் தேதி முடிந்துவிட்டது. தாமதமாக ஒப்படைத்ததை ஆசிரியர் பார்ப்பார்.';
 
   @override
-  String get learnHwHandIn => 'Hand in';
+  String get learnHwHandIn => 'ஒப்படை';
 
   @override
-  String get learnHwRemove => 'Remove';
+  String get learnHwRemove => 'நீக்கு';
 
   @override
-  String get learnHwTeacherSubtitle => 'Set, collect and mark';
+  String get learnHwTeacherSubtitle => 'கொடு, பெறு, திருத்து';
 
   @override
   String get learnHwTeacherPreview =>
-      'sample classes and hand-ins, so you can try marking. Nothing here reaches pupils.';
+      'திருத்திப் பார்க்க மாதிரி வகுப்புகளும் ஒப்படைப்புகளும். இங்குள்ள எதுவும் மாணவர்களுக்குச் செல்லாது.';
 
   @override
   String get learnHwTeacherComingBody =>
-      'Setting and marking homework on the phone will appear here as soon as the school\'s system offers it.';
+      'பள்ளியின் அமைப்பில் வந்ததும் போனில் வீட்டுப்பாடம் கொடுப்பதும் திருத்துவதும் இங்கே தோன்றும்.';
 
   @override
-  String get learnMarkLabel => 'Marking';
+  String get learnMarkLabel => 'திருத்துதல்';
 
   @override
-  String get learnMarkNone => 'Nothing waiting to be marked.';
+  String get learnMarkNone => 'திருத்த எதுவும் காத்திருக்கவில்லை.';
 
   @override
-  String get learnMarkNoneSupport => 'New hand-ins will wait here for you.';
+  String get learnMarkNoneSupport =>
+      'புதிய ஒப்படைப்புகள் இங்கே உங்களுக்காகக் காத்திருக்கும்.';
 
   @override
   String learnMarkWaiting(int count, String title) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hand-ins to mark',
-      one: '1 hand-in to mark',
+      other: 'திருத்த $count ஒப்படைப்புகள்',
+      one: 'திருத்த 1 ஒப்படைப்பு',
     );
-    return '$_temp0, most on $title.';
+    return '$_temp0, அதிகம் $title-இல்.';
   }
 
   @override
@@ -3554,222 +3581,224 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Across $count pieces of homework',
-      one: 'On 1 piece of homework',
+      other: '$count வீட்டுப்பாடங்களில்',
+      one: '1 வீட்டுப்பாடத்தில்',
     );
     return '$_temp0';
   }
 
   @override
-  String get learnMarkStart => 'Start marking';
+  String get learnMarkStart => 'திருத்தத் தொடங்கு';
 
   @override
   String learnMarkRing(int marked, int total) {
-    return '$marked of $total hand-ins marked';
+    return '$total-இல் $marked ஒப்படைப்புகள் திருத்தப்பட்டன';
   }
 
   @override
-  String get learnHwSetNew => 'Set homework';
+  String get learnHwSetNew => 'வீட்டுப்பாடம் கொடு';
 
   @override
-  String get learnMarkSection => 'To mark';
+  String get learnMarkSection => 'திருத்த வேண்டியவை';
 
   @override
-  String get learnHwAllSet => 'Everything you set';
+  String get learnHwAllSet => 'நீங்கள் கொடுத்தவை அனைத்தும்';
 
   @override
-  String get learnHwTeacherEmptyTitle => 'No homework set yet';
+  String get learnHwTeacherEmptyTitle => 'இன்னும் வீட்டுப்பாடம் கொடுக்கவில்லை';
 
   @override
   String get learnHwTeacherEmptyBody =>
-      'Homework you set for your sections appears here, with who handed in and who is marked.';
+      'உங்கள் பிரிவுகளுக்குக் கொடுக்கும் வீட்டுப்பாடம், யார் ஒப்படைத்தார், யாருக்குத் திருத்தப்பட்டது என்பதுடன் இங்கே தோன்றும்.';
 
   @override
   String learnSetCounts(int marked, int toMark, int missing) {
-    return '$marked marked · $toMark to mark · $missing not in';
+    return '$marked திருத்தியவை · $toMark திருத்த வேண்டியவை · $missing வரவில்லை';
   }
 
   @override
   String learnMarkCount(int count) {
-    return 'Mark $count';
+    return '$count திருத்து';
   }
 
   @override
-  String get learnMarkTitle => 'Marking';
+  String get learnMarkTitle => 'திருத்துதல்';
 
   @override
   String learnMarkPosition(int index, int total) {
-    return '$index of $total';
+    return '$total-இல் $index';
   }
 
   @override
-  String get learnMarkErrorTitle => 'Could not load the hand-ins';
+  String get learnMarkErrorTitle => 'ஒப்படைப்புகளை ஏற்ற முடியவில்லை';
 
   @override
-  String get learnMarkEmptyTitle => 'Nothing handed in yet';
+  String get learnMarkEmptyTitle => 'இன்னும் எதுவும் ஒப்படைக்கப்படவில்லை';
 
   @override
   String get learnMarkEmptyBody =>
-      'Hand-ins arrive here as pupils send them, in the order they come.';
+      'மாணவர்கள் அனுப்பும் வரிசையில் ஒப்படைப்புகள் இங்கே வரும்.';
 
   @override
-  String get learnMarkSayWhy => 'Write what to fix before sending it back.';
+  String get learnMarkSayWhy =>
+      'திருப்பி அனுப்பும் முன் எதைச் சரிசெய்ய வேண்டும் என்று எழுதவும்.';
 
   @override
-  String get learnMarkPhraseWell => 'Well done.';
+  String get learnMarkPhraseWell => 'நன்றாகச் செய்தாய்.';
 
   @override
-  String get learnMarkPhraseWorking => 'Show your working.';
+  String get learnMarkPhraseWorking => 'செய்முறையைக் காட்டு.';
 
   @override
-  String get learnMarkPhraseNeat => 'Neat and clear.';
+  String get learnMarkPhraseNeat => 'நேர்த்தியாகவும் தெளிவாகவும் உள்ளது.';
 
   @override
-  String get learnMarkPhraseCheck => 'Check your answer again.';
+  String get learnMarkPhraseCheck => 'உன் விடையை மீண்டும் சரிபார்.';
 
   @override
-  String get learnMarkPhraseSeeMe => 'See me in class.';
+  String get learnMarkPhraseSeeMe => 'வகுப்பில் என்னைப் பார்.';
 
   @override
-  String get learnMarkLate => 'Late';
+  String get learnMarkLate => 'தாமதம்';
 
   @override
-  String get learnMarkCheckedOnly => 'Checked, not scored';
+  String get learnMarkCheckedOnly => 'சரிபார்க்கப்பட்டது, மதிப்பெண் இல்லை';
 
   @override
-  String get learnMarkGive => 'Marks';
+  String get learnMarkGive => 'மதிப்பெண்கள்';
 
   @override
-  String get learnMarkFeedbackHint => 'A note for the pupil (optional)';
+  String get learnMarkFeedbackHint => 'மாணவருக்கு ஒரு குறிப்பு (விருப்பம்)';
 
   @override
-  String get learnMarkUpdate => 'Update';
+  String get learnMarkUpdate => 'புதுப்பி';
 
   @override
-  String get learnMarkSaveNext => 'Save and next';
+  String get learnMarkSaveNext => 'சேமித்து அடுத்தது';
 
   @override
-  String get learnMarkSendBack => 'Send back to redo';
+  String get learnMarkSendBack => 'மீண்டும் செய்யத் திருப்பி அனுப்பு';
 
   @override
-  String get learnMarkLess => 'One less';
+  String get learnMarkLess => 'ஒன்று குறை';
 
   @override
-  String get learnMarkMore => 'One more';
+  String get learnMarkMore => 'ஒன்று கூட்டு';
 
   @override
-  String get learnMarkAllDoneTitle => 'All marked';
+  String get learnMarkAllDoneTitle => 'எல்லாம் திருத்தப்பட்டன';
 
   @override
-  String get learnMarkSomeLeftTitle => 'Some still to mark';
+  String get learnMarkSomeLeftTitle => 'சில இன்னும் திருத்த வேண்டும்';
 
   @override
-  String get learnMarkBack => 'Back to homework';
+  String get learnMarkBack => 'வீட்டுப்பாடத்துக்குத் திரும்பு';
 
   @override
   String learnSetDone(String sections) {
-    return 'Set for $sections. Pupils see it once it is sent.';
+    return '$sections-க்குக் கொடுக்கப்பட்டது. அனுப்பியதும் மாணவர்கள் பார்ப்பார்கள்.';
   }
 
   @override
   String get learnSetOffline =>
-      'No connection. It will be set as soon as there is one.';
+      'இணைப்பு இல்லை. இணைப்பு வந்ததும் கொடுக்கப்படும்.';
 
   @override
-  String get learnSetTitle => 'What to do';
+  String get learnSetTitle => 'என்ன செய்ய வேண்டும்';
 
   @override
-  String get learnSetTitleHint => 'Exercise 4.2, questions 1 to 8';
+  String get learnSetTitleHint => 'பயிற்சி 4.2, கேள்விகள் 1 முதல் 8';
 
   @override
-  String get learnSetRequired => 'Needed';
+  String get learnSetRequired => 'தேவை';
 
   @override
-  String get learnSetSubject => 'Subject';
+  String get learnSetSubject => 'பாடம்';
 
   @override
-  String get learnSetFor => 'For';
+  String get learnSetFor => 'யாருக்கு';
 
   @override
   String get learnSetNoSections =>
-      'No sections on this phone yet. They arrive with the next sync.';
+      'இந்த போனில் இன்னும் பிரிவுகள் இல்லை. அடுத்த ஒத்திசைவில் வரும்.';
 
   @override
-  String get learnSetPickSection => 'Pick at least one section.';
+  String get learnSetPickSection => 'குறைந்தது ஒரு பிரிவைத் தேர்ந்தெடுக்கவும்.';
 
   @override
-  String get learnSetDue => 'Due';
+  String get learnSetDue => 'கடைசி நாள்';
 
   @override
-  String get learnSetMarks => 'Out of';
+  String get learnSetMarks => 'மொத்த மதிப்பெண்';
 
   @override
-  String get learnSetNoMarks => 'No marks';
+  String get learnSetNoMarks => 'மதிப்பெண் இல்லை';
 
   @override
-  String get learnSetHandIn => 'Pupils hand in';
+  String get learnSetHandIn => 'மாணவர்கள் ஒப்படைப்பது';
 
   @override
-  String get learnSetFormatText => 'Typed answer';
+  String get learnSetFormatText => 'தட்டச்சு விடை';
 
   @override
-  String get learnSetFormatPhoto => 'Photos';
+  String get learnSetFormatPhoto => 'படங்கள்';
 
   @override
-  String get learnSetFormatFile => 'Files';
+  String get learnSetFormatFile => 'கோப்புகள்';
 
   @override
-  String get learnSetInstructions => 'Instructions';
+  String get learnSetInstructions => 'வழிமுறைகள்';
 
   @override
-  String get learnSetInstructionsHint => 'What a good answer looks like';
+  String get learnSetInstructionsHint => 'நல்ல விடை எப்படி இருக்கும்';
 
   @override
-  String get learnPracticeSubtitle => 'A few minutes a day';
+  String get learnPracticeSubtitle => 'தினமும் சில நிமிடங்கள்';
 
   @override
-  String get learnPracticeErrorTitle => 'Could not load practice';
+  String get learnPracticeErrorTitle => 'பயிற்சியை ஏற்ற முடியவில்லை';
 
   @override
   String get learnPracticePreview =>
-      'sample practice sets, so you can try this screen. Your streak and scores stay on this phone.';
+      'இந்தத் திரையை முயல மாதிரிப் பயிற்சிகள். உங்கள் தொடரும் மதிப்பெண்களும் இந்த போனில் மட்டும் இருக்கும்.';
 
   @override
-  String get learnPracticeComingTitle => 'Practice is coming to the app';
+  String get learnPracticeComingTitle => 'பயிற்சி செயலிக்கு வருகிறது';
 
   @override
   String get learnPracticeComingBody =>
-      'Practice sets from your teachers will appear here as soon as the school\'s system offers them.';
+      'பள்ளியின் அமைப்பில் வந்ததும் ஆசிரியர்களின் பயிற்சிகள் இங்கே தோன்றும்.';
 
   @override
-  String get learnPracticeSuggested => 'Suggested for you';
+  String get learnPracticeSuggested => 'உங்களுக்குப் பரிந்துரை';
 
   @override
-  String get learnPracticeFromTeachers => 'From your teachers';
+  String get learnPracticeFromTeachers => 'உங்கள் ஆசிரியர்களிடமிருந்து';
 
   @override
-  String get learnPracticeEmptyTitle => 'No practice sets yet';
+  String get learnPracticeEmptyTitle => 'இன்னும் பயிற்சிகள் இல்லை';
 
   @override
   String get learnPracticeEmptyBody =>
-      'When your teachers share practice, it appears here. A few minutes a day builds a streak.';
+      'ஆசிரியர்கள் பயிற்சி பகிர்ந்ததும் இங்கே தோன்றும். தினமும் சில நிமிடங்கள் ஒரு தொடரை உருவாக்கும்.';
 
   @override
-  String get learnPracticeBadges => 'Badges';
+  String get learnPracticeBadges => 'பதக்கங்கள்';
 
   @override
-  String get learnPracticeStreakLabel => 'Your practice streak';
+  String get learnPracticeStreakLabel => 'உங்கள் பயிற்சித் தொடர்';
 
   @override
-  String get learnPracticeStreakStart => 'Practise today to start a streak.';
+  String get learnPracticeStreakStart =>
+      'தொடரைத் தொடங்க இன்று பயிற்சி செய்யுங்கள்.';
 
   @override
   String learnPracticeStreakKept(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days days in a row. Kept for today!',
-      one: 'Day 1 done. Come back tomorrow!',
+      other: 'தொடர்ந்து $days நாட்கள். இன்றும் தக்கவைத்தீர்கள்!',
+      one: 'நாள் 1 முடிந்தது. நாளை வாருங்கள்!',
     );
     return '$_temp0';
   }
@@ -3779,50 +3808,52 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'Practise today to keep your $days days going.',
-      one: 'Practise today to make it 2 days.',
+      other: 'உங்கள் $days நாள் தொடரைத் தக்கவைக்க இன்று பயிற்சி செய்யுங்கள்.',
+      one: '2 நாட்களாக்க இன்று பயிற்சி செய்யுங்கள்.',
     );
     return '$_temp0';
   }
 
   @override
   String learnPracticeNow(int minutes) {
-    return 'Practise now · $minutes min';
+    return 'இப்போது பயிற்சி · $minutes நிமி';
   }
 
   @override
   String learnPracticeDayDone(String day) {
-    return '$day: practised';
+    return '$day: பயிற்சி செய்தது';
   }
 
   @override
   String learnPracticeDayNot(String day) {
-    return '$day: no practice';
+    return '$day: பயிற்சி இல்லை';
   }
 
   @override
-  String get learnPracticeWeekLabel => 'Practice · this week';
+  String get learnPracticeWeekLabel => 'பயிற்சி · இந்த வாரம்';
 
   @override
-  String get learnPracticeWeekNone => 'No right answers yet this week.';
+  String get learnPracticeWeekNone =>
+      'இந்த வாரம் இன்னும் சரியான விடைகள் இல்லை.';
 
   @override
   String learnPracticeWeekRight(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count right answers this week.',
-      one: '1 right answer this week.',
+      other: 'இந்த வாரம் $count சரியான விடைகள்.',
+      one: 'இந்த வாரம் 1 சரியான விடை.',
     );
     return '$_temp0';
   }
 
   @override
-  String get learnPracticeWeekHint => 'One short set a day adds up fast.';
+  String get learnPracticeWeekHint =>
+      'தினமும் ஒரு சிறு பயிற்சி விரைவில் கூடும்.';
 
   @override
   String learnPracticeWeekVs(int count) {
-    return 'Last week: $count';
+    return 'கடந்த வாரம்: $count';
   }
 
   @override
@@ -3830,648 +3861,658 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count questions',
-      one: '1 question',
+      other: '$count கேள்விகள்',
+      one: '1 கேள்வி',
     );
-    return '$_temp0 · about $minutes min';
+    return '$_temp0 · சுமார் $minutes நிமி';
   }
 
   @override
-  String get learnPracticeNew => 'New';
+  String get learnPracticeNew => 'புதியது';
 
   @override
   String learnPracticeBest(int percent) {
-    return 'Best score $percent percent';
+    return 'சிறந்த மதிப்பெண் $percent சதவீதம்';
   }
 
   @override
-  String get learnPracticeStart => 'Start';
+  String get learnPracticeStart => 'தொடங்கு';
 
   @override
-  String get learnPracticeAgain => 'Try again';
+  String get learnPracticeAgain => 'மீண்டும் முயல்க';
 
   @override
-  String get learnBadgeFirst => 'First set';
+  String get learnBadgeFirst => 'முதல் பயிற்சி';
 
   @override
-  String get learnBadgeStreak3 => '3 days in a row';
+  String get learnBadgeStreak3 => 'தொடர்ந்து 3 நாட்கள்';
 
   @override
-  String get learnBadgePerfect => 'Perfect score';
+  String get learnBadgePerfect => 'முழு மதிப்பெண்';
 
   @override
-  String get learnBadgeStreak7 => '7 days in a row';
+  String get learnBadgeStreak7 => 'தொடர்ந்து 7 நாட்கள்';
 
   @override
-  String get learnPracticeRight => 'Right!';
+  String get learnPracticeRight => 'சரி!';
 
   @override
   String learnPracticeWrong(String answer) {
-    return 'Not quite. The answer is $answer.';
+    return 'சரியில்லை. விடை $answer.';
   }
 
   @override
-  String get learnPracticePerfect => 'Perfect score!';
+  String get learnPracticePerfect => 'முழு மதிப்பெண்!';
 
   @override
-  String get learnPracticeGreat => 'Great work!';
+  String get learnPracticeGreat => 'அருமை!';
 
   @override
   String learnPracticeCelebrate(int correct, int total, int streak) {
     String _temp0 = intl.Intl.pluralLogic(
       streak,
       locale: localeName,
-      other: '$streak days in a row.',
-      one: 'Day 1 of your streak.',
-      zero: 'Keep going!',
+      other: 'தொடர்ந்து $streak நாட்கள்.',
+      one: 'உங்கள் தொடரின் நாள் 1.',
+      zero: 'தொடருங்கள்!',
     );
-    return '$correct of $total right. $_temp0';
+    return '$total-இல் $correct சரி. $_temp0';
   }
 
   @override
   String learnPracticeStreakGrew(int days) {
-    return '$days days in a row!';
+    return 'தொடர்ந்து $days நாட்கள்!';
   }
 
   @override
   String learnPracticeQuestionOf(int index, int total) {
-    return 'Question $index of $total';
+    return 'கேள்வி $index / $total';
   }
 
   @override
-  String get learnPracticeGoneTitle => 'This set is not here any more';
+  String get learnPracticeGoneTitle => 'இந்தப் பயிற்சி இப்போது இல்லை';
 
   @override
   String get learnPracticeGoneBody =>
-      'Go back to Practice to see what is there now.';
+      'இப்போது என்ன உள்ளது என்று பார்க்கப் பயிற்சிக்குத் திரும்பவும்.';
 
   @override
-  String get learnPracticeSeeScore => 'See my score';
+  String get learnPracticeSeeScore => 'என் மதிப்பெண்ணைப் பார்';
 
   @override
-  String get learnPracticeNext => 'Next question';
+  String get learnPracticeNext => 'அடுத்த கேள்வி';
 
   @override
   String get learnPracticeKept =>
-      'Answer saved. You will see what was right when you finish.';
+      'விடை சேமிக்கப்பட்டது. முடித்ததும் எது சரி என்று பார்ப்பீர்கள்.';
 
   @override
-  String get learnPracticeQueuedTitle => 'Saved on this phone';
+  String get learnPracticeQueuedTitle => 'இந்த போனில் சேமிக்கப்பட்டது';
 
   @override
   String get learnPracticeQueuedBody =>
-      'There is no signal right now. Your answers will be sent and marked as soon as you are back online, and your score will be here then.';
+      'இப்போது சிக்னல் இல்லை. இணைப்பு வந்ததும் உங்கள் விடைகள் அனுப்பப்பட்டுத் திருத்தப்படும், மதிப்பெண் இங்கே தெரியும்.';
 
   @override
-  String get learnPracticeRightAnswer => 'the right answer';
+  String get learnPracticeRightAnswer => 'சரியான விடை';
 
   @override
-  String get learnPracticeYourAnswer => 'your answer';
+  String get learnPracticeYourAnswer => 'உங்கள் விடை';
 
   @override
   String learnPracticeScore(int correct, int total) {
-    return '$correct of $total right';
+    return '$total-இல் $correct சரி';
   }
 
   @override
-  String get learnPracticeFirstGo => 'Your first go at this set.';
+  String get learnPracticeFirstGo => 'இந்தப் பயிற்சியில் உங்கள் முதல் முயற்சி.';
 
   @override
   String learnPracticeNewBest(int percent) {
-    return 'A new best! Before, it was $percent%.';
+    return 'புதிய சாதனை! முன்பு $percent% இருந்தது.';
   }
 
   @override
   String learnPracticeBestWas(int percent) {
-    return 'Your best is $percent%.';
+    return 'உங்கள் சிறந்தது $percent%.';
   }
 
   @override
-  String get learnPracticeLookAgain => 'Worth another look';
+  String get learnPracticeLookAgain => 'மீண்டும் பார்க்கலாம்';
 
   @override
   String learnPracticeAnswerIs(String answer) {
-    return 'Answer: $answer';
+    return 'விடை: $answer';
   }
 
   @override
-  String get learnLibTitle => 'Library';
+  String get learnLibTitle => 'நூலகம்';
 
   @override
-  String get learnLibAll => 'All';
+  String get learnLibAll => 'அனைத்தும்';
 
   @override
-  String get learnLibVideos => 'Videos';
+  String get learnLibVideos => 'வீடியோக்கள்';
 
   @override
-  String get learnLibNotes => 'Notes';
+  String get learnLibNotes => 'குறிப்புகள்';
 
   @override
-  String get learnLibQuestions => 'Question banks';
+  String get learnLibQuestions => 'வினா வங்கிகள்';
 
   @override
-  String get learnLibSearchHint => 'Search the library';
+  String get learnLibSearchHint => 'நூலகத்தில் தேடு';
 
   @override
-  String get learnLibErrorTitle => 'Could not load the library';
+  String get learnLibErrorTitle => 'நூலகத்தை ஏற்ற முடியவில்லை';
 
   @override
   String get learnLibOfflineBody =>
-      'The library will show here when the connection is back. Notes you save can be read with no signal.';
+      'இணைப்பு திரும்பியதும் நூலகம் இங்கே தெரியும். சேமித்த குறிப்புகளைச் சிக்னல் இல்லாமலும் படிக்கலாம்.';
 
   @override
   String get learnLibOfflineSaved =>
-      'You are offline. What is saved on this phone is above, ready to read.';
+      'இணைப்பு இல்லை. இந்த போனில் சேமித்தவை மேலே உள்ளன, படிக்கத் தயார்.';
 
   @override
-  String get learnLibNoMatchTitle => 'Nothing matches';
+  String get learnLibNoMatchTitle => 'பொருந்துவது எதுவும் இல்லை';
 
   @override
-  String get learnLibNoMatchBody => 'Try other words, or fewer filters.';
+  String get learnLibNoMatchBody =>
+      'வேறு சொற்களை அல்லது குறைவான வடிகட்டிகளை முயலவும்.';
 
   @override
-  String get learnLibEmptyTitle => 'The library is empty';
+  String get learnLibEmptyTitle => 'நூலகம் காலியாக உள்ளது';
 
   @override
   String get learnLibEmptyBody =>
-      'Videos and notes from teachers appear here once the school approves them.';
+      'பள்ளி அங்கீகரித்ததும் ஆசிரியர்களின் வீடியோக்களும் குறிப்புகளும் இங்கே தோன்றும்.';
 
   @override
   String learnLibSaved(int count) {
-    return 'Saved on this phone · $count';
+    return 'இந்த போனில் சேமித்தவை · $count';
   }
 
   @override
   String learnLibSavedMeta(String size) {
-    return 'Reads offline · $size';
+    return 'இணைப்பின்றிப் படிக்கலாம் · $size';
   }
 
   @override
-  String get learnLibPending => 'Awaiting review';
+  String get learnLibPending => 'பரிசீலனைக்குக் காத்திருக்கிறது';
 
   @override
-  String get learnLibRejected => 'Turned down';
+  String get learnLibRejected => 'நிராகரிக்கப்பட்டது';
 
   @override
-  String get learnLibSavedLabel => 'Saved on this phone';
+  String get learnLibSavedLabel => 'இந்த போனில் சேமிக்கப்பட்டது';
 
   @override
-  String get learnLibAi => 'AI notes';
+  String get learnLibAi => 'AI குறிப்புகள்';
 
   @override
-  String get learnLibKindVideo => 'Video';
+  String get learnLibKindVideo => 'வீடியோ';
 
   @override
-  String get learnLibKindNotes => 'Notes';
+  String get learnLibKindNotes => 'குறிப்புகள்';
 
   @override
-  String get learnLibKindQuestions => 'Question bank';
+  String get learnLibKindQuestions => 'வினா வங்கி';
 
   @override
-  String get learnLibKindPack => 'Pack';
+  String get learnLibKindPack => 'தொகுப்பு';
 
   @override
-  String get learnLibKindCheckpoint => 'Checkpoint';
+  String get learnLibKindCheckpoint => 'சோதனைப் புள்ளி';
 
   @override
-  String get learnLibItemErrorTitle => 'Could not open this';
+  String get learnLibItemErrorTitle => 'இதைத் திறக்க முடியவில்லை';
 
   @override
   String get learnLibSaveOffline =>
-      'No connection. Saving needs one, just once.';
+      'இணைப்பு இல்லை. சேமிக்க ஒருமுறை இணைப்பு தேவை.';
 
   @override
   String get learnLibPremium =>
-      'This is part of a paid course. A seat on the course opens it.';
+      'இது கட்டணப் பாடநெறியின் ஒரு பகுதி. பாடநெறியில் சேர்ந்தால் திறக்கும்.';
 
   @override
-  String get learnLibSaveFailed => 'Could not save it. Try again in a moment.';
+  String get learnLibSaveFailed =>
+      'சேமிக்க முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலவும்.';
 
   @override
-  String get learnLibPremiumPill => 'Course';
+  String get learnLibPremiumPill => 'பாடநெறி';
 
   @override
   String learnLibBy(String name) {
-    return 'By $name';
+    return '$name வழங்குவது';
   }
 
   @override
   String learnLibApprovedBy(String name) {
-    return 'Made by AI, checked and approved by $name';
+    return 'AI உருவாக்கியது, $name சரிபார்த்து அங்கீகரித்தார்';
   }
 
   @override
   String get learnLibPendingBody =>
-      'Waiting for the school to review it. Pupils and parents cannot see it yet.';
+      'பள்ளியின் மதிப்பாய்வுக்குக் காத்திருக்கிறது. மாணவர்களும் பெற்றோரும் இதை இன்னும் பார்க்க முடியாது.';
 
   @override
-  String get learnLibRejectedTitle => 'Turned down in review';
+  String get learnLibRejectedTitle => 'மதிப்பாய்வில் நிராகரிக்கப்பட்டது';
 
   @override
-  String get learnLibProgressLabel => 'On this phone';
+  String get learnLibProgressLabel => 'இந்தத் தொலைபேசியில்';
 
   @override
-  String get learnLibProgressDone => 'Watched to the end.';
+  String get learnLibProgressDone => 'முழுவதும் பார்த்தாயிற்று.';
 
   @override
   String learnLibProgressAt(String time) {
-    return 'Watched up to $time.';
+    return '$time வரை பார்த்தது.';
   }
 
   @override
   String get learnLibNoMedia =>
-      'The file has not been uploaded yet, so there is nothing to open.';
+      'கோப்பு இன்னும் பதிவேற்றப்படவில்லை, அதனால் திறக்க எதுவும் இல்லை.';
 
   @override
-  String get learnLibWatch => 'Watch';
+  String get learnLibWatch => 'பார்';
 
   @override
-  String get learnLibResume => 'Carry on watching';
+  String get learnLibResume => 'தொடர்ந்து பார்';
 
   @override
-  String get learnLibRead => 'Read';
+  String get learnLibRead => 'படி';
 
   @override
-  String get learnLibSaveAndRead => 'Save and read';
+  String get learnLibSaveAndRead => 'சேமித்துப் படி';
 
   @override
-  String get learnLibRemove => 'Remove from this phone';
+  String get learnLibRemove => 'இந்தத் தொலைபேசியிலிருந்து நீக்கு';
 
   @override
   String get learnLibSaveHint =>
-      'Saved notes open with no signal, until you remove them or sign out.';
+      'சேமித்த குறிப்புகள் சிக்னல் இல்லாமலும் திறக்கும், நீங்கள் நீக்கும் வரை அல்லது வெளியேறும் வரை.';
 
   @override
-  String get learnLibSearchInside => 'Search inside this lesson';
+  String get learnLibSearchInside => 'இந்தப் பாடத்துக்குள் தேடு';
 
   @override
-  String get learnLibSearchInsideHint => 'A word the teacher said';
+  String get learnLibSearchInsideHint => 'ஆசிரியர் சொன்ன ஒரு சொல்';
 
   @override
-  String get learnLibSearchNone => 'Nothing in this lesson matches.';
+  String get learnLibSearchNone =>
+      'இந்தப் பாடத்தில் பொருந்துவது எதுவும் இல்லை.';
 
   @override
-  String get learnLibReaderTitle => 'Reader';
+  String get learnLibReaderTitle => 'வாசிப்பான்';
 
   @override
   String learnLibReaderPages(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pages',
-      one: '1 page',
+      other: '$count பக்கங்கள்',
+      one: '1 பக்கம்',
     );
-    return '$_temp0 · saved on this phone';
+    return '$_temp0 · இந்தத் தொலைபேசியில் சேமிக்கப்பட்டது';
   }
 
   @override
   String learnLibReaderPage(int page, int total) {
-    return 'Page $page of $total';
+    return 'பக்கம் $page / $total';
   }
 
   @override
-  String get learnLibNotSavedTitle => 'Not saved on this phone';
+  String get learnLibNotSavedTitle => 'இந்தத் தொலைபேசியில் சேமிக்கப்படவில்லை';
 
   @override
   String get learnLibNotSavedBody =>
-      'Open it from the library and save it to read here.';
+      'நூலகத்திலிருந்து திறந்து, இங்கே படிக்கச் சேமிக்கவும்.';
 
   @override
-  String get learnLibCannotShowTitle => 'This phone cannot show it here';
+  String get learnLibCannotShowTitle =>
+      'இந்தத் தொலைபேசியில் இதைக் காட்ட முடியாது';
 
   @override
   String get learnLibCannotShowBody =>
-      'It is saved, but it is not a kind of file the app can open yet.';
+      'இது சேமிக்கப்பட்டுள்ளது, ஆனால் இந்த வகைக் கோப்பைச் செயலி இன்னும் திறக்காது.';
 
   @override
-  String get learnLibReaderError => 'Could not open the pages';
+  String get learnLibReaderError => 'பக்கங்களைத் திறக்க முடியவில்லை';
 
   @override
-  String get learnAgoNow => 'now';
+  String get learnAgoNow => 'இப்போது';
 
   @override
   String learnAgoMinutes(int count) {
-    return '$count m';
+    return '$count நிமி';
   }
 
   @override
   String learnAgoHours(int count) {
-    return '$count h';
+    return '$count மணி';
   }
 
   @override
   String learnAgoDays(int count) {
-    return '$count d';
+    return '$count நாள்';
   }
 
   @override
-  String get learnDoubtAsk => 'Ask a doubt';
+  String get learnDoubtAsk => 'சந்தேகம் கேள்';
 
   @override
   String get learnDoubtAskSubtitle =>
-      'Your teacher answers in the class channel. Classmates can see it too.';
+      'உங்கள் ஆசிரியர் வகுப்புச் சேனலில் பதில் தருவார். வகுப்புத் தோழர்களும் பார்க்கலாம்.';
 
   @override
-  String get learnDoubtErrorTitle => 'Could not load the doubts';
+  String get learnDoubtErrorTitle => 'சந்தேகங்களை ஏற்ற முடியவில்லை';
 
   @override
   String learnDoubtOpen(int count) {
-    return 'Open · $count';
+    return 'திறந்தவை · $count';
   }
 
   @override
   String learnDoubtAnswered(int count) {
-    return 'Answered · $count';
+    return 'பதில் கிடைத்தவை · $count';
   }
 
   @override
   String learnDoubtWaiting(int count) {
-    return 'Waiting groups · $count';
+    return 'காத்திருக்கும் குழுக்கள் · $count';
   }
 
   @override
-  String get learnDoubtNoneOpenTitle => 'No open doubts';
+  String get learnDoubtNoneOpenTitle => 'திறந்த சந்தேகங்கள் இல்லை';
 
   @override
   String get learnDoubtNoneOpenBody =>
-      'Stuck on something? Ask - your teacher answers here.';
+      'எங்காவது சிக்கிக்கொண்டீர்களா? கேளுங்கள் - உங்கள் ஆசிரியர் இங்கே பதில் தருவார்.';
 
   @override
   String get learnDoubtNoneOpenStaff =>
-      'Every doubt in your channels has an answer.';
+      'உங்கள் சேனல்களில் உள்ள எல்லா சந்தேகங்களுக்கும் பதில் உள்ளது.';
 
   @override
-  String get learnDoubtNoneAnsweredTitle => 'Nothing answered yet';
+  String get learnDoubtNoneAnsweredTitle => 'இன்னும் எதற்கும் பதில் இல்லை';
 
   @override
   String get learnDoubtNoneAnsweredBody =>
-      'Doubts move here once a teacher has replied.';
+      'ஆசிரியர் பதிலளித்ததும் சந்தேகங்கள் இங்கே வரும்.';
 
   @override
-  String get learnDoubtYours => 'You asked';
+  String get learnDoubtYours => 'நீங்கள் கேட்டது';
 
   @override
-  String get learnDoubtAnsweredPill => 'Answered';
+  String get learnDoubtAnsweredPill => 'பதில் உண்டு';
 
   @override
-  String get learnDoubtOpenPill => 'Open';
+  String get learnDoubtOpenPill => 'திறந்தது';
 
   @override
   String learnGroupTakenOn(String name) {
-    return 'You are now moderating $name.';
+    return 'இப்போது நீங்கள் $name குழுவை நெறிப்படுத்துகிறீர்கள்.';
   }
 
   @override
   String get learnNeedsConnection =>
-      'This needs a connection. Try again when you are back online.';
+      'இதற்கு இணைப்பு தேவை. இணைப்பு திரும்பியதும் மீண்டும் முயலவும்.';
 
   @override
   String get learnGroupTakeOnFailed =>
-      'Could not take it on. Someone may have already.';
+      'ஏற்க முடியவில்லை. ஏற்கெனவே யாராவது ஏற்றிருக்கலாம்.';
 
   @override
-  String get learnGroupNoneWaitingTitle => 'No groups waiting';
+  String get learnGroupNoneWaitingTitle => 'காத்திருக்கும் குழுக்கள் இல்லை';
 
   @override
   String get learnGroupNoneWaitingBody =>
-      'When pupils ask for a study group, it waits here for a teacher.';
+      'மாணவர்கள் படிப்புக் குழு கேட்டால், அது ஆசிரியருக்காக இங்கே காத்திருக்கும்.';
 
   @override
   String get learnGroupTakeOnHint =>
-      'Taking it on seats you as its moderator. It opens for messages then.';
+      'ஏற்றால் நீங்கள் இதன் நெறியாளர் ஆவீர்கள். அதன் பிறகு செய்திகள் தொடங்கும்.';
 
   @override
-  String get learnGroupTakeOn => 'Take it on';
+  String get learnGroupTakeOn => 'ஏற்றுக்கொள்';
 
   @override
   String get learnDoubtAsked =>
-      'Asked. It shows in your doubts until a teacher answers.';
+      'கேட்கப்பட்டது. ஆசிரியர் பதில் தரும் வரை இது உங்கள் சந்தேகங்களில் தெரியும்.';
 
   @override
-  String get learnDoubtNowhereTitle => 'No class channel yet';
+  String get learnDoubtNowhereTitle => 'இன்னும் வகுப்புச் சேனல் இல்லை';
 
   @override
   String get learnDoubtNowhereBody =>
-      'Doubts are asked in your class channel. The school adds you to it.';
+      'சந்தேகங்கள் உங்கள் வகுப்புச் சேனலில் கேட்கப்படுகின்றன. பள்ளி உங்களை அதில் சேர்க்கும்.';
 
   @override
   String get learnDoubtHint =>
-      'What are you stuck on? Say which question or page.';
+      'எதில் சிக்கியுள்ளீர்கள்? எந்தக் கேள்வி அல்லது பக்கம் என்று சொல்லுங்கள்.';
 
   @override
-  String get learnDoubtSend => 'Ask';
+  String get learnDoubtSend => 'கேள்';
 
   @override
-  String get learnDoubtTitle => 'Doubt';
+  String get learnDoubtTitle => 'சந்தேகம்';
 
   @override
-  String get learnDoubtGoneTitle => 'This doubt is not here any more';
+  String get learnDoubtGoneTitle => 'இந்தச் சந்தேகம் இப்போது இங்கே இல்லை';
 
   @override
   String get learnDoubtGoneBody =>
-      'It may have been taken back. Go back to see the others.';
+      'இது திரும்பப் பெறப்பட்டிருக்கலாம். மற்றவற்றைப் பார்க்கப் பின்செல்லவும்.';
 
   @override
   String learnGroupModeratedBy(String name) {
-    return 'Moderated by $name. Teachers and the school office can read this.';
+    return 'நெறியாளர்: $name. ஆசிரியர்களும் பள்ளி அலுவலகமும் இதைப் படிக்கலாம்.';
   }
 
   @override
   String get learnDoubtNoAnswerYet =>
-      'No answer yet. Your teacher has been told.';
+      'இன்னும் பதில் இல்லை. உங்கள் ஆசிரியருக்குத் தெரிவிக்கப்பட்டுள்ளது.';
 
   @override
-  String get learnGroupReadOnlyTitle => 'You can read this';
+  String get learnGroupReadOnlyTitle => 'இதை நீங்கள் படிக்கலாம்';
 
   @override
-  String get learnGroupReadOnlyBody => 'Only members of this group post here.';
+  String get learnGroupReadOnlyBody =>
+      'இந்தக் குழுவின் உறுப்பினர்கள் மட்டுமே இங்கே எழுதுவார்கள்.';
 
   @override
-  String get learnGroupArchivedTitle => 'This group has ended';
+  String get learnGroupArchivedTitle => 'இந்தக் குழு முடிந்துவிட்டது';
 
   @override
-  String get learnGroupArchivedBody => 'Its messages stay here to read.';
+  String get learnGroupArchivedBody =>
+      'இதன் செய்திகள் படிக்க இங்கேயே இருக்கும்.';
 
   @override
-  String get learnGroupMessageActions => 'Message';
+  String get learnGroupMessageActions => 'செய்தி';
 
   @override
-  String get learnGroupReply => 'Reply';
+  String get learnGroupReply => 'பதில்';
 
   @override
-  String get learnGroupWithdraw => 'Take back this message';
+  String get learnGroupWithdraw => 'இந்தச் செய்தியைத் திரும்பப் பெறு';
 
   @override
   String get learnGroupWithdrawHint =>
-      'As the moderator. Its place stays, its words go.';
+      'நெறியாளராக. அதன் இடம் இருக்கும், சொற்கள் நீங்கும்.';
 
   @override
-  String get learnGroupWithdrawWhy => 'Say why. It is kept with the record.';
+  String get learnGroupWithdrawWhy =>
+      'காரணம் சொல்லுங்கள். இது பதிவுடன் வைக்கப்படும்.';
 
   @override
   String get learnGroupWithdrawReasonHint =>
-      'For example: shared a phone number';
+      'எ.கா.: தொலைபேசி எண்ணைப் பகிர்ந்தார்';
 
   @override
-  String get learnGroupWithdrawn => 'Message taken back.';
+  String get learnGroupWithdrawn => 'செய்தி திரும்பப் பெறப்பட்டது.';
 
   @override
-  String get learnGroupWithdrawFailed => 'Could not take it back. Try again.';
+  String get learnGroupWithdrawFailed =>
+      'திரும்பப் பெற முடியவில்லை. மீண்டும் முயலவும்.';
 
   @override
-  String get learnGroupTitle => 'Study group';
+  String get learnGroupTitle => 'படிப்புக் குழு';
 
   @override
-  String get learnGroupErrorTitle => 'Could not load the groups';
+  String get learnGroupErrorTitle => 'குழுக்களை ஏற்ற முடியவில்லை';
 
   @override
-  String get learnGroupEmptyTitle => 'No messages yet';
+  String get learnGroupEmptyTitle => 'இன்னும் செய்திகள் இல்லை';
 
   @override
   String get learnGroupEmptyBody =>
-      'Say hello, or share what you are working on.';
+      'வணக்கம் சொல்லுங்கள், அல்லது நீங்கள் செய்வதைப் பகிருங்கள்.';
 
   @override
-  String get learnGroupSendFailed => 'A message did not send.';
+  String get learnGroupSendFailed => 'ஒரு செய்தி அனுப்பப்படவில்லை.';
 
   @override
-  String get learnGroupRequest => 'Ask for a study group';
+  String get learnGroupRequest => 'படிப்புக் குழு கேள்';
 
   @override
-  String get learnGroupNoneTitle => 'No groups yet';
+  String get learnGroupNoneTitle => 'இன்னும் குழுக்கள் இல்லை';
 
   @override
   String get learnGroupNoneBody =>
-      'Study groups are moderated by a teacher. Ask the school for one.';
+      'படிப்புக் குழுக்களை ஓர் ஆசிரியர் நெறிப்படுத்துவார். பள்ளியிடம் ஒன்றைக் கேளுங்கள்.';
 
   @override
   String get learnGroupNoneStaff =>
-      'Groups and class channels you are part of appear here.';
+      'நீங்கள் உள்ள குழுக்களும் வகுப்புச் சேனல்களும் இங்கே தோன்றும்.';
 
   @override
-  String get learnGroupClassChannel => 'Class channel';
+  String get learnGroupClassChannel => 'வகுப்புச் சேனல்';
 
   @override
-  String get learnGroupStudyGroup => 'Study group';
+  String get learnGroupStudyGroup => 'படிப்புக் குழு';
 
   @override
-  String get learnGroupWaitingSection => 'Waiting for a teacher';
+  String get learnGroupWaitingSection => 'ஆசிரியருக்காகக் காத்திருக்கிறது';
 
   @override
   String get learnGroupRequestSubtitle =>
-      'A teacher takes it on and moderates it. Until then it stays empty.';
+      'ஓர் ஆசிரியர் இதை ஏற்று நெறிப்படுத்துவார். அதுவரை இது காலியாக இருக்கும்.';
 
   @override
-  String get learnGroupRequested => 'Asked. A teacher will take it on.';
+  String get learnGroupRequested => 'கேட்கப்பட்டது. ஓர் ஆசிரியர் இதை ஏற்பார்.';
 
   @override
-  String get learnGroupRequestFailed => 'Could not ask for it. Try again.';
+  String get learnGroupRequestFailed => 'கேட்க முடியவில்லை. மீண்டும் முயலவும்.';
 
   @override
   String get learnGroupNoCampus =>
-      'A study group belongs to your campus, and this account is not in a class channel there yet.';
+      'படிப்புக் குழு உங்கள் வளாகத்தைச் சேர்ந்தது, இந்தக் கணக்கு அங்கே இன்னும் எந்த வகுப்புச் சேனலிலும் இல்லை.';
 
   @override
-  String get learnGroupName => 'Name';
+  String get learnGroupName => 'பெயர்';
 
   @override
-  String get learnGroupNameHint => 'Board practice · Class 10';
+  String get learnGroupNameHint => 'பொதுத் தேர்வுப் பயிற்சி · வகுப்பு 10';
 
   @override
-  String get learnGroupTopic => 'What it is for';
+  String get learnGroupTopic => 'எதற்காக';
 
   @override
-  String get learnGroupTopicHint => 'Weekend practice before the boards';
+  String get learnGroupTopicHint =>
+      'பொதுத் தேர்வுக்கு முன் வார இறுதிப் பயிற்சி';
 
   @override
   String get learnGroupRequestNote =>
-      'Every study group is moderated by a teacher, who can read every message.';
+      'ஒவ்வொரு படிப்புக் குழுவையும் ஓர் ஆசிரியர் நெறிப்படுத்துவார், அவர் எல்லாச் செய்திகளையும் படிக்கலாம்.';
 
   @override
-  String get learnGroupRequestSend => 'Send the request';
+  String get learnGroupRequestSend => 'கோரிக்கையை அனுப்பு';
 
   @override
-  String get learnCoursesErrorTitle => 'Could not load the courses';
+  String get learnCoursesErrorTitle => 'பாடநெறிகளை ஏற்ற முடியவில்லை';
 
   @override
-  String get learnCoursesNoneSelf => 'You are not on a course yet';
+  String get learnCoursesNoneSelf =>
+      'நீங்கள் இன்னும் எந்தப் பாடநெறியிலும் இல்லை';
 
   @override
   String learnCoursesNone(String name) {
-    return '$name is not on a course yet';
+    return '$name இன்னும் எந்தப் பாடநெறியிலும் இல்லை';
   }
 
   @override
   String get learnCoursesNoneBody =>
-      'Courses the school enrols the class on, and any you buy, appear here with their progress.';
+      'பள்ளி வகுப்பைச் சேர்க்கும் பாடநெறிகளும், நீங்கள் வாங்குபவையும் அவற்றின் முன்னேற்றத்துடன் இங்கே தோன்றும்.';
 
   @override
-  String get learnCourseTitle => 'Course';
+  String get learnCourseTitle => 'பாடநெறி';
 
   @override
-  String get learnLessonByLesson => 'Lesson by lesson';
+  String get learnLessonByLesson => 'பாடம் பாடமாக';
 
   @override
-  String get learnCourseSoFar => 'So far';
+  String get learnCourseSoFar => 'இதுவரை';
 
   @override
-  String get learnCourseAllDone => 'Every required lesson is done.';
+  String get learnCourseAllDone => 'தேவையான எல்லாப் பாடங்களும் முடிந்தன.';
 
   @override
   String learnCourseDone(int done, int total) {
-    return '$done of $total required lessons done.';
+    return 'தேவையான $total பாடங்களில் $done முடிந்தன.';
   }
 
   @override
   String learnCourseNext(String title) {
-    return 'Next: $title';
+    return 'அடுத்தது: $title';
   }
 
   @override
   String get learnCourseCountsNote =>
-      'A lesson finished in another course counts here too.';
+      'வேறு பாடநெறியில் முடித்த பாடமும் இங்கே கணக்கில் வரும்.';
 
   @override
-  String get learnStepDone => 'Done';
+  String get learnStepDone => 'முடிந்தது';
 
   @override
   String learnStepScored(int percent) {
-    return 'Done · $percent%';
+    return 'முடிந்தது · $percent%';
   }
 
   @override
   String learnStepStarted(int minutes) {
-    return 'Started · $minutes min watched';
+    return 'தொடங்கியது · $minutes நிமி பார்த்தது';
   }
 
   @override
-  String get learnStepNotStarted => 'Not started';
+  String get learnStepNotStarted => 'தொடங்கவில்லை';
 
   @override
-  String get learnParentSubtitle => 'Homework, scores and courses';
+  String get learnParentSubtitle => 'வீட்டுப்பாடம், மதிப்பெண்கள், பாடநெறிகள்';
 
   @override
   String get learnParentPreview =>
-      'the homework here is sample data while the school\'s system does not offer it. The courses are real.';
+      'பள்ளியின் அமைப்பு வீட்டுப்பாடத்தை இன்னும் வழங்காததால் இங்குள்ள வீட்டுப்பாடம் மாதிரித் தரவு. பாடநெறிகள் உண்மையானவை.';
 
   @override
   String learnParentHwComing(String name) {
-    return '$name\'s homework will show here as soon as the school\'s system offers it.';
+    return 'பள்ளியின் அமைப்பு வழங்கியதும் $name அவர்களின் வீட்டுப்பாடம் இங்கே தெரியும்.';
   }
 
   @override
   String learnParentHomework(String name) {
-    return '$name\'s homework';
+    return '$name அவர்களின் வீட்டுப்பாடம்';
   }
 
   @override
   String learnParentCourses(String name) {
-    return '$name\'s courses';
+    return '$name அவர்களின் பாடநெறிகள்';
   }
 
   @override
   String learnParentAllDone(String name) {
-    return '$name has nothing due. All caught up.';
+    return '$name அவர்களுக்கு நிலுவை எதுவும் இல்லை. எல்லாம் முடிந்தது.';
   }
 
   @override
@@ -4479,8 +4520,8 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$name has $count pieces of homework overdue.',
-      one: '$name has 1 piece of homework overdue.',
+      other: '$name அவர்களின் $count வீட்டுப்பாடங்கள் தாமதமாகியுள்ளன.',
+      one: '$name அவர்களின் 1 வீட்டுப்பாடம் தாமதமாகியுள்ளது.',
     );
     return '$_temp0';
   }
@@ -4490,24 +4531,25 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$name has $count pieces of homework due this week.',
-      one: '$name has 1 piece of homework due this week.',
-      zero: '$name has nothing due this week.',
+      other:
+          '$name அவர்களுக்கு இந்த வாரம் $count வீட்டுப்பாடங்கள் நிலுவையில் உள்ளன.',
+      one: '$name அவர்களுக்கு இந்த வாரம் 1 வீட்டுப்பாடம் நிலுவையில் உள்ளது.',
+      zero: '$name அவர்களுக்கு இந்த வாரம் நிலுவை எதுவும் இல்லை.',
     );
     return '$_temp0';
   }
 
   @override
   String learnParentNext(String subject, String when) {
-    return 'Next: $subject, $when';
+    return 'அடுத்தது: $subject, $when';
   }
 
   @override
-  String get learnParentScoresLabel => 'Homework scores';
+  String get learnParentScoresLabel => 'வீட்டுப்பாட மதிப்பெண்கள்';
 
   @override
   String learnParentAverage(String name, int percent) {
-    return '$name averaged $percent% on marked homework.';
+    return 'திருத்தப்பட்ட வீட்டுப்பாடங்களில் $name அவர்களின் சராசரி $percent%.';
   }
 
   @override
@@ -4515,39 +4557,41 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Across $count marked pieces',
-      one: 'Across 1 marked piece',
+      other: 'திருத்தப்பட்ட $count வேலைகளில்',
+      one: 'திருத்தப்பட்ட 1 வேலையில்',
     );
     return '$_temp0';
   }
 
   @override
-  String get learnParentCoursesLabel => 'Courses';
+  String get learnParentCoursesLabel => 'பாடநெறிகள்';
 
   @override
   String learnParentLessons(String name, int done, int total) {
-    return '$name has done $done of $total required lessons.';
+    return 'தேவையான $total பாடங்களில் $done பாடங்களை $name முடித்துள்ளார்.';
   }
 
   @override
   String learnParentCourseCounts(int active, int finished) {
-    return '$active in progress · $finished finished';
+    return '$active நடப்பில் · $finished முடிந்தவை';
   }
 
   @override
-  String get learnCoursesTab => 'Courses';
+  String get learnCoursesTab => 'பாடநெறிகள்';
 
   @override
-  String get learnDoubtsTab => 'Doubts';
+  String get learnDoubtsTab => 'சந்தேகங்கள்';
 
   @override
-  String get learnGroupsTab => 'Groups';
+  String get learnGroupsTab => 'குழுக்கள்';
 
   @override
-  String get learnStudentSubtitle => 'Library, courses, doubts and groups';
+  String get learnStudentSubtitle =>
+      'நூலகம், பாடநெறிகள், சந்தேகங்கள், குழுக்கள்';
 
   @override
-  String get learnTeacherLibrarySubtitle => 'Content, doubts and study groups';
+  String get learnTeacherLibrarySubtitle =>
+      'உள்ளடக்கம், சந்தேகங்கள், படிப்புக் குழுக்கள்';
 
   @override
   String get taglineLearn => 'ஆசிரியர்களின் பாடங்கள், பள்ளி மாணவர்களுக்காக.';
@@ -4647,356 +4691,360 @@ class AppLocalizationsTa extends AppLocalizations {
   String get learnSeeAll => 'அனைத்தையும் பார்';
 
   @override
-  String get messagesSearchTooltip => 'Search messages';
+  String get messagesSearchTooltip => 'செய்திகளைத் தேடு';
 
   @override
-  String get messagesNewChat => 'New chat';
+  String get messagesNewChat => 'புதிய அரட்டை';
 
   @override
-  String get messagesArchived => 'Archived chats';
+  String get messagesArchived => 'காப்பக அரட்டைகள்';
 
   @override
-  String get messagesArchivedEmpty => 'Nothing archived';
+  String get messagesArchivedEmpty => 'காப்பகத்தில் எதுவும் இல்லை';
 
   @override
-  String get messagesEmptyTitle => 'No chats yet';
+  String get messagesEmptyTitle => 'இன்னும் அரட்டைகள் இல்லை';
 
   @override
   String get messagesEmptyBody =>
       'திடீர் தேர்வு நடக்கும் வகுப்பறை போல அமைதி. புதிய அரட்டையைத் தொடங்குங்கள்.';
 
   @override
-  String get messagesOfflineTitle => 'You\'re offline';
+  String get messagesOfflineTitle => 'இணைப்பு இல்லை';
 
   @override
   String get messagesOfflineBody =>
-      'Chats will show when you have signal. Messages you write are saved on this phone and sent when you\'re back.';
+      'சிக்னல் கிடைத்ததும் அரட்டைகள் தெரியும். நீங்கள் எழுதும் செய்திகள் இந்தத் தொலைபேசியில் சேமிக்கப்பட்டு, இணைப்பு திரும்பியதும் அனுப்பப்படும்.';
 
   @override
-  String get messagesErrorTitle => 'Chats didn\'t load';
+  String get messagesErrorTitle => 'அரட்டைகளை ஏற்ற முடியவில்லை';
 
   @override
-  String get messagesErrorBody => 'Nothing was changed. Try again in a moment.';
+  String get messagesErrorBody =>
+      'எதுவும் மாற்றப்படவில்லை. சிறிது நேரத்தில் மீண்டும் முயலவும்.';
 
   @override
-  String get messagesRetry => 'Try again';
+  String get messagesRetry => 'மீண்டும் முயல்க';
 
   @override
   String get messagesNoPermissionTitle =>
-      'Messages aren\'t switched on for this account';
+      'இந்தக் கணக்குக்குச் செய்திகள் இயக்கப்படவில்லை';
 
   @override
   String get messagesNoPermissionBody =>
-      'Ask the school office to give you access to Messages.';
+      'செய்திகளுக்கான அனுமதியைப் பள்ளி அலுவலகத்திடம் கேளுங்கள்.';
 
   @override
   String get messagesSavedOffline =>
-      'Showing chats saved on this phone. New messages arrive when you\'re back online.';
+      'இந்தத் தொலைபேசியில் சேமித்த அரட்டைகள் காட்டப்படுகின்றன. இணைப்பு திரும்பியதும் புதிய செய்திகள் வரும்.';
 
   @override
-  String get messagesNoMessagesYet => 'No messages yet';
+  String get messagesNoMessagesYet => 'இன்னும் செய்திகள் இல்லை';
 
   @override
   String messagesYouPrefix(String text) {
-    return 'You: $text';
+    return 'நீங்கள்: $text';
   }
 
   @override
-  String get messagesPin => 'Pin chat';
+  String get messagesPin => 'அரட்டையைப் பின் செய்';
 
   @override
-  String get messagesUnpin => 'Unpin chat';
+  String get messagesUnpin => 'பின்னை அகற்று';
 
   @override
-  String get messagesMute => 'Mute';
+  String get messagesMute => 'ஒலியடக்கு';
 
   @override
-  String get messagesUnmute => 'Unmute';
+  String get messagesUnmute => 'ஒலியடக்கத்தை நீக்கு';
 
   @override
-  String get messagesMute8h => 'Mute for 8 hours';
+  String get messagesMute8h => '8 மணிநேரம் ஒலியடக்கு';
 
   @override
-  String get messagesMute1w => 'Mute for 1 week';
+  String get messagesMute1w => '1 வாரம் ஒலியடக்கு';
 
   @override
-  String get messagesMuteAlways => 'Mute always';
+  String get messagesMuteAlways => 'எப்போதும் ஒலியடக்கு';
 
   @override
-  String get messagesArchive => 'Archive';
+  String get messagesArchive => 'காப்பகப்படுத்து';
 
   @override
-  String get messagesUnarchive => 'Move back to chats';
+  String get messagesUnarchive => 'அரட்டைகளுக்குத் திருப்பு';
 
   @override
   String get messagesObserverNotice =>
-      'You can read this chat but not write in it. Only the people in the conversation can.';
+      'இந்த அரட்டையை நீங்கள் படிக்கலாம், எழுத முடியாது. உரையாடலில் உள்ளவர்கள் மட்டுமே எழுதலாம்.';
 
   @override
   String get messagesEndedNotice =>
-      'Your place in this chat has ended. You can still read what came before.';
+      'இந்த அரட்டையில் உங்கள் பங்கேற்பு முடிந்தது. முன்பு வந்தவற்றை இன்னும் படிக்கலாம்.';
 
   @override
   String get messagesPendingNotice =>
-      'Waiting for a teacher to take this chat on. Nothing can be sent yet.';
+      'இந்த அரட்டையை ஓர் ஆசிரியர் ஏற்கக் காத்திருக்கிறது. இப்போது எதையும் அனுப்ப முடியாது.';
 
   @override
   String get messagesClosedNotice =>
-      'This chat is finished. You can still read it.';
+      'இந்த அரட்டை முடிந்தது. இதை இன்னும் படிக்கலாம்.';
 
   @override
-  String get messagesHeld => 'Will be delivered at 7 AM';
+  String get messagesHeld => 'காலை 7 மணிக்குச் சேர்க்கப்படும்';
 
   @override
-  String get messagesThreadEmptyTitle => 'Say hello';
+  String get messagesThreadEmptyTitle => 'வணக்கம் சொல்லுங்கள்';
 
   @override
   String get messagesThreadEmptyBody =>
-      'What you write here can be read by the teachers and the school office.';
+      'இங்கே நீங்கள் எழுதுவதை ஆசிரியர்களும் பள்ளி அலுவலகமும் படிக்கலாம்.';
 
   @override
-  String get messagesThreadGoneTitle => 'This chat isn\'t available';
+  String get messagesThreadGoneTitle => 'இந்த அரட்டை கிடைக்கவில்லை';
 
   @override
   String get messagesThreadGoneBody =>
-      'It may have been removed, or you may not be part of it.';
+      'இது நீக்கப்பட்டிருக்கலாம், அல்லது நீங்கள் இதில் இல்லாமல் இருக்கலாம்.';
 
   @override
-  String get messagesPinnedBar => 'Pinned message';
+  String get messagesPinnedBar => 'பின் செய்த செய்தி';
 
   @override
-  String get messagesPinnedMessages => 'Pinned messages';
+  String get messagesPinnedMessages => 'பின் செய்த செய்திகள்';
 
   @override
-  String get messagesReply => 'Reply';
+  String get messagesReply => 'பதில்';
 
   @override
-  String get messagesCopy => 'Copy';
+  String get messagesCopy => 'நகலெடு';
 
   @override
-  String get messagesCopied => 'Copied';
+  String get messagesCopied => 'நகலெடுக்கப்பட்டது';
 
   @override
-  String get messagesEdit => 'Edit';
+  String get messagesEdit => 'திருத்து';
 
   @override
-  String get messagesEditing => 'Editing message';
+  String get messagesEditing => 'செய்தியைத் திருத்துகிறீர்கள்';
 
   @override
   String get messagesEditTooLate =>
-      'You can only edit for 15 minutes. Send a correction instead.';
+      '15 நிமிடங்கள் வரை மட்டுமே திருத்தலாம். பதிலாகத் திருத்தத்தை அனுப்பவும்.';
 
   @override
-  String get messagesReport => 'Report';
+  String get messagesReport => 'புகாரளி';
 
   @override
-  String get messagesWithdraw => 'Withdraw';
+  String get messagesWithdraw => 'திரும்பப் பெறு';
 
   @override
-  String get messagesPinMessage => 'Pin message';
+  String get messagesPinMessage => 'செய்தியைப் பின் செய்';
 
   @override
-  String get messagesUnpinMessage => 'Unpin message';
+  String get messagesUnpinMessage => 'செய்தியின் பின்னை அகற்று';
 
   @override
-  String get messagesReportTitle => 'Report this message';
+  String get messagesReportTitle => 'இந்தச் செய்தியைப் புகாரளி';
 
   @override
   String get messagesReportBody =>
-      'The school\'s safeguarding team will look at it. The sender isn\'t told who reported.';
+      'பள்ளியின் பாதுகாப்புக் குழு இதைப் பார்க்கும். யார் புகாரளித்தார் என்று அனுப்பியவருக்குச் சொல்லப்படாது.';
 
   @override
-  String get messagesReportHint => 'What\'s wrong? A few words';
+  String get messagesReportHint => 'என்ன பிரச்சினை? சில சொற்களில்';
 
   @override
-  String get messagesReportSend => 'Send report';
+  String get messagesReportSend => 'புகாரை அனுப்பு';
 
   @override
-  String get messagesReported => 'Reported. Thank you.';
+  String get messagesReported => 'புகாரளிக்கப்பட்டது. நன்றி.';
 
   @override
-  String get messagesWithdrawTitle => 'Withdraw this message';
+  String get messagesWithdrawTitle => 'இந்தச் செய்தியைத் திரும்பப் பெறு';
 
   @override
   String get messagesWithdrawBody =>
-      'Everyone will see \"This message was withdrawn\". The school keeps a record.';
+      'அனைவருக்கும் \"இந்தச் செய்தி திரும்பப் பெறப்பட்டது\" எனத் தெரியும். பள்ளி ஒரு பதிவை வைத்திருக்கும்.';
 
   @override
-  String get messagesWithdrawHint => 'Why? A few words';
+  String get messagesWithdrawHint => 'ஏன்? சில சொற்களில்';
 
   @override
-  String get messagesWithdrawn => 'Message withdrawn';
+  String get messagesWithdrawn => 'செய்தி திரும்பப் பெறப்பட்டது';
 
   @override
-  String get messagesAttachPhoto => 'Photo from gallery';
+  String get messagesAttachPhoto => 'கேலரியிலிருந்து படம்';
 
   @override
-  String get messagesAttachCamera => 'Take a photo';
+  String get messagesAttachCamera => 'படம் எடு';
 
   @override
-  String get messagesAttachDocument => 'Document';
+  String get messagesAttachDocument => 'ஆவணம்';
 
   @override
   String get messagesNeedsConnection =>
-      'Files need a connection to send. Try again when you have signal.';
+      'கோப்புகளை அனுப்ப இணைப்பு தேவை. சிக்னல் கிடைத்ததும் மீண்டும் முயலவும்.';
 
   @override
-  String get messagesUploading => 'Sending file…';
+  String get messagesUploading => 'கோப்பை அனுப்புகிறது…';
 
   @override
-  String get messagesTooLarge => 'That file is too large.';
+  String get messagesTooLarge => 'அந்தக் கோப்பு மிகப் பெரியது.';
 
   @override
-  String get messagesUnsupported => 'Chat can\'t carry that kind of file.';
+  String get messagesUnsupported =>
+      'இந்த வகைக் கோப்பை அரட்டையில் அனுப்ப முடியாது.';
 
   @override
   String get messagesMicDenied =>
-      'Allow the microphone to record voice messages.';
+      'குரல் செய்திகளைப் பதிவுசெய்ய மைக்ரோஃபோனை அனுமதிக்கவும்.';
 
   @override
-  String get messagesRecording => 'Recording…';
+  String get messagesRecording => 'பதிவாகிறது…';
 
   @override
-  String get messagesRecordCancel => 'Cancel recording';
+  String get messagesRecordCancel => 'பதிவை ரத்துசெய்';
 
   @override
-  String get messagesRecordSend => 'Send voice message';
+  String get messagesRecordSend => 'குரல் செய்தியை அனுப்பு';
 
   @override
-  String get messagesTooLong => 'That message is too long. Please shorten it.';
+  String get messagesTooLong =>
+      'அந்தச் செய்தி மிக நீளமானது. தயவுசெய்து சுருக்கவும்.';
 
   @override
-  String get messagesActionFailed => 'That didn\'t work. Nothing was changed.';
+  String get messagesActionFailed =>
+      'அது நடக்கவில்லை. எதுவும் மாற்றப்படவில்லை.';
 
   @override
-  String get messagesNotAllowed => 'You can\'t do that here.';
+  String get messagesNotAllowed => 'இதை இங்கே செய்ய முடியாது.';
 
   @override
-  String get messagesGone => 'That message is no longer available.';
+  String get messagesGone => 'அந்தச் செய்தி இப்போது கிடைக்கவில்லை.';
 
   @override
-  String get messagesAttachmentPending => 'File waiting to send';
+  String get messagesAttachmentPending => 'கோப்பு அனுப்பக் காத்திருக்கிறது';
 
   @override
-  String get messagesMembers => 'Members';
+  String get messagesMembers => 'உறுப்பினர்கள்';
 
   @override
-  String get messagesNewTitle => 'New chat';
+  String get messagesNewTitle => 'புதிய அரட்டை';
 
   @override
-  String get messagesNewSearchHint => 'Search by name';
+  String get messagesNewSearchHint => 'பெயரால் தேடு';
 
   @override
-  String get messagesNewEmptyTitle => 'No one to message yet';
+  String get messagesNewEmptyTitle => 'செய்தி அனுப்ப இன்னும் யாரும் இல்லை';
 
   @override
   String get messagesNewEmptyBody =>
-      'The school decides who you can message, usually the teachers. Others aren\'t offered, to keep everyone safe.';
+      'நீங்கள் யாருக்குச் செய்தி அனுப்பலாம் என்பதைப் பள்ளி முடிவு செய்கிறது, பொதுவாக ஆசிரியர்கள். அனைவரின் பாதுகாப்புக்காக மற்றவர்கள் காட்டப்படுவதில்லை.';
 
   @override
-  String get messagesNewNoMatch => 'No one matches';
+  String get messagesNewNoMatch => 'யாரும் பொருந்தவில்லை';
 
   @override
   String get messagesNewNoMatchBody =>
-      'Check the spelling, or clear the search.';
+      'எழுத்துப்பிழையைச் சரிபார்க்கவும், அல்லது தேடலை அழிக்கவும்.';
 
   @override
-  String get messagesNewOpenFailed => 'Couldn\'t open that chat.';
+  String get messagesNewOpenFailed => 'அந்த அரட்டையைத் திறக்க முடியவில்லை.';
 
   @override
-  String get messagesNewPickChild => 'About which child?';
+  String get messagesNewPickChild => 'எந்தக் குழந்தையைப் பற்றி?';
 
   @override
   String get messagesNewSafety =>
-      'Only people the school allows are shown here.';
+      'பள்ளி அனுமதிக்கும் நபர்கள் மட்டுமே இங்கே காட்டப்படுவார்கள்.';
 
   @override
   String messagesRelClassTeacher(String child) {
-    return '$child\'s class teacher';
+    return '$child அவர்களின் வகுப்பு ஆசிரியர்';
   }
 
   @override
   String messagesRelTeacher(String child) {
-    return '$child\'s teacher';
+    return '$child அவர்களின் ஆசிரியர்';
   }
 
   @override
   String messagesRelGuardian(String child) {
-    return '$child\'s parent';
+    return '$child அவர்களின் பெற்றோர்';
   }
 
   @override
   String messagesRelPupil(String child) {
-    return 'Student: $child';
+    return 'மாணவர்: $child';
   }
 
   @override
-  String get messagesRelColleague => 'Colleague';
+  String get messagesRelColleague => 'சக பணியாளர்';
 
   @override
-  String get messagesRelYourClassTeacher => 'Your class teacher';
+  String get messagesRelYourClassTeacher => 'உங்கள் வகுப்பு ஆசிரியர்';
 
   @override
-  String get messagesRelYourTeacher => 'Your teacher';
+  String get messagesRelYourTeacher => 'உங்கள் ஆசிரியர்';
 
   @override
-  String get messagesSearchTitle => 'Search messages';
+  String get messagesSearchTitle => 'செய்திகளைத் தேடு';
 
   @override
-  String get messagesSearchHint => 'Search what you can read';
+  String get messagesSearchHint => 'நீங்கள் படிக்கக்கூடியவற்றில் தேடு';
 
   @override
-  String get messagesSearchMin => 'Type at least 2 letters';
+  String get messagesSearchMin => 'குறைந்தது 2 எழுத்துகள் உள்ளிடுக';
 
   @override
-  String get messagesSearchNone => 'Nothing found';
+  String get messagesSearchNone => 'எதுவும் கிடைக்கவில்லை';
 
   @override
   String get messagesSearchNoneBody =>
-      'Only messages you can read are searched.';
+      'நீங்கள் படிக்கக்கூடிய செய்திகளில் மட்டுமே தேடப்படும்.';
 
   @override
   String messagesTabUnread(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unread chats',
-      one: '1 unread chat',
+      other: 'படிக்காத $count அரட்டைகள்',
+      one: 'படிக்காத 1 அரட்டை',
     );
     return '$_temp0';
   }
 
   @override
   String chatWithdrawnReason(String reason) {
-    return 'Reason: $reason';
+    return 'காரணம்: $reason';
   }
 
   @override
   String get messagesEntryEmpty =>
-      'Chat with the people your school allows. Start one any time.';
+      'பள்ளி அனுமதிக்கும் நபர்களுடன் அரட்டையடியுங்கள். எப்போது வேண்டுமானாலும் தொடங்கலாம்.';
 
   @override
-  String get messagesEntryAllRead => 'All caught up';
+  String get messagesEntryAllRead => 'எல்லாம் படித்தாயிற்று';
 
   @override
-  String get accountNotifications => 'Notifications';
+  String get accountNotifications => 'அறிவிப்புகள்';
 
   @override
-  String get notifTitle => 'Notifications';
+  String get notifTitle => 'அறிவிப்புகள்';
 
   @override
   String get notifIntro =>
-      'Choose how the school reaches you. A notification only says that something is waiting - never what was said, a mark or an amount. You see those inside the app.';
+      'பள்ளி உங்களை எப்படித் தொடர்புகொள்ள வேண்டும் என்று தேர்வு செய்யுங்கள். அறிவிப்பு, ஏதோ காத்திருக்கிறது என்பதை மட்டுமே சொல்லும் - என்ன சொல்லப்பட்டது, மதிப்பெண் அல்லது தொகையை ஒருபோதும் சொல்லாது. அவற்றைச் செயலிக்குள் பார்ப்பீர்கள்.';
 
   @override
-  String get notifQuietTitle => 'Quiet hours';
+  String get notifQuietTitle => 'அமைதி நேரம்';
 
   @override
   String get notifQuietBody =>
-      'Hold alerts outside the school day and bring them in the morning. Absence alerts, payment receipts and child sign-ins always come straight away.';
+      'பள்ளி நேரத்துக்கு வெளியே வரும் அறிவிப்புகளை நிறுத்தி வைத்துக் காலையில் தரும். வரவில்லை அறிவிப்புகள், பணம் செலுத்திய ரசீதுகள், குழந்தையின் உள்நுழைவுகள் எப்போதும் உடனே வரும்.';
 
   @override
-  String get notifChannelPush => 'Push';
+  String get notifChannelPush => 'புஷ்';
 
   @override
   String get notifChannelWhatsapp => 'WhatsApp';
@@ -5006,112 +5054,114 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get notifNeedsPhone =>
-      'WhatsApp and SMS go to a mobile number, and your account has none. Ask the school to add yours.';
+      'WhatsApp, SMS மொபைல் எண்ணுக்குச் செல்லும், உங்கள் கணக்கில் எண் இல்லை. உங்கள் எண்ணைச் சேர்க்கப் பள்ளியிடம் கேளுங்கள்.';
 
   @override
   String get notifNeedsPhoneShort =>
-      'WhatsApp and SMS need a mobile number on your account.';
+      'WhatsApp, SMS-க்கு உங்கள் கணக்கில் மொபைல் எண் தேவை.';
 
   @override
   String get notifOfflineCopy =>
-      'You are offline. These are your last saved choices - connect to change them.';
+      'இணைப்பு இல்லை. இவை கடைசியாகச் சேமித்த தேர்வுகள் - மாற்ற இணையத்துடன் இணைக்கவும்.';
 
   @override
   String get notifSaveFailed =>
-      'That change could not be saved, so it was put back.';
+      'அந்த மாற்றத்தைச் சேமிக்க முடியவில்லை, அதனால் பழையபடி வைக்கப்பட்டது.';
 
   @override
   String get notifNoPermission =>
-      'Notification choices are not available to this login.';
+      'இந்த உள்நுழைவுக்கு அறிவிப்புத் தேர்வுகள் இல்லை.';
 
   @override
-  String get notifEmptyTitle => 'Nothing to choose yet';
+  String get notifEmptyTitle => 'இன்னும் தேர்வு செய்ய எதுவும் இல்லை';
 
   @override
   String get notifEmptyBody =>
-      'When the school sends you something, you will choose how it reaches you here.';
+      'பள்ளி உங்களுக்கு ஏதாவது அனுப்பும்போது, அது எப்படி வர வேண்டும் என்று இங்கே தேர்வு செய்வீர்கள்.';
 
   @override
-  String get notifPermissionOffTitle => 'Notifications are off on this phone';
+  String get notifPermissionOffTitle =>
+      'இந்தத் தொலைபேசியில் அறிவிப்புகள் அணைக்கப்பட்டுள்ளன';
 
   @override
   String get notifPermissionOffBody =>
-      'Allow them to hear from the school when the app is closed.';
+      'செயலி மூடியிருக்கும்போதும் பள்ளியின் தகவல் பெற அவற்றை அனுமதிக்கவும்.';
 
   @override
   String get notifPermissionBlocked =>
-      'Turn notifications on for this app in your phone\'s Settings.';
+      'தொலைபேசியின் அமைப்புகளில் இந்தச் செயலிக்கு அறிவிப்புகளை இயக்கவும்.';
 
   @override
-  String get notifPermissionAllow => 'Allow notifications';
+  String get notifPermissionAllow => 'அறிவிப்புகளை அனுமதி';
 
   @override
-  String get notifEventChatMessage => 'Messages';
+  String get notifEventChatMessage => 'செய்திகள்';
 
   @override
-  String get notifEventNotice => 'Notices';
+  String get notifEventNotice => 'சுற்றறிக்கைகள்';
 
   @override
-  String get notifEventHomework => 'Homework';
+  String get notifEventHomework => 'வீட்டுப்பாடம்';
 
   @override
-  String get notifEventFeeDue => 'Fee reminders';
+  String get notifEventFeeDue => 'கட்டண நினைவூட்டல்கள்';
 
   @override
-  String get notifEventPaymentReceipt => 'Payment receipts';
+  String get notifEventPaymentReceipt => 'பணம் செலுத்திய ரசீதுகள்';
 
   @override
-  String get notifEventAbsenceAlert => 'Absence alerts';
+  String get notifEventAbsenceAlert => 'வரவில்லை அறிவிப்புகள்';
 
   @override
-  String get notifEventPupilLogin => 'Child sign-ins';
+  String get notifEventPupilLogin => 'குழந்தையின் உள்நுழைவுகள்';
 
   @override
-  String get notifEventPreTripFailed => 'Failed bus checks';
+  String get notifEventPreTripFailed => 'தோல்வியுற்ற பேருந்துச் சோதனைகள்';
 
   @override
-  String get pushOpen => 'Open';
+  String get pushOpen => 'திற';
 
   @override
-  String get pushAllow => 'Allow';
+  String get pushAllow => 'அனுமதி';
 
   @override
-  String get pushNotNow => 'Not now';
+  String get pushNotNow => 'இப்போது வேண்டாம்';
 
   @override
-  String get pushExplainerTitle => 'Hear from the school?';
+  String get pushExplainerTitle => 'பள்ளியின் தகவல்களைப் பெறவா?';
 
   @override
   String get pushExplainerBody =>
-      'We can send a notification when there is a new message, notice or homework, a fee is due, a payment arrives, or your child is marked absent.';
+      'புதிய செய்தி, சுற்றறிக்கை அல்லது வீட்டுப்பாடம் வந்தால், கட்டணம் நிலுவையில் இருந்தால், பணம் வந்தால், அல்லது உங்கள் குழந்தை வரவில்லை எனக் குறிக்கப்பட்டால் அறிவிப்பு அனுப்பலாம்.';
 
   @override
   String get pushExplainerPrivacy =>
-      'A notification only says that something is waiting. Marks, amounts and what people wrote stay inside the app. You can change this any time in Notifications.';
+      'அறிவிப்பு, ஏதோ காத்திருக்கிறது என்பதை மட்டுமே சொல்லும். மதிப்பெண்கள், தொகைகள், மற்றவர்கள் எழுதியவை செயலிக்குள்ளேயே இருக்கும். இதை அறிவிப்புகளில் எப்போது வேண்டுமானாலும் மாற்றலாம்.';
 
   @override
-  String get pushBannerChatMessage => 'New message';
+  String get pushBannerChatMessage => 'புதிய செய்தி';
 
   @override
-  String get pushBannerNotice => 'New notice from the school';
+  String get pushBannerNotice => 'பள்ளியிடமிருந்து புதிய சுற்றறிக்கை';
 
   @override
-  String get pushBannerHomework => 'New homework';
+  String get pushBannerHomework => 'புதிய வீட்டுப்பாடம்';
 
   @override
-  String get pushBannerFeeDue => 'A fee is due soon';
+  String get pushBannerFeeDue => 'கட்டணம் விரைவில் செலுத்த வேண்டும்';
 
   @override
-  String get pushBannerPaymentReceipt => 'Payment received';
+  String get pushBannerPaymentReceipt => 'பணம் பெறப்பட்டது';
 
   @override
-  String get pushBannerAbsenceAlert => 'Absence alert';
+  String get pushBannerAbsenceAlert => 'வரவில்லை அறிவிப்பு';
 
   @override
-  String get pushBannerPupilLogin => 'Your child signed in';
+  String get pushBannerPupilLogin => 'உங்கள் குழந்தை உள்நுழைந்தது';
 
   @override
-  String get pushBannerPreTripFailed => 'A bus failed its pre-trip check';
+  String get pushBannerPreTripFailed =>
+      'ஒரு பேருந்து பயணத்துக்கு முந்தைய சோதனையில் தோல்வியடைந்தது';
 
   @override
   String get buyUnavailable =>
@@ -6001,157 +6051,157 @@ class AppLocalizationsTa extends AppLocalizations {
   String get learnNoAccount => 'புதியவரா? கணக்கை உருவாக்குங்கள்';
 
   @override
-  String get proofGoogle => 'Continue with Google';
+  String get proofGoogle => 'Google மூலம் தொடர்க';
 
   @override
-  String get proofEmail => 'Continue with email';
+  String get proofEmail => 'மின்னஞ்சல் மூலம் தொடர்க';
 
   @override
-  String get proofOrPhone => 'or use your mobile number';
+  String get proofOrPhone => 'அல்லது உங்கள் மொபைல் எண்ணைப் பயன்படுத்தவும்';
 
   @override
-  String get proofOpeningGoogle => 'Opening Google';
+  String get proofOpeningGoogle => 'Google திறக்கிறது';
 
   @override
   String get proofWaysOff =>
-      'Google and email sign-in are not switched on here yet. Your mobile number works as always.';
+      'Google, மின்னஞ்சல் உள்நுழைவு இங்கே இன்னும் இயக்கப்படவில்லை. உங்கள் மொபைல் எண் வழக்கம்போல் வேலை செய்யும்.';
 
   @override
   String get proofGoogleClosed =>
-      'Google closed before you chose an account. Try again, or use another way.';
+      'நீங்கள் கணக்கைத் தேர்வு செய்யும் முன் Google மூடிவிட்டது. மீண்டும் முயலவும், அல்லது வேறு வழியைப் பயன்படுத்தவும்.';
 
   @override
   String get proofUnavailable =>
-      'This way in is not switched on for the app yet. Use your mobile number.';
+      'இந்த வழி செயலிக்கு இன்னும் இயக்கப்படவில்லை. உங்கள் மொபைல் எண்ணைப் பயன்படுத்தவும்.';
 
   @override
   String get proofOffline =>
-      'You are offline. Connect to the internet and try again.';
+      'இணைப்பு இல்லை. இணையத்துடன் இணைத்து மீண்டும் முயலவும்.';
 
   @override
   String get proofBusy =>
-      'Too many tries from this phone. Wait a few minutes and try again.';
+      'இந்தத் தொலைபேசியிலிருந்து பல முறை முயற்சிக்கப்பட்டது. சில நிமிடங்கள் கழித்து மீண்டும் முயலவும்.';
 
   @override
-  String get proofFailed => 'Something went wrong. Please try again.';
+  String get proofFailed => 'ஏதோ தவறு நடந்தது. மீண்டும் முயலவும்.';
 
   @override
   String get proofExpired =>
-      'We could not confirm that sign-in. Please start again.';
+      'அந்த உள்நுழைவை உறுதிசெய்ய முடியவில்லை. மீண்டும் தொடங்கவும்.';
 
   @override
   String get proofDisabled =>
-      'This account is closed. Write to support if you think that is a mistake.';
+      'இந்தக் கணக்கு மூடப்பட்டுள்ளது. இது தவறு என்று நினைத்தால் உதவிக் குழுவுக்கு எழுதவும்.';
 
   @override
-  String get proofEmailTitle => 'Continue with email';
+  String get proofEmailTitle => 'மின்னஞ்சல் மூலம் தொடர்க';
 
   @override
   String get proofEmailLead =>
-      'We will email you a link that signs you in. No password needed.';
+      'உங்களை உள்நுழையச் செய்யும் இணைப்பை மின்னஞ்சலில் அனுப்புவோம். கடவுச்சொல் தேவையில்லை.';
 
   @override
-  String get proofEmailLabel => 'Email address';
+  String get proofEmailLabel => 'மின்னஞ்சல் முகவரி';
 
   @override
   String get proofEmailInvalid =>
-      'Enter an email address like name@example.com.';
+      'name@example.com போன்ற மின்னஞ்சல் முகவரியை உள்ளிடுக.';
 
   @override
-  String get proofSendLink => 'Email me a sign-in link';
+  String get proofSendLink => 'உள்நுழைவு இணைப்பை அனுப்பு';
 
   @override
-  String get proofSentTitle => 'Check your email';
+  String get proofSentTitle => 'மின்னஞ்சலைப் பாருங்கள்';
 
   @override
   String proofSentLead(String email) {
-    return 'We sent a sign-in link to $email.';
+    return '$email முகவரிக்கு உள்நுழைவு இணைப்பை அனுப்பியுள்ளோம்.';
   }
 
   @override
   String get proofSentHow =>
-      'Tapping it signs you in on the Learn website. To sign in here in the app, copy the link from the email and paste it below.';
+      'அதைத் தொட்டால் Learn இணையதளத்தில் உள்நுழைவீர்கள். இங்கே செயலியில் உள்நுழைய, மின்னஞ்சலில் உள்ள இணைப்பை நகலெடுத்துக் கீழே ஒட்டவும்.';
 
   @override
-  String get proofPasteLabel => 'Paste the sign-in link';
+  String get proofPasteLabel => 'உள்நுழைவு இணைப்பை ஒட்டவும்';
 
   @override
-  String get proofPasteAction => 'Sign in with this link';
+  String get proofPasteAction => 'இந்த இணைப்பால் உள்நுழை';
 
   @override
   String get proofNotALink =>
-      'That is not a sign-in link. Copy the whole link from the email.';
+      'இது உள்நுழைவு இணைப்பு அல்ல. மின்னஞ்சலில் உள்ள முழு இணைப்பையும் நகலெடுக்கவும்.';
 
   @override
   String get proofLinkExpired =>
-      'This link has expired or was already used. Ask for a new one.';
+      'இந்த இணைப்பு காலாவதியானது அல்லது ஏற்கெனவே பயன்படுத்தப்பட்டது. புதியதைக் கேளுங்கள்.';
 
   @override
   String get proofWrongEmail =>
-      'This link was sent to a different email. Ask for a new one for this address.';
+      'இந்த இணைப்பு வேறு மின்னஞ்சலுக்கு அனுப்பப்பட்டது. இந்த முகவரிக்குப் புதியதைக் கேளுங்கள்.';
 
   @override
-  String get proofResendLink => 'Send the link again';
+  String get proofResendLink => 'இணைப்பை மீண்டும் அனுப்பு';
 
   @override
   String proofResendIn(int seconds) {
-    return 'Send again in ${seconds}s';
+    return '$seconds வினாடியில் மீண்டும் அனுப்பலாம்';
   }
 
   @override
-  String get proofOtherEmail => 'Use a different email';
+  String get proofOtherEmail => 'வேறு மின்னஞ்சலைப் பயன்படுத்து';
 
   @override
-  String get proofSigningIn => 'Signing you in';
+  String get proofSigningIn => 'உள்நுழைகிறது';
 
   @override
-  String get proofNoAccountTitle => 'No account with this email yet';
+  String get proofNoAccountTitle => 'இந்த மின்னஞ்சலில் இன்னும் கணக்கு இல்லை';
 
   @override
   String proofNoAccountLead(String email) {
-    return '$email is not on a Learn account yet.';
+    return '$email இன்னும் எந்த Learn கணக்கிலும் இல்லை.';
   }
 
   @override
-  String get proofCreate => 'Create an account with this email';
+  String get proofCreate => 'இந்த மின்னஞ்சலில் கணக்கை உருவாக்கு';
 
   @override
-  String get proofJoinedWithPhone => 'I joined with my mobile number';
+  String get proofJoinedWithPhone => 'நான் மொபைல் எண் மூலம் சேர்ந்தேன்';
 
   @override
   String get proofJoinedWithPhoneLead =>
-      'Sign in with a code once and we add this email, so it works next time.';
+      'ஒருமுறை குறியீட்டுடன் உள்நுழையுங்கள், இந்த மின்னஞ்சலைச் சேர்ப்போம், அடுத்த முறை இது வேலை செய்யும்.';
 
   @override
-  String get proofFinishTitle => 'Almost done';
+  String get proofFinishTitle => 'கிட்டத்தட்ட முடிந்தது';
 
   @override
   String get proofFinishLead =>
-      'Your name and one confirmation, and your account is ready.';
+      'உங்கள் பெயரும் ஓர் உறுதிப்படுத்தலும் போதும், கணக்கு தயார்.';
 
   @override
   String proofContinuingAs(String email) {
-    return 'Continuing as $email';
+    return '$email ஆகத் தொடர்கிறீர்கள்';
   }
 
   @override
-  String get proofCreateAction => 'Create my account';
+  String get proofCreateAction => 'என் கணக்கை உருவாக்கு';
 
   @override
-  String get proofLinkTitle => 'Sign in to add your email';
+  String get proofLinkTitle => 'மின்னஞ்சலைச் சேர்க்க உள்நுழையுங்கள்';
 
   @override
   String proofLinkLead(String email) {
-    return 'Sign in with your mobile number once. We will add $email to your account.';
+    return 'ஒருமுறை உங்கள் மொபைல் எண்ணுடன் உள்நுழையுங்கள். $email முகவரியை உங்கள் கணக்கில் சேர்ப்போம்.';
   }
 
   @override
   String proofLinkedNot(String email) {
-    return 'You are signed in, but $email could not be added: another account already uses it.';
+    return 'நீங்கள் உள்நுழைந்துள்ளீர்கள், ஆனால் $email சேர்க்க முடியவில்லை: வேறொரு கணக்கு ஏற்கெனவே அதைப் பயன்படுத்துகிறது.';
   }
 
   @override
-  String get proofTryAnotherWay => 'Try another way';
+  String get proofTryAnotherWay => 'வேறு வழியை முயல்க';
 
   @override
   String get learnMenu => 'பட்டியல்';
@@ -6224,10 +6274,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get crewCheckNoteHint => 'என்ன பிரச்சினை? (விருப்பம்)';
 
   @override
-  String get crewCheckPhotoAdd => 'Photo of the empty bus (optional)';
+  String get crewCheckPhotoAdd => 'காலிப் பேருந்தின் படம் (விருப்பம்)';
 
   @override
-  String get crewCheckPhotoAgain => 'Take the photo again';
+  String get crewCheckPhotoAgain => 'மீண்டும் படம் எடு';
 
   @override
   String get crewCheckProblemNote =>
@@ -6471,157 +6521,158 @@ class AppLocalizationsTa extends AppLocalizations {
       'இந்தக் குழந்தையின் பேருந்தைப் பள்ளி இந்தக் கணக்குடன் பகிரவில்லை.';
 
   @override
-  String get busRequestsTitle => 'Tell the bus';
+  String get busRequestsTitle => 'பேருந்துக்குத் தெரிவி';
 
   @override
   String get busRequestsLead =>
-      'Not riding needs nobody’s say-so. A new stop goes to the transport desk.';
+      'பேருந்தில் வராததற்கு யாருடைய அனுமதியும் தேவையில்லை. புதிய நிறுத்தம் போக்குவரத்துப் பிரிவுக்குச் செல்லும்.';
 
   @override
-  String get busNotRidingAction => 'Not riding';
+  String get busNotRidingAction => 'வரவில்லை';
 
   @override
-  String get busChangeStopAction => 'Change stop';
+  String get busChangeStopAction => 'நிறுத்தத்தை மாற்று';
 
   @override
   String busOffMorning(String name) {
-    return '$name is not riding this morning';
+    return '$name இன்று காலை பேருந்தில் வரமாட்டார்';
   }
 
   @override
   String busOffEvening(String name) {
-    return '$name is not riding this evening';
+    return '$name இன்று மாலை பேருந்தில் வரமாட்டார்';
   }
 
   @override
   String busOffToday(String name) {
-    return '$name is not riding today';
+    return '$name இன்று பேருந்தில் வரமாட்டார்';
   }
 
   @override
-  String get busSessionMorning => 'Morning';
+  String get busSessionMorning => 'காலை';
 
   @override
-  String get busSessionEvening => 'Evening';
+  String get busSessionEvening => 'மாலை';
 
   @override
-  String get busSessionBoth => 'Morning and evening';
+  String get busSessionBoth => 'காலையும் மாலையும்';
 
   @override
-  String get busRidingAfterAll => 'Riding after all';
+  String get busRidingAfterAll => 'பேருந்தில் வருவார்';
 
   @override
   String busNotRidingSheetTitle(String name) {
-    return '$name will not ride';
+    return '$name பேருந்தில் வரமாட்டார்';
   }
 
   @override
-  String get busWhichDays => 'Which days';
+  String get busWhichDays => 'எந்த நாட்கள்';
 
   @override
-  String get busDayToday => 'Today';
+  String get busDayToday => 'இன்று';
 
   @override
-  String get busDayTomorrow => 'Tomorrow';
+  String get busDayTomorrow => 'நாளை';
 
   @override
-  String get busDayChoose => 'Choose dates';
+  String get busDayChoose => 'தேதிகளைத் தேர்வு செய்';
 
   @override
-  String get busWhichTrips => 'Which trips';
+  String get busWhichTrips => 'எந்தப் பயணங்கள்';
 
   @override
-  String get busReasonOptional => 'Reason (optional)';
+  String get busReasonOptional => 'காரணம் (விருப்பம்)';
 
   @override
-  String get busTellBus => 'Tell the bus';
+  String get busTellBus => 'பேருந்துக்குத் தெரிவி';
 
   @override
   String busStopSheetTitle(String name) {
-    return 'A new stop for $name';
+    return '$name அவர்களுக்குப் புதிய நிறுத்தம்';
   }
 
   @override
-  String get busStopRoute => 'Route';
+  String get busStopRoute => 'வழி';
 
   @override
-  String get busStopStop => 'Stop';
+  String get busStopStop => 'நிறுத்தம்';
 
   @override
-  String get busStopFromDate => 'From a date';
+  String get busStopFromDate => 'ஒரு தேதியிலிருந்து';
 
   @override
-  String get busStopSomeDays => 'On certain days';
+  String get busStopSomeDays => 'சில நாட்களில்';
 
   @override
   String busStopFirstDay(String date) {
-    return 'First day: $date';
+    return 'முதல் நாள்: $date';
   }
 
   @override
-  String get busStopSend => 'Send to the transport desk';
+  String get busStopSend => 'போக்குவரத்துப் பிரிவுக்கு அனுப்பு';
 
   @override
   String busStopTo(String stop, String code) {
-    return '$stop, route $code';
+    return '$stop, வழி $code';
   }
 
   @override
   String busStopFrom(String date) {
-    return 'From $date';
+    return '$date முதல்';
   }
 
   @override
   String busStopEvery(String days, String date) {
-    return 'Every $days, from $date';
+    return 'ஒவ்வொரு $days, $date முதல்';
   }
 
   @override
-  String get busStopWaiting => 'Waiting';
+  String get busStopWaiting => 'நிலுவையில்';
 
   @override
-  String get busStopApproved => 'Approved';
+  String get busStopApproved => 'அங்கீகரிக்கப்பட்டது';
 
   @override
-  String get busStopDeclined => 'Declined';
+  String get busStopDeclined => 'நிராகரிக்கப்பட்டது';
 
   @override
-  String get busStopWithdrawn => 'Taken back';
+  String get busStopWithdrawn => 'திரும்பப் பெறப்பட்டது';
 
   @override
-  String get busStopEnded => 'Ended';
+  String get busStopEnded => 'முடிந்தது';
 
   @override
-  String get busStopTakeBack => 'Take back';
+  String get busStopTakeBack => 'திரும்பப் பெறு';
 
   @override
-  String get busStopEnd => 'Stop this';
+  String get busStopEnd => 'இதை நிறுத்து';
 
   @override
   String get busRequestFailed =>
-      'That did not go through. Check your connection and try again.';
+      'அது நடக்கவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.';
 
   @override
-  String get crewNotRidingMorning => 'Not riding this morning';
+  String get crewNotRidingMorning => 'இன்று காலை வரவில்லை';
 
   @override
-  String get crewNotRidingEvening => 'Not riding this evening';
+  String get crewNotRidingEvening => 'இன்று மாலை வரவில்லை';
 
   @override
-  String get crewNotRidingToday => 'Not riding today';
+  String get crewNotRidingToday => 'இன்று வரவில்லை';
 
   @override
-  String get notifEventStopChangeDecided => 'Bus stop changes';
+  String get notifEventStopChangeDecided => 'பேருந்து நிறுத்த மாற்றங்கள்';
 
   @override
-  String get notifEventPaperDue => 'Transport papers due';
+  String get notifEventPaperDue => 'போக்குவரத்து ஆவணங்கள் நிலுவை';
 
   @override
   String get pushBannerStopChangeDecided =>
-      'The school decided your stop change';
+      'உங்கள் நிறுத்த மாற்றம் குறித்துப் பள்ளி முடிவெடுத்தது';
 
   @override
-  String get pushBannerPaperDue => 'A bus or crew paper needs renewing';
+  String get pushBannerPaperDue =>
+      'பேருந்து அல்லது பணியாளர் ஆவணத்தைப் புதுப்பிக்க வேண்டும்';
 
   @override
   String busPickupTime(String time) {
@@ -6664,138 +6715,140 @@ class AppLocalizationsTa extends AppLocalizations {
   String get parentNpsFailed => 'அது நடக்கவில்லை. மீண்டும் முயலவும்.';
 
   @override
-  String get kitTitle => 'Books and kit';
+  String get kitTitle => 'புத்தகங்களும் பொருட்களும்';
 
   @override
-  String get kitRowSub => 'Received, still to come, and what goes back';
+  String get kitRowSub =>
+      'பெற்றவை, இன்னும் வர வேண்டியவை, திருப்பித் தர வேண்டியவை';
 
   @override
-  String get kitMineTitle => 'My items';
+  String get kitMineTitle => 'என் பொருட்கள்';
 
   @override
-  String get kitMineRowSub => 'Your kit, and what you hold from the school';
+  String get kitMineRowSub =>
+      'உங்கள் பொருட்கள், பள்ளியிடமிருந்து உங்களிடம் உள்ளவை';
 
   @override
-  String get kitNoneTitle => 'Nothing from the school yet';
+  String get kitNoneTitle => 'பள்ளியிடமிருந்து இன்னும் எதுவும் இல்லை';
 
   @override
   String get kitNoneBody =>
-      'When the school sets a kit or hands something over, it appears here.';
+      'பள்ளி பொருட்களை அமைக்கும்போது அல்லது ஏதாவது வழங்கும்போது, அது இங்கே தோன்றும்.';
 
   @override
   String get kitNotShared =>
-      'The school has not shared books and kit with this login.';
+      'புத்தகங்கள், பொருட்களைப் பள்ளி இந்த உள்நுழைவுடன் பகிரவில்லை.';
 
   @override
   String kitReceived(String count) {
-    return 'Received $count';
+    return 'பெற்றவை $count';
   }
 
   @override
   String kitPending(String count) {
-    return '$count to come';
+    return '$count வர வேண்டும்';
   }
 
   @override
-  String get kitAllReceived => 'All received';
+  String get kitAllReceived => 'அனைத்தும் பெறப்பட்டன';
 
   @override
   String kitPendingTotal(String count) {
-    return '$count still to come';
+    return 'இன்னும் $count வர வேண்டும்';
   }
 
   @override
   String kitCollectedBy(String who, String day) {
-    return 'Collected by $who on $day';
+    return '$day அன்று $who பெற்றுக்கொண்டார்';
   }
 
   @override
-  String get kitCollectorParent => 'a parent';
+  String get kitCollectorParent => 'ஒரு பெற்றோர்';
 
   @override
-  String get kitReturnables => 'To bring back';
+  String get kitReturnables => 'திருப்பித் தர வேண்டியவை';
 
   @override
   String kitDueOn(String day) {
-    return 'Due back $day';
+    return '$day அன்று திருப்பித் தர வேண்டும்';
   }
 
   @override
   String kitOverdue(String day) {
-    return 'Overdue since $day';
+    return '$day முதல் தாமதம்';
   }
 
   @override
-  String get kitHeld => 'Given to you';
+  String get kitHeld => 'உங்களுக்கு வழங்கப்பட்டவை';
 
   @override
-  String get kitCharges => 'Charged';
+  String get kitCharges => 'கட்டணம் விதிக்கப்பட்டவை';
 
   @override
   String kitChargeLine(String qty, String invoice) {
-    return '$qty on invoice $invoice';
+    return '$qty, விலைப்பட்டியல் $invoice';
   }
 
   @override
   String kitChargedTotal(String amount) {
-    return 'Total charged $amount';
+    return 'மொத்தக் கட்டணம் $amount';
   }
 
   @override
-  String get kitFree => 'Free';
+  String get kitFree => 'இலவசம்';
 
   @override
   String kitPriceEach(String price) {
-    return '$price each';
+    return 'ஒன்றுக்கு $price';
   }
 
   @override
-  String get kitOpenFees => 'See fees';
+  String get kitOpenFees => 'கட்டணத்தைப் பார்';
 
   @override
-  String get kitOverdueShort => 'Overdue';
+  String get kitOverdueShort => 'தாமதம்';
 
   @override
-  String get readingTitle => 'AI reading';
+  String get readingTitle => 'AI மதிப்பீடு';
 
   @override
   String get readingRowSub =>
-      'How they are doing, checked by the class teacher';
+      'எப்படிச் செய்கிறார்கள், வகுப்பு ஆசிரியர் சரிபார்த்தது';
 
   @override
   String readingCheckedBy(String teacher, String date) {
-    return 'Written with AI, checked by $teacher on $date';
+    return 'AI உதவியுடன் எழுதப்பட்டது, $date அன்று $teacher சரிபார்த்தார்';
   }
 
   @override
-  String get readingStrengths => 'Going well';
+  String get readingStrengths => 'நன்றாகச் செல்கிறது';
 
   @override
-  String get readingNextSteps => 'Next steps';
+  String get readingNextSteps => 'அடுத்த படிகள்';
 
   @override
-  String get readingConcerns => 'To work on';
+  String get readingConcerns => 'மேம்படுத்த வேண்டியவை';
 
   @override
-  String get readingEarlier => 'Earlier readings';
+  String get readingEarlier => 'முந்தைய மதிப்பீடுகள்';
 
   @override
-  String get readingNoneTitle => 'No reading yet';
+  String get readingNoneTitle => 'இன்னும் மதிப்பீடு இல்லை';
 
   @override
   String get readingNoneBody =>
-      'A reading appears here after the class teacher has checked it.';
+      'வகுப்பு ஆசிரியர் சரிபார்த்த பிறகு மதிப்பீடு இங்கே தோன்றும்.';
 
   @override
-  String get readingConsentOffTitle => 'AI readings are off';
+  String get readingConsentOffTitle => 'AI மதிப்பீடுகள் அணைக்கப்பட்டுள்ளன';
 
   @override
   String get readingConsentOffBody =>
-      'Consent to AI reading of your child’s progress is not in force, so no reading is shown. The school office can record it.';
+      'உங்கள் குழந்தையின் முன்னேற்றத்தை AI மதிப்பிடுவதற்கான ஒப்புதல் நடைமுறையில் இல்லை, அதனால் மதிப்பீடு காட்டப்படவில்லை. பள்ளி அலுவலகம் இதைப் பதிவுசெய்யலாம்.';
 
   @override
   String get readingNotShared =>
-      'The school has not shared AI readings with this login.';
+      'AI மதிப்பீடுகளைப் பள்ளி இந்த உள்நுழைவுடன் பகிரவில்லை.';
 
   @override
   String get drawerMenu => 'பட்டியல்';

@@ -173,9 +173,11 @@ class ApiPushGateway implements PushGateway {
             'teacher' => api.RegisterDeviceAppFlavour.teacher,
             _ => api.RegisterDeviceAppFlavour.parent,
           }
-          ..locale = locale == 'hi'
-              ? api.RegisterDeviceLocale.hi
-              : api.RegisterDeviceLocale.en
+          ..locale = switch (locale) {
+            'ta' => api.RegisterDeviceLocale.ta,
+            'hi' => api.RegisterDeviceLocale.hi,
+            _ => api.RegisterDeviceLocale.en,
+          }
           ..appVersion = appVersion,
       ),
     );

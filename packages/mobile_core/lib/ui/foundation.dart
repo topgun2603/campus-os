@@ -21,15 +21,17 @@ extension CosContext on BuildContext {
   /// The display steps are tracked tight (-0.8px at 32), which is what makes
   /// a Latin headline look set rather than typed. Devanagari cannot take it:
   /// its letters hang from a shared head-line, and pulling them together
-  /// collides the conjuncts ("स्कूल" becomes a smudge). So in Hindi a
-  /// negative tracking is dropped to zero, and nothing else changes.
+  /// collides the conjuncts ("स्कूल" becomes a smudge), and Tamil's vowel
+  /// signs crowd the same way. So in Hindi and Tamil a negative tracking is
+  /// dropped to zero, and nothing else changes.
   TextStyle style(TextStyle style, [Color? color]) =>
       scripted(style.copyWith(color: color ?? tokens.colorTextPrimary));
 
   /// [style] with its tracking made safe for the language on screen.
   TextStyle scripted(TextStyle style) {
-    final hindi = Localizations.maybeLocaleOf(this)?.languageCode == 'hi';
-    return hindi && (style.letterSpacing ?? 0) < 0
+    final code = Localizations.maybeLocaleOf(this)?.languageCode;
+    final indic = code == 'hi' || code == 'ta';
+    return indic && (style.letterSpacing ?? 0) < 0
         ? style.copyWith(letterSpacing: 0)
         : style;
   }

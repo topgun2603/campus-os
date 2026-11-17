@@ -176,14 +176,23 @@ void main() {
     expect(store.values[StoreKeys.session], isNull);
   });
 
-  testWidgets('the language row switches to Hindi', (tester) async {
+  testWidgets('the language row switches to Tamil or Hindi', (tester) async {
     final store = signedIn();
     await pumpApp(tester, Flavor.teacher, store: store);
     await tester.pumpAndSettle();
     await openDrawer(tester);
     await tester.tap(find.byKey(const Key('drawer-language')));
     await tester.pumpAndSettle();
-    expect(store.values[StoreKeys.locale], 'hi');
+    await tester.tap(find.byKey(const Key('language-option-ta')));
+    await tester.pumpAndSettle();
+    expect(store.values[StoreKeys.locale], 'ta');
     expect(find.byType(TeacherHome), findsOneWidget);
+
+    await openDrawer(tester);
+    await tester.tap(find.byKey(const Key('drawer-language')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('language-option-hi')));
+    await tester.pumpAndSettle();
+    expect(store.values[StoreKeys.locale], 'hi');
   });
 }

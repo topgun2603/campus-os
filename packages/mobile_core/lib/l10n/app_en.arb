@@ -2,8 +2,6 @@
   "@@locale": "en",
 
   "signInTitle": "Sign in",
-  "languageToggle": "हिन्दी",
-  "@languageToggle": { "description": "The name of the OTHER language, on the button that switches to it." },
 
   "syncDebugTitle": "Sync",
   "@syncDebugTitle": { "description": "The sync debug screen (/debug/sync): cursors, counts and errors, for support." },

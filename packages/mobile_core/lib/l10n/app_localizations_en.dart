@@ -12,9 +12,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInTitle => 'Sign in';
 
   @override
-  String get languageToggle => 'हिन्दी';
-
-  @override
   String get syncDebugTitle => 'Sync';
 
   @override

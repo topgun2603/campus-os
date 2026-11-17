@@ -157,7 +157,7 @@ class CosOverline extends StatelessWidget {
   final String text;
   final Color? color;
 
-  static final _devanagari = RegExp('[ऀ-ॿ]');
+  static final _indic = RegExp('[ऀ-ॿ஀-௿]');
 
   @override
   Widget build(BuildContext context) {
@@ -165,14 +165,15 @@ class CosOverline extends StatelessWidget {
       CosMobileType.overline,
       color ?? context.tokens.colorTextFaint,
     );
-    // Tracking pulls a Devanagari word's letters off its head-line, so Hindi
-    // keeps the weight and the size and drops the spacing.
-    final hindi = _devanagari.hasMatch(text);
+    // Tracking pulls a Devanagari word's letters off its head-line, and
+    // crowds Tamil's vowel signs, so Hindi and Tamil keep the weight and the
+    // size and drop the spacing.
+    final indic = _indic.hasMatch(text);
     return Text(
       // A word joiner after each hyphen: a narrow label broke "HALF-YEARLY"
       // across two lines on the phone (S3-MOB-18); it now moves whole.
       text.toUpperCase().replaceAll('-', '-⁠'),
-      style: hindi ? style.copyWith(letterSpacing: 0) : style,
+      style: indic ? style.copyWith(letterSpacing: 0) : style,
     );
   }
 }

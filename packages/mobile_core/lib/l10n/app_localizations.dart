@@ -106,12 +106,6 @@ abstract class AppLocalizations {
   /// **'Sign in'**
   String get signInTitle;
 
-  /// The name of the OTHER language, on the button that switches to it.
-  ///
-  /// In en, this message translates to:
-  /// **'हिन्दी'**
-  String get languageToggle;
-
   /// The sync debug screen (/debug/sync): cursors, counts and errors, for support.
   ///
   /// In en, this message translates to:

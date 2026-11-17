@@ -6,18 +6,12 @@ import 'package:campus_os_mobile_core/locale.dart';
 import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 
-/// The languages the learning app speaks, each in its own script. Native
-/// names are not translated: somebody who cannot read the current language
-/// must still find theirs.
-const learnLanguages = <(String code, String name)>[
-  ('en', 'English'),
-  ('ta', 'தமிழ்'),
-  ('hi', 'हिन्दी'),
-];
+/// The languages the learning app speaks: the school apps' three, in the
+/// same order (English, Tamil, Hindi), each in its own script.
+const learnLanguages = appLanguages;
 
-/// A menu of the learning app's languages (S3-MOB-20): the app is offered in
-/// three, where the school apps switch between two. [onInk] draws it for the
-/// ink header of the sign-in screen.
+/// A menu of the learning app's languages (S3-MOB-20). [onInk] draws it for
+/// the ink header of the sign-in screen.
 class LanguageMenu extends ConsumerWidget {
   const LanguageMenu({super.key, this.onInk = false});
 

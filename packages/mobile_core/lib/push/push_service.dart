@@ -41,7 +41,7 @@ class PushService {
   /// Lazy: a container that only signs out never needs to know the flavour.
   final Flavor Function() flavor;
 
-  /// 'en' or 'hi', as the app is showing now.
+  /// 'en', 'ta' or 'hi', as the app is showing now.
   final String Function() language;
   final Future<String> Function() version;
   final Random _random;
@@ -140,7 +140,7 @@ final pushServiceProvider = Provider<PushService>(
       final code =
           ref.read(localeProvider).value?.languageCode ??
           WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-      return code == 'hi' ? 'hi' : 'en';
+      return appLanguages.any((l) => l.$1 == code) ? code : 'en';
     },
     version: () async => '${await ref.read(appBuildProvider.future)}',
   ),

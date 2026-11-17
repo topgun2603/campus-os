@@ -263,7 +263,7 @@ void main() {
     expect(auth.requests, isEmpty);
   });
 
-  testWidgets('sign-in speaks Hindi, and the toggle switches it', (
+  testWidgets('sign-in speaks Hindi, and the language choice switches it', (
     tester,
   ) async {
     final store = MemoryKeyValueStore();
@@ -278,14 +278,54 @@ void main() {
 
     await tester.tap(find.byKey(const Key('language-toggle')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('language-option-en')));
+    await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
     expect(store.values[StoreKeys.locale], 'en');
 
     await tester.tap(find.byKey(const Key('language-toggle')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('language-option-hi')));
+    await tester.pumpAndSettle();
     expect(find.text('साइन इन करें'), findsOneWidget);
     expect(store.values[StoreKeys.locale], 'hi');
   });
+
+  testWidgets(
+    'the language choice lists English, Tamil, Hindi, and Tamil reads in Tamil',
+    (tester) async {
+      final store = MemoryKeyValueStore();
+      await pumpApp(tester, Flavor.parent, store: store);
+      expect(find.text('Sign in'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('language-toggle')));
+      await tester.pumpAndSettle();
+      final options = ['en', 'ta', 'hi']
+          .map(
+            (c) => tester.getTopLeft(find.byKey(Key('language-option-$c'))).dy,
+          )
+          .toList();
+      expect(
+        options[0] < options[1] && options[1] < options[2],
+        isTrue,
+        reason: 'English, Tamil, Hindi from the top: $options',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('language-option-ta')),
+          matching: find.text('தமிழ்'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('language-option-ta')));
+      await tester.pumpAndSettle();
+      expect(store.values[StoreKeys.locale], 'ta');
+      expect(find.text('உள்நுழைக'), findsWidgets);
+      expect(find.text('பள்ளிக் குறியீடு'), findsOneWidget);
+      expect(find.text('Sign in'), findsNothing);
+    },
+  );
 
   testWidgets('sign-out forgets the person and tells the server', (
     tester,
@@ -395,12 +435,23 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-language')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('language-option-hi')));
+    await tester.pumpAndSettle();
     expect(store.values[StoreKeys.locale], 'hi');
     expect(find.byType(ParentHome), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('account-menu')));
     await tester.pumpAndSettle();
-    expect(find.text('English'), findsOneWidget);
+    expect(
+      find.text('हिन्दी'),
+      findsOneWidget,
+      reason: 'the language on screen',
+    );
+    await tester.tap(find.byKey(const Key('account-language')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('language-option-en')));
+    await tester.pumpAndSettle();
+    expect(store.values[StoreKeys.locale], 'en');
   });
 
   testWidgets('a stored session that cannot be read is no session', (

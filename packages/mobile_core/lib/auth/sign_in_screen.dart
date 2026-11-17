@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../campus/campus_brand.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
+import '../language_picker.dart';
 import '../locale.dart';
 import '../theme/cos_tokens.dart';
 import '../ui/kit.dart';
@@ -197,7 +198,8 @@ class SignInScreen extends ConsumerWidget {
       );
 }
 
-/// The language switch, as a pill with a globe.
+/// The language switch, as a pill with a globe and the language on screen;
+/// it opens the choice of three (S4-MOB-38).
 class _LanguageToggle extends ConsumerWidget {
   const _LanguageToggle({required this.brand});
 
@@ -214,15 +216,19 @@ class _LanguageToggle extends ConsumerWidget {
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 14),
       ),
-      onPressed: () => ref
-          .read(localeProvider.notifier)
-          .toggle(Localizations.localeOf(context)),
+      onPressed: () => pickLanguage(context, ref),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.language_rounded, size: 18),
           const SizedBox(width: 6),
-          Text(l.languageToggle),
+          Text(
+            languageName(Localizations.localeOf(context).languageCode),
+            semanticsLabel:
+                '${l.youLanguage}: '
+                '${languageName(Localizations.localeOf(context).languageCode)}',
+          ),
+          const Icon(Icons.arrow_drop_down_rounded, size: 20),
         ],
       ),
     );

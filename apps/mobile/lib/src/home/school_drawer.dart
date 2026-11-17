@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:campus_os_mobile_core/auth/my_access.dart';
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/language_picker.dart';
 import 'package:campus_os_mobile_core/locale.dart';
 import 'package:campus_os_mobile_core/parent/children.dart';
 import 'package:campus_os_mobile_core/push/notification_settings_screen.dart';
@@ -258,15 +259,15 @@ class SchoolDrawer extends ConsumerWidget {
                     label: l.accountNotifications,
                     onTap: () => go(notificationSettingsPath),
                   ),
-                  // Names the other language in that language, as the
-                  // account menu does.
+                  // The choice of English, Tamil and Hindi, as the account
+                  // menu opens it.
                   _DrawerRow(
                     key: const Key('drawer-language'),
                     icon: Icons.translate_rounded,
-                    label: l.languageToggle,
-                    onTap: () => ref
-                        .read(localeProvider.notifier)
-                        .toggle(Localizations.localeOf(context)),
+                    label:
+                        '${l.youLanguage} · '
+                        '${languageName(Localizations.localeOf(context).languageCode)}',
+                    onTap: () => pickLanguage(context, ref),
                   ),
                 ],
               ),

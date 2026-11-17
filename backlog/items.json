@@ -8430,6 +8430,17 @@
         "S4-API-115"
       ],
       "notes": "Owner, 2026-11-16: Tamil (ta, தமிழ்) everywhere the product offers English and Hindi, every menu ordered English, Tamil, Hindi. LOCALES is en, ta, hi (sign-in language select, profile menu, quote builder language, a new lesson language in course authoring). A Tamil table for every word the Hindi table has, strings.ts and the twelve *.strings.ts modules, typed TamilOf<Strings> (a deep partial) and read through withFallback (i18n/fallback.ts), so a word added later in English and Hindi only shows in English to a Tamil reader instead of failing the build - Hindi stays a full Strings. Dates and numbers through intlTag (en-IN, ta-IN, hi-IN) instead of the hi-or-en ternary in some thirty screens; the day picker in Tamil. Tests: menu order and native names, Tamil covering every Hindi key with no Devanagari, the English fallback, a Tamil sign-in, the profile menu switching to Tamil. Tamil wording was written without a native review: have a Tamil reader check it."
+    },
+    {
+      "id": "S4-MOB-39",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "The school apps in Tamil: a language choice of English, Tamil, Hindi in place of the English-Hindi toggle, and every message in Tamil",
+      "deps": [
+        "S4-API-115"
+      ],
+      "notes": "Owner, 2026-11-16: Tamil beside English and Hindi everywhere, every menu ordered English, Tamil, Hindi. The parent, student and teacher apps switched between two languages with a toggle that named the other one (languageToggle); the sign-in pill, the account menu and the drawer now open one sheet (mobile_core language_picker.dart) listing appLanguages - English, Tamil, Hindi, each in its own script - with the one on screen ticked, and the pill shows the current language. languageToggle is gone from the ARBs. app_ta.arb had 588 of 1777 messages; it now has every message Hindi has (placeholders and plurals kept), regenerated with flutter gen-l10n; gen-l10n still fills a missing Tamil message from English. The Learn app menu reads the same list. A phone in Tamil registers locale ta for WhatsApp and SMS (S4-API-115). Negative tracking is dropped for Tamil as for Hindi. Linux sign-in goldens regenerated (the pill now names the current language with a dropdown arrow). Tamil wording was written without a native review. Registered as 39 because the owner had S4-MOB-38 earmarked in a stash."
     }
   ]
 }

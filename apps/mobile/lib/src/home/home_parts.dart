@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:campus_os_mobile_core/auth/auth_controller.dart';
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/language_picker.dart';
 import 'package:campus_os_mobile_core/locale.dart';
 import 'package:campus_os_mobile_core/push/notification_settings_screen.dart';
 import '../router.dart';
@@ -43,16 +44,19 @@ class AccountMenu extends ConsumerWidget {
           ),
         // The sign-in screen's language switch, here too: once signed in
         // there was no way back to Hindi short of the phone's own settings
-        // (seen on the phone, S3-MOB-18). It names the other language in
-        // that language - "हिन्दी" in English, "English" in Hindi.
+        // (seen on the phone, S3-MOB-18). It opens the same choice of
+        // English, Tamil and Hindi, once the menu has closed.
         PopupMenuItem<void>(
           key: const Key('account-language'),
-          onTap: () => ref
-              .read(localeProvider.notifier)
-              .toggle(Localizations.localeOf(context)),
+          onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) pickLanguage(context, ref);
+          }),
           child: ListTile(
             leading: const Icon(Icons.translate_rounded),
-            title: Text(l.languageToggle),
+            title: Text(l.youLanguage),
+            trailing: Text(
+              languageName(Localizations.localeOf(context).languageCode),
+            ),
           ),
         ),
         PopupMenuItem<void>(
