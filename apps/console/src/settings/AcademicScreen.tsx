@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Screen } from '../components/index.js';
 import type { ScreenStatus } from '../components/index.js';
-import { ConfirmDelete, StatTile } from '../ui/index.js';
+import { Button, ConfirmDelete, StatTile } from '../ui/index.js';
+import { Plus } from 'lucide-react';
 import { useStrings } from '../i18n/context.js';
 import { GoLink } from '../lib/go.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -25,7 +26,7 @@ import {
   YearIcon,
 } from './AcademicParts.js';
 import type { DetailTab } from './AcademicParts.js';
-import { AddClassDialog, SectionDialog, SubjectClassesDialog } from './AcademicDialogs.js';
+import { AddClassDialog, AddYearDialog, SectionDialog, SubjectClassesDialog } from './AcademicDialogs.js';
 
 /**
  * Academic settings: the classes, sections and subjects a school runs.
@@ -53,7 +54,7 @@ type Doomed =
   | { kind: 'subject'; id: string; name: string };
 
 /** Which dialog is open, if any. Only ever one. */
-type Asking = 'class' | 'section' | 'subjects' | null;
+type Asking = 'class' | 'section' | 'subjects' | 'year' | null;
 
 export function AcademicScreen({ source }: AcademicScreenProps) {
   const t = useStrings();
@@ -260,6 +261,24 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
                 value={year ?? view.academicYear}
                 onChange={(next) => load(next)}
                 options={view.years.map((y) => ({ value: y, label: y }))}
+                {...(canWrite
+                  ? {
+                      action: (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            setError(null);
+                            setAsking('year');
+                          }}
+                          data-action="add-year"
+                        >
+                          <Plus aria-hidden="true" />
+                          {t.academic.addYear}
+                        </Button>
+                      ),
+                    }
+                  : {})}
               />
 
               {/* Only where there is a choice to make. */}
@@ -440,6 +459,36 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
               }),
             )
           }
+          onClose={() => setAsking(null)}
+        />
+      ) : null}
+
+      {asking === 'year' && view ? (
+        <AddYearDialog
+          current={view.academicYear}
+          years={view.years}
+          busy={busy}
+          error={error}
+          canCopy={!!source.copyYear}
+          onSave={(to, copySetup) => {
+            if (copySetup && source.copyYear) {
+              run(() => source.copyYear!(view.academicYear, to));
+              return;
+            }
+            // An empty year exists once something is put in it; until then
+            // the screen holds it, and every create sends it as the year.
+            setView({
+              ...view,
+              academicYear: to,
+              years: [...new Set([...view.years, to])].sort().reverse(),
+              classes: [],
+              subjects: [],
+              terms: [],
+            });
+            setYear(to);
+            setSelected(null);
+            setAsking(null);
+          }}
           onClose={() => setAsking(null)}
         />
       ) : null}

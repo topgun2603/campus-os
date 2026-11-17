@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 439 items, 807.7 engineer-days
+Weeks 15-22 - 440 items, 808.7 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -800,6 +800,7 @@ Weeks 15-22 - 439 items, 807.7 engineer-days
 | `S4-WEB-128` | WEB | 0.25 | Mark entry's section filter fills even when the sections arrive after the paper's sheet | S4-WEB-103 |
 | `S4-API-120` | API | 1 | A subject can be optional in exams: its paper left without a day is not held, and the date sheet publishes without it | S4-API-105 |
 | `S4-MOB-40` | MOB | 2 | Teachers enter exam marks in the teacher app: the papers they mark, and a phone-sized mark sheet that keeps marks without signal | S4-API-120, S4-WEB-103 |
+| `S4-WEB-129` | WEB | 1 | Add an academic year, earlier or later, started from this year's setup or empty | S4-API-120 |
 | `S4-MOB-32` | MOB | 2 | The parent app shows the term result: subject totals, internal marks by component, and the report card | S4-API-109, S3-API-31 |
 | `S4-MOB-33` | MOB | 1 | Sign in to the school apps with email and password beside the phone code | S1-API-02 |
 | `S4-API-115` | API | 0.5 | Tamil beside English and Hindi in the API: WhatsApp and SMS wording, a phone that reports Tamil, quotes and invoices printed in Tamil | - |

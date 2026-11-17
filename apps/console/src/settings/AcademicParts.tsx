@@ -86,6 +86,7 @@ export function PickerCard({
   onChange,
   clearable = false,
   placeholder,
+  action,
 }: {
   icon: ReactNode;
   label: string;
@@ -103,6 +104,8 @@ export function PickerCard({
    */
   clearable?: boolean;
   placeholder?: string | undefined;
+  /** A control beside the choice, such as Add a year. */
+  action?: ReactNode;
 }) {
   return (
     <div className="flex min-w-[220px] flex-1 items-center gap-3 rounded-section border border-border bg-card px-3 py-2.5">
@@ -128,6 +131,7 @@ export function PickerCard({
           className="h-auto border-0 bg-transparent px-0 py-0 text-[13.5px] font-bold shadow-none hover:bg-transparent focus:ring-0"
         />
       </span>
+      {action}
     </div>
   );
 }

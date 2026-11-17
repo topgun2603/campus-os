@@ -15,6 +15,7 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiUnprocessableEntityResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -38,6 +39,7 @@ import {
   BulkSections,
   BulkSectionsResult,
   CreateClass,
+  CopyYear,
   CreateSection,
   CreateSubject,
   CreateTerm,
@@ -86,6 +88,26 @@ export class AcademicController {
   view(@Query() query: AcademicQuery, @Req() request: Request): Promise<AcademicYearView> {
     const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
     return this.academic.view(this.tenant(), query, claims?.sub);
+  }
+
+  // ------------------------------------------------------------------ years
+
+  @Post('years/copy')
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'copyAcademicYear',
+    summary: 'Start a year from another year’s setup',
+    description:
+      'Copies the classes, their sections (room and seats), the subjects with each class’s ' +
+      'periods a week and each section’s own subjects, and the terms by name, into a year ' +
+      'earlier or later. Not copied: term dates, class teachers and children. All or nothing.',
+  })
+  @ApiCreatedResponse({ type: AcademicYearView })
+  @ApiConflictResponse({ description: 'The year already has classes at a campus being copied.' })
+  @ApiUnprocessableEntityResponse({ description: 'Not a year, the same year, or nothing to copy.' })
+  copyYear(@Body() body: CopyYear): Promise<AcademicYearView> {
+    return this.academic.copyYear(this.tenant(), body);
   }
 
   // ---------------------------------------------------------------- classes

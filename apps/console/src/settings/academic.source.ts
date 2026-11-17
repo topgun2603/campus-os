@@ -71,6 +71,8 @@ export interface SubjectEdit {
  */
 export interface AcademicSource {
   view(academicYear?: string): Promise<AcademicYearView>;
+  /** Starts a year from another year's setup (S4-WEB-129). */
+  copyYear?(from: string, to: string): Promise<AcademicYearView>;
 
   createClass(body: NewClass): Promise<AcademicYearView>;
   amendClass(id: string, body: ClassEdit): Promise<AcademicYearView>;
@@ -190,6 +192,10 @@ export function apiAcademicSource(client: ApiClient): AcademicSource {
         body: { roleId, reach: { campusId, ownSections: true } },
       });
       if (!r.response.ok) throw new AcademicError(r.response.status, messageFrom(r.error));
+    },
+
+    async copyYear(from, to) {
+      return unwrap(await client.POST('/v1/academic/years/copy', { body: { from, to } }));
     },
 
     async createSubject(body) {

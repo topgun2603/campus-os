@@ -12232,6 +12232,30 @@
         ],
         "type": "object"
       },
+      "CopyYear": {
+        "properties": {
+          "branchId": {
+            "description": "One campus; every campus of the source year when not given.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "from": {
+            "description": "The year whose setup is copied.",
+            "example": "2026-27",
+            "type": "string"
+          },
+          "to": {
+            "description": "The year to start: earlier or later.",
+            "example": "2025-26",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
       "CorrectStock": {
         "properties": {
           "countedQty": {
@@ -59037,6 +59061,50 @@
           }
         ],
         "summary": "Rename a term, or set or clear its dates",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/years/copy": {
+      "post": {
+        "description": "Copies the classes, their sections (room and seats), the subjects with each class’s periods a week and each section’s own subjects, and the terms by name, into a year earlier or later. Not copied: term dates, class teachers and children. All or nothing.",
+        "operationId": "copyAcademicYear",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyYear"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The year already has classes at a campus being copied."
+          },
+          "422": {
+            "description": "Not a year, the same year, or nothing to copy."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Start a year from another year’s setup",
         "tags": [
           "academic"
         ]

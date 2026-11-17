@@ -1043,6 +1043,18 @@ export interface Strings {
     title: string;
     lead: string;
     year: string;
+    /** Starting an earlier or later year (S4-WEB-129). */
+    addYear: string;
+    addYearTitle: string;
+    addYearLead: string;
+    whichYear: string;
+    previousYear: (year: string) => string;
+    nextYear: (year: string) => string;
+    copySetup: (from: string) => string;
+    copySetupNote: string;
+    emptyYearNote: string;
+    addYearSave: string;
+    addYearCancel: string;
     /** Only drawn where a school has more than one. */
     campus: string;
     allCampuses: string;
@@ -7183,6 +7195,17 @@ const en: Strings = {
     title: 'Academic',
     lead: 'Manage your classes, sections and subjects for the selected academic year. A class belongs to one year — next year’s Grade 8 is a different set of children, not this row edited.',
     year: 'Academic year',
+    addYear: 'Add a year',
+    addYearTitle: 'Add an academic year',
+    addYearLead: 'An earlier or a later year. Copying the setup saves creating the classes, sections, subjects and terms again.',
+    whichYear: 'Which year',
+    previousYear: (y) => `${y} (previous)`,
+    nextYear: (y) => `${y} (next)`,
+    copySetup: (from) => `Copy the classes, sections, subjects and terms from ${from}`,
+    copySetupNote: 'Term dates, class teachers and children are not copied: a new year has its own.',
+    emptyYearNote: 'The year starts empty. It is saved when its first class, subject or term is added.',
+    addYearSave: 'Add year',
+    addYearCancel: 'Cancel',
     campus: 'Campus',
     allCampuses: 'All campuses',
     classes: 'Classes',
@@ -14342,6 +14365,17 @@ const hi: Strings = {
     title: 'शैक्षणिक',
     lead: 'चुने हुए शैक्षणिक वर्ष की कक्षाएँ, अनुभाग और विषय यहाँ सँभालें। हर कक्षा एक ही वर्ष की होती है — अगले वर्ष की कक्षा 8 दूसरे बच्चों की है, यही पंक्ति बदली हुई नहीं।',
     year: 'शैक्षणिक वर्ष',
+    addYear: 'वर्ष जोड़ें',
+    addYearTitle: 'शैक्षणिक वर्ष जोड़ें',
+    addYearLead: 'पिछला या अगला वर्ष। सेटअप कॉपी करने से कक्षाएँ, सेक्शन, विषय और सत्र दोबारा नहीं बनाने पड़ते।',
+    whichYear: 'कौन-सा वर्ष',
+    previousYear: (y) => `${y} (पिछला)`,
+    nextYear: (y) => `${y} (अगला)`,
+    copySetup: (from) => `${from} से कक्षाएँ, सेक्शन, विषय और सत्र कॉपी करें`,
+    copySetupNote: 'सत्र की तारीखें, कक्षा शिक्षक और विद्यार्थी कॉपी नहीं होते: नए वर्ष के अपने होते हैं।',
+    emptyYearNote: 'वर्ष खाली शुरू होगा। उसमें पहली कक्षा, विषय या सत्र जोड़ने पर वह सहेजा जाता है।',
+    addYearSave: 'वर्ष जोड़ें',
+    addYearCancel: 'रद्द करें',
     campus: 'परिसर',
     allCampuses: 'सभी परिसर',
     classes: 'कक्षाएँ',

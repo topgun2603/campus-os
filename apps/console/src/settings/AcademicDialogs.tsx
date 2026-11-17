@@ -554,3 +554,106 @@ export function SubjectClassesDialog({
     </Dialog>
   );
 }
+
+/** The years either side of those the school has, two each way (S4-WEB-129). */
+export function yearsToAdd(years: readonly string[]): { value: string; before: boolean }[] {
+  const starts = years.map((y) => Number(y.slice(0, 4))).filter((n) => Number.isFinite(n));
+  if (!starts.length) return [];
+  const label = (n: number) => `${n}-${String((n + 1) % 100).padStart(2, '0')}`;
+  const low = Math.min(...starts);
+  const high = Math.max(...starts);
+  return [
+    { value: label(low - 1), before: true },
+    { value: label(low - 2), before: true },
+    { value: label(high + 1), before: false },
+    { value: label(high + 2), before: false },
+  ].filter((y) => !years.includes(y.value));
+}
+
+/**
+ * Add an academic year (S4-WEB-129): an earlier or later one, started from
+ * this year's setup or empty.
+ */
+export function AddYearDialog({
+  current,
+  years,
+  busy,
+  error,
+  canCopy,
+  onSave,
+  onClose,
+}: {
+  current: string;
+  years: readonly string[];
+  busy: boolean;
+  error: string | null;
+  canCopy: boolean;
+  onSave: (year: string, copySetup: boolean) => void;
+  onClose: () => void;
+}) {
+  const t = useStrings();
+  const a = t.academic;
+  const choices = useMemo(() => yearsToAdd(years), [years]);
+  const [year, setYear] = useState(() => choices[0]?.value ?? '');
+  const [copySetup, setCopySetup] = useState(canCopy);
+
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogContent
+        className="flex max-h-[min(90vh,640px)] w-[calc(100vw-2rem)] max-w-[520px] flex-col gap-0 overflow-hidden p-0"
+        data-dialog="add-year"
+      >
+        <DialogHeader className="border-b border-border px-6 pb-4 pt-5">
+          <DialogTitle>{a.addYearTitle}</DialogTitle>
+          <DialogDescription>{a.addYearLead}</DialogDescription>
+        </DialogHeader>
+        <form
+          id="add-year-form"
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (year) onSave(year, copySetup);
+          }}
+        >
+          <Field label={a.whichYear}>
+            <Select
+              id="add-year-which"
+              label={a.whichYear}
+              value={year}
+              onChange={setYear}
+              options={choices.map((c) => ({ value: c.value, label: c.before ? a.previousYear(c.value) : a.nextYear(c.value) }))}
+            />
+          </Field>
+          {canCopy ? (
+            <label className="flex cursor-pointer items-start gap-2.5 text-body">
+              <Checkbox checked={copySetup} onCheckedChange={(v) => setCopySetup(v === true)} data-action="copy-setup" className="mt-0.5" />
+              <span className="flex flex-col gap-0.5">
+                <span>{a.copySetup(current)}</span>
+                <span className="text-meta text-muted-foreground">{a.copySetupNote}</span>
+              </span>
+            </label>
+          ) : null}
+          {!copySetup ? <p className="m-0 text-meta text-muted-foreground" data-part="empty-year">{a.emptyYearNote}</p> : null}
+        </form>
+        <DialogFooter className="flex-wrap justify-between px-6 py-4">
+          <span className="min-w-0 flex-1">
+            {error ? (
+              <p className="m-0 text-meta font-medium text-destructive" role="alert" data-part="refused">
+                {error}
+              </p>
+            ) : null}
+          </span>
+          <span className="flex gap-2">
+            <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+              {a.addYearCancel}
+            </Button>
+            <Button type="submit" form="add-year-form" disabled={busy || !year} data-action="add-year-save">
+              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+              {a.addYearSave}
+            </Button>
+          </span>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

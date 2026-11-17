@@ -562,3 +562,26 @@ export class ReorderTerms {
   @IsUUID(undefined, { each: true })
   ids!: string[];
 }
+
+/**
+ * Starts a year by copying another's setup (S4-WEB-129): its classes, their
+ * sections, its subjects with each class's periods a week and each section's
+ * own subjects, and its terms by name. Dates, class teachers and children are
+ * not copied - a new year has new ones.
+ */
+export class CopyYear {
+  @ApiProperty({ example: '2026-27', description: 'The year whose setup is copied.' })
+  @IsString()
+  @Matches(YEAR_SHAPE, { message: 'An academic year looks like 2026-27.' })
+  from!: string;
+
+  @ApiProperty({ example: '2025-26', description: 'The year to start: earlier or later.' })
+  @IsString()
+  @Matches(YEAR_SHAPE, { message: 'An academic year looks like 2026-27.' })
+  to!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'One campus; every campus of the source year when not given.' })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+}

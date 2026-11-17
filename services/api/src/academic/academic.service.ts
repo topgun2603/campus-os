@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService, placementWithin } from '../authz/scope.service';
@@ -21,6 +21,7 @@ import type {
   CreateSection,
   CreateSubject,
   CreateTerm,
+  CopyYear,
 } from './academic.dto';
 
 interface ClassRow {
@@ -1163,6 +1164,180 @@ export class AcademicService {
     });
 
     return this.view(tenantId, { academicYear: year });
+  }
+
+  // ------------------------------------------------------------------ years
+
+  /**
+   * Starts a year from another's setup, all or nothing (S4-WEB-129).
+   *
+   * A year exists once something is in it, so this is how an earlier or a
+   * later year begins without retyping fourteen classes and fifty sections.
+   * Refused when the year already has classes at a campus being copied: two
+   * setups merged would be a year nobody planned.
+   */
+  async copyYear(tenantId: string, body: CopyYear): Promise<AcademicYearView> {
+    const consecutive = (y: string) => (Number(y.slice(0, 4)) + 1) % 100 === Number(y.slice(5, 7));
+    if (!consecutive(body.from) || !consecutive(body.to)) {
+      throw new UnprocessableEntityException('An academic year is two years in a row, like 2025-26.');
+    }
+    if (body.from === body.to) {
+      throw new UnprocessableEntityException('A year is copied into a different year.');
+    }
+
+    await this.db.mutate(async (client, audit) => {
+      const params: unknown[] = [body.from];
+      let campus = '';
+      if (body.branchId) {
+        params.push(body.branchId);
+        campus = 'AND branch_id = $2';
+      }
+      const { rows: classes } = await client.query<{ id: string; branch_id: string; name: string; ordinal: number }>(
+        `SELECT id, branch_id, name, ordinal FROM class
+          WHERE academic_year = $1 AND active ${campus} ORDER BY ordinal, name`,
+        params,
+      );
+      if (!classes.length) {
+        throw new UnprocessableEntityException(`${body.from} has no classes to copy.`);
+      }
+      const branchIds = [...new Set(classes.map((c) => c.branch_id))];
+
+      const { rows: taken } = await client.query<{ name: string }>(
+        `SELECT DISTINCT b.name FROM class c JOIN branch b ON b.id = c.branch_id
+          WHERE c.academic_year = $1 AND c.branch_id = ANY($2::uuid[]) ORDER BY b.name`,
+        [body.to, branchIds],
+      );
+      if (taken.length) {
+        throw new ConflictException(
+          `${body.to} already has classes at ${taken.map((t) => t.name).join(', ')}. ` +
+            'Add to it there rather than copying a second setup over it.',
+        );
+      }
+
+      const classMap = new Map<string, string>();
+      for (const c of classes) {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4) RETURNING id`,
+          [c.branch_id, body.to, c.name, c.ordinal],
+        );
+        classMap.set(c.id, rows[0]!.id);
+      }
+
+      const { rows: sections } = await client.query<{
+        id: string;
+        class_id: string;
+        name: string;
+        room: string | null;
+        capacity: number | null;
+      }>(
+        'SELECT id, class_id, name, room, capacity FROM section WHERE class_id = ANY($1::uuid[]) AND active ORDER BY name',
+        [[...classMap.keys()]],
+      );
+      const sectionMap = new Map<string, string>();
+      for (const s of sections) {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO section (tenant_id, class_id, name, room, capacity)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4) RETURNING id`,
+          [classMap.get(s.class_id), s.name, s.room, s.capacity],
+        );
+        sectionMap.set(s.id, rows[0]!.id);
+      }
+
+      const { rows: subjects } = await client.query<{
+        id: string;
+        branch_id: string;
+        code: string;
+        name: string;
+        ordinal: number;
+        exam_optional: boolean;
+      }>(
+        `SELECT id, branch_id, code, name, ordinal, exam_optional FROM subject
+          WHERE academic_year = $1 AND active AND branch_id = ANY($2::uuid[]) ORDER BY ordinal, name`,
+        [body.from, branchIds],
+      );
+      const subjectMap = new Map<string, string>();
+      for (const s of subjects) {
+        // A subject already started in the new year by hand is the one used.
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO subject (tenant_id, branch_id, academic_year, code, name, ordinal, exam_optional)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
+           ON CONFLICT ON CONSTRAINT subject_unique_per_year DO UPDATE SET code = EXCLUDED.code
+           RETURNING id`,
+          [s.branch_id, body.to, s.code, s.name, s.ordinal, s.exam_optional],
+        );
+        subjectMap.set(s.id, rows[0]!.id);
+      }
+
+      const { rows: taught } = await client.query<{ class_id: string; subject_id: string; periods_per_week: number | null }>(
+        'SELECT class_id, subject_id, periods_per_week FROM class_subject WHERE class_id = ANY($1::uuid[])',
+        [[...classMap.keys()]],
+      );
+      let plans = 0;
+      for (const t of taught) {
+        const subjectId = subjectMap.get(t.subject_id);
+        if (!subjectId) continue;
+        await client.query(
+          `INSERT INTO class_subject (tenant_id, class_id, subject_id, periods_per_week)
+           VALUES (app_current_tenant_id(), $1, $2, $3)`,
+          [classMap.get(t.class_id), subjectId, t.periods_per_week],
+        );
+        plans += 1;
+      }
+
+      const { rows: exceptions } = await client.query<{
+        section_id: string;
+        class_id: string;
+        subject_id: string;
+        taken: boolean;
+        periods_per_week: number | null;
+        branch_id: string;
+      }>(
+        `SELECT section_id, class_id, subject_id, taken, periods_per_week, branch_id
+           FROM section_subject WHERE section_id = ANY($1::uuid[])`,
+        [[...sectionMap.keys()]],
+      );
+      for (const x of exceptions) {
+        const subjectId = subjectMap.get(x.subject_id);
+        if (!subjectId) continue;
+        await client.query(
+          `INSERT INTO section_subject (tenant_id, branch_id, section_id, class_id, subject_id, taken, periods_per_week)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)`,
+          [x.branch_id, sectionMap.get(x.section_id), classMap.get(x.class_id), subjectId, x.taken, x.periods_per_week],
+        );
+      }
+
+      const { rowCount: terms } = await client.query(
+        `INSERT INTO academic_term (tenant_id, branch_id, academic_year, name, ordinal)
+         SELECT app_current_tenant_id(), t.branch_id, $2, t.name, t.ordinal
+           FROM academic_term t
+          WHERE t.academic_year = $1 AND t.branch_id = ANY($3::uuid[])
+         ON CONFLICT ON CONSTRAINT academic_term_unique_per_year DO NOTHING`,
+        [body.from, body.to, branchIds],
+      );
+
+      for (const branchId of branchIds) {
+        const here = classes.filter((c) => c.branch_id === branchId);
+        audit({
+          action: 'academic.year_copied',
+          entityType: 'branch',
+          entityId: branchId,
+          branchId,
+          summary: `${body.to} started from ${body.from}: ${here.length} classes with their sections and subjects`,
+          after: {
+            from: body.from,
+            to: body.to,
+            classes: here.length,
+            sections: sections.filter((s) => here.some((c) => classMap.has(c.id) && c.id === s.class_id)).length,
+            subjects: subjects.filter((s) => s.branch_id === branchId).length,
+            classSubjects: plans,
+            terms: terms ?? 0,
+          },
+        });
+      }
+    });
+
+    return this.view(tenantId, { academicYear: body.to });
   }
 
   // ---------------------------------------------------------------- helpers

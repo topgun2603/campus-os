@@ -154,3 +154,57 @@ test('a subject is ticked optional in exams from its row, and the change is sent
   await m.unmount();
 });
 
+// ------------------------------------------------------------ add a year (S4-WEB-129)
+
+const { yearsToAdd } = await import('../dist-test/settings/AcademicDialogs.js');
+
+test('the years offered are the two before the earliest and the two after the latest', () => {
+  assert.deepEqual(yearsToAdd(['2026-27']), [
+    { value: '2025-26', before: true },
+    { value: '2024-25', before: true },
+    { value: '2027-28', before: false },
+    { value: '2028-29', before: false },
+  ]);
+  assert.deepEqual(yearsToAdd(['2026-27', '2025-26']).map((y) => y.value), ['2024-25', '2023-24', '2027-28', '2028-29']);
+  assert.deepEqual(yearsToAdd(['2099-00']).map((y) => y.value), ['2098-99', '2097-98', '2100-01', '2101-02'], 'the century turns');
+});
+
+test('Add a year copies this year’s setup into the previous year, and the screen moves to it', async () => {
+  const copied = [];
+  const previous = { ...year(), academicYear: '2025-26', years: ['2026-27', '2025-26'] };
+  const source = {
+    view: async (y) => (y === '2025-26' ? previous : year()),
+    copyYear: async (from, to) => {
+      copied.push([from, to]);
+      return previous;
+    },
+  };
+  const m = await mount(source);
+  await click(m.container.querySelector('[data-action="add-year"]'));
+  await settle();
+  const d = doc.querySelector('[data-dialog="add-year"]');
+  assert.ok(d, 'the year is chosen in a dialog');
+  assert.match(d.textContent, /2025-26 \(previous\)/, 'the previous year is offered first');
+  assert.equal(d.querySelector('[data-action="copy-setup"]').getAttribute('aria-checked'), 'true', 'copying is the default');
+  await act(async () => { d.querySelector('form').requestSubmit(); });
+  await settle();
+  assert.deepEqual(copied, [['2026-27', '2025-26']]);
+  assert.equal(doc.querySelector('[data-dialog="add-year"]'), null);
+  assert.match(m.container.textContent, /2025-26/);
+  await m.unmount();
+});
+
+test('Add a year without copying opens an empty year that is in the picker until something is added', async () => {
+  const source = { view: async () => year(), copyYear: async () => assert.fail('nothing is copied') };
+  const m = await mount(source);
+  await click(m.container.querySelector('[data-action="add-year"]'));
+  await settle();
+  const d = doc.querySelector('[data-dialog="add-year"]');
+  await click(d.querySelector('[data-action="copy-setup"]'));
+  assert.ok(d.querySelector('[data-part="empty-year"]'), 'it says the year starts empty');
+  await act(async () => { d.querySelector('form').requestSubmit(); });
+  await settle();
+  assert.match(m.container.textContent, /2025-26/);
+  assert.doesNotMatch(m.container.textContent, /Grade 6/, 'none of this year’s classes are shown in it');
+  await m.unmount();
+});

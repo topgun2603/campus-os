@@ -8401,6 +8401,17 @@
       "notes": "Owner, 2026-11-17: \"can teacher enter the exam marks in their apps\" - \"Yes, absolutely\". API: GET /v1/exams/marking (listMyMarking, exams_grading W) lists every signed-off paper of the newest year in a subject the timetable has the caller teach to a section of its class, with those sections and how many of their children have a mark, open sheets first; entering is the web's PUT /v1/exams/papers/{id}/marks, which is replay-safe. App: Marks from the teacher app, the list, and a mark sheet per paper with a numeric field per child, Absent, a section filter, inline refusal of a mark above the total, Save of only the changed rows in one PUT, and marks kept on the phone without signal. Tests: exam-marking-api.test.mjs (API), apps/mobile/test/teacher."
     },
     {
+      "id": "S4-WEB-129",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Add an academic year, earlier or later, started from this year's setup or empty",
+      "deps": [
+        "S4-API-120"
+      ],
+      "notes": "Owner, 2026-11-17: \"can we create previous year ?\" - \"Yes, add year\". A year existed only once a class, subject or term was in it, and those could be added only to a year the picker already showed. API: POST /v1/academic/years/copy (copyAcademicYear, roles_audit W) copies the source year's active classes, their active sections (room, seats), active subjects (optional in exams kept) with each class's periods a week and each section's own subjects, and terms by name - not term dates, class teachers or children - all or nothing, refused when the year already has classes at a campus, audited per campus (academic.year_copied). Console: Add a year beside the year picker opens a dialog offering the two years before the earliest and two after the latest; copying is the default, otherwise the screen opens the empty year and the first class, subject or term saves it. Students stay in their current sections: marks for a past year against children are a separate question. Tests: academic-year-copy-api.test.mjs, academic-sections.test.mjs."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",
