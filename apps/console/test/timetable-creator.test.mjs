@@ -299,9 +299,56 @@ test('the curriculum: a subject a class does not take is not offered, and stays 
   assert.ok(notTaken.hasAttribute('data-not-taken'), 'Grade 8 does not take Science');
   assert.equal(notTaken.tagName, 'SPAN', 'nothing to type into');
   assert.match(notTaken.getAttribute('title'), /Grade 8 does not take Science.*Academic settings/);
+  // One class at a time: Grade 9 is chosen from the rail.
+  await click(m.q('[data-action="pick-class"][data-class="c9"]'));
+  await settle();
   const taken = m.q('[data-cell="c9:sci"]');
   assert.equal(taken.tagName, 'INPUT', 'Grade 9 takes it, with no periods yet');
   assert.equal(taken.value, '');
+  await m.unmount();
+});
+
+test('the curriculum, one class at a time: the rail keeps every total, + and − change a count, unsaved work is marked', async () => {
+  const source = fakeSource();
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'curriculum');
+  assert.ok(m.q('[data-part="class-editor"][data-class="c8"]'), 'the first class is open');
+  assert.ok(!m.q('[data-cell="c9:math"]'), 'only the chosen class has boxes');
+  assert.equal(m.all('[data-action="pick-class"]').length, 2, 'every class is in the rail');
+
+  await click(m.q('[aria-label="One period more of Mathematics"]'));
+  assert.equal(m.q('[data-cell="c8:math"]').value, '4');
+  assert.ok(m.q('[data-action="pick-class"][data-class="c8"] [data-part="unsaved"]'), 'the rail says it is not saved');
+  await click(m.q('[aria-label="One period fewer of English"]'));
+  assert.equal(m.q('[data-cell="c8:eng"]').value, '1');
+
+  // Moving to another class and back keeps what was typed.
+  await click(m.q('[data-action="pick-class"][data-class="c9"]'));
+  await click(m.q('[data-action="pick-class"][data-class="c8"]'));
+  await settle();
+  assert.equal(m.q('[data-cell="c8:math"]').value, '4');
+  await click(m.q('[data-class="c8"] [data-action="save-class"]'));
+  await settle();
+  assert.deepEqual(source.calls.setClass, [
+    { classId: 'c8', cells: [{ subjectId: 'math', periodsPerWeek: 4 }, { subjectId: 'eng', periodsPerWeek: 1 }], applyToAllSections: true },
+  ]);
+  await m.unmount();
+});
+
+test('the curriculum: copy one class to others sends each only what differs, for the subjects it takes', async () => {
+  const source = fakeSource();
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'curriculum');
+  await click(m.q('[data-action="copy-class"]'));
+  await settle();
+  assert.ok(window.document.querySelector('[data-dialog="copy-class"]'), 'the choice opens in a dialog');
+  assert.ok(m.q('[data-action="copy-confirm"]').disabled, 'nothing chosen yet');
+  await click(m.q('[data-copy-target="c9"]'));
+  await click(m.q('[data-action="copy-confirm"]'));
+  await settle();
+  assert.deepEqual(source.calls.setClass, [
+    { classId: 'c9', cells: [{ subjectId: 'math', periodsPerWeek: 3 }, { subjectId: 'eng', periodsPerWeek: 2 }], applyToAllSections: true },
+  ]);
   await m.unmount();
 });
 
@@ -648,6 +695,8 @@ test('sections: a class with sections that differ says how many, and the others 
   await go(m, 'curriculum');
   assert.equal(m.q('[data-class="c8"] [data-part="sections-differ"]').textContent, '1 section differs');
   assert.ok(!m.q('[data-class="c9"] [data-part="sections-differ"]'));
+  await click(m.q('[data-action="pick-class"][data-class="c9"]'));
+  await settle();
   assert.ok(m.q('[data-class="c9"] [data-action="sections"]'), 'every class with a section has the button');
   await m.unmount();
 });

@@ -8290,6 +8290,17 @@
       "notes": "Owner, 2026-11-16: \"we need to assign a teacher as class teacher how can we do that now\". section.class_teacher_id and PATCH /v1/academic/sections/:id already existed; no screen set it. GET /v1/academic/sections/:id/class-teacher-options (roles_audit R) lists active staff of the section's campus who can sign in - class_teacher_id names a login - teaching staff first, each with whether they hold the class teacher role there and which other sections of the year they lead, plus the school's class_teacher role id. The edit section dialog gets a searchable picker; saving sets the teacher, then, when the teacher lacks the role and the box is ticked, grants it with own_sections at the campus through POST /v1/people/:userId/grants, so the people screen's no-escalation rule still decides. A refused grant leaves the pick saved and says why. Tested in class-teacher-options-api.test.mjs."
     },
     {
+      "id": "S4-WEB-122",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Subjects per class, one class at a time: a rail of classes with their totals, the chosen class's subjects as rows, and copy to other classes",
+      "deps": [
+        "S4-WEB-51"
+      ],
+      "notes": "Owner, 2026-11-16, with a screenshot of Sairam's 23-subject grid: \"the page is not correctly aligned, how can present this user friendly\". Every subject as a column for every class made a sheet of dashes that only worked scrolled sideways, with the class and its total out of view. The creator's second step now lists every class on the left with its total, a sections-differ note and an unsaved mark; the chosen class shows only the subjects it takes, as rows with a count and - and + buttons, the ones it does not take as chips naming Academic settings; Sections and Save class sit under it. Copy to other classes gives chosen classes the same counts for the subjects they also take, keeping sections with their own say. No API change. Tested in timetable-creator.test.mjs."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",

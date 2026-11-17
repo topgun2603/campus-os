@@ -625,6 +625,51 @@ function CurriculumStep({
   const askClass = ask ? curriculum.classes.find((k) => k.id === ask.classId) : undefined;
   const sectionsClass = sectionsFor ? curriculum.classes.find((k) => k.id === sectionsFor) : undefined;
 
+  /*
+   * One class at a time (owner, 2026-11-16: "the page is not correctly
+   * aligned"). Every subject as a column for every class made a 23-column
+   * sheet of dashes that only worked by scrolling sideways, with the class
+   * name and its total out of sight. The rail keeps every class's total in
+   * view; the panel holds only the subjects the chosen class takes.
+   */
+  const [picked, setPicked] = useState(() => curriculum.classes[0]?.id ?? '');
+  const current = curriculum.classes.find((k) => k.id === picked) ?? curriculum.classes[0];
+  const [copying, setCopying] = useState(false);
+  const [copyTo, setCopyTo] = useState<Set<string>>(new Set());
+  const totalOf = (classId: string) => curriculum.subjects.reduce((n, s) => n + (draft.get(key(classId, s.id)) ?? 0), 0);
+  const dirtyOf = (classId: string) =>
+    curriculum.subjects.some((s) => (draft.get(key(classId, s.id)) ?? null) !== (saved.get(key(classId, s.id)) ?? null));
+  const setCell = (classId: string, subjectId: string, value: number | null) =>
+    setDraft((d) => new Map(d).set(key(classId, subjectId), value === null || value <= 0 ? null : Math.min(Math.round(value), 60)));
+  const saveClass = (classId: string) => {
+    const cells = curriculum.subjects
+      .filter((s) => (draft.get(key(classId, s.id)) ?? null) !== (saved.get(key(classId, s.id)) ?? null))
+      .map((s) => ({ subjectId: s.id, periodsPerWeek: draft.get(key(classId, s.id)) ?? null }));
+    if (exceptionsOf(classId, cells.map((x) => x.subjectId)).length > 0) setAsk({ classId, cells });
+    else void save(classId, cells, true);
+  };
+  // This class's periods onto the others: each target gets the subjects it
+  // takes too, and keeps any section that has its own say on them.
+  const copy = async (fromId: string, targets: readonly string[]) => {
+    setCopying(false);
+    setError('');
+    try {
+      for (const target of targets) {
+        const cells = curriculum.subjects
+          .filter((s) => saved.has(key(fromId, s.id)) && saved.has(key(target, s.id)))
+          .map((s) => ({ subjectId: s.id, periodsPerWeek: draft.get(key(fromId, s.id)) ?? null }))
+          .filter((x) => x.periodsPerWeek !== (saved.get(key(target, x.subjectId)) ?? null));
+        if (cells.length === 0) continue;
+        setBusy(target);
+        await onSave(target, cells, exceptionsOf(target, cells.map((x) => x.subjectId)).length === 0);
+      }
+    } catch (e) {
+      setError(failureText(t, e, c.failed));
+    } finally {
+      setBusy('');
+    }
+  };
+
   if (curriculum.classes.length === 0) {
     return (
       <Card pad="default" data-panel="curriculum">
@@ -640,115 +685,236 @@ function CurriculumStep({
         <CardDescription>{c.curriculumLead}</CardDescription>
       </div>
       {error ? <p className="m-0 text-meta text-destructive" data-part="curriculum-error">{error}</p> : null}
-      <div className="overflow-x-auto rounded-inner border border-border">
-        <table className="w-full min-w-[720px] border-collapse text-body" data-part="curriculum-grid">
-          <thead>
-            <tr className="bg-muted/60">
-              <th className="sticky left-0 bg-muted p-2.5 text-left text-meta font-semibold">{c.classCol}</th>
-              {curriculum.subjects.map((s) => {
-                const col = colourOf(subjectIds, s.id);
-                return (
-                  <th key={s.id} className="p-2 text-center text-meta font-semibold" title={s.name}>
-                    <span className="inline-block rounded-chip px-2 py-0.5" style={{ background: col.bg, color: col.ink }}>
-                      {s.code}
+      <div className="grid gap-4 md:grid-cols-[230px_minmax(0,1fr)]" data-part="curriculum-layout">
+        {/* Every class, with its week at a glance: the one to fix next is findable without scrolling. */}
+        <nav aria-label={c.classesRail} className="flex max-h-[40vh] flex-col gap-1 overflow-y-auto pr-1 md:max-h-[70vh]" data-part="class-rail">
+          {curriculum.classes.map((k) => {
+            const total = totalOf(k.id);
+            const over = weekSlots > 0 && total > weekSlots;
+            const differ = new Set(exceptionsOf(k.id).map((x) => x.sectionId)).size;
+            const chosen = current?.id === k.id;
+            return (
+              <button
+                key={k.id}
+                type="button"
+                onClick={() => setPicked(k.id)}
+                aria-current={chosen ? 'true' : undefined}
+                className={cn(
+                  'flex w-full flex-col gap-0.5 rounded-inner border px-3 py-2 text-left transition-colors',
+                  chosen ? 'border-primary bg-accent' : 'border-transparent hover:bg-muted/60',
+                  over && 'border-destructive/40 bg-[#FFF1F2]',
+                )}
+                data-class={k.id}
+                data-action="pick-class"
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate text-row-title font-semibold">{k.name}</span>
+                  <span className={cn('shrink-0 text-meta font-semibold tabular-nums', over ? 'text-destructive' : 'text-muted-foreground')} data-part="class-total">
+                    {weekSlots ? (over ? c.over(total, weekSlots) : c.fits(total, weekSlots)) : total}
+                  </span>
+                </span>
+                <span className="flex flex-wrap items-center gap-x-2 text-meta text-muted-foreground">
+                  {c.sectionsOf(k.sections)}
+                  {differ > 0 ? (
+                    <span className="font-semibold text-[#B45309]" data-part="sections-differ">
+                      {c.sectionsDiffer(differ)}
                     </span>
-                  </th>
-                );
-              })}
-              <th className="p-2 text-left text-meta font-semibold">{c.total}</th>
-              <th className="p-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {curriculum.classes.map((k) => {
-              const total = curriculum.subjects.reduce((n, s) => n + (draft.get(key(k.id, s.id)) ?? 0), 0);
-              const over = weekSlots > 0 && total > weekSlots;
-              const dirty = curriculum.subjects.some((s) => (draft.get(key(k.id, s.id)) ?? null) !== (saved.get(key(k.id, s.id)) ?? null));
-              const pct = weekSlots ? Math.min(100, Math.round((total / weekSlots) * 100)) : 0;
-              return (
-                <tr key={k.id} className={cn('border-t border-border', over && 'bg-[#FFF1F2]')} data-class={k.id}>
-                  <th scope="row" className="sticky left-0 bg-card p-2.5 text-left">
-                    <span className="block text-row-title font-semibold">{k.name}</span>
-                    <span className="block text-meta text-muted-foreground">{c.sectionsOf(k.sections)}</span>
-                    {exceptionsOf(k.id).length > 0 ? (
-                      <span className="block text-meta font-semibold text-[#B45309]" data-part="sections-differ">
-                        {c.sectionsDiffer(new Set(exceptionsOf(k.id).map((x) => x.sectionId)).size)}
-                      </span>
-                    ) : null}
-                  </th>
-                  {curriculum.subjects.map((s) => (
-                    <td key={s.id} className="p-1.5 text-center">
-                      {/* Only a pair Academic settings made can be given periods (S4-WEB-84). */}
-                      {!saved.has(key(k.id, s.id)) ? (
+                  ) : null}
+                  {dirtyOf(k.id) ? (
+                    <span className="font-semibold text-primary" data-part="unsaved">
+                      {c.unsavedClass}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {current ? (
+          (() => {
+            const k = current;
+            const total = totalOf(k.id);
+            const over = weekSlots > 0 && total > weekSlots;
+            const pct = weekSlots ? Math.min(100, Math.round((total / weekSlots) * 100)) : 0;
+            const taken = curriculum.subjects.filter((s) => saved.has(key(k.id, s.id)));
+            const notTaken = curriculum.subjects.filter((s) => !saved.has(key(k.id, s.id)));
+            const hasSections = sectionList.some((x) => x.classId === k.id);
+            return (
+              <section className="flex min-w-0 flex-col gap-3 rounded-inner border border-border p-4" data-class={k.id} data-part="class-editor">
+                <header className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="m-0 text-card-title font-bold">{k.name}</h3>
+                    <span className={cn('text-body font-semibold tabular-nums', over ? 'text-destructive' : 'text-foreground')}>
+                      {weekSlots ? (over ? c.over(total, weekSlots) : c.fits(total, weekSlots)) : total}
+                    </span>
+                  </div>
+                  <span className="block h-2 overflow-hidden rounded-full bg-muted">
+                    <motion.span
+                      className={cn('block h-full rounded-full', over ? 'bg-destructive' : 'bg-[#22C55E]')}
+                      animate={{ width: `${pct}%` }}
+                      transition={{ duration: 0.3, ease }}
+                    />
+                  </span>
+                </header>
+
+                {taken.length === 0 ? (
+                  <p className="m-0 text-body text-muted-foreground" data-part="no-subjects">
+                    {c.noSubjectsFor(k.name)}
+                  </p>
+                ) : (
+                  <ul className="m-0 flex list-none flex-col divide-y divide-border p-0" data-part="class-subjects">
+                    {taken.map((s) => {
+                      const col = colourOf(subjectIds, s.id);
+                      const value = draft.get(key(k.id, s.id)) ?? null;
+                      return (
+                        <li key={s.id} className="flex items-center gap-3 py-2">
+                          <span className="inline-block w-16 shrink-0 rounded-chip px-2 py-0.5 text-center text-meta font-semibold" style={{ background: col.bg, color: col.ink }}>
+                            {s.code}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-body">{s.name}</span>
+                          <span className="flex shrink-0 items-center gap-1">
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              disabled={!write || !value}
+                              aria-label={c.fewerPeriods(s.name)}
+                              onClick={() => setCell(k.id, s.id, (value ?? 0) - 1)}
+                            >
+                              −
+                            </Button>
+                            <input
+                              type="number"
+                              min={0}
+                              max={60}
+                              disabled={!write}
+                              aria-label={`${k.name} ${s.name}`}
+                              className="h-9 w-16 rounded-inner border border-border-strong bg-card text-center tabular-nums focus:border-primary focus:outline-none disabled:opacity-60"
+                              value={value ?? ''}
+                              onChange={(e) => setCell(k.id, s.id, e.target.value === '' ? null : Number(e.target.value))}
+                              data-cell={key(k.id, s.id)}
+                            />
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              disabled={!write || (value ?? 0) >= 60}
+                              aria-label={c.morePeriods(s.name)}
+                              onClick={() => setCell(k.id, s.id, (value ?? 0) + 1)}
+                            >
+                              +
+                            </Button>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                {/* Not offered here, and said where to change that (S4-WEB-84). */}
+                {notTaken.length > 0 ? (
+                  <div className="flex flex-col gap-1.5" data-part="not-taken">
+                    <span className="text-meta text-muted-foreground">{c.notInClass(k.name)}</span>
+                    <span className="flex flex-wrap gap-1.5">
+                      {notTaken.map((s) => (
                         <span
-                          className="inline-flex h-9 w-14 items-center justify-center rounded-inner border border-dashed border-border text-muted-foreground"
+                          key={s.id}
+                          className="rounded-chip border border-dashed border-border px-2 py-0.5 text-meta text-muted-foreground"
                           title={c.notTaken(k.name, s.name)}
                           aria-label={c.notTaken(k.name, s.name)}
                           data-cell={key(k.id, s.id)}
                           data-not-taken=""
                         >
-                          –
+                          {s.code}
                         </span>
-                      ) : (
-                      <input
-                        type="number"
-                        min={0}
-                        max={60}
-                        disabled={!write}
-                        aria-label={`${k.name} ${s.name}`}
-                        className="h-9 w-14 rounded-inner border border-border-strong bg-card text-center tabular-nums focus:border-primary focus:outline-none disabled:opacity-60"
-                        value={draft.get(key(k.id, s.id)) ?? ''}
-                        onChange={(e) => {
-                          const n = Math.round(Number(e.target.value));
-                          setDraft((d) => new Map(d).set(key(k.id, s.id), e.target.value === '' || n <= 0 ? null : Math.min(n, 60)));
-                        }}
-                        data-cell={key(k.id, s.id)}
-                      />
-                      )}
-                    </td>
-                  ))}
-                  <td className="min-w-[150px] p-2">
-                    <span className={cn('block text-meta font-semibold tabular-nums', over ? 'text-destructive' : 'text-foreground')} data-part="class-total">
-                      {weekSlots ? (over ? c.over(total, weekSlots) : c.fits(total, weekSlots)) : total}
+                      ))}
                     </span>
-                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
-                      <motion.span
-                        className={cn('block h-full rounded-full', over ? 'bg-destructive' : 'bg-[#22C55E]')}
-                        animate={{ width: `${pct}%` }}
-                        transition={{ duration: 0.3, ease }}
-                      />
-                    </span>
-                  </td>
-                  <td className="p-2 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      {sectionList.some((x) => x.classId === k.id) ? (
-                        <Button size="sm" variant="secondary" disabled={busy !== ''} onClick={() => setSectionsFor(k.id)} data-action="sections">
-                          {c.sectionsButton}
-                        </Button>
-                      ) : null}
-                      <Button
-                        size="sm"
-                        variant={dirty ? 'default' : 'secondary'}
-                        disabled={!write || !dirty || busy !== ''}
-                        onClick={() => {
-                          const cells = curriculum.subjects
-                            .filter((s) => (draft.get(key(k.id, s.id)) ?? null) !== (saved.get(key(k.id, s.id)) ?? null))
-                            .map((s) => ({ subjectId: s.id, periodsPerWeek: draft.get(key(k.id, s.id)) ?? null }));
-                          if (exceptionsOf(k.id, cells.map((x) => x.subjectId)).length > 0) setAsk({ classId: k.id, cells });
-                          else void save(k.id, cells, true);
-                        }}
-                        data-action="save-class"
-                      >
-                        {busy === k.id ? c.saving : c.saveClass}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  </div>
+                ) : null}
+
+                <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+                  {hasSections ? (
+                    <Button size="sm" variant="secondary" disabled={busy !== ''} onClick={() => setSectionsFor(k.id)} data-action="sections">
+                      {c.sectionsButton}
+                    </Button>
+                  ) : null}
+                  {write && curriculum.classes.length > 1 && taken.length > 0 ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy !== '' || dirtyOf(k.id)}
+                      title={dirtyOf(k.id) ? c.copySaveFirst : undefined}
+                      onClick={() => {
+                        setCopyTo(new Set());
+                        setCopying(true);
+                      }}
+                      data-action="copy-class"
+                    >
+                      {c.copyTo}
+                    </Button>
+                  ) : null}
+                  <Button
+                    size="sm"
+                    variant={dirtyOf(k.id) ? 'default' : 'secondary'}
+                    disabled={!write || !dirtyOf(k.id) || busy !== ''}
+                    onClick={() => saveClass(k.id)}
+                    data-action="save-class"
+                  >
+                    {busy === k.id ? c.saving : c.saveClass}
+                  </Button>
+                </footer>
+              </section>
+            );
+          })()
+        ) : null}
       </div>
+      {copying && current ? (
+        <FormDialog
+          open
+          onClose={() => setCopying(false)}
+          name="copy-class"
+          width={480}
+          title={c.copyTitle(current.name)}
+          description={c.copyLead}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setCopying(false)} data-action="copy-cancel">
+                {c.cancel}
+              </Button>
+              <Button disabled={copyTo.size === 0} onClick={() => void copy(current.id, [...copyTo])} data-action="copy-confirm">
+                {c.copyConfirm(copyTo.size)}
+              </Button>
+            </>
+          }
+        >
+          <ul className="m-0 flex list-none flex-col gap-1 p-0" data-part="copy-targets">
+            {curriculum.classes
+              .filter((x) => x.id !== current.id)
+              .map((x) => (
+                <li key={x.id}>
+                  <label className="flex items-center gap-2 rounded-inner px-2 py-1.5 text-body hover:bg-muted/60">
+                    <input
+                      type="checkbox"
+                      checked={copyTo.has(x.id)}
+                      onChange={(e) =>
+                        setCopyTo((now) => {
+                          const next = new Set(now);
+                          if (e.target.checked) next.add(x.id);
+                          else next.delete(x.id);
+                          return next;
+                        })
+                      }
+                      data-copy-target={x.id}
+                    />
+                    <span className="flex-1">{x.name}</span>
+                    <span className="text-meta tabular-nums text-muted-foreground">{weekSlots ? c.fits(totalOf(x.id), weekSlots) : totalOf(x.id)}</span>
+                  </label>
+                </li>
+              ))}
+          </ul>
+        </FormDialog>
+      ) : null}
       {ask && askClass ? (
         <FormDialog
           open

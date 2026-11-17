@@ -5949,6 +5949,18 @@ export interface Strings {
     over: (n: number, cap: number) => string;
     saveClass: string;
     sectionsDiffer: (n: number) => string;
+    /** One class at a time (owner, 2026-11-16). */
+    classesRail: string;
+    unsavedClass: string;
+    noSubjectsFor: (className: string) => string;
+    fewerPeriods: (subject: string) => string;
+    morePeriods: (subject: string) => string;
+    notInClass: (className: string) => string;
+    copyTo: string;
+    copySaveFirst: string;
+    copyTitle: (className: string) => string;
+    copyLead: string;
+    copyConfirm: (n: number) => string;
     sectionsButton: string;
     sectionsTitle: (className: string) => string;
     sectionsLead: string;
@@ -12949,6 +12961,18 @@ const en: Strings = {
     over: (n, cap) => `${n} of ${cap}: too many`,
     saveClass: 'Save class',
     sectionsDiffer: (n) => (n === 1 ? '1 section differs' : `${n} sections differ`),
+    classesRail: 'Classes',
+    unsavedClass: 'Unsaved',
+    noSubjectsFor: (k) => `${k} takes no subjects yet. Tick its subjects in Academic settings first.`,
+    fewerPeriods: (s) => `One period fewer of ${s}`,
+    morePeriods: (s) => `One period more of ${s}`,
+    notInClass: (k) => `Not taken by ${k} - tick them in Academic settings to give them periods:`,
+    copyTo: 'Copy to other classes',
+    copySaveFirst: 'Save this class first.',
+    copyTitle: (k) => `Copy ${k}'s periods`,
+    copyLead:
+      'Each class you choose gets the same periods for the subjects it also takes. Sections that have their own periods keep them.',
+    copyConfirm: (n) => (n === 1 ? 'Copy to 1 class' : `Copy to ${n} classes`),
     sectionsButton: 'Sections',
     sectionsTitle: (k) => `${k}: subjects and periods by section`,
     sectionsLead: 'Untick a subject a section does not take, or type its own periods a week. A blank box follows the class.',
@@ -20037,6 +20061,18 @@ const hi: Strings = {
     over: (n, cap) => `${cap} में से ${n}: बहुत ज़्यादा`,
     saveClass: 'कक्षा सहेजें',
     sectionsDiffer: (n) => `${n} सेक्शन अलग`,
+    classesRail: 'कक्षाएँ',
+    unsavedClass: 'सहेजा नहीं',
+    noSubjectsFor: (k) => `${k} में अभी कोई विषय नहीं है। पहले शैक्षणिक सेटिंग्स में उसके विषय चुनें।`,
+    fewerPeriods: (s) => `${s} का एक पीरियड कम`,
+    morePeriods: (s) => `${s} का एक पीरियड ज़्यादा`,
+    notInClass: (k) => `${k} ये विषय नहीं पढ़ती - पीरियड देने के लिए इन्हें शैक्षणिक सेटिंग्स में चुनें:`,
+    copyTo: 'दूसरी कक्षाओं में कॉपी करें',
+    copySaveFirst: 'पहले यह कक्षा सहेजें।',
+    copyTitle: (k) => `${k} के पीरियड कॉपी करें`,
+    copyLead:
+      'चुनी गई हर कक्षा को उन विषयों के वही पीरियड मिलेंगे जो वह भी पढ़ती है। जिन सेक्शन के अपने पीरियड हैं, वे बने रहेंगे।',
+    copyConfirm: (n) => `${n} कक्षाओं में कॉपी करें`,
     sectionsButton: 'सेक्शन',
     sectionsTitle: (k) => `${k}: सेक्शन के अनुसार विषय और पीरियड`,
     sectionsLead: 'जो विषय सेक्शन नहीं पढ़ता उसका निशान हटाएँ, या सप्ताह के अपने पीरियड लिखें। खाली खाना कक्षा जैसा रहता है।',
