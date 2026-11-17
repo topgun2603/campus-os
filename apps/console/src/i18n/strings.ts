@@ -1253,6 +1253,14 @@ export interface Strings {
     runOutOfReach: string;
     runFailed: string;
     addStaff: string;
+    /** The register's spreadsheet import (S4-WEB-120). */
+    importStaff: string;
+    importTitle: string;
+    importLead: string;
+    importTemplate: string;
+    importCommit: (n: number) => string;
+    importDone: (n: number) => string;
+    importClose: string;
     editStaff: string;
     markStatus: string;
     deleteStaff: string;
@@ -7319,6 +7327,14 @@ const en: Strings = {
     runOutOfReach: 'This run is for a campus your role does not cover.',
     runFailed: 'This run could not be opened.',
     addStaff: 'Add staff',
+    importStaff: 'Import staff',
+    importTitle: 'Import staff from a spreadsheet',
+    importLead:
+      'CSV or Excel, one person per row. Check the file first: every problem is listed by line, and nothing is saved until the whole file is clean.',
+    importTemplate: 'Download template',
+    importCommit: (n) => `Import ${n} ${n === 1 ? 'person' : 'people'}`,
+    importDone: (n) => `${n} ${n === 1 ? 'person' : 'people'} added to the register.`,
+    importClose: 'Close',
     editStaff: 'Edit',
     markStatus: 'Mark left or on leave',
     deleteStaff: 'Delete entry',
@@ -14382,6 +14398,14 @@ const hi: Strings = {
     runOutOfReach: 'यह चक्र ऐसे परिसर का है जो आपकी भूमिका में शामिल नहीं है।',
     runFailed: 'यह चक्र खुल नहीं सका।',
     addStaff: 'स्टाफ़ जोड़ें',
+    importStaff: 'स्टाफ़ आयात करें',
+    importTitle: 'स्प्रेडशीट से स्टाफ़ आयात करें',
+    importLead:
+      'CSV या Excel, हर पंक्ति में एक व्यक्ति। पहले फ़ाइल जाँचें: हर समस्या पंक्ति के साथ दिखेगी, और पूरी फ़ाइल सही होने तक कुछ भी सहेजा नहीं जाएगा।',
+    importTemplate: 'टेम्पलेट डाउनलोड करें',
+    importCommit: (n) => `${n} लोगों को आयात करें`,
+    importDone: (n) => `${n} लोग रजिस्टर में जोड़े गए।`,
+    importClose: 'बंद करें',
     editStaff: 'संपादित करें',
     markStatus: 'छोड़ा या छुट्टी पर चिह्नित करें',
     deleteStaff: 'प्रविष्टि हटाएँ',

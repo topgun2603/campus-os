@@ -25,7 +25,9 @@ import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
+import { ScopeService } from '../authz/scope.service';
 import { StaffService } from './staff.service';
+import { StaffImportResult, ImportStaff, StaffImportService } from './staff-import';
 import {
   AddPayslip,
   CreatePayrollRun,
@@ -84,7 +86,11 @@ const NOT_THIS_CAMPUS = 'No write access, or a campus the caller does not work a
 @ApiTags('staff')
 @Controller({ path: 'staff', version: '1' })
 export class StaffController {
-  constructor(private readonly staff: StaffService) {}
+  constructor(
+    private readonly staff: StaffService,
+    private readonly imports: StaffImportService,
+    private readonly scope: ScopeService,
+  ) {}
 
   @Get()
   @RequirePermission({ module: 'staff_hr_payroll', level: 'R' })
@@ -120,6 +126,36 @@ export class StaffController {
   @ApiForbiddenResponse({ description: NOT_THIS_CAMPUS })
   add(@Body() body: CreateStaff): Promise<{ id: string }> {
     return this.staff.create(body);
+  }
+
+  /*
+   * The school's own spreadsheet of staff (S4-WEB-120). The import the
+   * platform's import centre runs for a school (S4-PLT-29), now open to the
+   * school itself: the same rows, the same all-or-nothing contract, the same
+   * dry run. What a school adds is reach - a campus clerk imports onto their
+   * own campus only, and a row elsewhere refuses the file.
+   */
+  @Post('import')
+  @HttpCode(200)
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'importStaff',
+    summary: 'A spreadsheet of staff, all of it or none of it',
+    description:
+      'Rows carry the campus by name or code. With dryRun the same work runs and is rolled back, ' +
+      'so a preview is the real validation. Any problem anywhere rolls the whole file back and every ' +
+      'problem is returned at once, by line.\n\n' +
+      'A row on a campus whose staff the caller does not manage is one of those problems, so the file ' +
+      'is refused and nothing is written. A row with no campus goes to the only campus the caller can ' +
+      'place staff on, and is a problem when there is more than one.',
+  })
+  @ApiOkResponse({ type: StaffImportResult })
+  @ApiForbiddenResponse({ description: 'No write access to staff.' })
+  async importStaff(@Body() body: ImportStaff, @Req() request: Request): Promise<StaffImportResult> {
+    const { tenantId, userId } = who(request);
+    const reach = await this.scope.staffScope(tenantId, userId);
+    return this.imports.importStaff(body.rows, body.dryRun ?? false, reach);
   }
 
   /*

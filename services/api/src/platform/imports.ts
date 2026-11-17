@@ -33,7 +33,7 @@ import { BulkGuardianResult } from '../app-access/app-access.dto';
 import { DatabaseService } from '../database/database.service';
 import { currentContext, runInTenantContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
-import { ImportProblem, ImportResult, ImportStaffRow, StaffImportService } from '../staff/staff-import';
+import { ImportProblem, StaffImportResult, ImportStaffRow, StaffImportService } from '../staff/staff-import';
 import { ImportStudentRow } from '../students/students.dto';
 import { StudentsService } from '../students/students.service';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
@@ -81,7 +81,7 @@ export class ParentsBody {
   @ApiPropertyOptional({ default: false, description: 'Send each new parent a welcome text.' }) @IsOptional() @IsBoolean() sendWelcome?: boolean;
 }
 
-export class PlatformImportResult extends ImportResult {
+export class PlatformImportResult extends StaffImportResult {
   @ApiProperty({ format: 'uuid', description: 'The support visit this ran under.' }) visitId!: string;
 }
 

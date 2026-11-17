@@ -8268,6 +8268,17 @@
       "notes": "Owner, 2026-11-16: \"give options like apply to all sections to the class or enter time table for individual\" sections. Curriculum step: each class row shows how many sections differ and opens a Sections dialog (sections x the class's subjects; each cell follows the class, takes its own periods, or is not taken). Saving a class whose changed subjects have section exceptions asks: apply to all sections, or keep the sections' own. plan() and subjectBalance() count each section's own subjects, so a section that does not take a subject gets no lesson or teacher for it. Forms in dialogs; English and Hindi."
     },
     {
+      "id": "S4-WEB-120",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "A school imports its own staff from a spreadsheet, as the platform's import centre already could",
+      "deps": [
+        "S4-PLT-29"
+      ],
+      "notes": "Owner, 2026-11-16: \"bulk import for staff is available in platform admin, but its not available for school admin\". POST /v1/staff/import (staff_hr_payroll W) runs S4-PLT-29's staff import inside the school: all or nothing, dryRun as the real validation, audited staff.imported. Adds reach: a row on a campus whose staff the caller does not manage is a problem by line and refuses the file, and a row with no campus goes to the only campus the caller can place staff on. The platform path passes no reach and is unchanged. The response is StaffImportResult, renamed from ImportResult, which collided with settlement recon's schema. Console: Import staff beside Add staff on the register, CSV or Excel, reusing the import centre's columns, template and reader. Tested in staff-import-api.test.mjs."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",

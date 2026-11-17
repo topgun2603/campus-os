@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
 import { DatabaseService } from '../database/database.service';
+import { staffWithin, type StaffScope } from '../authz/scope.service';
 
 /**
  * A spreadsheet of staff, all of it or none of it (S4-PLT-29) - the staff
@@ -41,14 +42,14 @@ export class ImportProblem {
   @ApiProperty() message!: string;
 }
 
-export class ImportResult {
+export class StaffImportResult {
   @ApiProperty() committed!: boolean;
   @ApiProperty() created!: number;
   @ApiProperty({ type: [ImportProblem] }) problems!: ImportProblem[];
 }
 
 class Unwound extends Error {
-  constructor(readonly result: ImportResult) {
+  constructor(readonly result: StaffImportResult) {
     super('import unwound');
   }
 }
@@ -73,13 +74,25 @@ export function dayFrom(raw: string): string | null {
 export class StaffImportService {
   constructor(private readonly db: DatabaseService) {}
 
-  async importStaff(rows: readonly ImportStaffRow[], dryRun: boolean): Promise<ImportResult> {
+  /**
+   * reach is the caller's campus reach on staff (ScopeService.staffScope),
+   * given when a school imports its own register (S4-WEB-120). A row on a
+   * campus outside it is a problem against its line, like any other, so the
+   * file is refused and nothing is written - the rule the student import
+   * keeps. Left out by the platform's import centre, which works inside a
+   * support visit and reaches the whole school.
+   *
+   * A row with no campus goes to the only campus the caller can place staff
+   * on: the school's only campus, or a campus clerk's own.
+   */
+  async importStaff(rows: readonly ImportStaffRow[], dryRun: boolean, reach?: StaffScope): Promise<StaffImportResult> {
     if (rows.length === 0) return { committed: false, created: 0, problems: [] };
     try {
       return await this.db.mutate(async (client, audit) => {
         const problems: ImportProblem[] = [];
         const note = (row: ImportStaffRow, message: string) => problems.push({ line: row.line, key: row.employeeNo, message });
         const branches = (await client.query<{ id: string; name: string; code: string }>('SELECT id, name, code FROM branch WHERE status <> \'closed\' ORDER BY created_at')).rows;
+        const placeable = reach ? branches.filter((b) => staffWithin(reach, b.id)) : branches;
         const seen = new Set<string>();
         let created = 0;
         const today = new Date().toISOString().slice(0, 10);
@@ -116,9 +129,20 @@ export class StaffImportService {
             continue;
           }
           const wanted = row.campus?.trim().toLowerCase();
-          const branch = wanted ? branches.find((b) => b.name.toLowerCase() === wanted || b.code.toLowerCase() === wanted) : branches.length === 1 ? branches[0] : undefined;
+          const branch = wanted ? branches.find((b) => b.name.toLowerCase() === wanted || b.code.toLowerCase() === wanted) : placeable.length === 1 ? placeable[0] : undefined;
           if (!branch) {
-            note(row, wanted ? `No open campus called "${row.campus}".` : 'This school has more than one campus: say which.');
+            note(
+              row,
+              wanted
+                ? `No open campus called "${row.campus}".`
+                : placeable.length === 0
+                  ? 'You cannot add staff on any campus of this school.'
+                  : 'This school has more than one campus: say which.',
+            );
+            continue;
+          }
+          if (reach && !staffWithin(reach, branch.id)) {
+            note(row, `You cannot add staff at ${branch.name}: it is not a campus you manage staff for.`);
             continue;
           }
           await client.query('SAVEPOINT row_start');
@@ -137,7 +161,7 @@ export class StaffImportService {
           }
         }
 
-        const result: ImportResult = { committed: !dryRun && problems.length === 0, created: problems.length === 0 ? created : 0, problems };
+        const result: StaffImportResult = { committed: !dryRun && problems.length === 0, created: problems.length === 0 ? created : 0, problems };
         if (dryRun || problems.length > 0) throw new Unwound(result);
         audit({
           action: 'staff.imported',

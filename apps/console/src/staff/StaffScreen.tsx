@@ -12,6 +12,7 @@ import {
   Plus,
   Smartphone,
   Trash2,
+  Upload,
   UserMinus,
   Users,
   X,
@@ -57,6 +58,7 @@ import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { SalaryComponents } from './SalaryComponents.js';
+import { ImportStaff } from './ImportStaff.js';
 import { DraftEveryone } from './PayrollDraft.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -180,6 +182,11 @@ export function StaffScreen({ source }: StaffScreenProps) {
   const [addSignal, setAddSignal] = useState(0);
   const [runSignal, setRunSignal] = useState(0);
   const [componentSignal, setComponentSignal] = useState(0);
+  // The spreadsheet import (S4-WEB-120), and a key that remounts the register
+  // once people have landed so it shows them.
+  const [importing, setImporting] = useState(false);
+  const [registerKey, setRegisterKey] = useState(0);
+  const importStaff = source.importStaff?.bind(source);
   // Shaping the salary structure is Admin on payroll (S4-API-95). Unknown
   // modules show the tab, and the server's 403 is the no-permission state.
   const modules = useModules();
@@ -192,10 +199,18 @@ export function StaffScreen({ source }: StaffScreenProps) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="cos-type-page-title m-0">{t.hr.title}</h1>
         {tab === 'register' ? (
-          <Button onClick={() => setAddSignal((n) => n + 1)}>
-            <Plus aria-hidden="true" />
-            {t.hr.addStaff}
-          </Button>
+          <span className="flex flex-wrap items-center gap-2">
+            {importStaff ? (
+              <Button variant="secondary" data-part="import-staff-open" onClick={() => setImporting(true)}>
+                <Upload aria-hidden="true" />
+                {t.hr.importStaff}
+              </Button>
+            ) : null}
+            <Button onClick={() => setAddSignal((n) => n + 1)}>
+              <Plus aria-hidden="true" />
+              {t.hr.addStaff}
+            </Button>
+          </span>
         ) : tab === 'payroll' ? (
           <Button onClick={() => setRunSignal((n) => n + 1)}>
             <Plus aria-hidden="true" />
@@ -258,7 +273,17 @@ export function StaffScreen({ source }: StaffScreenProps) {
       />
 
       {tab === 'register' ? (
-        <Register source={source} addSignal={addSignal} onChanged={refresh} />
+        <Register key={registerKey} source={source} addSignal={addSignal} onChanged={refresh} />
+      ) : null}
+      {importing && importStaff ? (
+        <ImportStaff
+          source={{ ...source, importStaff }}
+          onClose={() => setImporting(false)}
+          onImported={() => {
+            refresh();
+            setRegisterKey((k) => k + 1);
+          }}
+        />
       ) : null}
       {tab === 'payroll' ? <Payroll source={source} runSignal={runSignal} onChanged={refresh} /> : null}
       {tab === 'leave' ? <Leave source={source} onChanged={refresh} /> : null}

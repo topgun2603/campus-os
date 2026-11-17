@@ -24601,6 +24601,24 @@
         ],
         "type": "object"
       },
+      "ImportStaff": {
+        "properties": {
+          "dryRun": {
+            "default": false,
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportStaffRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
       "ImportStaffRow": {
         "properties": {
           "campus": {
@@ -50047,6 +50065,28 @@
           "documentTypes",
           "genders",
           "bloodGroups"
+        ],
+        "type": "object"
+      },
+      "StaffImportResult": {
+        "properties": {
+          "committed": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "number"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ImportProblem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "committed",
+          "created",
+          "problems"
         ],
         "type": "object"
       },
@@ -97161,6 +97201,47 @@
           }
         ],
         "summary": "The staff form’s dropdowns, from the school’s Settings lists",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/import": {
+      "post": {
+        "description": "Rows carry the campus by name or code. With dryRun the same work runs and is rolled back, so a preview is the real validation. Any problem anywhere rolls the whole file back and every problem is returned at once, by line.\n\nA row on a campus whose staff the caller does not manage is one of those problems, so the file is refused and nothing is written. A row with no campus goes to the only campus the caller can place staff on, and is a problem when there is more than one.",
+        "operationId": "importStaff",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportStaff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffImportResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to staff."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A spreadsheet of staff, all of it or none of it",
         "tags": [
           "staff"
         ]

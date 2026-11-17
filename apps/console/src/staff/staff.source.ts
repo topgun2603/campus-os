@@ -28,6 +28,8 @@ export type UpdateStaff = components['schemas']['UpdateStaff'];
 export type StaffDocument = components['schemas']['StaffDocument'];
 export type StaffFormOptions = components['schemas']['StaffFormOptions'];
 export type StaffFormOption = components['schemas']['StaffFormOption'];
+export type StaffImportRow = components['schemas']['ImportStaffRow'];
+export type StaffImportResult = components['schemas']['StaffImportResult'];
 
 /*
  * The statuses the contract actually declares, not a `string`.
@@ -76,6 +78,12 @@ export interface StaffSource {
   register(query: StaffQuery): Promise<StaffPage>;
   /** Adds somebody to the register (S3-API-61 reuses POST /v1/staff). Answers with the new id. */
   addStaff(body: CreateStaff): Promise<{ id: string }>;
+  /**
+   * A spreadsheet of staff, all or nothing (S4-WEB-120). With dryRun the
+   * import runs and is rolled back, so the preview is the server's verdict.
+   * Optional so a source without it hides the button rather than breaking.
+   */
+  importStaff?(rows: StaffImportRow[], dryRun: boolean): Promise<StaffImportResult>;
   /** The Settings lists the add and edit dialog chooses from (S4-API-77). */
   formOptions(): Promise<StaffFormOptions>;
   /** The path of a person's photograph, versioned so a new one is a new key. Fetch it with the token. */
@@ -181,6 +189,12 @@ export function apiStaffSource(client: ApiClient): StaffSource {
           },
         },
       });
+      return ok(r.data, r.response);
+    },
+
+    async importStaff(rows, dryRun) {
+      const r = await client.POST('/v1/staff/import', { body: { rows, dryRun } });
+      if (!r.response.ok) throw await refusal(r);
       return ok(r.data, r.response);
     },
 
