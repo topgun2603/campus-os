@@ -5892,6 +5892,23 @@ export interface Strings {
     noTeacherDays: string;
     dayCount: (day: string, before: number, after: number) => string;
     close: string;
+    /** The timetable as a PDF, a page a class or teacher (S4-WEB-126). */
+    downloadPdf: string;
+    pdfTitle: string;
+    pdfLead: string;
+    pdfKind: string;
+    pdfClasses: (n: number) => string;
+    pdfTeachers: (n: number) => string;
+    pdfWhich: string;
+    pdfAllClasses: (n: number) => string;
+    pdfAllTeachers: (n: number) => string;
+    pdfPages: (n: number) => string;
+    pdfCancel: string;
+    sheetClass: (label: string) => string;
+    sheetTeacher: (name: string) => string;
+    sheetPeriod: string;
+    sheetPeriods: (n: number) => string;
+    sheetPrinted: (date: string) => string;
     unchanged: string;
     commit: string;
     committing: string;
@@ -12941,6 +12958,22 @@ const en: Strings = {
     noTeacherDays: 'Every teacher keeps the same number of classes on each day.',
     dayCount: (day, before, after) => `${day} ${before} → ${after}`,
     close: 'Close',
+    downloadPdf: 'Download PDF',
+    pdfTitle: 'Download the timetable as a PDF',
+    pdfLead: 'One page for each class or teacher. Your browser’s print window opens next: choose Save as PDF as the destination.',
+    pdfKind: 'Timetables for',
+    pdfClasses: (n) => `Classes (${n})`,
+    pdfTeachers: (n) => `Teachers (${n})`,
+    pdfWhich: 'Which',
+    pdfAllClasses: (n) => `All ${n} classes`,
+    pdfAllTeachers: (n) => `All ${n} teachers`,
+    pdfPages: (n) => (n === 1 ? '1 page' : `${n} pages`),
+    pdfCancel: 'Cancel',
+    sheetClass: (label) => `Class timetable · ${label}`,
+    sheetTeacher: (name) => `Teacher timetable · ${name}`,
+    sheetPeriod: 'Period',
+    sheetPeriods: (n) => (n === 1 ? '1 period a week' : `${n} periods a week`),
+    sheetPrinted: (date) => `Printed ${date}`,
     unchanged: 'This week is the same as the grid.',
     commit: 'Commit this week',
     committing: 'Committing…',
@@ -20083,6 +20116,22 @@ const hi: Strings = {
     noTeacherDays: 'हर शिक्षक की हर दिन की कक्षाओं की संख्या वही रहती है।',
     dayCount: (day, before, after) => `${day} ${before} → ${after}`,
     close: 'बंद करें',
+    downloadPdf: 'PDF डाउनलोड करें',
+    pdfTitle: 'समय-सारणी PDF में डाउनलोड करें',
+    pdfLead: 'हर कक्षा या शिक्षक का एक पेज। आगे ब्राउज़र की प्रिंट विंडो खुलेगी: गंतव्य में Save as PDF चुनें।',
+    pdfKind: 'किसकी समय-सारणी',
+    pdfClasses: (n) => `कक्षाएँ (${n})`,
+    pdfTeachers: (n) => `शिक्षक (${n})`,
+    pdfWhich: 'कौन-सी',
+    pdfAllClasses: (n) => `सभी ${n} कक्षाएँ`,
+    pdfAllTeachers: (n) => `सभी ${n} शिक्षक`,
+    pdfPages: (n) => `${n} पेज`,
+    pdfCancel: 'रद्द करें',
+    sheetClass: (label) => `कक्षा की समय-सारणी · ${label}`,
+    sheetTeacher: (name) => `शिक्षक की समय-सारणी · ${name}`,
+    sheetPeriod: 'पीरियड',
+    sheetPeriods: (n) => `सप्ताह में ${n} पीरियड`,
+    sheetPrinted: (date) => `छपा ${date}`,
     unchanged: 'यह सप्ताह सारणी जैसा ही है।',
     commit: 'यह सप्ताह लागू करें',
     committing: 'लागू किया जा रहा है…',

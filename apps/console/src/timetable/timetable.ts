@@ -102,6 +102,31 @@ export function proposalChange(proposal: TimetableProposal, current: readonly Ti
   };
 }
 
+/** One page of the printed timetable: a class's week or a teacher's (S4-WEB-126). */
+export interface PrintPage {
+  kind: 'class' | 'teacher';
+  id: string;
+  label: string;
+  entries: TimetableEntry[];
+}
+
+/**
+ * The pages to print: every class (or teacher) in label order, or only the one
+ * asked for. A teacher's page holds the classes they teach; a class's page all
+ * of its own, a gap included, as the gap is what the page is for.
+ */
+export function printPages(kind: 'class' | 'teacher', only: string, entries: readonly TimetableEntry[]): PrintPage[] {
+  const who = kind === 'class' ? sectionsOf(entries).map((s) => ({ id: s.id, label: s.label })) : teachersOf(entries).map((x) => ({ id: x.id, label: x.name }));
+  return who
+    .filter((w) => !only || w.id === only)
+    .map((w) => ({
+      kind,
+      id: w.id,
+      label: w.label,
+      entries: entries.filter((e) => (kind === 'class' ? e.sectionId === w.id : e.teacherStaffId === w.id)),
+    }));
+}
+
 /** A day and period: where a class sits in the week. */
 export interface Slot {
   day: number;

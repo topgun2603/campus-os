@@ -47,7 +47,7 @@ Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { TimetableScreen, timetableStatus, failureText, atLeast } = await import('../dist-test/timetable/TimetableScreen.js');
-const { shownDays, gapsOf, byCell, sectionsOf, teachersOf, weekdayOf, dayName, todayIso, proposalChange, proposalDiff, isTeaching } =
+const { shownDays, gapsOf, byCell, sectionsOf, teachersOf, weekdayOf, dayName, todayIso, proposalChange, proposalDiff, printPages, isTeaching } =
   await import('../dist-test/timetable/timetable.js');
 const { apiTimetableSource, TimetableError } = await import('../dist-test/timetable/timetable.source.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
@@ -723,6 +723,51 @@ test('see changes: a proposal that moves nothing says so', async () => {
   await click(dialog.querySelector('[data-action="close-changes"]'));
   await settleMotion();
   await unmount();
+});
+
+test('pdf pages: one a class or one a teacher, in label order, or only the one asked for', () => {
+  const classes = printPages('class', '', GRID.entries);
+  assert.deepEqual(classes.map((p) => [p.label, p.entries.map((e) => e.id)]), [['9-B', ['l1', 'l2']], ['9-C', ['l3', 'l4']]]);
+  const teachers = printPages('teacher', '', GRID.entries);
+  assert.deepEqual(teachers.map((p) => [p.label, p.entries.map((e) => e.id)]), [['Anita Nair', ['l3', 'l4']], ['Ramesh Iyer', ['l1']]], 'a gap is on no teacher’s page');
+  assert.deepEqual(printPages('class', 's9c', GRID.entries).map((p) => p.label), ['9-C']);
+});
+
+test('download pdf: a dialog picks classes or teachers, and the browser prints one page each', async () => {
+  let printed = 0;
+  const before = window.print;
+  window.print = () => {
+    printed += 1;
+  };
+  try {
+    const { $, unmount } = await mount(fakeSource(), { modules: READER });
+    await click($('[data-action="download-pdf"]'));
+    await settle();
+    const dialog = () => window.document.querySelector('[data-dialog="timetable-pdf"]');
+    assert.ok(dialog(), 'the choice opens in a dialog');
+    assert.match(dialog().querySelector('[data-part="pdf-pages"]').textContent, /2 pages/);
+
+    await click(dialog().querySelector('[data-part="pdf-kind"] [data-option="teacher"]'));
+    await choose(dialog().querySelector('#pdf-which'), 'ramesh');
+    assert.match(dialog().querySelector('[data-part="pdf-pages"]').textContent, /1 page/);
+    await click(dialog().querySelector('[data-action="pdf-download"]'));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 120))));
+    assert.equal(printed, 1, 'the browser’s print window, where Save as PDF is');
+
+    const sheet = window.document.querySelector('[data-print="timetable"]');
+    const pages = [...sheet.querySelectorAll('[data-print-page]')];
+    assert.deepEqual(pages.map((p) => p.querySelector('h1').textContent), ['Teacher timetable · Ramesh Iyer']);
+    assert.match(pages[0].querySelector('[data-print-cell="1:p1"]').textContent, /Science9-B · Lab 2/);
+    assert.equal(pages[0].querySelectorAll('.tt-break').length, 1, 'the break is a band across the days');
+    assert.match(pages[0].textContent, /1 period a week/);
+
+    await act(async () => void window.dispatchEvent(new window.Event('afterprint')));
+    assert.equal(window.document.querySelector('[data-print="timetable"]'), null, 'and the sheet goes once printed');
+    assert.equal(window.document.documentElement.hasAttribute('data-printing'), false);
+    await unmount();
+  } finally {
+    window.print = before;
+  }
 });
 
 test('committing needs a second, deliberate step; then the grid is re-read', async () => {

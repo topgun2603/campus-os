@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import { FileDown, Sparkles } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle, Label, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
@@ -14,6 +14,7 @@ import type { Period, TimetableEntry, TimetableGrid, TimetableSource } from './t
 import { ease, failureText } from './shared.js';
 import { CoversPanel } from './CoversPanel.js';
 import { ResolvePanel } from './ResolvePanel.js';
+import { TimetablePdfDialog } from './TimetablePdf.js';
 
 /**
  * /timetable: the week, its gaps, the day's covers and a re-solve (S3-WEB-01).
@@ -109,6 +110,7 @@ export function TimetableScreen({ source, onCreate, campus }: { source: Timetabl
   const [teacherId, setTeacherId] = useState('');
   /** Bumped when a committed proposal has replaced the grid, so the side panels re-read. */
   const [gridVersion, setGridVersion] = useState(0);
+  const [pdfOpen, setPdfOpen] = useState(false);
 
   const token = useRef(0);
   const read = useCallback(
@@ -244,8 +246,25 @@ export function TimetableScreen({ source, onCreate, campus }: { source: Timetabl
                       options={teachers.map((s) => ({ value: s.id, label: s.name }))}
                     />
                   </Filter>
+                  <div className="flex flex-col justify-end">
+                    <Button variant="secondary" onClick={() => setPdfOpen(true)} data-action="download-pdf">
+                      <FileDown aria-hidden="true" />
+                      {t.timetable.downloadPdf}
+                    </Button>
+                  </div>
                 </div>
               </div>
+              <TimetablePdfDialog
+                open={pdfOpen}
+                onClose={() => setPdfOpen(false)}
+                entries={entries}
+                periods={periods}
+                days={days}
+                locale={locale}
+                t={t}
+                heading={[tenant.school.name, tenant.branches.find((b) => b.id === branchId)?.name, academicYear].filter(Boolean).join(' · ')}
+                initial={teacherId && !sectionId ? { kind: 'teacher', id: teacherId } : { kind: 'class', id: sectionId }}
+              />
               <p className="m-0 text-meta text-muted-foreground" data-part="counts">
                 {t.timetable.lessons(shown.length)} · {t.timetable.gaps(gaps.length)}
               </p>
