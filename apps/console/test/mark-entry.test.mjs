@@ -97,6 +97,7 @@ function fakeSource(over = {}) {
     },
     async sections(classId) {
       calls.sections.push(classId);
+      if (over.sectionsDelay) await new Promise((r) => setTimeout(r, over.sectionsDelay));
       return [{ id: 's-a', name: 'A' }, { id: 's-b', name: 'B' }];
     },
     async sheet(paperId) {
@@ -275,6 +276,17 @@ test('the subject picker lists papers off the date sheet disabled; a section nar
   assert.deepEqual(m.$$('[data-student]').map((r) => r.dataset.student), ['st3', 'st4']);
   await type(m.$('[data-filter="mark-section"]'), 'all');
   assert.equal(m.$$('[data-student]').length, 4);
+  await m.unmount();
+});
+
+test('the sections arriving after the paper’s sheet still fill the section filter', async () => {
+  // The real order on a school's network (owner, 2026-11-17): the sheet read
+  // starts while the sections are on their way, and once discarded them.
+  const m = await mount(fakeSource({ sectionsDelay: 80 }), { modules: [{ key: 'exams_grading', level: 'W' }] });
+  await act(async () => void (await new Promise((r) => setTimeout(r, 140))));
+  const trigger = m.$('[data-filter="mark-section"]');
+  await type(trigger, 's-b');
+  assert.match(trigger.textContent, /B/, 'section B can be picked');
   await m.unmount();
 });
 

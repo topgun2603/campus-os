@@ -103,6 +103,10 @@ export function MarkEntryScreen({
   const [saving, setSaving] = useState(false);
   const [dialog, setDialog] = useState<'publish' | 'recall' | null>(null);
   const token = useRef(0);
+  // The section list has its own: reading a paper's sheet starts while the
+  // sections are still on their way, and must not make them look stale
+  // (owner, 2026-11-17: the filter held only All sections).
+  const sectionsToken = useRef(0);
   const grid = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -137,10 +141,11 @@ export function MarkEntryScreen({
         setDateSheet(ds);
         const open = ds.rows.filter((r) => r.status === 'signed_off');
         setPaperId((current) => (open.some((r) => r.paperId === current) ? current : (open[0]?.paperId ?? '')));
+        const asked = ++sectionsToken.current;
         source
           .sections(ds.classId)
           .then((list) => {
-            if (mine === token.current) setSections(list);
+            if (asked === sectionsToken.current) setSections(list);
           })
           .catch(() => undefined);
       })
