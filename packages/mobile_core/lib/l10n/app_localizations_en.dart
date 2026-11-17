@@ -6879,4 +6879,220 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get classThreadEmptyTitle => 'First bench is waiting. Say hello!';
+
+  @override
+  String get attentionKindExamMarks => 'Exam marks';
+
+  @override
+  String get examMarksTitle => 'Exam marks';
+
+  @override
+  String get examMarksCardLabel => 'Exams · marks to enter';
+
+  @override
+  String examMarksWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count papers waiting for marks',
+      one: '1 paper waiting for marks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksAllIn => 'Marks are in for every open paper';
+
+  @override
+  String examMarksChildrenLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count children still without a mark',
+      one: '1 child still without a mark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksOpen => 'Enter marks';
+
+  @override
+  String examMarksProgress(int entered, int children) {
+    return '$entered of $children entered';
+  }
+
+  @override
+  String get examMarksStatusOpen => 'Open';
+
+  @override
+  String get examMarksStatusNotOpen => 'Not open';
+
+  @override
+  String get examMarksStatusSubmitted => 'Handed in';
+
+  @override
+  String get examMarksStatusSignedOff => 'Signed off';
+
+  @override
+  String get examMarksStatusPublished => 'Published';
+
+  @override
+  String examMarksOutOf(String total) {
+    return 'out of $total';
+  }
+
+  @override
+  String examMarksSitsOn(String day) {
+    return 'Written on $day';
+  }
+
+  @override
+  String get examMarksNoneTitle => 'No papers to mark yet';
+
+  @override
+  String get examMarksNoneBody =>
+      'Papers of the subjects you teach appear here once the exam\'s date sheet is published.';
+
+  @override
+  String get examMarksNotShared =>
+      'Your school has not given this login marks entry.';
+
+  @override
+  String get examMarksAllSections => 'All sections';
+
+  @override
+  String get examMarksAbsent => 'Absent';
+
+  @override
+  String examMarksFieldLabel(String name) {
+    return 'Marks for $name';
+  }
+
+  @override
+  String examMarksAbsentLabel(String name) {
+    return '$name was absent';
+  }
+
+  @override
+  String examMarksOverMax(String total) {
+    return 'At most $total.';
+  }
+
+  @override
+  String get examMarksNotNumber => 'Numbers only, up to two decimals.';
+
+  @override
+  String examMarksUnsaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unsaved changes',
+      one: '1 unsaved change',
+      zero: 'No changes yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksSave => 'Save';
+
+  @override
+  String examMarksSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Saved $count marks.',
+      one: 'Saved 1 mark.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String examMarksQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'No signal. $count marks are kept on this phone and will send when you are online.',
+      one:
+          'No signal. 1 mark is kept on this phone and will send when you are online.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String examMarksWaitingSend(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count marks on this phone, not sent yet',
+      one: '1 mark on this phone, not sent yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String examMarksRefused(String reason) {
+    return 'The school did not take these marks: $reason';
+  }
+
+  @override
+  String get examMarksRefusedNoReason =>
+      'The school did not take these marks. Nothing was changed.';
+
+  @override
+  String get examMarksSaveFailed =>
+      'Could not save the marks. Nothing was changed. Try again.';
+
+  @override
+  String get examMarksDiscard => 'Discard';
+
+  @override
+  String get examMarksLockedSubmitted =>
+      'These marks are handed in, so they can only be read. Ask the exam office to reopen them to change a mark.';
+
+  @override
+  String get examMarksLockedPublished =>
+      'These marks are published to families, so they can only be read.';
+
+  @override
+  String get examMarksLockedNotOpen => 'Marks for this paper are not open yet.';
+
+  @override
+  String get examMarksRowNotYours => 'Not yours to change';
+
+  @override
+  String get examMarksNoRows => 'No children in this section sit this paper.';
+
+  @override
+  String examMarksAdmission(String number) {
+    return 'Adm. $number';
+  }
+
+  @override
+  String get examMarksLeaveTitle => 'Leave without saving?';
+
+  @override
+  String examMarksLeaveBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes are not saved yet. They will be lost.',
+      one: '1 change is not saved yet. It will be lost.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksLeave => 'Leave';
+
+  @override
+  String get examMarksStay => 'Keep editing';
+
+  @override
+  String get examMarksIncomplete => 'Enter a mark or mark the child absent.';
+
+  @override
+  String get examMarksUnsavedShort => 'Not saved';
 }

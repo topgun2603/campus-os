@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
+import '../exams/exam_marks_outbox.dart';
 import '../learn/learn_gateway.dart';
 import '../learn/learn_outbox.dart';
 import '../transport/crew.dart';
@@ -24,6 +25,8 @@ final outboxHandlersProvider = Provider<List<OutboxHandler>>(
     ...learnOutboxHandlers(ref),
     // Bus crew mode (S4-MOB-14): Start, positions, End, boardings.
     ...crewOutboxHandlers(() => ref.read(apiProvider)),
+    // A teacher's exam marks saved without a signal (S4-MOB-40).
+    ExamMarksHandler(() => ref.read(apiProvider)),
   ],
 );
 

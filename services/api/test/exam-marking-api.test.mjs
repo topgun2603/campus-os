@@ -201,6 +201,43 @@ test('an optional paper given a day is held after all', async () => {
   assert.equal(row(published.body, 'Physical Education').status, 'signed_off');
 });
 
+// ----------------------------------------------------------- my marking
+
+test('a teacher’s marking lists the papers of the subjects and sections they teach, with how far they have got', async () => {
+  const sheet = (await get(`exams/${id.exam}/date-sheet`, 'principal')).body;
+  const maths = row(sheet, 'Mathematics').paperId;
+
+  const rao = await get('exams/marking', 'rao');
+  assert.equal(rao.status, 200, rao.text);
+  assert.deepEqual(
+    rao.body.map((p) => [p.examName, p.className, p.subjectName, p.sections.map((s) => s.name), p.children, p.entered, p.open]),
+    [['Half-yearly', 'Grade 8', 'Mathematics', ['A'], 2, 0, true]],
+    'Maths to 8-A only: not Science, not 8-B',
+  );
+  assert.equal(rao.body[0].paperId, maths);
+  assert.equal(rao.body[0].totalMarks, 80);
+  assert.equal(rao.body[0].sitsOn, '2026-09-14');
+
+  const das = await get('exams/marking', 'das');
+  assert.deepEqual(
+    das.body.map((p) => [p.subjectName, p.sections.map((s) => s.name), p.children]),
+    [['Science', ['A', 'B'], 3]],
+  );
+
+  // Entering moves the count; the same PUT the web uses.
+  const entered = await put(`exams/papers/${maths}/marks`, 'rao', { entries: [{ studentId: id.asha, marks: 71 }] });
+  assert.equal(entered.status, 200, entered.text);
+  assert.equal((await get('exams/marking', 'rao')).body[0].entered, 1);
+});
+
+test('marking is for whoever writes exams: a reader is refused, and nobody sees another school’s papers', async () => {
+  assert.equal((await get('exams/marking', 'office')).status, 403);
+  assert.equal((await get('exams/marking')).status, 401);
+  const rao = (await get('exams/marking', 'rao')).body;
+  assert.ok(rao.every((p) => p.className !== 'Their Grade 8'));
+  assert.equal(rao.length, 1);
+});
+
 // ---------------------------------------------------------------- school
 
 async function buildSchool() {

@@ -8389,6 +8389,18 @@
       "notes": "Owner, 2026-11-17: \"Physical Education mark is optional, most of the times the PET exams will not be conducted in schools\". Migration 0309 adds subject.exam_optional and marks subjects named physical education / PE / PET / PT / games / sports / yoga. AcademicSubject carries examOptional; CreateSubject and AmendSubject set it (audited). DateSheetRow.optional; publishing a date sheet leaves an optional paper with no day a draft - not held, no marks owed - and refuses only when nothing else is waiting, saying so; a plan does not count such a paper among those it waits on. Console: Optional in exams on each subject row in Academic settings, and an optional draft paper on the date sheet says whether it is held. Tests: exam-marking-api.test.mjs (API), exam-planner and academic-sections (console)."
     },
     {
+      "id": "S4-MOB-40",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2,
+      "title": "Teachers enter exam marks in the teacher app: the papers they mark, and a phone-sized mark sheet that keeps marks without signal",
+      "deps": [
+        "S4-API-120",
+        "S4-WEB-103"
+      ],
+      "notes": "Owner, 2026-11-17: \"can teacher enter the exam marks in their apps\" - \"Yes, absolutely\". API: GET /v1/exams/marking (listMyMarking, exams_grading W) lists every signed-off paper of the newest year in a subject the timetable has the caller teach to a section of its class, with those sections and how many of their children have a mark, open sheets first; entering is the web's PUT /v1/exams/papers/{id}/marks, which is replay-safe. App: Marks from the teacher app, the list, and a mark sheet per paper with a numeric field per child, Absent, a section filter, inline refusal of a mark above the total, Save of only the changed rows in one PUT, and marks kept on the phone without signal. Tests: exam-marking-api.test.mjs (API), apps/mobile/test/teacher."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",

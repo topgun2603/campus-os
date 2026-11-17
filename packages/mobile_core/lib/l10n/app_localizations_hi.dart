@@ -6834,4 +6834,219 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get classThreadEmptyTitle => 'पहली बेंच इंतज़ार में है। नमस्ते कहिए!';
+
+  @override
+  String get attentionKindExamMarks => 'परीक्षा के अंक';
+
+  @override
+  String get examMarksTitle => 'परीक्षा के अंक';
+
+  @override
+  String get examMarksCardLabel => 'परीक्षा · अंक भरने हैं';
+
+  @override
+  String examMarksWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count पेपरों के अंक भरने बाकी हैं',
+      one: '1 पेपर के अंक भरने बाकी हैं',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksAllIn => 'हर खुले पेपर के अंक भर गए हैं';
+
+  @override
+  String examMarksChildrenLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बच्चों के अंक अभी बाकी',
+      one: '1 बच्चे के अंक अभी बाकी',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksOpen => 'अंक भरें';
+
+  @override
+  String examMarksProgress(int entered, int children) {
+    return '$children में से $entered भरे';
+  }
+
+  @override
+  String get examMarksStatusOpen => 'खुला';
+
+  @override
+  String get examMarksStatusNotOpen => 'अभी खुला नहीं';
+
+  @override
+  String get examMarksStatusSubmitted => 'जमा';
+
+  @override
+  String get examMarksStatusSignedOff => 'स्वीकृत';
+
+  @override
+  String get examMarksStatusPublished => 'प्रकाशित';
+
+  @override
+  String examMarksOutOf(String total) {
+    return '$total में से';
+  }
+
+  @override
+  String examMarksSitsOn(String day) {
+    return '$day को परीक्षा';
+  }
+
+  @override
+  String get examMarksNoneTitle => 'अभी अंक भरने को कोई पेपर नहीं';
+
+  @override
+  String get examMarksNoneBody =>
+      'आपके पढ़ाए विषयों के पेपर परीक्षा की डेट शीट प्रकाशित होने पर यहाँ दिखेंगे।';
+
+  @override
+  String get examMarksNotShared =>
+      'आपके स्कूल ने इस लॉगिन को अंक भरने की अनुमति नहीं दी है।';
+
+  @override
+  String get examMarksAllSections => 'सभी सेक्शन';
+
+  @override
+  String get examMarksAbsent => 'अनुपस्थित';
+
+  @override
+  String examMarksFieldLabel(String name) {
+    return '$name के अंक';
+  }
+
+  @override
+  String examMarksAbsentLabel(String name) {
+    return '$name अनुपस्थित था';
+  }
+
+  @override
+  String examMarksOverMax(String total) {
+    return 'अधिकतम $total।';
+  }
+
+  @override
+  String get examMarksNotNumber => 'केवल संख्या, दो दशमलव तक।';
+
+  @override
+  String examMarksUnsaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलाव बिना सहेजे',
+      zero: 'अभी कोई बदलाव नहीं',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksSave => 'सहेजें';
+
+  @override
+  String examMarksSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count अंक सहेजे गए।',
+      one: '1 अंक सहेजा गया।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String examMarksQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'सिग्नल नहीं है। $count अंक इस फ़ोन पर रखे हैं, ऑनलाइन होते ही भेजे जाएँगे।',
+      one:
+          'सिग्नल नहीं है। 1 अंक इस फ़ोन पर रखा है, ऑनलाइन होते ही भेजा जाएगा।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String examMarksWaitingSend(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count अंक इस फ़ोन पर हैं, अभी भेजे नहीं गए',
+      one: '1 अंक इस फ़ोन पर है, अभी भेजा नहीं गया',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String examMarksRefused(String reason) {
+    return 'स्कूल ने ये अंक नहीं लिए: $reason';
+  }
+
+  @override
+  String get examMarksRefusedNoReason =>
+      'स्कूल ने ये अंक नहीं लिए। कुछ भी बदला नहीं गया।';
+
+  @override
+  String get examMarksSaveFailed =>
+      'अंक सहेजे नहीं जा सके। कुछ भी बदला नहीं गया। फिर कोशिश करें।';
+
+  @override
+  String get examMarksDiscard => 'हटाएँ';
+
+  @override
+  String get examMarksLockedSubmitted =>
+      'ये अंक जमा हो चुके हैं, इसलिए केवल पढ़े जा सकते हैं। कोई अंक बदलना हो तो परीक्षा कार्यालय से इन्हें दोबारा खुलवाएँ।';
+
+  @override
+  String get examMarksLockedPublished =>
+      'ये अंक परिवारों के लिए प्रकाशित हैं, इसलिए केवल पढ़े जा सकते हैं।';
+
+  @override
+  String get examMarksLockedNotOpen => 'इस पेपर के अंक अभी नहीं खुले हैं।';
+
+  @override
+  String get examMarksRowNotYours => 'बदलना आपके हाथ में नहीं';
+
+  @override
+  String get examMarksNoRows => 'इस सेक्शन का कोई बच्चा यह पेपर नहीं देता।';
+
+  @override
+  String examMarksAdmission(String number) {
+    return 'प्रवेश $number';
+  }
+
+  @override
+  String get examMarksLeaveTitle => 'बिना सहेजे निकलें?';
+
+  @override
+  String examMarksLeaveBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलाव अभी सहेजे नहीं गए हैं। वे खो जाएँगे।',
+      one: '1 बदलाव अभी सहेजा नहीं गया है। वह खो जाएगा।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksLeave => 'निकलें';
+
+  @override
+  String get examMarksStay => 'भरते रहें';
+
+  @override
+  String get examMarksIncomplete => 'अंक भरें या बच्चे को अनुपस्थित दर्ज करें।';
+
+  @override
+  String get examMarksUnsavedShort => 'सहेजा नहीं';
 }

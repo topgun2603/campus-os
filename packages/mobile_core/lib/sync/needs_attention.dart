@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../exams/exam_marks_outbox.dart';
 import '../l10n/app_localizations.dart';
 import '../learn/learn_outbox.dart';
 import '../theme/cos_tokens.dart';
@@ -293,6 +294,7 @@ String attentionTitle(AppLocalizations l, OutboxEntry e, String? studentName) =>
       HomeworkCreateHandler.kindName => l.attentionKindHomeworkCreate,
       PracticeAttemptHandler.kindName => l.attentionKindPractice,
       CheckpointHandler.kindName => l.attentionKindCheckpoint,
+      ExamMarksHandler.kindName => l.attentionKindExamMarks,
       _ => l.attentionKindOther,
     };
 
@@ -321,6 +323,9 @@ String? attentionDetail(BuildContext context, OutboxEntry e) {
       final body = (p['body'] as String?)?.trim() ?? '';
       if (body.isEmpty) return null;
       return body.length <= 60 ? body : '${body.substring(0, 60)}…';
+    case ExamMarksHandler.kindName:
+      // The server's own sentence: "Marks for this paper are handed in".
+      return ExamMarksHandler.sentenceOf(e.lastError);
   }
   return null;
 }

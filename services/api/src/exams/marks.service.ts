@@ -18,6 +18,7 @@ import type {
   MarkEntry,
   MarkRow,
   MarkSheet,
+  MyMarkingPaper,
   Reason,
   SignOffMarks,
 } from './exams.dto';
@@ -82,6 +83,89 @@ export class MarksService {
       const sections = [...new Set([...reach.sectionIds, ...scope.sectionIds])];
       if (!whole && sections.length === 0) throw new ForbiddenException(NOT_PERMITTED_EXAM);
       return this.readSheet(client, paper, reach, whole ? null : sections);
+    });
+  }
+
+  /**
+   * The papers the caller enters marks on (S4-MOB-40): every signed-off paper
+   * of the newest year in a subject the timetable has them teach to a section
+   * of the paper's class, with how far their own sections have got. The same
+   * reach as paperReach's timetable rule, so a paper listed here is one whose
+   * sheet shows them writable rows while it is being entered. Open sheets come
+   * first, then the most recent sitting.
+   */
+  async myMarking(tenantId: string, userId: string): Promise<MyMarkingPaper[]> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        paper_id: string;
+        exam_id: string;
+        exam_name: string;
+        academic_year: string;
+        class_id: string;
+        class_name: string;
+        subject_id: string;
+        subject_name: string;
+        total_marks: number;
+        sits_on: string | null;
+        sheet_status: string;
+        sections: { sectionId: string; name: string }[];
+        children: string;
+        entered: string;
+      }>(
+        `WITH mine AS (
+           SELECT DISTINCT sec.class_id, t.subject_id, t.section_id, sec.name AS section_name
+             FROM timetable_entry t
+             JOIN staff st ON st.id = t.teacher_staff_id
+             JOIN section sec ON sec.id = t.section_id
+            WHERE st.user_id = $1 AND t.subject_id IS NOT NULL
+         ),
+         papers AS (
+           SELECT p.id AS paper_id, e.id AS exam_id, e.name AS exam_name, e.academic_year,
+                  c.id AS class_id, c.name AS class_name, c.ordinal AS class_ordinal,
+                  sub.id AS subject_id, sub.name AS subject_name, p.total_marks,
+                  to_char(p.sits_on, 'YYYY-MM-DD') AS sits_on,
+                  coalesce(ms.status, 'entering') AS sheet_status,
+                  array_agg(DISTINCT m.section_id) AS section_ids,
+                  jsonb_agg(DISTINCT jsonb_build_object('sectionId', m.section_id, 'name', m.section_name)) AS sections
+             FROM exam_paper p
+             JOIN exam e ON e.id = p.exam_id
+             JOIN class c ON c.id = e.class_id
+             JOIN subject sub ON sub.id = p.subject_id
+             JOIN mine m ON m.class_id = e.class_id AND m.subject_id = p.subject_id
+             LEFT JOIN exam_mark_sheet ms ON ms.paper_id = p.id
+            WHERE p.status = 'signed_off'
+            GROUP BY p.id, e.id, c.id, sub.id, ms.status
+         )
+         SELECT pa.*,
+                (SELECT count(*) FROM student s
+                  WHERE s.section_id = ANY(pa.section_ids) AND s.status = 'enrolled'
+                    AND ${sitsFor('s', 'pa.subject_id')}) AS children,
+                (SELECT count(*) FROM student s JOIN exam_mark mk ON mk.student_id = s.id AND mk.paper_id = pa.paper_id
+                  WHERE s.section_id = ANY(pa.section_ids) AND s.status = 'enrolled'
+                    AND ${sitsFor('s', 'pa.subject_id')}) AS entered
+           FROM papers pa
+          WHERE pa.academic_year = (SELECT max(academic_year) FROM papers)
+          ORDER BY (pa.sheet_status = 'entering') DESC, pa.sits_on DESC NULLS LAST,
+                   pa.class_ordinal, pa.subject_name`,
+        [userId],
+      );
+      return rows.map((r) => ({
+        paperId: r.paper_id,
+        examId: r.exam_id,
+        examName: r.exam_name,
+        academicYear: r.academic_year,
+        classId: r.class_id,
+        className: r.class_name,
+        subjectId: r.subject_id,
+        subjectName: r.subject_name,
+        totalMarks: Number(r.total_marks),
+        sitsOn: r.sits_on,
+        sheetStatus: r.sheet_status,
+        open: r.sheet_status === 'entering',
+        sections: [...r.sections].sort((x, y) => x.name.localeCompare(y.name, 'en', { numeric: true })),
+        children: Number(r.children),
+        entered: Number(r.entered),
+      }));
     });
   }
 

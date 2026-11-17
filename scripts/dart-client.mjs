@@ -19,6 +19,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -55,6 +56,21 @@ run('docker', [
   '-c', '/work/contracts/dart-client.yaml',
   '-o', '/work/contracts/dart',
 ]);
+
+/*
+ * A list of files (a multipart upload of several, `type: array` of binary)
+ * makes build_runner register BuiltList<Uint8List> in serializers.g.dart,
+ * while the generator's serializers.dart - its part-of parent - does not
+ * import dart:typed_data. The package then fails to compile in the apps and
+ * `flutter analyze` does not say so; every test fails to load instead
+ * (S4-MOB-40). The import is added here, before build_runner, so a fresh
+ * client is a compiling one.
+ */
+const serializers = join(OUT, 'lib', 'src', 'serializers.dart');
+const source = readFileSync(serializers, 'utf8');
+if (!source.includes("import 'dart:typed_data';")) {
+  writeFileSync(serializers, `import 'dart:typed_data';\n${source}`);
+}
 
 run('dart', ['pub', 'get'], OUT);
 run('dart', ['run', 'build_runner', 'build', '--delete-conflicting-outputs'], OUT);

@@ -549,6 +549,36 @@ export class MarkSheet {
   @ApiProperty({ type: [MarkRow] }) rows!: MarkRow[];
 }
 
+/** A section of a paper the caller marks: one they teach the subject to. */
+export class MarkingSection {
+  @ApiProperty({ format: 'uuid' }) sectionId!: string;
+  @ApiProperty({ example: 'A' }) name!: string;
+}
+
+/**
+ * A paper whose marks the caller enters (S4-MOB-40): one of an exam's papers,
+ * signed off on its date sheet, in a subject they teach the class by the
+ * timetable. The teacher app's list of marking.
+ */
+export class MyMarkingPaper {
+  @ApiProperty({ format: 'uuid' }) paperId!: string;
+  @ApiProperty({ format: 'uuid' }) examId!: string;
+  @ApiProperty({ example: 'Half-yearly 2026-27' }) examName!: string;
+  @ApiProperty({ example: '2026-27' }) academicYear!: string;
+  @ApiProperty({ format: 'uuid' }) classId!: string;
+  @ApiProperty({ example: 'Std 8' }) className!: string;
+  @ApiProperty({ format: 'uuid' }) subjectId!: string;
+  @ApiProperty({ example: 'Mathematics' }) subjectName!: string;
+  @ApiProperty({ example: 80 }) totalMarks!: number;
+  @ApiProperty({ type: String, nullable: true, example: '2026-09-14' }) sitsOn!: string | null;
+  @ApiProperty({ enum: ['entering', 'submitted', 'signed_off', 'published'] }) sheetStatus!: string;
+  @ApiProperty({ description: 'Marks can be entered now.' }) open!: boolean;
+  @ApiProperty({ type: [MarkingSection], description: 'The sections the caller teaches it to.' })
+  sections!: MarkingSection[];
+  @ApiProperty({ description: 'Children in those sections who sit the paper.' }) children!: number;
+  @ApiProperty({ description: 'Of them, those with a mark or marked absent.' }) entered!: number;
+}
+
 export class ResultQuery {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()

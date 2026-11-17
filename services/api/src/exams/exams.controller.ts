@@ -36,6 +36,7 @@ import {
   ExamDetail,
   ExamQuery,
   ExamResult,
+  MyMarkingPaper,
   ExamSummary,
   PaperSummary,
   Reason,
@@ -220,6 +221,25 @@ export class ExamsController {
   ): Promise<ExamComparison> {
     const { tenantId, userId } = who(request);
     return this.comparison.exams(tenantId, userId, query);
+  }
+
+  // ------------------------------------------------------------ marking
+
+  @Get('marking')
+  @RequirePermission({ module: 'exams_grading', level: 'W' })
+  @ApiOperation({
+    operationId: 'listMyMarking',
+    summary: 'The papers whose marks the caller enters, for the teacher app',
+    description:
+      'Every signed-off paper of the newest year in a subject the timetable has the caller ' +
+      'teach to a section of its class, with those sections and how many of their children ' +
+      'have a mark. Open sheets first. Entering is PUT /v1/exams/papers/{paperId}/marks, as ' +
+      'on the web.',
+  })
+  @ApiOkResponse({ type: [MyMarkingPaper] })
+  marking(@Req() request: Request): Promise<MyMarkingPaper[]> {
+    const { tenantId, userId } = who(request);
+    return this.marks.myMarking(tenantId, userId);
   }
 
   // ---------------------------------------------------------- one exam

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../kit_items/kit_items_screen.dart';
 import 'class_tab.dart';
+import 'exam_marks_screens.dart';
 import 'student_screen.dart';
 
 /// The teacher app's pushed screens (S3-MOB-08). The tabs themselves are the
@@ -29,4 +30,6 @@ final List<RouteBase> teacherRoutes = [
     path: myItemsPath,
     builder: (context, state) => const KitItemsScreen(),
   ),
+  // Exam marks (S4-MOB-40): the papers, and one paper's sheet.
+  ...examMarksRoutes,
 ];

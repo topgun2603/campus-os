@@ -181,6 +181,9 @@ void main() {
     await pumpApp(tester, Flavor.teacher, store: store);
     await tester.pumpAndSettle();
     await openDrawer(tester);
+    // The teacher's menu is long enough (S4-MOB-40) that the row may be below the fold.
+    await tester.ensureVisible(find.byKey(const Key('drawer-language')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('drawer-language')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('language-option-ta')));
@@ -189,6 +192,9 @@ void main() {
     expect(find.byType(TeacherHome), findsOneWidget);
 
     await openDrawer(tester);
+    // The teacher's menu is long enough (S4-MOB-40) that the row may be below the fold.
+    await tester.ensureVisible(find.byKey(const Key('drawer-language')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('drawer-language')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('language-option-hi')));

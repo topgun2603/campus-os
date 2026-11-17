@@ -30338,6 +30338,23 @@
         ],
         "type": "object"
       },
+      "MarkingSection": {
+        "properties": {
+          "name": {
+            "example": "A",
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "name"
+        ],
+        "type": "object"
+      },
       "MeContext": {
         "properties": {
           "actingAs": {
@@ -31612,6 +31629,97 @@
           "teacherName",
           "covering",
           "cover"
+        ],
+        "type": "object"
+      },
+      "MyMarkingPaper": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "children": {
+            "description": "Children in those sections who sit the paper.",
+            "type": "number"
+          },
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "example": "Std 8",
+            "type": "string"
+          },
+          "entered": {
+            "description": "Of them, those with a mark or marked absent.",
+            "type": "number"
+          },
+          "examId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "examName": {
+            "example": "Half-yearly 2026-27",
+            "type": "string"
+          },
+          "open": {
+            "description": "Marks can be entered now.",
+            "type": "boolean"
+          },
+          "paperId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sections": {
+            "description": "The sections the caller teaches it to.",
+            "items": {
+              "$ref": "#/components/schemas/MarkingSection"
+            },
+            "type": "array"
+          },
+          "sheetStatus": {
+            "enum": [
+              "entering",
+              "submitted",
+              "signed_off",
+              "published"
+            ],
+            "type": "string"
+          },
+          "sitsOn": {
+            "example": "2026-09-14",
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectName": {
+            "example": "Mathematics",
+            "type": "string"
+          },
+          "totalMarks": {
+            "example": 80,
+            "type": "number"
+          }
+        },
+        "required": [
+          "paperId",
+          "examId",
+          "examName",
+          "academicYear",
+          "classId",
+          "className",
+          "subjectId",
+          "subjectName",
+          "totalMarks",
+          "sitsOn",
+          "sheetStatus",
+          "open",
+          "sections",
+          "children",
+          "entered"
         ],
         "type": "object"
       },
@@ -69956,6 +70064,37 @@
           }
         ],
         "summary": "A child’s published results beside their class’s average, never a classmate’s mark",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/marking": {
+      "get": {
+        "description": "Every signed-off paper of the newest year in a subject the timetable has the caller teach to a section of its class, with those sections and how many of their children have a mark. Open sheets first. Entering is PUT /v1/exams/papers/{paperId}/marks, as on the web.",
+        "operationId": "listMyMarking",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyMarkingPaper"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The papers whose marks the caller enters, for the teacher app",
         "tags": [
           "exams"
         ]

@@ -12,6 +12,8 @@ import 'package:campus_os_mobile_core/sync/needs_attention.dart';
 import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'attendance_tab.dart';
+import 'exam_marks.dart';
+import 'exam_marks_screens.dart';
 import 'school_week.dart';
 import '../crew/crew_controller.dart';
 import '../crew/crew_duty_card.dart';
@@ -224,6 +226,14 @@ class TodayTab extends ConsumerWidget {
       ),
     );
 
+    final held = ref.watch(heldModulesProvider);
+    // Exam papers waiting for this teacher's marks (S4-MOB-40): only for a
+    // teacher who may enter them, and only once the list has come - a 403 or
+    // a failure leaves no card rather than a wrong one.
+    final papers = holds(held, examMarksModules)
+        ? ref.watch(myMarkingProvider).value?.value
+        : null;
+
     final gate = mirrorState(context, ref, status, loading: skeleton);
     final List<Widget> cards;
     if (gate != null) {
@@ -243,6 +253,8 @@ class TodayTab extends ConsumerWidget {
           _RegistersCard(insights: value),
           ?_attendanceCard(context, value),
           const _MarkingCard(),
+          if (papers != null && papers.isNotEmpty)
+            ExamMarksCard(papers: papers),
           ..._alerts(context, ref, value),
           _Periods(today: today, sections: value.sections),
         ],
@@ -263,10 +275,7 @@ class TodayTab extends ConsumerWidget {
     final crews =
         (ref.watch(crewRoutesProvider).value?.isNotEmpty ?? false) ||
         ref.watch(crewControllerProvider).trip != null;
-    final teaches = holds(ref.watch(heldModulesProvider), const {
-      'attendance',
-      'student_records',
-    });
+    final teaches = holds(held, const {'attendance', 'student_records'});
     // Only for crew: an empty slot would still take a gap in the stack.
     final shown = [
       if (crews) const CrewDutyCard(),

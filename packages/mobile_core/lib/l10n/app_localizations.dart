@@ -10755,6 +10755,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'First bench is waiting. Say hello!'**
   String get classThreadEmptyTitle;
+
+  /// No description provided for @attentionKindExamMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam marks'**
+  String get attentionKindExamMarks;
+
+  /// No description provided for @examMarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam marks'**
+  String get examMarksTitle;
+
+  /// No description provided for @examMarksCardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exams · marks to enter'**
+  String get examMarksCardLabel;
+
+  /// No description provided for @examMarksWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 paper waiting for marks} other{{count} papers waiting for marks}}'**
+  String examMarksWaiting(int count);
+
+  /// No description provided for @examMarksAllIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks are in for every open paper'**
+  String get examMarksAllIn;
+
+  /// No description provided for @examMarksChildrenLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 child still without a mark} other{{count} children still without a mark}}'**
+  String examMarksChildrenLeft(int count);
+
+  /// No description provided for @examMarksOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter marks'**
+  String get examMarksOpen;
+
+  /// No description provided for @examMarksProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{entered} of {children} entered'**
+  String examMarksProgress(int entered, int children);
+
+  /// No description provided for @examMarksStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get examMarksStatusOpen;
+
+  /// No description provided for @examMarksStatusNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not open'**
+  String get examMarksStatusNotOpen;
+
+  /// No description provided for @examMarksStatusSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in'**
+  String get examMarksStatusSubmitted;
+
+  /// No description provided for @examMarksStatusSignedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed off'**
+  String get examMarksStatusSignedOff;
+
+  /// No description provided for @examMarksStatusPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get examMarksStatusPublished;
+
+  /// No description provided for @examMarksOutOf.
+  ///
+  /// In en, this message translates to:
+  /// **'out of {total}'**
+  String examMarksOutOf(String total);
+
+  /// No description provided for @examMarksSitsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Written on {day}'**
+  String examMarksSitsOn(String day);
+
+  /// No description provided for @examMarksNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No papers to mark yet'**
+  String get examMarksNoneTitle;
+
+  /// No description provided for @examMarksNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Papers of the subjects you teach appear here once the exam\'s date sheet is published.'**
+  String get examMarksNoneBody;
+
+  /// No description provided for @examMarksNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school has not given this login marks entry.'**
+  String get examMarksNotShared;
+
+  /// No description provided for @examMarksAllSections.
+  ///
+  /// In en, this message translates to:
+  /// **'All sections'**
+  String get examMarksAllSections;
+
+  /// No description provided for @examMarksAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get examMarksAbsent;
+
+  /// No description provided for @examMarksFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks for {name}'**
+  String examMarksFieldLabel(String name);
+
+  /// No description provided for @examMarksAbsentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was absent'**
+  String examMarksAbsentLabel(String name);
+
+  /// No description provided for @examMarksOverMax.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {total}.'**
+  String examMarksOverMax(String total);
+
+  /// No description provided for @examMarksNotNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers only, up to two decimals.'**
+  String get examMarksNotNumber;
+
+  /// No description provided for @examMarksUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No changes yet} =1{1 unsaved change} other{{count} unsaved changes}}'**
+  String examMarksUnsaved(int count);
+
+  /// No description provided for @examMarksSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get examMarksSave;
+
+  /// No description provided for @examMarksSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Saved 1 mark.} other{Saved {count} marks.}}'**
+  String examMarksSaved(int count);
+
+  /// No description provided for @examMarksQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No signal. 1 mark is kept on this phone and will send when you are online.} other{No signal. {count} marks are kept on this phone and will send when you are online.}}'**
+  String examMarksQueued(int count);
+
+  /// No description provided for @examMarksWaitingSend.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mark on this phone, not sent yet} other{{count} marks on this phone, not sent yet}}'**
+  String examMarksWaitingSend(int count);
+
+  /// No description provided for @examMarksRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The school did not take these marks: {reason}'**
+  String examMarksRefused(String reason);
+
+  /// No description provided for @examMarksRefusedNoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'The school did not take these marks. Nothing was changed.'**
+  String get examMarksRefusedNoReason;
+
+  /// No description provided for @examMarksSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the marks. Nothing was changed. Try again.'**
+  String get examMarksSaveFailed;
+
+  /// No description provided for @examMarksDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get examMarksDiscard;
+
+  /// No description provided for @examMarksLockedSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'These marks are handed in, so they can only be read. Ask the exam office to reopen them to change a mark.'**
+  String get examMarksLockedSubmitted;
+
+  /// No description provided for @examMarksLockedPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'These marks are published to families, so they can only be read.'**
+  String get examMarksLockedPublished;
+
+  /// No description provided for @examMarksLockedNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks for this paper are not open yet.'**
+  String get examMarksLockedNotOpen;
+
+  /// No description provided for @examMarksRowNotYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yours to change'**
+  String get examMarksRowNotYours;
+
+  /// No description provided for @examMarksNoRows.
+  ///
+  /// In en, this message translates to:
+  /// **'No children in this section sit this paper.'**
+  String get examMarksNoRows;
+
+  /// No description provided for @examMarksAdmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Adm. {number}'**
+  String examMarksAdmission(String number);
+
+  /// No description provided for @examMarksLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get examMarksLeaveTitle;
+
+  /// No description provided for @examMarksLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change is not saved yet. It will be lost.} other{{count} changes are not saved yet. They will be lost.}}'**
+  String examMarksLeaveBody(int count);
+
+  /// No description provided for @examMarksLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get examMarksLeave;
+
+  /// No description provided for @examMarksStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get examMarksStay;
+
+  /// No description provided for @examMarksIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a mark or mark the child absent.'**
+  String get examMarksIncomplete;
+
+  /// No description provided for @examMarksUnsavedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved'**
+  String get examMarksUnsavedShort;
 }
 
 class _AppLocalizationsDelegate

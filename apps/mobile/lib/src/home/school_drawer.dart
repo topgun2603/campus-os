@@ -13,6 +13,8 @@ import 'package:campus_os_mobile_core/theme/cos_tokens.dart' hide CosBrand;
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import '../parent/parent_routes.dart';
 import '../student/student_routes.dart';
+import '../teacher/exam_marks.dart' show examMarksModules;
+import '../teacher/exam_marks_screens.dart' show markingPath;
 import '../teacher/teacher_routes.dart';
 import 'home_parts.dart';
 import 'school_tabs.dart';
@@ -119,6 +121,14 @@ class SchoolDrawer extends ConsumerWidget {
       ),
     ],
     Flavor.teacher => [
+      // Exam marks (S4-MOB-40), for a teacher the school lets enter them.
+      if (holds(held, examMarksModules))
+        _Extra(
+          'exam-marks',
+          Icons.grading_outlined,
+          l.examMarksTitle,
+          markingPath,
+        ),
       _Extra(
         'my-items',
         Icons.inventory_2_outlined,

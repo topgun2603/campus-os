@@ -6922,4 +6922,225 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get classThreadEmptyTitle =>
       'முதல் பெஞ்ச் காத்திருக்கிறது. வணக்கம் சொல்லுங்கள்!';
+
+  @override
+  String get attentionKindExamMarks => 'தேர்வு மதிப்பெண்கள்';
+
+  @override
+  String get examMarksTitle => 'தேர்வு மதிப்பெண்கள்';
+
+  @override
+  String get examMarksCardLabel => 'தேர்வுகள் · மதிப்பெண் பதிவு';
+
+  @override
+  String examMarksWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count தாள்களுக்கு மதிப்பெண் பதிய வேண்டும்',
+      one: '1 தாளுக்கு மதிப்பெண் பதிய வேண்டும்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksAllIn =>
+      'திறந்துள்ள எல்லாத் தாள்களுக்கும் மதிப்பெண் பதிந்தாயிற்று';
+
+  @override
+  String examMarksChildrenLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'இன்னும் $count மாணவர்களுக்கு மதிப்பெண் இல்லை',
+      one: 'இன்னும் 1 மாணவருக்கு மதிப்பெண் இல்லை',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksOpen => 'மதிப்பெண் பதியுங்கள்';
+
+  @override
+  String examMarksProgress(int entered, int children) {
+    return '$children இல் $entered பதிவு';
+  }
+
+  @override
+  String get examMarksStatusOpen => 'திறந்துள்ளது';
+
+  @override
+  String get examMarksStatusNotOpen => 'இன்னும் திறக்கவில்லை';
+
+  @override
+  String get examMarksStatusSubmitted => 'ஒப்படைக்கப்பட்டது';
+
+  @override
+  String get examMarksStatusSignedOff => 'ஒப்புதல் பெற்றது';
+
+  @override
+  String get examMarksStatusPublished => 'வெளியிடப்பட்டது';
+
+  @override
+  String examMarksOutOf(String total) {
+    return '$total இல்';
+  }
+
+  @override
+  String examMarksSitsOn(String day) {
+    return '$day அன்று தேர்வு';
+  }
+
+  @override
+  String get examMarksNoneTitle => 'மதிப்பெண் பதிய இன்னும் தாள் இல்லை';
+
+  @override
+  String get examMarksNoneBody =>
+      'நீங்கள் கற்பிக்கும் பாடங்களின் தாள்கள், தேர்வு அட்டவணை வெளியானதும் இங்கே தோன்றும்.';
+
+  @override
+  String get examMarksNotShared =>
+      'இந்த உள்நுழைவுக்கு மதிப்பெண் பதிவு அனுமதியைப் பள்ளி வழங்கவில்லை.';
+
+  @override
+  String get examMarksAllSections => 'எல்லாப் பிரிவுகளும்';
+
+  @override
+  String get examMarksAbsent => 'வரவில்லை';
+
+  @override
+  String examMarksFieldLabel(String name) {
+    return '$name இன் மதிப்பெண்';
+  }
+
+  @override
+  String examMarksAbsentLabel(String name) {
+    return '$name வரவில்லை';
+  }
+
+  @override
+  String examMarksOverMax(String total) {
+    return 'அதிகபட்சம் $total.';
+  }
+
+  @override
+  String get examMarksNotNumber => 'எண்கள் மட்டும், இரண்டு தசம இடங்கள் வரை.';
+
+  @override
+  String examMarksUnsaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'சேமிக்காத $count மாற்றங்கள்',
+      one: 'சேமிக்காத 1 மாற்றம்',
+      zero: 'இன்னும் மாற்றம் இல்லை',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksSave => 'சேமி';
+
+  @override
+  String examMarksSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count மதிப்பெண்கள் சேமிக்கப்பட்டன.',
+      one: '1 மதிப்பெண் சேமிக்கப்பட்டது.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String examMarksQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'சிக்னல் இல்லை. $count மதிப்பெண்கள் இந்தப் போனில் உள்ளன, இணைப்பு கிடைத்ததும் அனுப்பப்படும்.',
+      one:
+          'சிக்னல் இல்லை. 1 மதிப்பெண் இந்தப் போனில் உள்ளது, இணைப்பு கிடைத்ததும் அனுப்பப்படும்.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String examMarksWaitingSend(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count மதிப்பெண்கள் இந்தப் போனில் உள்ளன, இன்னும் அனுப்பப்படவில்லை',
+      one: '1 மதிப்பெண் இந்தப் போனில் உள்ளது, இன்னும் அனுப்பப்படவில்லை',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String examMarksRefused(String reason) {
+    return 'பள்ளி இந்த மதிப்பெண்களை ஏற்கவில்லை: $reason';
+  }
+
+  @override
+  String get examMarksRefusedNoReason =>
+      'பள்ளி இந்த மதிப்பெண்களை ஏற்கவில்லை. எதுவும் மாற்றப்படவில்லை.';
+
+  @override
+  String get examMarksSaveFailed =>
+      'மதிப்பெண்களைச் சேமிக்க முடியவில்லை. எதுவும் மாற்றப்படவில்லை. மீண்டும் முயலுங்கள்.';
+
+  @override
+  String get examMarksDiscard => 'நீக்கு';
+
+  @override
+  String get examMarksLockedSubmitted =>
+      'இந்த மதிப்பெண்கள் ஒப்படைக்கப்பட்டுவிட்டன; படிக்க மட்டுமே முடியும். ஒரு மதிப்பெண்ணை மாற்ற, தேர்வு அலுவலகத்திடம் மீண்டும் திறக்கக் கேளுங்கள்.';
+
+  @override
+  String get examMarksLockedPublished =>
+      'இந்த மதிப்பெண்கள் குடும்பங்களுக்கு வெளியிடப்பட்டுவிட்டன; படிக்க மட்டுமே முடியும்.';
+
+  @override
+  String get examMarksLockedNotOpen =>
+      'இந்தத் தாளுக்கான மதிப்பெண் பதிவு இன்னும் திறக்கவில்லை.';
+
+  @override
+  String get examMarksRowNotYours => 'இதை மாற்ற உங்களுக்கு அனுமதி இல்லை';
+
+  @override
+  String get examMarksNoRows =>
+      'இந்தப் பிரிவில் இந்தத் தாளை எழுதும் மாணவர் இல்லை.';
+
+  @override
+  String examMarksAdmission(String number) {
+    return 'சேர்க்கை $number';
+  }
+
+  @override
+  String get examMarksLeaveTitle => 'சேமிக்காமல் வெளியேறவா?';
+
+  @override
+  String examMarksLeaveBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count மாற்றங்கள் இன்னும் சேமிக்கப்படவில்லை. அவை இழக்கப்படும்.',
+      one: '1 மாற்றம் இன்னும் சேமிக்கப்படவில்லை. அது இழக்கப்படும்.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get examMarksLeave => 'வெளியேறு';
+
+  @override
+  String get examMarksStay => 'தொடர்ந்து பதியுங்கள்';
+
+  @override
+  String get examMarksIncomplete =>
+      'மதிப்பெண்ணைப் பதியுங்கள் அல்லது மாணவர் வரவில்லை எனக் குறியுங்கள்.';
+
+  @override
+  String get examMarksUnsavedShort => 'சேமிக்கவில்லை';
 }
