@@ -4,9 +4,10 @@ import { Skeleton } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle } from '../ui/index.js';
 import type { Strings } from '../i18n/strings.js';
 import { proposalChange } from './timetable.js';
+import { ProposalChanges } from './ProposalChanges.js';
 import { ease, failureText } from './shared.js';
 import { TimetableError } from './timetable.source.js';
-import type { Scope, SolverConflict, TimetableEntry, TimetableProposal, TimetableSource } from './timetable.source.js';
+import type { Period, Scope, SolverConflict, TimetableEntry, TimetableProposal, TimetableSource } from './timetable.source.js';
 
 /**
  * Re-solve: the solver proposes a week, a person commits it.
@@ -20,6 +21,8 @@ export function ResolvePanel({
   scope,
   days,
   current,
+  periods,
+  locale,
   mayWrite,
   gridVersion,
   onCommitted,
@@ -30,6 +33,9 @@ export function ResolvePanel({
   /** The ISO weekdays to solve: the days the campus opens. */
   days: number[];
   current: readonly TimetableEntry[];
+  /** The bell schedule, to name and order the periods a change moves between. */
+  periods: readonly Period[];
+  locale: string;
   mayWrite: boolean;
   gridVersion: number;
   onCommitted: () => void;
@@ -157,6 +163,8 @@ export function ResolvePanel({
                 <ProposalRow
                   proposal={p}
                   current={current}
+                  periods={periods}
+                  locale={locale}
                   source={source}
                   mayWrite={mayWrite}
                   t={t}
@@ -182,6 +190,8 @@ export function ResolvePanel({
 function ProposalRow({
   proposal,
   current,
+  periods,
+  locale,
   source,
   mayWrite,
   t,
@@ -190,6 +200,8 @@ function ProposalRow({
 }: {
   proposal: TimetableProposal;
   current: readonly TimetableEntry[];
+  periods: readonly Period[];
+  locale: string;
   source: TimetableSource;
   mayWrite: boolean;
   t: Strings;
@@ -197,6 +209,7 @@ function ProposalRow({
   onDiscarded: () => void;
 }) {
   const [asking, setAsking] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [busy, setBusy] = useState<'commit' | 'discard' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
@@ -224,6 +237,20 @@ function ProposalRow({
 
   return (
     <div className="rounded-inner border border-border bg-card p-3" data-part="proposal">
+      <ProposalChanges
+        open={reviewing}
+        onClose={() => setReviewing(false)}
+        proposal={proposal}
+        current={current}
+        periods={periods}
+        locale={locale}
+        t={t}
+        mayWrite={mayWrite}
+        busy={busy}
+        refused={reviewing ? error : null}
+        onCommit={() => run('commit')}
+        onDiscard={() => run('discard')}
+      />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
           <p className="m-0 text-body font-semibold" data-part="summary">
@@ -234,6 +261,9 @@ function ProposalRow({
           </p>
         </div>
         <Badge tone={proposal.outcome === 'optimal' ? 'paid' : 'pending'}>{t.timetable.outcome[proposal.outcome]}</Badge>
+        <Button variant="secondary" size="sm" onClick={() => setReviewing(true)} data-action="see-changes">
+          {t.timetable.seeChanges}
+        </Button>
         {mayWrite && !asking ? (
           <div className="flex gap-2">
             <Button size="sm" disabled={busy !== null} onClick={() => setAsking(true)} data-action="commit-proposal">

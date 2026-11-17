@@ -5876,6 +5876,22 @@ export interface Strings {
     resolving: string;
     outcome: { optimal: string; feasible: string };
     summary: (lessons: number, moved: number, gaps: number) => string;
+    /** What a proposal changes, before it is committed (S4-WEB-125). */
+    seeChanges: string;
+    changesTitle: string;
+    changesLead: (moves: number, teachers: number) => string;
+    changesView: string;
+    viewMoves: (n: number) => string;
+    viewTeachers: (n: number) => string;
+    movesCount: (n: number) => string;
+    slotAt: (day: string, period: string) => string;
+    movesTo: string;
+    added: string;
+    leftOut: string;
+    noMovesHere: string;
+    noTeacherDays: string;
+    dayCount: (day: string, before: number, after: number) => string;
+    close: string;
     unchanged: string;
     commit: string;
     committing: string;
@@ -12909,6 +12925,22 @@ const en: Strings = {
     resolving: 'Solving…',
     outcome: { optimal: 'Most even week found', feasible: 'Valid week found within the time limit' },
     summary: (lessons, moved, gaps) => `${lessons} periods, ${moved} in a new place, ${gaps} without a teacher`,
+    seeChanges: 'See changes',
+    changesTitle: 'What this week changes',
+    changesLead: (moves, teachers) =>
+      `${moves === 1 ? '1 class moves' : `${moves} classes move`} to a new day or period, and ${teachers === 1 ? '1 teacher has' : `${teachers} teachers have`} a different number of classes on some day. Who teaches what stays the same.`,
+    changesView: 'Show',
+    viewMoves: (n) => `Classes moved (${n})`,
+    viewTeachers: (n) => `Teachers’ days (${n})`,
+    movesCount: (n) => (n === 1 ? '1 move' : `${n} moves`),
+    slotAt: (day, period) => `${day}, ${period}`,
+    movesTo: 'moves to',
+    added: 'New',
+    leftOut: 'Left out',
+    noMovesHere: 'Nothing moves for this section or teacher.',
+    noTeacherDays: 'Every teacher keeps the same number of classes on each day.',
+    dayCount: (day, before, after) => `${day} ${before} → ${after}`,
+    close: 'Close',
     unchanged: 'This week is the same as the grid.',
     commit: 'Commit this week',
     committing: 'Committing…',
@@ -20035,6 +20067,22 @@ const hi: Strings = {
     resolving: 'हल किया जा रहा है…',
     outcome: { optimal: 'सबसे संतुलित सप्ताह मिला', feasible: 'समय-सीमा में मान्य सप्ताह मिला' },
     summary: (lessons, moved, gaps) => `${lessons} कक्षाएँ, ${moved} नई जगह पर, ${gaps} बिना शिक्षक`,
+    seeChanges: 'बदलाव देखें',
+    changesTitle: 'यह सप्ताह क्या बदलता है',
+    changesLead: (moves, teachers) =>
+      `${moves} कक्षाएँ नए दिन या पीरियड पर जाती हैं, और ${teachers} शिक्षकों की किसी दिन की कक्षाओं की संख्या बदलती है। कौन क्या पढ़ाता है, वह वही रहता है।`,
+    changesView: 'दिखाएँ',
+    viewMoves: (n) => `बदली कक्षाएँ (${n})`,
+    viewTeachers: (n) => `शिक्षकों के दिन (${n})`,
+    movesCount: (n) => `${n} बदलाव`,
+    slotAt: (day, period) => `${day}, ${period}`,
+    movesTo: 'यहाँ जाती है',
+    added: 'नई',
+    leftOut: 'छूटी',
+    noMovesHere: 'इस अनुभाग या शिक्षक के लिए कुछ नहीं बदलता।',
+    noTeacherDays: 'हर शिक्षक की हर दिन की कक्षाओं की संख्या वही रहती है।',
+    dayCount: (day, before, after) => `${day} ${before} → ${after}`,
+    close: 'बंद करें',
     unchanged: 'यह सप्ताह सारणी जैसा ही है।',
     commit: 'यह सप्ताह लागू करें',
     committing: 'लागू किया जा रहा है…',

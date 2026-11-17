@@ -8334,6 +8334,17 @@
       "notes": "Owner, 2026-11-16/17: \"don't mention as lesson ... this is not ideal and correct\". A cell of the grid is a class (a section in a period); a weekly count is periods. The timetable screen, the creator, and the API's timetable, bell-schedule, proposal and cover messages say class or period. Courses keep lesson: there it is a recorded lesson. The solver's Lesson type and the lessonId field are internal and unchanged."
     },
     {
+      "id": "S4-WEB-125",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "See what a re-solved week changes before committing it: every moved class, from and to, and each teacher's day before and after",
+      "deps": [
+        "S4-WEB-124"
+      ],
+      "notes": "Owner, 2026-11-17: \"How can I see what it changes?\" - a proposal said only N periods, M in a new place. See changes opens a dialog (header, scrolling body, fixed footer): moves grouped by section, subject and teacher with the old and new day and period, filtered by section or teacher; each teacher whose day count changes, before and after; Commit and Discard in the footer. Console only: the proposal already carries every entry and the grid every name."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",

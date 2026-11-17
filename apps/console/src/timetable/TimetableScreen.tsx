@@ -311,6 +311,8 @@ export function TimetableScreen({ source, onCreate, campus }: { source: Timetabl
                 scope={scope}
                 days={days.filter((d) => !(offDays ?? [7]).includes(d))}
                 current={entries}
+                periods={periods}
+                locale={locale}
                 mayWrite={write}
                 gridVersion={gridVersion}
                 onCommitted={() => {

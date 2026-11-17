@@ -47,7 +47,7 @@ Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { TimetableScreen, timetableStatus, failureText, atLeast } = await import('../dist-test/timetable/TimetableScreen.js');
-const { shownDays, gapsOf, byCell, sectionsOf, teachersOf, weekdayOf, dayName, todayIso, proposalChange, isTeaching } =
+const { shownDays, gapsOf, byCell, sectionsOf, teachersOf, weekdayOf, dayName, todayIso, proposalChange, proposalDiff, isTeaching } =
   await import('../dist-test/timetable/timetable.js');
 const { apiTimetableSource, TimetableError } = await import('../dist-test/timetable/timetable.source.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
@@ -298,6 +298,63 @@ test('a proposal is described against the grid it would replace', () => {
   assert.deepEqual(moved, { moved: 1, gaps: 0, lessons: 2 }, 'the Wednesday lesson is somewhere new');
   const gap = proposal({ entries: [{ sectionId: 's9b', periodId: 'p2', dayOfWeek: 1, subjectId: 'mat', teacherStaffId: null, room: null }] });
   assert.equal(proposalChange(gap, GRID.entries).gaps, 1);
+});
+
+test('what a proposal changes: each class from and to, in week order, and each teacher whose day changes', () => {
+  const order = new Map(periods.map((p) => [p.id, p.ordinal]));
+  const e = (over) => lesson({ sectionId: 's9b', sectionLabel: '9-B', ...over });
+  const current = [
+    e({ id: 'a', dayOfWeek: 1, periodId: 'p1', subjectId: 'sci', teacherStaffId: 'ramesh' }),
+    e({ id: 'b', dayOfWeek: 2, periodId: 'p2', subjectId: 'sci', teacherStaffId: 'ramesh' }),
+    e({ id: 'c', dayOfWeek: 1, periodId: 'p2', subjectId: 'mat', teacherStaffId: 'anita' }),
+    // Another section, not in the proposal: never compared.
+    e({ id: 'd', sectionId: 's9c', dayOfWeek: 1, periodId: 'p1', subjectId: 'sci', teacherStaffId: 'anita' }),
+  ];
+  const p = (entries) => proposal({ entries: entries.map((x) => ({ sectionId: 's9b', room: null, ...x })) });
+  const diff = proposalDiff(
+    p([
+      { dayOfWeek: 1, periodId: 'p2', subjectId: 'sci', teacherStaffId: 'ramesh' },
+      { dayOfWeek: 3, periodId: 'p1', subjectId: 'sci', teacherStaffId: 'ramesh' },
+      { dayOfWeek: 1, periodId: 'p1', subjectId: 'mat', teacherStaffId: 'anita' },
+    ]),
+    current,
+    order,
+  );
+  assert.deepEqual(
+    diff.moves.map((m) => [m.subjectId, m.from && `${m.from.day}:${m.from.periodId}`, m.to && `${m.to.day}:${m.to.periodId}`]),
+    [
+      ['sci', '1:p1', '1:p2'],
+      ['mat', '1:p2', '1:p1'],
+      ['sci', '2:p2', '3:p1'],
+    ],
+    'paired in week order, sorted by where the class was',
+  );
+  assert.deepEqual(diff.teacherDays, [
+    { teacherStaffId: 'ramesh', day: 2, before: 1, after: 0 },
+    { teacherStaffId: 'ramesh', day: 3, before: 0, after: 1 },
+  ], 'a swap inside one day changes nobody’s count; Ramesh loses Tuesday and gains Wednesday');
+
+  // Nothing moved is nothing listed.
+  const same = proposalDiff(p(current.slice(0, 3).map((x) => ({ dayOfWeek: x.dayOfWeek, periodId: x.periodId, subjectId: x.subjectId, teacherStaffId: x.teacherStaffId }))), current, order);
+  assert.deepEqual(same, { moves: [], teacherDays: [] });
+
+  // A class the proposal adds, and one it leaves out, are each their own row.
+  const odd = proposalDiff(
+    p([
+      { dayOfWeek: 1, periodId: 'p1', subjectId: 'sci', teacherStaffId: 'ramesh' },
+      { dayOfWeek: 2, periodId: 'p2', subjectId: 'sci', teacherStaffId: 'ramesh' },
+      { dayOfWeek: 4, periodId: 'p1', subjectId: 'eng', teacherStaffId: 'anita' },
+    ]),
+    current,
+    order,
+  );
+  assert.deepEqual(
+    odd.moves.map((m) => [m.subjectId, m.from && m.from.day, m.to && m.to.day]),
+    [
+      ['mat', 1, null],
+      ['eng', null, 4],
+    ],
+  );
 });
 
 test('grants decide the controls: undefined shows everything, null nothing, and R is not W', () => {
@@ -610,6 +667,61 @@ test('re-solve asks the solver for the open days and only shows a proposal, comm
   assert.match($('[data-proposal="prop1"]').textContent, /Most even week found/);
   assert.deepEqual(source.calls.commit, [], 'solving commits nothing');
   assert.equal(source.calls.grid, 1, 'and the grid was not re-read');
+  await unmount();
+});
+
+test('see changes: every moved class from and to, filtered by teacher, each teacher’s day, and commit from the dialog', async () => {
+  let committed = false;
+  const moved = proposal({
+    entries: [
+      { sectionId: 's9b', periodId: 'p1', dayOfWeek: 2, subjectId: 'sci', teacherStaffId: 'ramesh', room: 'Lab 2' },
+      { sectionId: 's9b', periodId: 'p2', dayOfWeek: 3, subjectId: 'mat', teacherStaffId: null, room: null },
+    ],
+  });
+  const source = fakeSource({
+    proposals: () => (committed ? [] : [moved]),
+    commit: () => ((committed = true), proposal({ status: 'committed' })),
+  });
+  const { $, unmount } = await mount(source, { modules: WRITER });
+  await click($('[data-proposal="prop1"] [data-action="see-changes"]'));
+  await settle();
+  const dialog = () => window.document.querySelector('[data-dialog="proposal-changes"]');
+  assert.ok(dialog(), 'the changes open in a dialog, not below the page');
+  const rows = () => [...dialog().querySelectorAll('[data-move]')].map((r) => r.textContent);
+  assert.deepEqual(rows(), ['Science · Ramesh IyerMon, Period 1Tue, Period 1', 'Maths · GapMon, Period 2Wed, Period 2']);
+  assert.match(dialog().textContent, /2 classes move to a new day or period, and 1 teacher has/);
+
+  await choose(dialog().querySelector('#changes-teacher'), 'ramesh');
+  assert.deepEqual(rows(), ['Science · Ramesh IyerMon, Period 1Tue, Period 1'], 'one teacher’s moves only');
+
+  await click(dialog().querySelector('[data-part="changes-view"] [data-option="teachers"]'));
+  const days = [...dialog().querySelectorAll('[data-teacher="ramesh"] [data-day]')].map((b) => b.textContent);
+  assert.deepEqual(days, ['Mon 1 → 0', 'Tue 0 → 1']);
+
+  assert.deepEqual(source.calls.commit, [], 'reading the changes commits nothing');
+  await click(dialog().querySelector('[data-action="changes-commit"]'));
+  await settle();
+  await settleMotion();
+  assert.deepEqual(source.calls.commit, ['prop1']);
+  assert.equal($('[data-proposal="prop1"]') === null, true);
+  assert.equal(dialog() === null, true, 'and the dialog goes with the proposal');
+  await unmount();
+});
+
+test('see changes: a proposal that moves nothing says so', async () => {
+  const same = proposal({
+    entries: [
+      { sectionId: 's9b', periodId: 'p1', dayOfWeek: 1, subjectId: 'sci', teacherStaffId: 'ramesh', room: 'Lab 2' },
+      { sectionId: 's9b', periodId: 'p2', dayOfWeek: 1, subjectId: 'mat', teacherStaffId: null, room: null },
+    ],
+  });
+  const { $, unmount } = await mount(fakeSource({ proposals: () => [same] }), { modules: WRITER });
+  await click($('[data-action="see-changes"]'));
+  await settle();
+  const dialog = window.document.querySelector('[data-dialog="proposal-changes"]');
+  assert.equal(dialog.querySelector('[data-part="no-moves"]').textContent, t.timetable.unchanged);
+  await click(dialog.querySelector('[data-action="close-changes"]'));
+  await settleMotion();
   await unmount();
 });
 

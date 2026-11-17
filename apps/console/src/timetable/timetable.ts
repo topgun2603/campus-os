@@ -101,3 +101,129 @@ export function proposalChange(proposal: TimetableProposal, current: readonly Ti
     lessons: proposal.entries.length,
   };
 }
+
+/** A day and period: where a class sits in the week. */
+export interface Slot {
+  day: number;
+  periodId: string;
+}
+
+/**
+ * One class the proposal puts somewhere else. `from` is null for a class the
+ * grid does not have (the proposal adds it); `to` is null for one the proposal
+ * leaves out.
+ */
+export interface ClassMove {
+  sectionId: string;
+  subjectId: string | null;
+  teacherStaffId: string | null;
+  from: Slot | null;
+  to: Slot | null;
+}
+
+/** A teacher whose number of classes on one day the proposal changes. */
+export interface TeacherDayChange {
+  teacherStaffId: string;
+  day: number;
+  before: number;
+  after: number;
+}
+
+export interface ProposalDiff {
+  moves: ClassMove[];
+  teacherDays: TeacherDayChange[];
+}
+
+/**
+ * What committing a proposal would do, class by class (S4-WEB-125).
+ *
+ * Re-solving keeps who teaches what and moves only when, so a class is matched
+ * by section, subject and teacher. Within one such group, the slots the grid
+ * has and the proposal does not are paired, in week order, with the slots the
+ * proposal has and the grid does not: each pair is one move. Anything left
+ * unpaired is a class added or left out. Only the proposal's sections and days
+ * are compared, as Commit replaces only those.
+ */
+export function proposalDiff(
+  proposal: TimetableProposal,
+  current: readonly TimetableEntry[],
+  periodOrder: ReadonlyMap<string, number>,
+): ProposalDiff {
+  const sections = new Set(proposal.sectionIds);
+  const days = new Set(proposal.days);
+  const before = current.filter((e) => sections.has(e.sectionId) && days.has(e.dayOfWeek));
+  const group = (e: { sectionId: string; subjectId?: string | null; teacherStaffId?: string | null }) =>
+    `${e.sectionId}|${e.subjectId ?? ''}|${e.teacherStaffId ?? ''}`;
+  const slotKey = (s: Slot) => `${s.day}:${s.periodId}`;
+  const order = (a: Slot, b: Slot) =>
+    a.day - b.day || (periodOrder.get(a.periodId) ?? 0) - (periodOrder.get(b.periodId) ?? 0);
+
+  type Group = { sectionId: string; subjectId: string | null; teacherStaffId: string | null; was: Slot[]; will: Slot[] };
+  const groups = new Map<string, Group>();
+  const into = (
+    e: { sectionId: string; subjectId?: string | null; teacherStaffId?: string | null },
+    slot: Slot,
+    side: 'was' | 'will',
+  ) => {
+    const k = group(e);
+    let g = groups.get(k);
+    if (!g) {
+      g = { sectionId: e.sectionId, subjectId: e.subjectId ?? null, teacherStaffId: e.teacherStaffId ?? null, was: [], will: [] };
+      groups.set(k, g);
+    }
+    g[side].push(slot);
+  };
+  for (const e of before) into(e, { day: e.dayOfWeek, periodId: e.periodId }, 'was');
+  for (const e of proposal.entries) into(e, { day: e.dayOfWeek, periodId: e.periodId }, 'will');
+
+  const moves: ClassMove[] = [];
+  for (const g of groups.values()) {
+    // Multiset difference: a slot held twice and kept once is one left out.
+    const left = new Map<string, number>();
+    for (const s of g.will) left.set(slotKey(s), (left.get(slotKey(s)) ?? 0) + 1);
+    const gone: Slot[] = [];
+    for (const s of g.was) {
+      const n = left.get(slotKey(s)) ?? 0;
+      if (n > 0) left.set(slotKey(s), n - 1);
+      else gone.push(s);
+    }
+    const kept = new Map<string, number>();
+    for (const s of g.was) kept.set(slotKey(s), (kept.get(slotKey(s)) ?? 0) + 1);
+    const came: Slot[] = [];
+    for (const s of g.will) {
+      const n = kept.get(slotKey(s)) ?? 0;
+      if (n > 0) kept.set(slotKey(s), n - 1);
+      else came.push(s);
+    }
+    gone.sort(order);
+    came.sort(order);
+    for (let i = 0; i < Math.max(gone.length, came.length); i++) {
+      moves.push({
+        sectionId: g.sectionId,
+        subjectId: g.subjectId,
+        teacherStaffId: g.teacherStaffId,
+        from: gone[i] ?? null,
+        to: came[i] ?? null,
+      });
+    }
+  }
+  moves.sort((a, b) => order((a.from ?? a.to)!, (b.from ?? b.to)!));
+
+  const count = (list: readonly { teacherStaffId?: string | null; dayOfWeek: number }[]) => {
+    const n = new Map<string, number>();
+    for (const e of list) if (e.teacherStaffId) n.set(`${e.teacherStaffId}|${e.dayOfWeek}`, (n.get(`${e.teacherStaffId}|${e.dayOfWeek}`) ?? 0) + 1);
+    return n;
+  };
+  const was = count(before);
+  const will = count(proposal.entries);
+  const teacherDays: TeacherDayChange[] = [];
+  for (const k of new Set([...was.keys(), ...will.keys()])) {
+    const b = was.get(k) ?? 0;
+    const a = will.get(k) ?? 0;
+    if (a === b) continue;
+    const [teacherStaffId, day] = k.split('|');
+    teacherDays.push({ teacherStaffId: teacherStaffId!, day: Number(day), before: b, after: a });
+  }
+  teacherDays.sort((x, y) => x.teacherStaffId.localeCompare(y.teacherStaffId) || x.day - y.day);
+  return { moves, teacherDays };
+}
