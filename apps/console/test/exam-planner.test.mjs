@@ -38,7 +38,8 @@ const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { ExamPlannerScreen, plannerStatus } = await import('../dist-test/exams/ExamPlannerScreen.js');
 const { apiPlannerSource, PlannerError } = await import('../dist-test/exams/planner.source.js');
-const { changesOf, clashDays, draftOf, rowStatus, removable, whole } = await import('../dist-test/exams/planner.js');
+const { changesOf, clashDays, draftOf, rowStatus, removable, whole, kindOfTerm, termForKind } = await import('../dist-test/exams/planner.js');
+const { plannerEn, plannerHi } = await import('../dist-test/i18n/exam-planner.strings.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
 const { LanguageProvider } = await import('../dist-test/i18n/context.js');
@@ -424,6 +425,8 @@ test('New exam: classes in school order with select all, sent as one body; the A
   const d = m.$('[data-dialog="new-exam"]');
   assert.ok(d);
   assert.deepEqual([...d.querySelectorAll('[data-part="class-picker"] label')].map((l) => l.textContent), ['Grade 2', 'Grade 10'], 'school order, this campus only');
+  assert.equal(d.querySelector('[data-field="name"]').value, 'Half-yearly 2026-27', 'the name is suggested from the type');
+  await type(d.querySelector('[data-field="name"]'), '  ');
   await submit(d);
   assert.equal(d.querySelector('[data-part="dialog-error"]').textContent, t.problems.name);
   await type(d.querySelector('[data-field="name"]'), '  Half-yearly 2026 ');
@@ -434,6 +437,39 @@ test('New exam: classes in school order with select all, sent as one body; the A
   await submit(d);
   assert.equal(d.querySelector('[data-part="dialog-error"]').textContent, t.problems.window, 'the window is needed');
   assert.equal(source.calls.createPlan.length, 0);
+  await m.unmount();
+});
+
+test('New exam: the type picks the term named after it and names the exam, and a type under another kind’s term is warned', async () => {
+  const terms = ['Quarterly', 'Half-yearly', 'Annual'].map((name, i) => ({
+    id: `t-${i}`, name, ordinal: i + 1, academicYear: '2026-27', branchId: 'branch-main', startsOn: null, endsOn: null,
+  }));
+  const source = fakeSource({ structure: { ...STRUCTURE, terms } });
+  const m = await mount(source, { modules: ADMIN });
+  await click(m.$('[data-action="new-exam"]'));
+  const d = m.$('[data-dialog="new-exam"]');
+  const term = () => d.querySelector('[data-field="term"]');
+  const termText = () => term().textContent;
+  assert.match(d.textContent, /Type of exam/);
+  assert.match(d.textContent, /Report card term/);
+  assert.match(termText(), /Half-yearly/, 'Half-yearly picks the Half-yearly term');
+  assert.equal(d.querySelector('[data-field="name"]').value, 'Half-yearly 2026-27');
+  assert.equal(d.querySelector('[data-part="kind-term-mismatch"]'), null);
+
+  await type(d.querySelector('[data-field="kind"]'), 'annual');
+  assert.match(termText(), /Annual/);
+  assert.equal(d.querySelector('[data-field="name"]').value, 'Annual 2026-27', 'the name follows while it is the suggested one');
+
+  await type(term(), 't-0');
+  assert.match(termText(), /Quarterly/);
+  assert.equal(d.querySelector('[data-part="kind-term-mismatch"]'), null, 'Quarterly is no kind, so nothing disagrees');
+  await type(term(), 't-1');
+  assert.match(d.querySelector('[data-part="kind-term-mismatch"]').textContent, /Annual exam under the Half-yearly term/);
+
+  await type(d.querySelector('[data-field="name"]'), 'Board practice');
+  await type(d.querySelector('[data-field="kind"]'), 'pre_board');
+  assert.match(termText(), /Half-yearly/, 'a term the person chose stays');
+  assert.equal(d.querySelector('[data-field="name"]').value, 'Board practice', 'a name the person typed stays');
   await m.unmount();
 });
 
@@ -465,6 +501,21 @@ test('New exam submits once the window is picked, and says the API sentence when
   assert.equal(d.querySelector('[data-part="dialog-error"]').textContent, said);
   assert.ok(m.$('[data-dialog="new-exam"]'), 'the dialog stays so the person can fix it');
   await m.unmount();
+});
+
+test('a term named after a kind is read as that kind, in English or Hindi', () => {
+  const labels = [plannerEn.kinds, plannerHi.kinds];
+  assert.equal(kindOfTerm('Half-yearly', labels), 'half_yearly');
+  assert.equal(kindOfTerm('Half Yearly Exam', labels), 'half_yearly');
+  assert.equal(kindOfTerm('Annual', labels), 'annual');
+  assert.equal(kindOfTerm('अर्धवार्षिक', labels), 'half_yearly');
+  assert.equal(kindOfTerm('Pre-board', labels), 'pre_board');
+  assert.equal(kindOfTerm('Quarterly', labels), null, 'no kind is called quarterly');
+  assert.equal(kindOfTerm('Term 1', labels), null);
+  const terms = [{ id: 'q', name: 'Quarterly' }, { id: 'h', name: 'Half-yearly' }, { id: 'a', name: 'Annual' }];
+  assert.equal(termForKind('half_yearly', terms, labels).id, 'h');
+  assert.equal(termForKind('unit_test', terms, labels), null);
+  assert.equal(termForKind('annual', [...terms, { id: 'a2', name: 'Annual (2)' }], labels), null, 'two candidates: nothing is guessed');
 });
 
 test('the date sheet: fields follow the API flags, status chips say where each paper is, a clash is warned', async () => {

@@ -179,3 +179,35 @@ export function progressLine(t: PlannerStrings, c: ExamPlanClass): string {
 export function yearChoices(years: readonly string[], ...also: string[]): string[] {
   return [...new Set([...years, ...also.filter(Boolean)])].sort().reverse();
 }
+
+/** A name folded for matching: lower case, letters and digits only. */
+const foldName = (s: string): string => s.toLocaleLowerCase('en').normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
+
+/**
+ * The kind a term's name says, when it says one: a school that names its
+ * terms Quarterly, Half-yearly and Annual has a term called by a kind
+ * (owner, 2026-11-17: "what is kind and terms, both are confusing"). Each kind
+ * is tried under every label given (English and the reader's language), and
+ * the longest label wins, so "Pre-board" is never read as another kind.
+ */
+export function kindOfTerm<K extends string>(termName: string, labels: readonly Readonly<Record<K, string>>[]): K | null {
+  const name = foldName(termName);
+  let best: { kind: K; length: number } | null = null;
+  for (const set of labels) {
+    for (const kind of Object.keys(set) as K[]) {
+      const label = foldName(set[kind]);
+      if (label.length >= 3 && name.includes(label) && (!best || label.length > best.length)) best = { kind, length: label.length };
+    }
+  }
+  return best?.kind ?? null;
+}
+
+/** The term named after a kind, if the campus has exactly one. */
+export function termForKind<K extends string, T extends { id: string; name: string }>(
+  kind: K,
+  terms: readonly T[],
+  labels: readonly Readonly<Record<K, string>>[],
+): T | null {
+  const named = terms.filter((x) => kindOfTerm(x.name, labels) === kind);
+  return named.length === 1 ? named[0]! : null;
+}

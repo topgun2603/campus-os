@@ -6,6 +6,7 @@ import { DatePicker } from '../ui/date-picker.js';
 import { FormDialog } from '../ui/form-dialog.js';
 import { Skeleton } from '../ui/skeleton.js';
 import { GoLink } from '../lib/go.js';
+import { plannerEn } from '../i18n/exam-planner.strings.js';
 import type { PlannerKind, PlannerStrings } from '../i18n/exam-planner.strings.js';
 import { useCampusChoice } from '../inventory/InventoryDialogs.js';
 import {
@@ -13,6 +14,8 @@ import {
   clashDays,
   classesOf,
   draftOf,
+  kindOfTerm,
+  termForKind,
   removable,
   rowStatus,
   showDay,
@@ -120,11 +123,12 @@ function Frame({
   );
 }
 
-function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
+function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
+      {hint ? <p className="m-0 text-meta text-muted-foreground" data-part="hint">{hint}</p> : null}
     </div>
   );
 }
@@ -160,8 +164,18 @@ export function NewExamDialog({
   const { busy, error, run } = useAction(t);
   const [branchId, setBranchId] = useState(branchFromPage ?? fixed);
   const [kind, setKind] = useState<ExamKind>('half_yearly');
-  const [name, setName] = useState('');
-  const [termId, setTermId] = useState(termFromPage);
+  const labels = useMemo(() => [plannerEn.kinds, t.kinds] as const, [t]);
+  const autoName = (k: ExamKind) => c.autoName(t.kinds[k as PlannerKind], year);
+  // The name follows the type until the person types their own.
+  const [name, setName] = useState(() => autoName('half_yearly'));
+  const [termId, setTermId] = useState(
+    () =>
+      termFromPage ||
+      termForKind('half_yearly' as PlannerKind, structure.terms.filter((x) => !branchFromPage || x.branchId === branchFromPage), labels)?.id ||
+      '',
+  );
+  // Once the person picks a term themselves, the type stops choosing it.
+  const [termChosen, setTermChosen] = useState(termFromPage !== '');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -172,6 +186,15 @@ export function NewExamDialog({
   const classes = useMemo(() => classesOf(structure.classes, branchId || undefined), [structure, branchId]);
   const terms = structure.terms.filter((x) => !branchId || x.branchId === branchId);
   const allPicked = classes.length > 0 && classes.every((k) => picked.has(k.id));
+  const term = terms.find((x) => x.id === termId);
+  const termKind = term ? kindOfTerm<PlannerKind>(term.name, labels) : null;
+  const mismatch = term && termKind && termKind !== kind ? c.mismatch(t.kinds[kind as PlannerKind], term.name) : null;
+
+  const changeKind = (next: ExamKind) => {
+    if (name === autoName(kind)) setName(autoName(next));
+    setKind(next);
+    if (!termChosen) setTermId(termForKind(next as PlannerKind, terms, labels)?.id ?? '');
+  };
 
   const toggle = (id: string, on: boolean) =>
     setPicked((prev) => {
@@ -256,7 +279,8 @@ export function NewExamDialog({
               onChange={(v) => {
                 setBranchId(v);
                 setPicked(new Set());
-                setTermId('');
+                setTermChosen(false);
+                setTermId(termForKind(kind as PlannerKind, structure.terms.filter((x) => x.branchId === v), labels)?.id ?? '');
               }}
               options={branches.map((b) => ({ value: b.id, label: b.name }))}
               data={{ 'data-field': 'campus' }}
@@ -264,22 +288,25 @@ export function NewExamDialog({
           </Field>
         ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={c.kind} htmlFor={`${ids}-kind`}>
+          <Field label={c.kind} htmlFor={`${ids}-kind`} hint={c.kindHint}>
             <Select
               id={`${ids}-kind`}
               label={c.kind}
               value={kind}
-              onChange={(v) => setKind(v as ExamKind)}
+              onChange={(v) => changeKind(v as ExamKind)}
               options={KINDS.map((k) => ({ value: k, label: t.kinds[k as PlannerKind] }))}
               data={{ 'data-field': 'kind' }}
             />
           </Field>
-          <Field label={t.term} htmlFor={`${ids}-term`}>
+          <Field label={c.term} htmlFor={`${ids}-term`} hint={c.termHint}>
             <Select
               id={`${ids}-term`}
-              label={t.term}
+              label={c.term}
               value={termId}
-              onChange={setTermId}
+              onChange={(v) => {
+                setTermId(v);
+                setTermChosen(true);
+              }}
               options={terms.map((x) => ({ value: x.id, label: x.name }))}
               placeholder={t.wholeYear}
               clearable
@@ -288,6 +315,15 @@ export function NewExamDialog({
             />
           </Field>
         </div>
+        {mismatch ? (
+          <p
+            className="m-0 rounded-inner border border-[var(--cos-color-semantic-warning)] px-3 py-2 text-meta text-[var(--cos-color-semantic-warning)]"
+            role="status"
+            data-part="kind-term-mismatch"
+          >
+            {mismatch}
+          </p>
+        ) : null}
         <Field label={c.name} htmlFor={`${ids}-name`}>
           <Input
             id={`${ids}-name`}

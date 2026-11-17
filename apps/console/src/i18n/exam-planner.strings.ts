@@ -41,6 +41,11 @@ export interface PlannerStrings {
     title: string;
     lead: string;
     kind: string;
+    kindHint: string;
+    term: string;
+    termHint: string;
+    mismatch: (kind: string, term: string) => string;
+    autoName: (kind: string, year: string) => string;
     name: string;
     namePlaceholder: string;
     from: string;
@@ -167,7 +172,12 @@ export const plannerEn: PlannerStrings = {
   newDialog: {
     title: 'New exam',
     lead: 'One exam, planned for every class you tick. Papers and dates come next, class by class.',
-    kind: 'Kind',
+    kind: 'Type of exam',
+    kindHint: 'Decides which row of the report card the marks fill.',
+    term: 'Report card term',
+    termHint: 'The term whose report card these marks go on.',
+    mismatch: (kind, term) => `This is a ${kind} exam under the ${term} term: its marks will go on the ${term} report card. Check that is what you want.`,
+    autoName: (kind, year) => `${kind} ${year}`,
     name: 'Name',
     namePlaceholder: 'Half-yearly 2026',
     from: 'First day',
@@ -301,7 +311,12 @@ export const plannerHi: PlannerStrings = {
   newDialog: {
     title: 'नई परीक्षा',
     lead: 'एक परीक्षा, हर चुनी कक्षा के लिए। पेपर और तारीख़ें अगले चरण में, कक्षा के अनुसार।',
-    kind: 'प्रकार',
+    kind: 'परीक्षा का प्रकार',
+    kindHint: 'तय करता है कि अंक रिपोर्ट कार्ड की किस पंक्ति में जाएँगे।',
+    term: 'रिपोर्ट कार्ड का सत्र',
+    termHint: 'वह सत्र जिसके रिपोर्ट कार्ड पर ये अंक जाएँगे।',
+    mismatch: (kind, term) => `यह ${kind} परीक्षा ${term} सत्र में है: इसके अंक ${term} के रिपोर्ट कार्ड पर जाएँगे। जाँच लें कि यही चाहिए।`,
+    autoName: (kind, year) => `${kind} ${year}`,
     name: 'नाम',
     namePlaceholder: 'अर्धवार्षिक 2026',
     from: 'पहला दिन',

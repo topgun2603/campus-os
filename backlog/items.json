@@ -8356,6 +8356,17 @@
       "notes": "Owner, 2026-11-17: \"make these periods downloadable in pdf format\". Download PDF on the week opens a dialog: classes or teachers, all or one (starting from the screen's filter), with the page count. The pages are a print sheet (A4 landscape, periods down, open days across, breaks as a band, subject with teacher or section and room, periods a week, printed date) and the browser's print window saves the PDF - no PDF library, as with the kit checklist (S4-WEB-*), so Tamil and Hindi names print without embedded fonts. While printing everything else leaves the layout, so no blank pages trail."
     },
     {
+      "id": "S4-WEB-127",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "New exam says what type and term mean: the type picks the term named after it and names the exam, and a type under another kind's term is warned",
+      "deps": [
+        "S4-WEB-102"
+      ],
+      "notes": "Owner, 2026-11-17: \"what is kind and terms, both are confusing\" - a school whose terms are called Quarterly, Half-yearly and Annual saw a Half-yearly exam under the Quarterly term. Kind is now Type of exam (which report-card row the marks fill), Term is Report card term (which term's card they go on), each with a hint. The type picks the one term named after it (English or the reader's language, longest label wins) until the person picks a term; the name is suggested as type and year until they type their own; a term named after another kind is warned in the dialog. Console only. exam-planner.test.mjs: two tests (submits once the window is picked; Hindi) already failed before this change - the date picker click finds no day - and are not this item."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",
