@@ -129,6 +129,10 @@
             "example": "MATH",
             "type": "string"
           },
+          "examOptional": {
+            "description": "The school may hold no exam in it (S4-API-120): its paper is on every date sheet, and one left without a day is not held - the date sheet publishes without it and no marks are owed.",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -150,6 +154,7 @@
           "academicYear",
           "branchId",
           "active",
+          "examOptional",
           "classIds"
         ],
         "type": "object"
@@ -1448,6 +1453,10 @@
             "example": "MATHS",
             "maxLength": 20,
             "type": "string"
+          },
+          "examOptional": {
+            "description": "Optional in exams: a paper left without a day is not held.",
+            "type": "boolean"
           },
           "name": {
             "example": "Mathematics",
@@ -16018,6 +16027,10 @@
             "maxLength": 20,
             "type": "string"
           },
+          "examOptional": {
+            "description": "Optional in exams; false when not given.",
+            "type": "boolean"
+          },
           "name": {
             "example": "Mathematics",
             "maxLength": 80,
@@ -18367,6 +18380,10 @@
             "nullable": true,
             "type": "string"
           },
+          "optional": {
+            "description": "The subject is optional in exams (S4-API-120): left without a day the paper is not held, and the date sheet publishes without it.",
+            "type": "boolean"
+          },
           "paperId": {
             "format": "uuid",
             "type": "string"
@@ -18441,7 +18458,8 @@
           "passMarks",
           "marksStatus",
           "marksEditable",
-          "scheduleEditable"
+          "scheduleEditable",
+          "optional"
         ],
         "type": "object"
       },

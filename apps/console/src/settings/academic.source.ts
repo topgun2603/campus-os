@@ -57,6 +57,8 @@ export interface SubjectEdit {
   name?: string | undefined;
   ordinal?: number | undefined;
   active?: boolean | undefined;
+  /** Optional in exams (S4-API-120). */
+  examOptional?: boolean | undefined;
 }
 
 /**

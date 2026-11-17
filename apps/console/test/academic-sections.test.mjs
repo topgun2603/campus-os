@@ -131,3 +131,26 @@ test('a room already in use is refused inside the dialog, which stays open', asy
   assert.equal(inputs()[1].value, 'Room 22', 'and what was typed is kept');
   await unmount();
 });
+
+test('a subject is ticked optional in exams from its row, and the change is sent as examOptional (S4-API-120)', async () => {
+  const pe = { id: 'pe', code: 'PE', name: 'Physical Education', ordinal: 3, academicYear: '2026-27', branchId: 'b1', active: true, examOptional: false, classIds: ['c1'] };
+  const asked = [];
+  const withPe = (over = {}) => ({ ...year(), subjects: [{ ...pe, ...over }] });
+  const source = {
+    view: async () => withPe(),
+    amendSubject: async (id, body) => {
+      asked.push({ id, body });
+      return withPe(body);
+    },
+  };
+  const m = await mount(source);
+  const box = m.container.querySelector('[data-action="exam-optional"][data-subject="pe"]');
+  assert.ok(box, 'a writer gets the box on the subject’s row');
+  assert.equal(box.getAttribute('aria-checked'), 'false');
+  await click(box);
+  await settle();
+  assert.deepEqual(asked, [{ id: 'pe', body: { examOptional: true } }]);
+  assert.equal(m.container.querySelector('[data-action="exam-optional"][data-subject="pe"]').getAttribute('aria-checked'), 'true');
+  await m.unmount();
+});
+

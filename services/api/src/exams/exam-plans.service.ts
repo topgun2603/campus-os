@@ -349,9 +349,19 @@ export class ExamPlansService {
             FOR UPDATE OF p`,
           [examId],
         );
-        const drafts = rows.map(toPaper);
+        const waiting = rows.map(toPaper);
+        // An optional subject's paper with no day is not held (S4-API-120): it
+        // stays a draft, owes no marks, and is published if it is given a day.
+        const optional = await optionalSubjects(client, waiting.map((p) => p.subjectId));
+        const notHeld = waiting.filter((p) => !p.sitsOn && optional.has(p.subjectId));
+        const drafts = waiting.filter((p) => !notHeld.includes(p));
         if (!drafts.length) {
-          throw new ConflictException('Nothing on this date sheet is waiting to be published.');
+          throw new ConflictException(
+            notHeld.length
+              ? `Only ${notHeld.map((p) => p.subjectName).join(', ')} ${notHeld.length === 1 ? 'is' : 'are'} left, ` +
+                  'optional and without a day, so not held. Give a paper a day to hold it.'
+              : 'Nothing on this date sheet is waiting to be published.',
+          );
         }
         const undated = drafts.filter((p) => !p.sitsOn);
         if (undated.length) {
@@ -428,7 +438,9 @@ export class ExamPlansService {
         ORDER BY sub.ordinal, sub.name, p.set_label, p.version`,
       [examId],
     );
-    const sheetRows: DateSheetRow[] = rows.map(toPaper).map((p) => ({
+    const papers = rows.map(toPaper);
+    const optional = await optionalSubjects(client, papers.map((p) => p.subjectId));
+    const sheetRows: DateSheetRow[] = papers.map((p) => ({
       paperId: p.id,
       subjectId: p.subjectId,
       subjectName: p.subjectName,
@@ -444,6 +456,7 @@ export class ExamPlansService {
       marksStatus: p.marksStatus,
       marksEditable: p.status === 'draft',
       scheduleEditable: scheduleOpen(p),
+      optional: optional.has(p.subjectId),
     }));
 
     // A day is a clash when two different subjects sit on it; sets A and B
@@ -496,7 +509,7 @@ export class ExamPlansService {
       marks_published: string;
     }>(
       `SELECT e.plan_id, e.id AS exam_id, e.class_id, c.name AS class_name,
-              count(p.id) FILTER (WHERE p.status <> 'withdrawn') AS papers,
+              count(p.id) FILTER (WHERE p.status <> 'withdrawn' AND NOT ${NOT_HELD}) AS papers,
               count(p.id) FILTER (WHERE p.status <> 'withdrawn' AND p.sits_on IS NOT NULL) AS dated,
               count(p.id) FILTER (WHERE p.status = 'signed_off') AS published,
               count(ms.id) FILTER (WHERE ms.status = 'entering') AS entering,
@@ -506,6 +519,7 @@ export class ExamPlansService {
          FROM exam e
          JOIN class c ON c.id = e.class_id
          LEFT JOIN exam_paper p ON p.exam_id = e.id
+         LEFT JOIN subject sub ON sub.id = p.subject_id
          LEFT JOIN exam_mark_sheet ms ON ms.paper_id = p.id
         WHERE e.plan_id = ANY($1::uuid[])
         GROUP BY e.plan_id, e.id, e.class_id, c.name, c.ordinal
@@ -624,4 +638,20 @@ async function firstBranch(client: PoolClient): Promise<string | null> {
     'SELECT id FROM branch ORDER BY created_at LIMIT 1',
   );
   return rows[0]?.id ?? null;
+}
+
+/**
+ * An optional subject's draft paper with no day: not held, so not counted
+ * among the papers a plan is waiting on (S4-API-120).
+ */
+const NOT_HELD = "coalesce(sub.exam_optional AND p.sits_on IS NULL AND p.status = 'draft', false)";
+
+/** Which of these subjects the school may leave out of an exam (S4-API-120). */
+async function optionalSubjects(client: PoolClient, subjectIds: readonly string[]): Promise<Set<string>> {
+  if (subjectIds.length === 0) return new Set();
+  const { rows } = await client.query<{ id: string }>(
+    'SELECT id FROM subject WHERE id = ANY($1::uuid[]) AND exam_optional',
+    [[...new Set(subjectIds)]],
+  );
+  return new Set(rows.map((r) => r.id));
 }

@@ -547,6 +547,20 @@ test('the date sheet: fields follow the API flags, status chips say where each p
   await m.unmount();
 });
 
+test('an optional subject’s draft paper says it is not held without a day, and held once it has one', async () => {
+  const rows = [
+    row({ paperId: 'pe', subjectName: 'Physical Education', sitsOn: null, optional: true }),
+    row({ paperId: 'pe2', subjectName: 'Yoga', sitsOn: '2026-09-18', optional: true }),
+    row({ paperId: 'm', subjectName: 'Mathematics', sitsOn: null, optional: false }),
+  ];
+  const m = await mount(fakeSource({ sheet: sheet(rows) }), { modules: ADMIN });
+  const d = await openSheet(m);
+  assert.equal(d.querySelector('[data-paper="pe"] [data-part="optional"]').textContent, t.sheet.optionalNotHeld);
+  assert.equal(d.querySelector('[data-paper="pe2"] [data-part="optional"]').textContent, t.sheet.optionalHeld);
+  assert.equal(d.querySelector('[data-paper="m"] [data-part="optional"]'), null, 'a subject that is examined says nothing');
+  await m.unmount();
+});
+
 test('Save sends one PUT with only what changed, and a removed subject as a drop', async () => {
   const source = fakeSource();
   const m = await mount(source, { modules: ADMIN });

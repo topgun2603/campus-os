@@ -798,6 +798,7 @@ Weeks 15-22 - 437 items, 804.7 engineer-days
 | `S4-WEB-126` | WEB | 0.5 | Download the timetable as a PDF: one page for each class or each teacher | S4-WEB-124 |
 | `S4-WEB-127` | WEB | 0.5 | New exam says what type and term mean: the type picks the term named after it and names the exam, and a type under another kind's term is warned | S4-WEB-102 |
 | `S4-WEB-128` | WEB | 0.25 | Mark entry's section filter fills even when the sections arrive after the paper's sheet | S4-WEB-103 |
+| `S4-API-120` | API | 1 | A subject can be optional in exams: its paper left without a day is not held, and the date sheet publishes without it | S4-API-105 |
 | `S4-MOB-32` | MOB | 2 | The parent app shows the term result: subject totals, internal marks by component, and the report card | S4-API-109, S3-API-31 |
 | `S4-MOB-33` | MOB | 1 | Sign in to the school apps with email and password beside the phone code | S1-API-02 |
 | `S4-API-115` | API | 0.5 | Tamil beside English and Hindi in the API: WhatsApp and SMS wording, a phone that reports Tamil, quotes and invoices printed in Tamil | - |

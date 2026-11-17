@@ -90,6 +90,10 @@ export interface PlannerStrings {
     remove: string;
     removeLabel: (subject: string) => string;
     studioLink: string;
+    /** An optional subject's paper (S4-API-120). */
+    optionalNotHeld: string;
+    optionalHeld: string;
+    optionalHint: string;
     empty: string;
     save: string;
     saved: string;
@@ -222,6 +226,9 @@ export const plannerEn: PlannerStrings = {
     remove: 'Remove subject',
     removeLabel: (s) => `Remove ${s} from the date sheet`,
     studioLink: 'Open in Studio',
+    optionalNotHeld: 'Optional · not held without a day',
+    optionalHeld: 'Optional · held on this day',
+    optionalHint: 'Leave it without a day if the school is not holding this exam: the date sheet publishes without it and no marks are asked for.',
     empty: 'No papers on this date sheet yet.',
     save: 'Save changes',
     saved: 'Date sheet saved.',
@@ -361,6 +368,9 @@ export const plannerHi: PlannerStrings = {
     remove: 'विषय हटाएँ',
     removeLabel: (s) => `${s} को डेट शीट से हटाएँ`,
     studioLink: 'स्टूडियो में खोलें',
+    optionalNotHeld: 'वैकल्पिक · बिना दिन के नहीं होगा',
+    optionalHeld: 'वैकल्पिक · इस दिन होगा',
+    optionalHint: 'अगर स्कूल यह परीक्षा नहीं ले रहा तो इसे बिना दिन छोड़ दें: डेट शीट इसके बिना प्रकाशित होगी और अंक नहीं माँगे जाएँगे।',
     empty: 'इस डेट शीट पर अभी कोई पेपर नहीं।',
     save: 'बदलाव सहेजें',
     saved: 'डेट शीट सहेजी गई।',

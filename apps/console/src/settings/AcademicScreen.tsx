@@ -412,6 +412,9 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
                   onToggle={(subject: AcademicSubject) =>
                     run(() => source.amendSubject(subject.id, { active: !subject.active }))
                   }
+                  onExamOptional={(subject: AcademicSubject, examOptional: boolean) =>
+                    run(() => source.amendSubject(subject.id, { examOptional }))
+                  }
                   onDelete={(subject: AcademicSubject) =>
                     setDoomed({ kind: 'subject', id: subject.id, name: subject.name })
                   }

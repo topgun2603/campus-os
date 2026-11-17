@@ -51,6 +51,7 @@ interface SubjectRow {
   academic_year: string;
   branch_id: string;
   active: boolean;
+  exam_optional: boolean;
 }
 
 interface TermRow {
@@ -171,7 +172,7 @@ export class AcademicService {
       );
 
       const subjects = await client.query<SubjectRow>(
-        `SELECT id, code, name, ordinal, academic_year, branch_id, active
+        `SELECT id, code, name, ordinal, academic_year, branch_id, active, exam_optional
            FROM subject
           WHERE academic_year = $1 ${branch}
           ORDER BY ordinal, name`,
@@ -270,6 +271,7 @@ export class AcademicService {
             academicYear: row.academic_year,
             branchId: row.branch_id,
             active: row.active,
+            examOptional: row.exam_optional,
             classIds: bySubject.get(row.id) ?? [],
           }),
         ),
@@ -791,11 +793,11 @@ export class AcademicService {
       const code = body.code.trim().toUpperCase();
 
       const { rows } = await client.query<{ id: string }>(
-        `INSERT INTO subject (tenant_id, branch_id, academic_year, code, name, ordinal)
-         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5)
+        `INSERT INTO subject (tenant_id, branch_id, academic_year, code, name, ordinal, exam_optional)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
          ON CONFLICT ON CONSTRAINT subject_unique_per_year DO NOTHING
          RETURNING id`,
-        [branchId, body.academicYear, code, body.name.trim(), ordinal],
+        [branchId, body.academicYear, code, body.name.trim(), ordinal, body.examOptional ?? false],
       );
 
       const created = rows[0];
@@ -809,7 +811,7 @@ export class AcademicService {
         action: 'academic.subject_created',
         entityType: 'subject',
         entityId: created.id,
-        after: { code, name: body.name.trim(), academicYear: body.academicYear, branchId },
+        after: { code, name: body.name.trim(), academicYear: body.academicYear, branchId, examOptional: body.examOptional ?? false },
       });
     });
 
@@ -820,7 +822,7 @@ export class AcademicService {
     const year = await this.db.mutate(async (client, audit) => {
       const before = await row<SubjectRow>(
         client,
-        `SELECT id, code, name, ordinal, academic_year, branch_id, active
+        `SELECT id, code, name, ordinal, academic_year, branch_id, active, exam_optional
            FROM subject WHERE id = $1`,
         [id],
         'No such subject.',
@@ -831,11 +833,12 @@ export class AcademicService {
         name: body.name?.trim() ?? before.name,
         ordinal: body.ordinal ?? before.ordinal,
         active: body.active ?? before.active,
+        examOptional: body.examOptional ?? before.exam_optional,
       };
 
       await client.query(
-        'UPDATE subject SET code = $2, name = $3, ordinal = $4, active = $5 WHERE id = $1',
-        [id, next.code, next.name, next.ordinal, next.active],
+        'UPDATE subject SET code = $2, name = $3, ordinal = $4, active = $5, exam_optional = $6 WHERE id = $1',
+        [id, next.code, next.name, next.ordinal, next.active, next.examOptional],
       );
 
       audit({
@@ -848,6 +851,7 @@ export class AcademicService {
           name: before.name,
           ordinal: before.ordinal,
           active: before.active,
+          examOptional: before.exam_optional,
         },
         after: next,
       });
@@ -863,7 +867,7 @@ export class AcademicService {
     const year = await this.db.mutate(async (client, audit) => {
       const before = await row<SubjectRow>(
         client,
-        `SELECT id, code, name, ordinal, academic_year, branch_id, active
+        `SELECT id, code, name, ordinal, academic_year, branch_id, active, exam_optional
            FROM subject WHERE id = $1`,
         [id],
         'No such subject.',
@@ -911,7 +915,7 @@ export class AcademicService {
     const year = await this.db.mutate(async (client, audit) => {
       const subject = await row<SubjectRow>(
         client,
-        `SELECT id, code, name, ordinal, academic_year, branch_id, active
+        `SELECT id, code, name, ordinal, academic_year, branch_id, active, exam_optional
            FROM subject WHERE id = $1`,
         [id],
         'No such subject.',

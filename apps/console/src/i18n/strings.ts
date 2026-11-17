@@ -1112,6 +1112,9 @@ export interface Strings {
     subjectName: string;
     taughtTo: string;
     taughtToNobody: string;
+    /** A subject the school may hold no exam in (S4-API-120). */
+    examOptional: string;
+    examOptionalHint: string;
     classCount: (n: number) => string;
     subjectCount: (n: number) => string;
     sectionCount: (n: number) => string;
@@ -7200,6 +7203,8 @@ const en: Strings = {
     subjectName: 'Subject',
     taughtTo: 'Taught to',
     taughtToNobody: 'No class yet',
+    examOptional: 'Optional in exams',
+    examOptionalHint: 'Its paper may be left without a day on a date sheet: then it is not held and no marks are asked for.',
     classCount: (n) => (n === 1 ? '1 class' : `${n} classes`),
     subjectCount: (n) => (n === 1 ? '1 subject' : `${n} subjects`),
     sectionCount: (n) => (n === 1 ? '1 section' : `${n} sections`),
@@ -14357,6 +14362,8 @@ const hi: Strings = {
     subjectName: 'विषय',
     taughtTo: 'किन्हें पढ़ाया जाता है',
     taughtToNobody: 'अभी कोई कक्षा नहीं',
+    examOptional: 'परीक्षा में वैकल्पिक',
+    examOptionalHint: 'डेट शीट पर इसके पेपर को बिना दिन छोड़ा जा सकता है: तब वह परीक्षा नहीं होती और अंक नहीं माँगे जाते।',
     classCount: (n) => (n === 1 ? '1 कक्षा' : `${n} कक्षाएँ`),
     subjectCount: (n) => (n === 1 ? '1 विषय' : `${n} विषय`),
     sectionCount: (n) => (n === 1 ? '1 अनुभाग' : `${n} अनुभाग`),

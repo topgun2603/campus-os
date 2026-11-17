@@ -8378,6 +8378,17 @@
       "notes": "Owner, 2026-11-17: \"why the mark entry section has only all sections\". The section list and the paper's sheet shared one staleness token; reading the sheet started while the sections were on their way (185 ms at a real school), so they were dropped as stale and the filter held only All sections. The sections now have a token of their own. mark-entry.test.mjs: a test with the sections arriving after the sheet, failing before."
     },
     {
+      "id": "S4-API-120",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A subject can be optional in exams: its paper left without a day is not held, and the date sheet publishes without it",
+      "deps": [
+        "S4-API-105"
+      ],
+      "notes": "Owner, 2026-11-17: \"Physical Education mark is optional, most of the times the PET exams will not be conducted in schools\". Migration 0309 adds subject.exam_optional and marks subjects named physical education / PE / PET / PT / games / sports / yoga. AcademicSubject carries examOptional; CreateSubject and AmendSubject set it (audited). DateSheetRow.optional; publishing a date sheet leaves an optional paper with no day a draft - not held, no marks owed - and refuses only when nothing else is waiting, saying so; a plan does not count such a paper among those it waits on. Console: Optional in exams on each subject row in Academic settings, and an optional draft paper on the date sheet says whether it is held. Tests: exam-marking-api.test.mjs (API), exam-planner and academic-sections (console)."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",

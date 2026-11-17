@@ -176,6 +176,12 @@ export class DateSheetRow {
   marksEditable!: boolean;
   @ApiProperty({ description: 'Its day, time and pass mark may still change: no sheet submitted.' })
   scheduleEditable!: boolean;
+  @ApiProperty({
+    description:
+      'The subject is optional in exams (S4-API-120): left without a day the paper is not held, ' +
+      'and the date sheet publishes without it.',
+  })
+  optional!: boolean;
 }
 
 export class DateSheet {

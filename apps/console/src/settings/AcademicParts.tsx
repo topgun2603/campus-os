@@ -35,7 +35,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Badge, Button, Input, Select } from '../ui/index.js';
+import { Badge, Button, Checkbox, Input, Select } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import { cn } from '../lib/cn.js';
 import type { AcademicClass, AcademicSection, AcademicSubject } from './academic.source.js';
@@ -800,6 +800,7 @@ export function SubjectsPanel({
   onRename,
   onToggle,
   onDelete,
+  onExamOptional,
 }: {
   subjects: readonly AcademicSubject[];
   classes: readonly AcademicClass[];
@@ -826,6 +827,8 @@ export function SubjectsPanel({
   onRename: (subject: AcademicSubject, name: string) => void;
   onToggle: (subject: AcademicSubject) => void;
   onDelete: (subject: AcademicSubject) => void;
+  /** Marks a subject optional in exams, or not (S4-API-120). */
+  onExamOptional?: (subject: AcademicSubject, optional: boolean) => void;
 }) {
   const t = useStrings();
   const [code, setCode] = useState('');
@@ -983,6 +986,26 @@ export function SubjectsPanel({
                             {t.academic.taughtToNobody}
                           </span>
                         )}
+                        {canWrite && onExamOptional ? (
+                          <label
+                            className="ml-1 inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] text-muted-foreground"
+                            title={t.academic.examOptionalHint}
+                          >
+                            <Checkbox
+                              checked={subject.examOptional}
+                              disabled={busy}
+                              onCheckedChange={(v) => onExamOptional(subject, v === true)}
+                              data-action="exam-optional"
+                              data-subject={subject.id}
+                              aria-label={`${t.academic.examOptional}: ${subject.name}`}
+                            />
+                            {t.academic.examOptional}
+                          </label>
+                        ) : subject.examOptional ? (
+                          <Badge tone="pending" title={t.academic.examOptionalHint}>
+                            {t.academic.examOptional}
+                          </Badge>
+                        ) : null}
                       </span>
                     </span>
 

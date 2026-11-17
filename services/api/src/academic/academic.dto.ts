@@ -96,6 +96,13 @@ export class AcademicSubject {
   active!: boolean;
 
   @ApiProperty({
+    description:
+      'The school may hold no exam in it (S4-API-120): its paper is on every date sheet, and one ' +
+      'left without a day is not held - the date sheet publishes without it and no marks are owed.',
+  })
+  examOptional!: boolean;
+
+  @ApiProperty({
     type: [String],
     description: 'The classes that take this subject, as ids of classes in the same year.',
   })
@@ -401,6 +408,11 @@ export class CreateSubject {
   @IsInt()
   @Min(0)
   ordinal?: number;
+
+  @ApiPropertyOptional({ description: 'Optional in exams; false when not given.' })
+  @IsOptional()
+  @IsBoolean()
+  examOptional?: boolean;
 }
 
 export class AmendSubject {
@@ -426,6 +438,11 @@ export class AmendSubject {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  @ApiPropertyOptional({ description: 'Optional in exams: a paper left without a day is not held.' })
+  @IsOptional()
+  @IsBoolean()
+  examOptional?: boolean;
 }
 
 /**

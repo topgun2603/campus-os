@@ -843,6 +843,11 @@ function SheetRowView({
       <td className={`${cell} pr-3`}>
         <span className="block text-body font-semibold">{row.subjectName}</span>
         {row.setLabel ? <span className="block text-meta text-muted-foreground">{row.setLabel}</span> : null}
+        {row.optional && row.status === 'draft' ? (
+          <span className="block text-meta text-muted-foreground" data-part="optional" title={c.optionalHint}>
+            {draft.sitsOn ? c.optionalHeld : c.optionalNotHeld}
+          </span>
+        ) : null}
       </td>
       <td className={`${cell} pr-3`}>
         <DatePicker
