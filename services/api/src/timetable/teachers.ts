@@ -82,6 +82,13 @@ export class TeacherLoad {
   @ApiProperty({ nullable: true, type: String }) designation!: string | null;
   @ApiProperty({ nullable: true, type: String, description: 'The staff category: teaching, administration, support and so on.' })
   category!: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    example: 'Physics',
+    description: 'The staff department, beside the designation a clue to the subjects they teach (S4-WEB-123).',
+  })
+  department!: string | null;
   @ApiProperty({ type: [String], description: 'Subjects this teacher may take, this year at this campus.' })
   subjectIds!: string[];
   @ApiProperty({
@@ -155,6 +162,7 @@ interface Row {
   name: string;
   designation: string | null;
   category: string | null;
+  department: string | null;
   subject_ids: string[];
   class_ids: string[];
   max_per_week: number | null;
@@ -168,6 +176,7 @@ const toLoad = (r: Row): TeacherLoad => ({
   name: r.name,
   designation: r.designation,
   category: r.category,
+  department: r.department,
   subjectIds: r.subject_ids,
   classIds: r.class_ids,
   maxPerWeek: r.max_per_week,
@@ -178,7 +187,7 @@ const toLoad = (r: Row): TeacherLoad => ({
 
 /** Every teacher at the campus with their subjects, caps and what the grid gives them now. */
 const LOADS = `
-  SELECT st.id AS staff_id, st.full_name AS name, st.designation, st.category,
+  SELECT st.id AS staff_id, st.full_name AS name, st.designation, st.category, st.department,
          COALESCE(ARRAY(SELECT ts.subject_id::text FROM teacher_subject ts
                          JOIN subject su ON su.id = ts.subject_id AND su.academic_year = $2
                         WHERE ts.staff_id = st.id ORDER BY ts.subject_id), '{}') AS subject_ids,

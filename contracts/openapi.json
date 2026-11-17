@@ -53201,6 +53201,12 @@
             },
             "type": "array"
           },
+          "department": {
+            "description": "The staff department, beside the designation a clue to the subjects they teach (S4-WEB-123).",
+            "example": "Physics",
+            "nullable": true,
+            "type": "string"
+          },
           "designation": {
             "nullable": true,
             "type": "string"
@@ -53243,6 +53249,7 @@
           "name",
           "designation",
           "category",
+          "department",
           "subjectIds",
           "classIds",
           "maxPerWeek",

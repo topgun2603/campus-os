@@ -17,7 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Field, Input, StatCard, StatRow, Select } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Checkbox, Field, Input, StatCard, StatRow, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { FormDialog } from '../ui/form-dialog.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -36,6 +36,7 @@ import {
   plan,
   specOf,
   subjectBalance,
+  suggestSubjects,
   type DayRow,
   type DaySpec,
   type PlanCell,
@@ -1157,6 +1158,40 @@ function planInputs(data: Loaded) {
   return { cells, sectionCells, teachers };
 }
 
+/** One teacher's settings as typed: caps as text, so a half-typed box is not a number yet. */
+interface TeacherDraft {
+  subjectIds: string[];
+  classIds: string[];
+  week: string;
+  day: string;
+  run: string;
+  /** Ticked by "Suggest subjects", not yet looked at. */
+  suggested?: boolean;
+}
+type Teacher = TeacherLoadList['items'][number];
+type Filter = 'all' | 'unset' | 'over';
+
+const draftOf = (x: Teacher): TeacherDraft => ({
+  subjectIds: x.subjectIds,
+  classIds: x.classIds,
+  week: x.maxPerWeek?.toString() ?? '',
+  day: x.maxPerDay?.toString() ?? '',
+  run: x.maxConsecutive?.toString() ?? '',
+});
+const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
+const sameDraft = (a: TeacherDraft, b: TeacherDraft) =>
+  sameSet(a.subjectIds, b.subjectIds) && sameSet(a.classIds, b.classIds) && a.week === b.week && a.day === b.day && a.run === b.run;
+const capNum = (s: string) => (s.trim() === '' ? null : Math.max(0, Math.round(Number(s))));
+
+/*
+ * Who teaches what, one teacher at a time (owner, 2026-11-16: "the Teachers
+ * section is very long and not user friendly"). A card per teacher, each
+ * repeating every subject, was 108 cards at a real school. Now a searchable
+ * list - with what each teaches, their classes and their load - beside one
+ * teacher's settings; the staffing check is a strip whose subjects filter
+ * the list. Edits are drafts until saved, one teacher or all of them, so
+ * "Suggest subjects" and "Same caps for many" can be looked at first.
+ */
 function TeachersStep({
   t,
   data,
@@ -1180,7 +1215,119 @@ function TeachersStep({
   // Teaching staff, and anyone already given a subject (a principal who takes a class).
   const teaching = data.teachers.items.filter((x) => x.category === 'teaching' || x.subjectIds.length > 0);
   const others = data.teachers.items.length - teaching.length;
-  const shown = everyone ? data.teachers.items : teaching;
+  const pool = everyone ? data.teachers.items : teaching;
+
+  const [drafts, setDrafts] = useState<Map<string, TeacherDraft>>(new Map());
+  const [saving, setSaving] = useState<Set<string>>(new Set());
+  const [errors, setErrors] = useState<Map<string, string>>(new Map());
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
+  const [picked, setPicked] = useState(() => teaching[0]?.staffId ?? data.teachers.items[0]?.staffId ?? '');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulk, setBulk] = useState({ week: '', day: '', run: '' });
+
+  const byId = new Map(data.teachers.items.map((x) => [x.staffId, x]));
+  const draft = (x: Teacher) => drafts.get(x.staffId) ?? draftOf(x);
+  const dirty = (x: Teacher) => {
+    const d = drafts.get(x.staffId);
+    return d !== undefined && !sameDraft(d, draftOf(x));
+  };
+  const edit = (id: string, change: Partial<TeacherDraft>) => {
+    const x = byId.get(id);
+    if (!x) return;
+    setDrafts((m) => new Map(m).set(id, { ...(m.get(id) ?? draftOf(x)), ...change, suggested: change.suggested ?? false }));
+    setSavedIds((s) => {
+      const n = new Set(s);
+      n.delete(id);
+      return n;
+    });
+  };
+  const loadOf = (id: string) => planned.load.get(id) ?? 0;
+  const capOf = (x: Teacher) => capNum(draft(x).week);
+  const isOver = (x: Teacher) => {
+    const cap = capOf(x);
+    return cap !== null && loadOf(x.staffId) > cap;
+  };
+
+  const saveOne = async (id: string) => {
+    const x = byId.get(id);
+    if (!x) return;
+    const d = draft(x);
+    setSaving((s) => new Set(s).add(id));
+    setErrors((e) => {
+      const n = new Map(e);
+      n.delete(id);
+      return n;
+    });
+    try {
+      await onSave(id, { subjectIds: d.subjectIds, classIds: d.classIds, maxPerWeek: capNum(d.week), maxPerDay: capNum(d.day), maxConsecutive: capNum(d.run) });
+      setDrafts((m) => {
+        const n = new Map(m);
+        n.delete(id);
+        return n;
+      });
+      setSavedIds((s) => new Set(s).add(id));
+    } catch (e) {
+      setErrors((m) => new Map(m).set(id, failureText(t, e, c.failed)));
+    } finally {
+      setSaving((s) => {
+        const n = new Set(s);
+        n.delete(id);
+        return n;
+      });
+    }
+  };
+  const changed = data.teachers.items.filter(dirty);
+  const saveAll = async () => {
+    for (const x of changed) await saveOne(x.staffId);
+  };
+
+  // Suggest subjects for teachers who have none, from what their designation names.
+  const suggestions = pool
+    .filter((x) => draft(x).subjectIds.length === 0)
+    .map((x) => ({ id: x.staffId, subjectIds: suggestSubjects(x.designation, x.department ?? null, subjects) }))
+    .filter((s) => s.subjectIds.length > 0);
+  const suggest = () => {
+    for (const s of suggestions) edit(s.id, { subjectIds: s.subjectIds, suggested: true });
+  };
+
+  const applyBulk = () => {
+    const change: Partial<TeacherDraft> = {};
+    if (bulk.week.trim() !== '') change.week = bulk.week;
+    if (bulk.day.trim() !== '') change.day = bulk.day;
+    if (bulk.run.trim() !== '') change.run = bulk.run;
+    for (const id of selected) edit(id, change);
+    setBulk({ week: '', day: '', run: '' });
+    setSelected(new Set());
+  };
+
+  const q = query.trim().toLowerCase();
+  const shown = pool.filter((x) => {
+    const d = draft(x);
+    if (q && ![x.name, x.designation ?? '', x.department ?? ''].some((v) => v.toLowerCase().includes(q))) return false;
+    if (filter === 'unset' && d.subjectIds.length > 0) return false;
+    if (filter === 'over' && !isOver(x)) return false;
+    if (subjectFilter && !d.subjectIds.includes(subjectFilter)) return false;
+    return true;
+  });
+  const current = byId.get(picked) ?? shown[0];
+  const unsetCount = pool.filter((x) => draft(x).subjectIds.length === 0).length;
+  const overCount = pool.filter(isOver).length;
+  const subjectName = (id: string) => subjects.find((s) => s.id === id)?.name ?? '';
+
+  // The staffing check, short subjects first. Short when the hours do not add
+  // up, or when a class needs it and no teacher of it may take that class.
+  const balances = subjects
+    .map((s) => {
+      const { need, supply, uncovered } = subjectBalance(data.sections, cells, teachers, s.id, weekSlots, sectionCells);
+      return { s, need, supply, uncovered, short: supply < need || uncovered.length > 0 };
+    })
+    .filter((b) => b.need > 0)
+    .sort((a, b) => Number(b.short) - Number(a.short));
+  const shortCount = balances.filter((b) => b.short).length;
+  const nobodySetUp = data.teachers.items.every((x) => x.subjectIds.length === 0);
 
   if (data.teachers.items.length === 0) {
     return (
@@ -1192,34 +1339,56 @@ function TeachersStep({
 
   return (
     <div className="flex flex-col gap-[var(--cos-space-base)]">
-      <Card pad="default" className="flex flex-col gap-3" data-panel="balance">
+      <Card pad="default" className="flex flex-col gap-2" data-panel="balance">
         <div>
           <CardTitle>{c.balanceTitle}</CardTitle>
           <CardDescription>{c.balanceLead}</CardDescription>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {subjects.map((s) => {
-            const { need, supply, uncovered } = subjectBalance(data.sections, cells, teachers, s.id, weekSlots, sectionCells);
-            if (need === 0) return null;
+        {/*
+          An even grid, short subjects first, and the classes a subject cannot
+          reach said as ranges (owner, 2026-11-16: "looking awkward" - each
+          chip sized to its own list made a ragged wall of red).
+        */}
+        {balances.length > 0 ? (
+          <p className="m-0 flex flex-wrap items-center gap-2 text-body" data-part="balance-summary">
+            <Badge tone={shortCount > 0 ? 'highRisk' : 'paid'}>{c.shortOf(shortCount, balances.length)}</Badge>
+            {nobodySetUp ? <span className="text-meta text-muted-foreground" data-part="nobody-set-up">{c.nobodySetUp}</span> : null}
+          </p>
+        ) : null}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-2">
+          {balances.map(({ s, need, supply, uncovered, short }) => {
             const col = colourOf(subjectIds, s.id);
-            // Short when the hours do not add up, or when a class needs it and no teacher of it may take that class.
-            const short = supply < need || uncovered.length > 0;
+            const on = subjectFilter === s.id;
+            const reach = uncovered.length > 0 ? classSummary(uncovered, data.teachers.classes) : '';
             return (
-              <div key={s.id} className="flex flex-col gap-1.5 rounded-inner border p-3" style={{ borderColor: `${col.bar}55`, background: col.bg }} data-balance={s.id}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-meta font-bold" style={{ color: col.ink }}>{s.name}</span>
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSubjectFilter(on ? null : s.id)}
+                aria-pressed={on}
+                title={c.filterBySubject(s.name)}
+                className={cn(
+                  'flex min-w-0 flex-col items-stretch gap-1 rounded-inner border px-3 py-2 text-left text-meta transition-shadow',
+                  on && 'ring-2 ring-primary',
+                  short && 'border-destructive/40',
+                )}
+                style={{ borderColor: short ? undefined : `${col.bar}55`, background: short ? '#FFF7F8' : col.bg }}
+                data-balance={s.id}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate font-bold" style={{ color: short ? '#9F1239' : col.ink }}>{s.name}</span>
                   <Badge tone={short ? 'highRisk' : 'paid'}>{short ? c.short : c.enough}</Badge>
-                </div>
-                <span className="text-meta" style={{ color: col.ink }}>{c.balance(need, supply)}</span>
-                {uncovered.length > 0 ? (
-                  <span className="text-meta font-semibold text-destructive" data-part="uncovered">
-                    {c.uncovered(uncovered.map((id) => classNames.get(id) ?? id).join(', '))}
+                </span>
+                <span className="tabular-nums" style={{ color: short ? '#9F1239' : col.ink }}>{c.balance(need, supply)}</span>
+                <span className="block h-1.5 overflow-hidden rounded-full bg-white/80">
+                  <span className="block h-full rounded-full" style={{ width: `${need ? Math.min(100, Math.round((supply / need) * 100)) : 100}%`, background: short ? '#E11D48' : col.bar }} />
+                </span>
+                {reach ? (
+                  <span className="truncate font-semibold text-destructive" title={c.uncovered(uncovered.map((id) => classNames.get(id) ?? id).join(', '))} data-part="uncovered">
+                    {c.uncovered(reach)}
                   </span>
                 ) : null}
-                <span className="block h-1.5 overflow-hidden rounded-full bg-white/70">
-                  <span className="block h-full rounded-full" style={{ width: `${Math.min(100, supply ? (need / supply) * 100 : 100)}%`, background: short ? '#E11D48' : col.bar }} />
-                </span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -1231,86 +1400,224 @@ function TeachersStep({
             <CardTitle>{c.teachersTitle}</CardTitle>
             <CardDescription>{c.teachersLead}</CardDescription>
           </div>
-          {others > 0 ? (
-            <Button size="sm" variant="secondary" onClick={() => setEveryone((x) => !x)} data-action="toggle-staff">
-              {everyone ? c.hideStaff : c.showStaff(others)}
+          <div className="flex flex-wrap items-center gap-2">
+            {write && suggestions.length > 0 ? (
+              <Button size="sm" variant="secondary" onClick={suggest} data-action="suggest-subjects">
+                <Sparkles aria-hidden="true" />
+                {c.suggestSubjects(suggestions.length)}
+              </Button>
+            ) : null}
+            {others > 0 ? (
+              <Button size="sm" variant="secondary" onClick={() => setEveryone((x) => !x)} data-action="toggle-staff">
+                {everyone ? c.hideStaff : c.showStaff(others)}
+              </Button>
+            ) : null}
+            {write && changed.length > 0 ? (
+              <Button size="sm" disabled={saving.size > 0} onClick={() => void saveAll()} data-action="save-all-teachers">
+                {saving.size > 0 ? c.saving : c.saveAllTeachers(changed.length)}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2" data-part="teacher-filters">
+          <Input
+            className="w-full sm:w-64"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={c.searchTeachers}
+            aria-label={c.searchTeachers}
+            data-field="teacher-search"
+          />
+          {(
+            [
+              ['all', c.filterAll(pool.length)],
+              ['unset', c.filterUnset(unsetCount)],
+              ['over', c.filterOver(overCount)],
+            ] as const
+          ).map(([key, label]) => (
+            <Button key={key} size="sm" variant={filter === key ? 'default' : 'secondary'} onClick={() => setFilter(key)} data-filter={key}>
+              {label}
+            </Button>
+          ))}
+          {subjectFilter ? (
+            <Button size="sm" variant="secondary" onClick={() => setSubjectFilter(null)} data-action="clear-subject-filter">
+              {c.teachingSubject(subjectName(subjectFilter))} ×
             </Button>
           ) : null}
         </div>
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-          {shown.map((teacher) => (
-            <TeacherCard
-              key={teacher.staffId}
+
+        {write && selected.size > 0 ? (
+          <div className="flex flex-wrap items-end gap-2 rounded-inner border border-primary/40 bg-accent p-3" data-part="bulk-caps">
+            <span className="w-full text-meta font-semibold">{c.bulkTitle(selected.size)}</span>
+            <Field label={c.perWeek}>
+              <Input className="w-24" type="number" min={0} max={84} placeholder={c.keep} value={bulk.week} onChange={(e) => setBulk((b) => ({ ...b, week: e.target.value }))} data-field="bulk-week" />
+            </Field>
+            <Field label={c.perDay}>
+              <Input className="w-24" type="number" min={1} max={12} placeholder={c.keep} value={bulk.day} onChange={(e) => setBulk((b) => ({ ...b, day: e.target.value }))} data-field="bulk-day" />
+            </Field>
+            <Field label={c.inARow}>
+              <Input className="w-24" type="number" min={1} max={12} placeholder={c.keep} value={bulk.run} onChange={(e) => setBulk((b) => ({ ...b, run: e.target.value }))} data-field="bulk-run" />
+            </Field>
+            <Button size="sm" disabled={!bulk.week.trim() && !bulk.day.trim() && !bulk.run.trim()} onClick={applyBulk} data-action="apply-bulk">
+              {c.applyBulk(selected.size)}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())} data-action="clear-selection">
+              {c.clearSelection}
+            </Button>
+          </div>
+        ) : null}
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(280px,380px)_minmax(0,1fr)]">
+          <ul className="m-0 flex max-h-[44vh] list-none flex-col gap-1 overflow-y-auto p-0 pr-1 lg:max-h-[70vh]" data-part="teacher-list">
+            {shown.length === 0 ? <li className="px-2 py-3 text-meta text-muted-foreground">{c.noTeacherMatches}</li> : null}
+            {shown.map((x) => {
+              const d = draft(x);
+              const load = loadOf(x.staffId);
+              const cap = capNum(d.week);
+              const over = cap !== null && load > cap;
+              const chosen = current?.staffId === x.staffId;
+              return (
+                <li
+                  key={x.staffId}
+                  className={cn('flex items-start gap-2 rounded-inner border px-2.5 py-2', chosen ? 'border-primary bg-accent' : 'border-transparent hover:bg-muted/60')}
+                  data-teacher={x.staffId}
+                >
+                  {write ? (
+                    <Checkbox
+                      className="mt-1"
+                      checked={selected.has(x.staffId)}
+                      onCheckedChange={(v) =>
+                        setSelected((s) => {
+                          const n = new Set(s);
+                          if (v === true) n.add(x.staffId);
+                          else n.delete(x.staffId);
+                          return n;
+                        })
+                      }
+                      aria-label={c.selectTeacher(x.name)}
+                      data-select-teacher={x.staffId}
+                    />
+                  ) : null}
+                  <button type="button" className="flex min-w-0 flex-1 flex-col gap-0.5 text-left" onClick={() => setPicked(x.staffId)} data-action="pick-teacher" aria-current={chosen ? 'true' : undefined}>
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate text-row-title font-semibold">{x.name}</span>
+                      <span className={cn('shrink-0 text-meta font-semibold tabular-nums', over ? 'text-destructive' : 'text-muted-foreground')} data-part="load">
+                        {c.load(load, cap)}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-1">
+                      {d.subjectIds.length === 0 ? (
+                        <span className="text-meta font-semibold text-[#B45309]" data-part="not-set-up">{c.notSetUp}</span>
+                      ) : (
+                        d.subjectIds.map((id) => {
+                          const col = colourOf(subjectIds, id);
+                          return (
+                            <span key={id} className="rounded-chip px-1.5 py-px text-[11px] font-semibold" style={{ background: col.bg, color: col.ink }}>
+                              {subjects.find((s) => s.id === id)?.code ?? ''}
+                            </span>
+                          );
+                        })
+                      )}
+                      {d.suggested ? <Badge tone="pending">{c.suggested}</Badge> : null}
+                      {dirty(x) ? <span className="text-[11px] font-semibold text-primary" data-part="unsaved">{c.unsavedClass}</span> : null}
+                    </span>
+                    <span className="truncate text-meta text-muted-foreground">
+                      <span data-part="classes-summary">{d.classIds.length === 0 ? c.allClasses : classSummary(d.classIds, data.teachers.classes)}</span>
+                      {x.designation ? ` · ${x.designation}` : ''}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {current ? (
+            <TeacherEditor
+              key={current.staffId}
               t={t}
-              teacher={teacher}
+              teacher={current}
+              draft={draft(current)}
+              dirty={dirty(current)}
               subjects={subjects}
               classes={data.teachers.classes}
               subjectIds={subjectIds}
-              planned={planned.load.get(teacher.staffId) ?? 0}
+              planned={loadOf(current.staffId)}
               write={write}
-              onSave={(caps) => onSave(teacher.staffId, caps)}
+              saving={saving.has(current.staffId)}
+              saved={savedIds.has(current.staffId)}
+              error={errors.get(current.staffId) ?? null}
+              onEdit={(change) => edit(current.staffId, change)}
+              onSave={() => void saveOne(current.staffId)}
             />
-          ))}
+          ) : null}
         </div>
       </Card>
     </div>
   );
 }
 
-function TeacherCard({
+function TeacherEditor({
   t,
   teacher,
+  draft,
+  dirty,
   subjects,
   classes,
   subjectIds,
   planned,
   write,
+  saving,
+  saved,
+  error,
+  onEdit,
   onSave,
 }: {
   t: Strings;
-  teacher: TeacherLoadList['items'][number];
+  teacher: Teacher;
+  draft: TeacherDraft;
+  dirty: boolean;
   subjects: TeacherLoadList['subjects'];
   classes: TeacherLoadList['classes'];
   subjectIds: string[];
   planned: number;
   write: boolean;
-  onSave: (caps: TeacherCaps) => Promise<void>;
+  saving: boolean;
+  saved: boolean;
+  error: string | null;
+  onEdit: (change: Partial<TeacherDraft>) => void;
+  onSave: () => void;
 }) {
   const c = t.timetableCreator;
-  const [chosen, setChosen] = useState<string[]>(teacher.subjectIds);
-  // Empty is any class. The dialog edits this draft; Save sends it with the subjects and caps.
-  const [taken, setTaken] = useState<string[]>(teacher.classIds);
   const [picking, setPicking] = useState(false);
-  const [week, setWeek] = useState(teacher.maxPerWeek?.toString() ?? '');
-  const [day, setDay] = useState(teacher.maxPerDay?.toString() ?? '');
-  const [run, setRun] = useState(teacher.maxConsecutive?.toString() ?? '');
-  const save = useSave(t);
-  const num = (s: string) => (s.trim() === '' ? null : Math.max(0, Math.round(Number(s))));
-  const cap = num(week);
+  const cap = capNum(draft.week);
   const pct = cap ? Math.min(100, Math.round((planned / cap) * 100)) : 0;
   const over = cap !== null && planned > cap;
   const initials = teacher.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3.5 shadow-sm" data-teacher={teacher.staffId}>
+    <section className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-card p-4 shadow-sm" data-teacher={teacher.staffId} data-part="teacher-editor">
       <div className="flex items-center gap-3">
         <span className="grid size-10 flex-none place-items-center rounded-full bg-[#EDE9FE] text-meta font-bold text-[#6D28D9]">{initials}</span>
         <div className="min-w-0 flex-1">
-          <span className="block truncate text-row-title font-semibold">{teacher.name}</span>
-          <span className="block text-meta text-muted-foreground">{teacher.designation ?? ''}</span>
+          <span className="block truncate text-card-title font-bold">{teacher.name}</span>
+          <span className="block text-meta text-muted-foreground">{[teacher.designation, teacher.department].filter(Boolean).join(' · ')}</span>
         </div>
-        <span className={cn('text-meta font-semibold tabular-nums', over ? 'text-destructive' : 'text-muted-foreground')} data-part="load">
-          {c.load(planned, cap)}
-        </span>
+        <span className={cn('text-meta font-semibold tabular-nums', over ? 'text-destructive' : 'text-muted-foreground')}>{c.load(planned, cap)}</span>
       </div>
       <span className="block h-2 overflow-hidden rounded-full bg-muted">
         <motion.span className={cn('block h-full rounded-full', over ? 'bg-destructive' : 'bg-[#8B5CF6]')} animate={{ width: `${cap ? pct : 0}%` }} transition={{ duration: 0.3, ease }} />
       </span>
+      {draft.suggested ? (
+        <p className="m-0 rounded-inner bg-[var(--cos-state-loading-bg)] px-3 py-2 text-meta" data-part="suggested-note">
+          {c.suggestedNote}
+        </p>
+      ) : null}
       <div>
         <span className="mb-1.5 block text-meta font-medium text-[var(--cos-color-text-secondary)]">{c.subjects}</span>
         <div className="flex flex-wrap gap-1.5">
           {subjects.map((s) => {
-            const on = chosen.includes(s.id);
+            const on = draft.subjectIds.includes(s.id);
             const col = colourOf(subjectIds, s.id);
             return (
               <button
@@ -1318,10 +1625,7 @@ function TeacherCard({
                 type="button"
                 disabled={!write}
                 aria-pressed={on}
-                onClick={() => {
-                  setChosen((x) => (on ? x.filter((y) => y !== s.id) : [...x, s.id]));
-                  save.reset();
-                }}
+                onClick={() => onEdit({ subjectIds: on ? draft.subjectIds.filter((y) => y !== s.id) : [...draft.subjectIds, s.id] })}
                 className="rounded-chip border px-2.5 py-1 text-meta font-semibold transition-colors disabled:opacity-60"
                 style={on ? { background: col.bg, color: col.ink, borderColor: col.bar } : { background: 'transparent', color: '#64748B', borderColor: '#E2E8F0' }}
                 data-subject={s.id}
@@ -1335,9 +1639,7 @@ function TeacherCard({
       <div>
         <span className="mb-1.5 block text-meta font-medium text-[var(--cos-color-text-secondary)]">{c.takesClasses}</span>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-meta font-semibold" data-part="classes-summary">
-            {taken.length === 0 ? c.allClasses : classSummary(taken, classes)}
-          </span>
+          <span className="text-meta font-semibold">{draft.classIds.length === 0 ? c.allClasses : classSummary(draft.classIds, classes)}</span>
           {write ? (
             <Button size="sm" variant="secondary" disabled={classes.length === 0} onClick={() => setPicking(true)} data-action="edit-classes">
               {c.classesButton}
@@ -1349,39 +1651,33 @@ function TeacherCard({
           open={picking}
           teacherName={teacher.name}
           classes={classes}
-          value={taken}
+          value={draft.classIds}
           onClose={() => setPicking(false)}
           onApply={(next) => {
-            setTaken(next);
+            onEdit({ classIds: next });
             setPicking(false);
-            save.reset();
           }}
         />
       </div>
       <div className="grid grid-cols-3 gap-2">
         <Field label={c.perWeek}>
-          <Input type="number" min={0} max={84} placeholder={c.noCap} value={week} disabled={!write} onChange={(e) => { setWeek(e.target.value); save.reset(); }} data-field="per-week" />
+          <Input type="number" min={0} max={84} placeholder={c.noCap} value={draft.week} disabled={!write} onChange={(e) => onEdit({ week: e.target.value })} data-field="per-week" />
         </Field>
         <Field label={c.perDay}>
-          <Input type="number" min={1} max={12} placeholder={c.noCap} value={day} disabled={!write} onChange={(e) => { setDay(e.target.value); save.reset(); }} data-field="per-day" />
+          <Input type="number" min={1} max={12} placeholder={c.noCap} value={draft.day} disabled={!write} onChange={(e) => onEdit({ day: e.target.value })} data-field="per-day" />
         </Field>
         <Field label={c.inARow}>
-          <Input type="number" min={1} max={12} placeholder={c.noCap} value={run} disabled={!write} onChange={(e) => { setRun(e.target.value); save.reset(); }} data-field="in-a-row" />
+          <Input type="number" min={1} max={12} placeholder={c.noCap} value={draft.run} disabled={!write} onChange={(e) => onEdit({ run: e.target.value })} data-field="in-a-row" />
         </Field>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          disabled={!write || save.state === 'saving'}
-          onClick={() => void save.run(() => onSave({ subjectIds: chosen, classIds: taken, maxPerWeek: num(week), maxPerDay: num(day), maxConsecutive: num(run) }))}
-          data-action="save-teacher"
-        >
-          {save.state === 'saving' ? c.saving : c.saveTeacher}
+        <Button size="sm" variant={dirty ? 'default' : 'secondary'} disabled={!write || saving} onClick={onSave} data-action="save-teacher">
+          {saving ? c.saving : c.saveTeacher}
         </Button>
-        {save.state === 'saved' ? <Badge tone="paid">{c.saved}</Badge> : null}
-        {save.error ? <span className="text-meta text-destructive">{save.error}</span> : null}
+        {saved && !dirty ? <Badge tone="paid">{c.saved}</Badge> : null}
+        {error ? <span className="text-meta text-destructive">{error}</span> : null}
       </div>
-    </div>
+    </section>
   );
 }
 

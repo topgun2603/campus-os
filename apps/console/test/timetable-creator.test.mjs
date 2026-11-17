@@ -8,7 +8,7 @@ import { act, click, failing, h, mount, settle, type, window } from './platform-
  * caps, a plan the solver is handed, and a week a person publishes. The source
  * is faked; the API's own tests hold its half.
  */
-const { buildDay, specOf, plan, subjectBalance, classTotals, sectionPeriods } = await import('../dist-test/timetable/creator.js');
+const { buildDay, specOf, plan, subjectBalance, classTotals, sectionPeriods, suggestSubjects } = await import('../dist-test/timetable/creator.js');
 const { CreatorScreen } = await import('../dist-test/timetable/CreatorScreen.js');
 const { TimetableError } = await import('../dist-test/timetable/timetable.source.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
@@ -539,7 +539,117 @@ test('the classes a teacher takes are said short, in school order', () => {
   assert.equal(say(), '');
 });
 
+// ------------------------------------------- teachers, one at a time (S4-WEB-123)
+
+const SAIRAM = [
+  ['lang1', 'LANG1', 'First language'], ['eng', 'ENG', 'English'], ['math', 'MATH', 'Mathematics'],
+  ['evs', 'EVS', 'Environmental Studies'], ['sci', 'SCI', 'Science'], ['ss', 'SS', 'Social Science'],
+  ['phy', 'PHY', 'Physics'], ['cs', 'CS', 'Computer Science'], ['com', 'COM', 'Commerce'],
+  ['acc', 'ACC', 'Accountancy'], ['pe', 'PE', 'Physical Education'], ['hin', 'HIN', 'Hindi'],
+  ['bmath', 'BMATH', 'Business Mathematics'], ['stat', 'STAT', 'Statistics'], ['pol', 'POL', 'Political Science'],
+].map(([id, code, name]) => ({ id, code, name }));
+
+test('subjects are suggested from what a designation names, and not from what sits inside a longer name', () => {
+  const say = (designation, department = null) => suggestSubjects(designation, department, SAIRAM);
+  assert.deepEqual(say('Post Graduate Teacher (PGT) - Physics'), ['phy']);
+  assert.deepEqual(say('Post Graduate Teacher (PGT) - Commerce & Accountancy'), ['com', 'acc']);
+  assert.deepEqual(say('Post Graduate Teacher (PGT) - Business Maths & Statistics'), ['bmath', 'stat'], 'not plain Mathematics too');
+  assert.deepEqual(say('Trained Graduate Teacher (TGT) - Social Science'), ['ss'], 'not Science, which is inside Social Science');
+  assert.deepEqual(say('Trained Graduate Teacher (TGT) - Science'), ['sci'], 'not Political Science');
+  assert.deepEqual(say('Primary Teacher (PRT) - Environmental Science', 'Science'), ['evs'], 'EVS, and the broader department is not asked');
+  assert.deepEqual(say('Primary Teacher (PRT) - Tamil'), ['lang1'], 'a language with no subject of its name is the first language');
+  assert.deepEqual(say('Primary Teacher (PRT) - Hindi'), ['hin'], 'a language with its own subject is that subject');
+  assert.deepEqual(say('Primary Teacher (PRT) - Mathematics'), ['math']);
+  assert.deepEqual(say('Computer Instructor (Primary & Middle)', 'Computer Science'), ['cs'], 'the department when the designation names nothing');
+  assert.deepEqual(say('Physical Education Teacher'), ['pe']);
+  assert.deepEqual(say('School Counsellor', 'Student Support'), []);
+  assert.deepEqual(say(null, null), []);
+});
+
+const roster = (source) => source.roster.items;
+const addTeacher = (source, x) =>
+  roster(source).push({ category: 'teaching', subjectIds: [], classIds: [], maxPerWeek: null, maxPerDay: null, maxConsecutive: null, scheduledPerWeek: 0, department: null, ...x });
+
+test('teachers: a list to search and filter, beside the one being edited', async () => {
+  const source = fakeSource();
+  addTeacher(source, { staffId: 't-new', name: 'Anitha Suresh', designation: 'TGT - English' });
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'teachers');
+  assert.equal(m.all('[data-part="teacher-list"] [data-action="pick-teacher"]').length, 3, 'teaching staff only');
+  assert.ok(m.q('[data-part="teacher-editor"][data-teacher="t-rao"]'), 'the first is open');
+  assert.ok(m.q('[data-teacher="t-new"] [data-part="not-set-up"]'), 'a teacher with no subjects says so');
+
+  await type(m.q('[data-field="teacher-search"]'), 'anitha');
+  assert.deepEqual(m.all('[data-part="teacher-list"] [data-teacher]').map((x) => x.dataset.teacher), ['t-new']);
+  await type(m.q('[data-field="teacher-search"]'), '');
+  await click(m.q('[data-filter="unset"]'));
+  assert.deepEqual(m.all('[data-part="teacher-list"] [data-teacher]').map((x) => x.dataset.teacher), ['t-new']);
+  await click(m.q('[data-filter="all"]'));
+  await click(m.q('[data-balance="math"]'));
+  assert.deepEqual(m.all('[data-part="teacher-list"] [data-teacher]').map((x) => x.dataset.teacher), ['t-rao'], 'a subject in the strip filters the list');
+  await click(m.q('[data-action="clear-subject-filter"]'));
+  assert.equal(m.all('[data-part="teacher-list"] [data-teacher]').length, 3);
+  await m.unmount();
+});
+
+test('teachers: Suggest subjects ticks them as drafts, and Save changes saves each', async () => {
+  const source = fakeSource();
+  addTeacher(source, { staffId: 't-new', name: 'Anitha Suresh', designation: 'TGT - English' });
+  addTeacher(source, { staffId: 't-maths', name: 'Babu Kumar', designation: 'PRT - Maths' });
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'teachers');
+  await click(m.q('[data-action="suggest-subjects"]'));
+  assert.equal(source.calls.setTeacher.length, 0, 'suggesting is not saving');
+  assert.ok(m.q('[data-teacher="t-new"] [data-part="unsaved"]'));
+  await click(m.q('[data-teacher="t-new"] [data-action="pick-teacher"]'));
+  await settle();
+  assert.ok(m.q('[data-part="suggested-note"]'), 'the editor says these were read from the designation');
+  assert.equal(m.q('[data-teacher="t-new"] [data-subject="eng"]').getAttribute('aria-pressed'), 'true');
+
+  await click(m.q('[data-action="save-all-teachers"]'));
+  await settle();
+  assert.deepEqual(
+    source.calls.setTeacher.map((x) => [x.staffId, x.caps.subjectIds]),
+    [['t-new', ['eng']], ['t-maths', ['math']]],
+  );
+  assert.ok(!m.q('[data-action="save-all-teachers"]'), 'nothing left to save');
+  await m.unmount();
+});
+
+test('teachers: the same caps for many are drafts on each, and blank boxes keep what each has', async () => {
+  const source = fakeSource();
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'teachers');
+  await click(m.q('[data-select-teacher="t-rao"]'));
+  await click(m.q('[data-select-teacher="t-iyer"]'));
+  assert.match(m.q('[data-part="bulk-caps"]').textContent, /Same caps for 2 teachers/);
+  await type(m.q('[data-field="bulk-day"]'), '5');
+  await click(m.q('[data-action="apply-bulk"]'));
+  assert.ok(!m.q('[data-part="bulk-caps"]'), 'applied, so the selection clears');
+  await click(m.q('[data-action="save-all-teachers"]'));
+  await settle();
+  assert.deepEqual(source.calls.setTeacher, [
+    { staffId: 't-rao', caps: { subjectIds: ['math'], classIds: [], maxPerWeek: 18, maxPerDay: 5, maxConsecutive: null } },
+    { staffId: 't-iyer', caps: { subjectIds: ['eng'], classIds: [], maxPerWeek: null, maxPerDay: 5, maxConsecutive: null } },
+  ]);
+  await m.unmount();
+});
+
+test('teachers: the staffing check counts what is short, says once when nobody is set up, and names classes as ranges', async () => {
+  const source = fakeSource();
+  for (const x of roster(source)) x.subjectIds = [];
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'teachers');
+  assert.equal(m.q('[data-part="balance-summary"] span').textContent, '2 of 2 subjects short');
+  assert.ok(m.q('[data-part="nobody-set-up"]'), 'said once, not on every subject');
+  assert.equal(m.q('[data-balance="math"] [data-part="uncovered"]').textContent, 'No teacher of this takes: Grade 8, 9');
+  await m.unmount();
+});
+
 const open = async (m, staff) => {
+  // One teacher at a time: chosen from the list, then edited beside it.
+  await click(m.q(`[data-teacher="${staff}"] [data-action="pick-teacher"]`));
+  await settle();
   await click(m.q(`[data-teacher="${staff}"] [data-action="edit-classes"]`));
   await settle();
 };

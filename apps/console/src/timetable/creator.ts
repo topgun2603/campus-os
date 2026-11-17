@@ -271,6 +271,59 @@ export function subjectBalance(
  * are listed, and a name repeats its "Grade" only when it changes. Nothing
  * chosen is the empty string; the screen says "All classes" for that.
  */
+/*
+ * The subjects a teacher's designation and department name (S4-WEB-123).
+ *
+ * "Post Graduate Teacher (PGT) - Commerce & Accountancy" names Commerce and
+ * Accountancy; a subject is named when every word of its name is in the text.
+ * Spellings a school writes are folded first: Maths is Mathematics, and
+ * Environmental Science is Environmental Studies. A language with no subject
+ * of its own name (Tamil, at a school whose subject is "First language") is
+ * the first language. A subject named inside a longer one that also matched -
+ * Mathematics inside Business Mathematics, Science inside Social Science - is
+ * left out, so a commerce teacher is not offered the maths of Grade 6.
+ * Only a suggestion: the screen ticks it for a person to look at and save.
+ */
+const LANGUAGES = ['tamil', 'telugu', 'kannada', 'malayalam', 'sanskrit', 'french', 'urdu', 'marathi', 'bengali', 'gujarati'];
+const words = (s: string): string[] =>
+  s
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/\bmaths?\b/g, 'mathematics')
+    .replace(/\benvironmental science\b/g, 'environmental studies')
+    .split(/[^a-z]+/)
+    .filter((w) => w.length > 0 && w !== 'and');
+
+export function suggestSubjects(
+  designation: string | null | undefined,
+  department: string | null | undefined,
+  subjects: readonly { id: string; code: string; name: string }[],
+): string[] {
+  // The designation says what they teach; a department is broader (an EVS
+  // teacher's is Science), so it is asked only when the designation names nothing.
+  const fromDesignation = namedIn(designation, subjects);
+  return fromDesignation.length > 0 ? fromDesignation : namedIn(department, subjects);
+}
+
+function namedIn(clue: string | null | undefined, subjects: readonly { id: string; code: string; name: string }[]): string[] {
+  const text = new Set(clue ? words(clue) : []);
+  if (text.size === 0) return [];
+  const named = subjects.filter((s) => {
+    const name = words(s.name);
+    return name.length > 0 && name.every((w) => text.has(w));
+  });
+  // A language taught under the first-language subject.
+  const byName = new Set(subjects.map((s) => s.name.toLowerCase()));
+  const first = subjects.find((s) => /first language|language ?1|^lang ?1$/i.test(s.name) || /^lang ?1$/i.test(s.code));
+  if (first && LANGUAGES.some((l) => text.has(l) && !byName.has(l)) && !named.includes(first)) named.push(first);
+  const inside = (a: { name: string }, b: { name: string }) => {
+    const wa = words(a.name);
+    const wb = new Set(words(b.name));
+    return wa.length < wb.size && wa.every((w) => wb.has(w));
+  };
+  return named.filter((s) => !named.some((o) => o !== s && inside(s, o))).map((s) => s.id);
+}
+
 export function classSummary(chosen: readonly string[], classes: readonly { id: string; name: string }[]): string {
   const picked = classes.map((k, i) => ({ k, i })).filter(({ k }) => chosen.includes(k.id));
   const runs: { k: { name: string }; i: number }[][] = [];

@@ -5961,6 +5961,26 @@ export interface Strings {
     copyTitle: (className: string) => string;
     copyLead: string;
     copyConfirm: (n: number) => string;
+    /** Teachers, one at a time (owner, 2026-11-16). */
+    filterBySubject: (subject: string) => string;
+    suggestSubjects: (n: number) => string;
+    suggested: string;
+    suggestedNote: string;
+    saveAllTeachers: (n: number) => string;
+    searchTeachers: string;
+    filterAll: (n: number) => string;
+    filterUnset: (n: number) => string;
+    filterOver: (n: number) => string;
+    teachingSubject: (subject: string) => string;
+    bulkTitle: (n: number) => string;
+    keep: string;
+    applyBulk: (n: number) => string;
+    clearSelection: string;
+    noTeacherMatches: string;
+    selectTeacher: (name: string) => string;
+    notSetUp: string;
+    shortOf: (short: number, total: number) => string;
+    nobodySetUp: string;
     sectionsButton: string;
     sectionsTitle: (className: string) => string;
     sectionsLead: string;
@@ -12973,6 +12993,26 @@ const en: Strings = {
     copyLead:
       'Each class you choose gets the same periods for the subjects it also takes. Sections that have their own periods keep them.',
     copyConfirm: (n) => (n === 1 ? 'Copy to 1 class' : `Copy to ${n} classes`),
+    filterBySubject: (s) => `Show the teachers of ${s}`,
+    suggestSubjects: (n) => `Suggest subjects (${n})`,
+    suggested: 'Suggested',
+    suggestedNote:
+      'These subjects were read from the designation. Check them, change any that are wrong, then save.',
+    saveAllTeachers: (n) => (n === 1 ? 'Save 1 change' : `Save ${n} changes`),
+    searchTeachers: 'Search by name, designation or department',
+    filterAll: (n) => `All (${n})`,
+    filterUnset: (n) => `Not set up (${n})`,
+    filterOver: (n) => `Over their cap (${n})`,
+    teachingSubject: (s) => `Teaching ${s}`,
+    bulkTitle: (n) => (n === 1 ? 'Same caps for 1 teacher' : `Same caps for ${n} teachers`),
+    keep: 'keep',
+    applyBulk: (n) => (n === 1 ? 'Apply to 1' : `Apply to ${n}`),
+    clearSelection: 'Clear selection',
+    noTeacherMatches: 'Nobody matches. Clear the search or the filter.',
+    selectTeacher: (name) => `Select ${name}`,
+    notSetUp: 'No subjects yet',
+    shortOf: (short, total) => (short === 0 ? `All ${total} subjects can be staffed` : `${short} of ${total} subjects short`),
+    nobodySetUp: 'No teacher has subjects saved yet, so everything is short. Use Suggest subjects below, check them, then save.',
     sectionsButton: 'Sections',
     sectionsTitle: (k) => `${k}: subjects and periods by section`,
     sectionsLead: 'Untick a subject a section does not take, or type its own periods a week. A blank box follows the class.',
@@ -20073,6 +20113,25 @@ const hi: Strings = {
     copyLead:
       'चुनी गई हर कक्षा को उन विषयों के वही पीरियड मिलेंगे जो वह भी पढ़ती है। जिन सेक्शन के अपने पीरियड हैं, वे बने रहेंगे।',
     copyConfirm: (n) => `${n} कक्षाओं में कॉपी करें`,
+    filterBySubject: (s) => `${s} के शिक्षक दिखाएँ`,
+    suggestSubjects: (n) => `विषय सुझाएँ (${n})`,
+    suggested: 'सुझाया गया',
+    suggestedNote: 'ये विषय पद से पढ़े गए हैं। जाँचें, जो गलत हों उन्हें बदलें, फिर सहेजें।',
+    saveAllTeachers: (n) => `${n} बदलाव सहेजें`,
+    searchTeachers: 'नाम, पद या विभाग से खोजें',
+    filterAll: (n) => `सभी (${n})`,
+    filterUnset: (n) => `तय नहीं (${n})`,
+    filterOver: (n) => `सीमा से ज़्यादा (${n})`,
+    teachingSubject: (s) => `${s} पढ़ाने वाले`,
+    bulkTitle: (n) => `${n} शिक्षकों के लिए एक जैसी सीमा`,
+    keep: 'जैसा है',
+    applyBulk: (n) => `${n} पर लागू करें`,
+    clearSelection: 'चयन हटाएँ',
+    noTeacherMatches: 'कोई मेल नहीं। खोज या फ़िल्टर हटाएँ।',
+    selectTeacher: (name) => `${name} चुनें`,
+    notSetUp: 'अभी कोई विषय नहीं',
+    shortOf: (short, total) => (short === 0 ? `सभी ${total} विषयों के लिए शिक्षक हैं` : `${total} में से ${short} विषय कम`),
+    nobodySetUp: 'किसी शिक्षक के विषय अभी सहेजे नहीं गए, इसलिए सब कम है। नीचे विषय सुझाएँ, जाँचें, फिर सहेजें।',
     sectionsButton: 'सेक्शन',
     sectionsTitle: (k) => `${k}: सेक्शन के अनुसार विषय और पीरियड`,
     sectionsLead: 'जो विषय सेक्शन नहीं पढ़ता उसका निशान हटाएँ, या सप्ताह के अपने पीरियड लिखें। खाली खाना कक्षा जैसा रहता है।',

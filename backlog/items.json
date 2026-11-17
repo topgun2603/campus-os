@@ -8301,6 +8301,17 @@
       "notes": "Owner, 2026-11-16, with a screenshot of Sairam's 23-subject grid: \"the page is not correctly aligned, how can present this user friendly\". Every subject as a column for every class made a sheet of dashes that only worked scrolled sideways, with the class and its total out of view. The creator's second step now lists every class on the left with its total, a sections-differ note and an unsaved mark; the chosen class shows only the subjects it takes, as rows with a count and - and + buttons, the ones it does not take as chips naming Academic settings; Sections and Save class sit under it. Copy to other classes gives chosen classes the same counts for the subjects they also take, keeping sections with their own say. No API change. Tested in timetable-creator.test.mjs."
     },
     {
+      "id": "S4-WEB-123",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Teachers in the timetable creator, one at a time: a searchable, filterable list beside one teacher's settings, subjects suggested from designations, and the same caps for many",
+      "deps": [
+        "S4-WEB-122"
+      ],
+      "notes": "Owner, 2026-11-16: \"The Teachers section is very long and not user friendly\" - a card per teacher, each repeating every subject, was 108 cards at a real school. The step now lists teachers (subjects as codes, classes, load against cap) with search and filters - all, not set up, over their cap, and a subject from the staffing strip, which shrinks to one chip per subject - beside one teacher's editor. Edits are drafts until saved, one teacher or Save N changes. Suggest subjects ticks, for teachers with none, the subjects their designation names (department when it names none): every word of a subject's name in the text, Maths as Mathematics, a language without a subject of its name as the first language, and nothing inside a longer match. Same caps for many sets per-week, per-day and in-a-row on ticked teachers, blank keeping theirs. API: TeacherLoad gains department. The staffing check is an even grid, short subjects first, under a count (N of M subjects short) that says once when no teacher has subjects; the classes a subject cannot reach are ranges (LKG-Std 12), the full list on hover (owner, 2026-11-16: \"looking awkward\"). Tested in timetable-creator.test.mjs (suggestSubjects against Sairam's designations)."
+    },
+    {
       "id": "S4-MOB-32",
       "slice": 4,
       "area": "MOB",
