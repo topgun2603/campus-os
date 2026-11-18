@@ -8475,6 +8475,17 @@
         "S4-API-115"
       ],
       "notes": "Owner, 2026-11-16: Tamil beside English and Hindi everywhere, every menu ordered English, Tamil, Hindi. The parent, student and teacher apps switched between two languages with a toggle that named the other one (languageToggle); the sign-in pill, the account menu and the drawer now open one sheet (mobile_core language_picker.dart) listing appLanguages - English, Tamil, Hindi, each in its own script - with the one on screen ticked, and the pill shows the current language. languageToggle is gone from the ARBs. app_ta.arb had 588 of 1777 messages; it now has every message Hindi has (placeholders and plurals kept), regenerated with flutter gen-l10n; gen-l10n still fills a missing Tamil message from English. The Learn app menu reads the same list. A phone in Tamil registers locale ta for WhatsApp and SMS (S4-API-115). Negative tracking is dropped for Tamil as for Hindi. Linux sign-in goldens regenerated (the pill now names the current language with a dropdown arrow). Tamil wording was written without a native review. Registered as 39 because the owner had S4-MOB-38 earmarked in a stash."
+    },
+    {
+      "id": "S4-WEB-130",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Students by year: a year picker on Students, sections offered from the year's setup, and an import into the chosen year",
+      "deps": [
+        "S4-WEB-129"
+      ],
+      "notes": "Owner, 2026-11-18: emptied Sairam's 2026-27 roll to start the school from 2024-25 and promote forward (Promote a class, S4-WEB-46, already moves a class into the following year). Two things stood in the way. The import matched class and section names against the newest year only, so a 2024-25 roll landed in 2026-27. And the Students screen built its class choices from GET /v1/classes, which returns only sections that hold a student - with an empty roll the add form and the import template offered no section at all. API: GET /v1/students takes academicYear (children of that year's sections, and children placed nowhere, who belong to no year); POST /v1/students/import takes academicYear (default the newest year, as before) and matches only that year's sections. Console: a year picker on Students when the school has more than one year, defaulting to the newest; chips from that year's students; the add form and the import template from that year's placeable sections (GET /v1/academic?placeable), so an empty year can be filled. Tests cover an import into an earlier year, a row naming a class of another year, and the year filter, with a rival school's same-named year returning nothing."
     }
   ]
 }

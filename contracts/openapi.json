@@ -24942,6 +24942,12 @@
       },
       "ImportStudents": {
         "properties": {
+          "academicYear": {
+            "description": "The year whose classes and sections the rows are matched against. Omitted means the newest year. A school starting its records in an earlier year imports that year’s roll and promotes it forward.",
+            "example": "2024-25",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "type": "string"
+          },
           "dryRun": {
             "default": false,
             "description": "Validate and roll back rather than commit. What the preview runs, so the count it promises is the count that lands: a preview computed in the browser is a second implementation of these rules, and the drift shows up as an import that previewed clean and failed halfway.",
@@ -99442,6 +99448,17 @@
             "required": false,
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Restrict to the children sitting in sections of one academic year, and those placed in no section, who belong to no year. Omitted means every year.",
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2024-25",
+              "pattern": "^\\d{4}-\\d{2}$",
               "type": "string"
             }
           },

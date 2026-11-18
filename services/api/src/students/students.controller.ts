@@ -298,7 +298,7 @@ export class StudentsController {
     @Req() request: Request,
   ): Promise<StudentImportResult> {
     const { tenantId, userId } = this.caller(request);
-    return this.students.importStudents(tenantId, userId, body.rows, body.dryRun ?? false);
+    return this.students.importStudents(tenantId, userId, body.rows, body.dryRun ?? false, body.academicYear);
   }
 
   @Post(':id/photo')

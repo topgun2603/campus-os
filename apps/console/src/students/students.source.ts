@@ -32,6 +32,11 @@ export interface StudentQuery {
   classId?: string | undefined;
   /** A section id. Narrower than a class; the server accepts both together. */
   sectionId?: string | undefined;
+  /**
+   * One academic year's children, and the children placed nowhere
+   * (S4-WEB-130). Undefined is every year.
+   */
+  academicYear?: string | undefined;
   page?: number | undefined;
   pageSize?: number | undefined;
   /** A column the server can order by. See SORTS in the contract. */
@@ -132,7 +137,16 @@ export interface StudentSource {
    * every chip it returns opens onto at least one student. A screen never has
    * to decide which chips are worth offering.
    */
-  classes(): Promise<ClassOption[]>;
+  classes(academicYear?: string): Promise<ClassOption[]>;
+  /**
+   * The years the school has, and one year's sections this person may put a
+   * child in (S4-WEB-130).
+   *
+   * What the add form and the import template offer. Not the chips: those
+   * come from children already placed, so an empty year - the one a school
+   * starting its records is filling - offered no section at all.
+   */
+  places(academicYear?: string): Promise<YearPlaces>;
   /**
    * The application this child came from, or null if they never had one.
    *
@@ -149,7 +163,42 @@ export interface StudentSource {
    * the count that lands, and a rule added to the server cannot be forgotten
    * here.
    */
-  importStudents(rows: readonly ImportRow[], dryRun: boolean): Promise<ImportOutcome>;
+  importStudents(rows: readonly ImportRow[], dryRun: boolean, academicYear?: string): Promise<ImportOutcome>;
+}
+
+/** The school's years, newest first, and the sections of one of them. */
+export interface YearPlaces {
+  years: string[];
+  /** The year `classes` belongs to. */
+  year: string;
+  classes: ClassOption[];
+}
+
+/**
+ * One label per class, with the campus only where two classes share a name.
+ *
+ * Two campuses each have a Grade 6. Seen on screen when this was a flat list
+ * of sections: the picker offered "Grade 6 A" twice, with nothing to tell them
+ * apart, so choosing one was a coin toss. A school with one campus should not
+ * read its own name on every line.
+ */
+function asOptions(
+  classes: readonly { id: string; name: string; branchId: string; sections: readonly { id: string; name: string; label?: string }[] }[],
+): ClassOption[] {
+  const seen = new Map<string, number>();
+  for (const klass of classes) seen.set(klass.name, (seen.get(klass.name) ?? 0) + 1);
+  return classes.map((klass) => ({
+    id: klass.id,
+    // The school's own words. No count in the label: "Grade 2 (34)" is
+    // wrong the moment somebody is admitted.
+    label: klass.name,
+    sections: klass.sections.map((section) => ({
+      id: section.id,
+      label: section.label ?? section.name,
+      name: section.name,
+    })),
+    ...((seen.get(klass.name) ?? 0) > 1 ? { branchId: klass.branchId } : {}),
+  }));
 }
 
 /** One row of the file, as the columns were matched to fields. */
@@ -169,7 +218,7 @@ export type ImportOutcome = components['schemas']['StudentImportResult'];
 
 export function apiStudentSource(client: ApiClient): StudentSource {
   return {
-    async list({ q, classId, sectionId, page, pageSize, sort, desc }) {
+    async list({ q, classId, sectionId, academicYear, page, pageSize, sort, desc }) {
       const { data, error, response } = await client.GET('/v1/students', {
         params: {
           query: {
@@ -180,6 +229,7 @@ export function apiStudentSource(client: ApiClient): StudentSource {
             // screen can now put either.
             ...(classId ? { class: classId } : {}),
             ...(sectionId ? { section: sectionId } : {}),
+            ...(academicYear ? { academicYear } : {}),
             ...(page ? { page } : {}),
             ...(pageSize ? { pageSize } : {}),
             ...(sort ? { sort: sort as 'name' | 'admissionNo' | 'class' } : {}),
@@ -271,9 +321,9 @@ export function apiStudentSource(client: ApiClient): StudentSource {
       return `${baseUrl()}/v1/students/${id}/photo`;
     },
 
-    async importStudents(rows, dryRun) {
+    async importStudents(rows, dryRun, academicYear) {
       const result = await client.POST('/v1/students/import', {
-        body: { rows, dryRun } as never,
+        body: { rows, dryRun, ...(academicYear ? { academicYear } : {}) } as never,
       });
       /*
        * A 200 with problems in it is not a failure, and must not be thrown.
@@ -292,40 +342,32 @@ export function apiStudentSource(client: ApiClient): StudentSource {
       return result.data;
     },
 
-    async classes() {
-      const { data, error } = await client.GET('/v1/classes', {});
+    async classes(academicYear) {
+      const { data, error } = await client.GET('/v1/classes', {
+        params: { query: academicYear ? { academicYear } : {} },
+      });
       // A chip row that fails to load is not worth a screen state of its own:
       // the list underneath is the screen, and it still works unfiltered.
       if (error || !data) return [];
+      return asOptions(data.items);
+    },
 
-      /*
-       * Two campuses each have a Grade 6.
-       *
-       * Seen on screen when this was a flat list of sections: the picker
-       * offered "Grade 6 A" twice, and 7 A and 8 A as well, with nothing to
-       * tell them apart, so choosing one was a coin toss. Grouped by class
-       * the ambiguity moves up a level but does not go away - it is the class
-       * that is duplicated - so the campus is added there, and still only
-       * where it is needed. A school with one campus should not read its own
-       * name on every line.
-       */
-      const seen = new Map<string, number>();
-      for (const klass of data.items) {
-        seen.set(klass.name, (seen.get(klass.name) ?? 0) + 1);
-      }
-
-      return data.items.map((klass) => ({
-        id: klass.id,
-        // The school's own words. No count in the label: "Grade 2 (34)" is
-        // wrong the moment somebody is admitted.
-        label: klass.name,
-        sections: klass.sections.map((section) => ({
-          id: section.id,
-          label: section.label,
-          name: section.name,
-        })),
-        ...((seen.get(klass.name) ?? 0) > 1 ? { branchId: klass.branchId } : {}),
-      }));
+    async places(academicYear) {
+      const { data, error, response } = await client.GET('/v1/academic', {
+        params: { query: { placeable: true, ...(academicYear ? { academicYear } : {}) } },
+      });
+      if (error || !data) throw new StudentsError(response.status);
+      return {
+        years: data.years,
+        year: data.academicYear,
+        // A retired class or section takes no new children.
+        classes: asOptions(
+          data.classes
+            .filter((k) => k.active !== false)
+            .map((k) => ({ ...k, sections: k.sections.filter((s) => s.active !== false) }))
+            .filter((k) => k.sections.length > 0),
+        ),
+      };
     },
   };
 }

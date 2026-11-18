@@ -43,6 +43,11 @@ export interface ImportStudentsProps {
    * broken.
    */
   places: readonly { className: string; section: string }[];
+  /**
+   * The year the rows go into (S4-WEB-130): its classes are the ones the
+   * names in the file are matched against. Undefined is the newest year.
+   */
+  year?: string | undefined;
   onClose: () => void;
   /** Called once rows have actually landed, so the roster behind can reload. */
   onImported: () => void;
@@ -50,7 +55,7 @@ export interface ImportStudentsProps {
 
 type Stage = 'choose' | 'map' | 'done';
 
-export function ImportStudents({ source, places, onClose, onImported }: ImportStudentsProps) {
+export function ImportStudents({ source, places, year, onClose, onImported }: ImportStudentsProps) {
   const t = useStrings();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -144,7 +149,7 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
     setBusy(true);
     setError(null);
     source
-      .importStudents(rows, dryRun)
+      .importStudents(rows, dryRun, year)
       .then((result) => {
         setOutcome(result);
         if (result.committed) {
@@ -172,6 +177,14 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
           <DialogTitle>{t.students.importTitle}</DialogTitle>
           <DialogDescription>
             {stage === 'done' ? t.students.importDoneLead : t.students.importLead}
+            {year && stage !== 'done' ? (
+              <>
+                {' '}
+                <strong className="font-semibold text-foreground" data-part="import-year">
+                  {t.students.importIntoYear(year)}
+                </strong>
+              </>
+            ) : null}
           </DialogDescription>
         </DialogHeader>
 

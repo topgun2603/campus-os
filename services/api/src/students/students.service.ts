@@ -217,6 +217,17 @@ export class StudentsService {
       params.push(query.class);
       where.push(`sec.class_id = $${params.length}`);
     }
+    if (query.academicYear) {
+      /*
+       * One year's children (S4-WEB-130), and the children placed nowhere.
+       *
+       * A child without a section belongs to no year, and is the one the
+       * office most needs to find: dropping them from every year would hide
+       * them from the only screen that can place them.
+       */
+      params.push(query.academicYear);
+      where.push(`(s.section_id IS NULL OR c.academic_year = $${params.length})`);
+    }
 
     // Built from the lookup, never from the parameter. `direction` is one of
     // two literals rather than anything a caller sent.
@@ -375,6 +386,7 @@ export class StudentsService {
     userId: string,
     rows: readonly ImportStudentRow[],
     dryRun: boolean,
+    academicYear?: string,
   ): Promise<StudentImportResult> {
     /*
      * The mask is checked once, for the file rather than per row.
@@ -442,13 +454,20 @@ export class StudentsService {
         ).rows;
 
         /*
-         * Sections of the newest year only.
+         * Sections of one year only: the year asked for, or the newest.
          *
-         * A spreadsheet says "Grade 8 / B" and means this year's. Matching
+         * A spreadsheet says "Grade 8 / B" and means one year's. Matching
          * across years would make the same two words ambiguous the moment a
          * school has two years on record, and resolving that ambiguity
-         * silently is how a child lands in last year's register.
+         * silently is how a child lands in last year's register. Which year
+         * is the screen's to say (S4-WEB-130): a school starting its records
+         * from 2024-25 imports that year's roll and promotes it forward, and
+         * a file read against the newest year put every child in 2026-27.
          */
+        const year =
+          academicYear ??
+          (await client.query<{ y: string | null }>('SELECT max(academic_year) AS y FROM class')).rows[0]?.y ??
+          'this year';
         const sections = (
           await client.query<{
             id: string;
@@ -461,7 +480,8 @@ export class StudentsService {
                     c.branch_id, c.academic_year
                FROM section sec
                JOIN class c ON c.id = sec.class_id
-              WHERE c.academic_year = (SELECT max(academic_year) FROM class)`,
+              WHERE c.academic_year = $1`,
+            [year],
           )
         ).rows;
 
@@ -565,7 +585,7 @@ export class StudentsService {
                 row,
                 elsewhere.length > 0
                   ? `${row.className.trim()} is not at ${row.campus?.trim()}; this school has it at ${elsewhere.join(', ')}. A student's section has to be on the campus they are enrolled at.`
-                  : `There is no class called "${row.className.trim()}" this year.`,
+                  : `There is no class called "${row.className.trim()}" in ${year}.`,
               );
               continue;
             }

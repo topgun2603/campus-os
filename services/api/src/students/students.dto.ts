@@ -56,6 +56,16 @@ export class ListStudentsQuery {
   class?: string;
 
   @ApiPropertyOptional({
+    description:
+      'Restrict to the children sitting in sections of one academic year, and those placed in ' +
+      'no section, who belong to no year. Omitted means every year.',
+    example: '2024-25',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}$/, { message: 'An academic year looks like 2026-27.' })
+  academicYear?: string;
+
+  @ApiPropertyOptional({
     description: 'Restrict to one section. Narrower than class; both may be given.',
     format: 'uuid',
   })
@@ -310,6 +320,17 @@ export class ImportStudents {
   @IsOptional()
   @IsBoolean()
   dryRun?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'The year whose classes and sections the rows are matched against. Omitted means the ' +
+      'newest year. A school starting its records in an earlier year imports that year’s roll ' +
+      'and promotes it forward.',
+    example: '2024-25',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}$/, { message: 'An academic year looks like 2026-27.' })
+  academicYear?: string;
 }
 
 /**

@@ -835,6 +835,8 @@ export interface Strings {
   students: {
     title: string;
     search: string;
+    /** The academic year whose children are listed (S4-WEB-130). */
+    yearFilter: string;
     classFilter: string;
     allClasses: string;
     sectionFilter: string;
@@ -950,6 +952,8 @@ export interface Strings {
     importChoose: string;
     importTemplate: string;
     importNoClasses: string;
+    /** Which year's classes the file is matched against. */
+    importIntoYear: (year: string) => string;
     importEmpty: string;
     importUnreadable: string;
     importFailed: string;
@@ -6957,6 +6961,7 @@ const en: Strings = {
   students: {
     title: 'Student records',
     search: 'Search name or admission number',
+    yearFilter: 'Academic year',
     classFilter: 'Class',
     allClasses: 'All classes',
     sectionFilter: 'Section',
@@ -7100,6 +7105,7 @@ const en: Strings = {
     importTemplate: 'Download a template',
     importNoClasses:
       'The template has no class or section filled in, because this school has none yet. Students can still be imported and placed later, or add your classes in Academic settings first.',
+    importIntoYear: (year) => `Students go into ${year} classes.`,
     importEmpty: 'That file has no rows in it.',
     importUnreadable: 'That file could not be read as text.',
     importFailed: 'The import could not be checked.',
@@ -14096,6 +14102,7 @@ const hi: Strings = {
   students: {
     title: 'विद्यार्थी रिकॉर्ड',
     search: 'नाम या प्रवेश संख्या खोजें',
+    yearFilter: 'शैक्षणिक वर्ष',
     classFilter: 'कक्षा',
     allClasses: 'सभी कक्षाएँ',
     sectionFilter: 'अनुभाग',
@@ -14267,6 +14274,7 @@ const hi: Strings = {
     importTemplate: 'नमूना फ़ाइल लें',
     importNoClasses:
       'नमूने में कक्षा और अनुभाग खाली हैं, क्योंकि इस विद्यालय में अभी कोई कक्षा नहीं है। विद्यार्थी अभी भी आयात किए जा सकते हैं और बाद में रखे जा सकते हैं, या पहले शैक्षणिक सेटिंग्स में कक्षाएँ जोड़ें।',
+    importIntoYear: (year) => `विद्यार्थी ${year} की कक्षाओं में जाएँगे।`,
     importEmpty: 'उस फ़ाइल में कोई पंक्ति नहीं है।',
     importUnreadable: 'वह फ़ाइल पाठ के रूप में पढ़ी नहीं जा सकी।',
     importFailed: 'आयात जाँचा नहीं जा सका।',
@@ -21272,6 +21280,7 @@ const ta: TamilOf<Strings> = {
   students: {
     title: 'மாணவர் பதிவுகள்',
     search: 'பெயர் அல்லது சேர்க்கை எண்ணைத் தேடு',
+    yearFilter: 'கல்வியாண்டு',
     classFilter: 'வகுப்பு',
     allClasses: 'அனைத்து வகுப்புகளும்',
     sectionFilter: 'பிரிவு',
@@ -21443,6 +21452,7 @@ const ta: TamilOf<Strings> = {
     importTemplate: 'மாதிரிக் கோப்பைப் பதிவிறக்கு',
     importNoClasses:
       'இந்தப் பள்ளியில் இன்னும் வகுப்புகள் இல்லாததால், மாதிரியில் வகுப்பும் பிரிவும் நிரப்பப்படவில்லை. மாணவர்களை இப்போதே இறக்குமதி செய்து பின்னர் வகுப்பு ஒதுக்கலாம், அல்லது முதலில் கல்வி அமைப்புகளில் வகுப்புகளைச் சேர்க்கவும்.',
+    importIntoYear: (year) => `மாணவர்கள் ${year} வகுப்புகளில் சேர்க்கப்படுவார்கள்.`,
     importEmpty: 'அந்தக் கோப்பில் வரிசைகள் எதுவும் இல்லை.',
     importUnreadable: 'அந்தக் கோப்பை உரையாகப் படிக்க முடியவில்லை.',
     importFailed: 'இறக்குமதியைச் சரிபார்க்க முடியவில்லை.',

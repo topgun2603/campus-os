@@ -44,6 +44,7 @@ import type {
   StudentRecord,
   StudentSource,
   StudentSummary,
+  YearPlaces,
 } from './students.source.js';
 
 /**
@@ -211,10 +212,49 @@ export function StudentsScreen({
     return () => clearTimeout(t);
   }, [text]);
 
+  /*
+   * Which year's children (S4-WEB-130).
+   *
+   * A school starting its records two years back fills 2024-25 and promotes it
+   * forward, so the roster, its class filter, the add form and the import all
+   * follow one year. Null until the school's years are known, and the newest
+   * then. `places` is that year's sections this person may place a child in -
+   * the add form's and the template's, because the filter's come from children
+   * already placed and an empty year has none. If it cannot be read the screen
+   * still works as it did before years: every child, and the filter's sections.
+   */
+  const [year, setYear] = useState<string | null>(null);
+  const [places, setPlaces] = useState<YearPlaces | null>(null);
+  const [yearKnown, setYearKnown] = useState(false);
+  const placesYear = useRef<string | null>(null);
+
   useEffect(() => {
+    if (yearKnown && placesYear.current === year) return;
+    let live = true;
+    Promise.resolve()
+      .then(() => source.places(year ?? undefined))
+      .then((found) => {
+        if (!live) return;
+        placesYear.current = found.year;
+        setPlaces(found);
+        setYear(found.year);
+        setYearKnown(true);
+      })
+      .catch(() => {
+        if (!live) return;
+        setPlaces(null);
+        setYearKnown(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [source, year, yearKnown]);
+
+  useEffect(() => {
+    if (!yearKnown) return;
     let live = true;
     source
-      .classes()
+      .classes(year ?? undefined)
       .then((list) => {
         if (live) setClasses(list);
       })
@@ -222,7 +262,7 @@ export function StudentsScreen({
     return () => {
       live = false;
     };
-  }, [source]);
+  }, [source, year, yearKnown]);
 
   // Every request carries a token, and only the newest one is allowed to
   // render. Without it a slow answer to "A" lands after the fast answer to
@@ -230,6 +270,9 @@ export function StudentsScreen({
   const token = useRef(0);
 
   const load = useCallback(() => {
+    // Not before the year is known: a roll of every year that is replaced a
+    // moment later by one year's is a list that jumps under the reader.
+    if (!yearKnown) return;
     const mine = ++token.current;
     setFailure(null);
     source
@@ -237,6 +280,7 @@ export function StudentsScreen({
         q: q || undefined,
         classId: classId ?? undefined,
         sectionId: sectionId ?? undefined,
+        academicYear: year ?? undefined,
         page,
         pageSize,
         sort: sort.by ?? undefined,
@@ -250,7 +294,7 @@ export function StudentsScreen({
         setLoaded(null);
         setFailure({ status: error instanceof StudentsError ? error.status : 0 });
       });
-  }, [source, q, classId, sectionId, page, pageSize, sort]);
+  }, [source, q, classId, sectionId, year, yearKnown, page, pageSize, sort]);
 
   useEffect(load, [load]);
 
@@ -604,6 +648,25 @@ export function StudentsScreen({
       </header>
 
       <div className="flex flex-wrap items-end gap-[var(--cos-space-base)]">
+        {/* Only where there is a choice: a school with one year has none to make. */}
+        {places && places.years.length > 1 ? (
+          <Select
+            className={FILTER}
+            label={t.students.yearFilter}
+            value={year ?? places.year}
+            onChange={(next) => {
+              if (!next || next === year) return;
+              setYear(next);
+              // The class and section were that year's; another year has its own.
+              setClassId(null);
+              setSectionId(null);
+              setClasses([]);
+              setPage(1);
+            }}
+            options={places.years.map((y) => ({ value: y, label: y }))}
+            data={{ 'data-filter': 'year' }}
+          />
+        ) : null}
         {classes.length > 0 ? (
           <>
             {/*
@@ -786,7 +849,7 @@ export function StudentsScreen({
               // offered to be refused (S4-WEB-93).
               { withheld: loaded?.page.withheldFields ?? [] }
             : { student: editing })}
-          classes={classes}
+          classes={places?.classes ?? classes}
           branches={branches.map((b) => ({ id: b.id, label: b.name }))}
           lookups={lookups}
           onSave={save}
@@ -820,14 +883,14 @@ export function StudentsScreen({
           source={source}
           /*
            * Real class and section names for the template, so the file it
-           * hands over is one this school can actually import. The chips
-           * endpoint only returns classes that hold a student, so an empty
-           * roster gives none - and the dialog says so rather than inventing
-           * a "Grade 6" that would be refused on the first attempt.
+           * hands over is one this school can actually import: the chosen
+           * year's sections, not the filter's, which only name sections that
+           * already hold a child - an empty year gave a template with none.
            */
-          places={classes.flatMap((c) =>
+          places={(places?.classes ?? classes).flatMap((c) =>
             c.sections.map((s) => ({ className: c.label, section: s.name })),
           )}
+          year={places ? (year ?? places.year) : undefined}
           onClose={() => setImporting(false)}
           // Reloaded rather than spliced: the roster is paged, sorted and
           // filtered by the server, and four hundred new rows do not belong
