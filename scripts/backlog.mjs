@@ -38,7 +38,12 @@ const REGISTRY = process.env.BACKLOG_REGISTRY ?? join(ROOT, 'backlog', 'items.js
 // its Item trailer as nothing - S4-AI-01 found it. The tests check every area
 // in the registry against this pattern, so the next short or long code fails
 // there rather than on somebody's branch.
-const ID_RE = /^(S[1-4]-[A-Z]{2,3}-\d{2}|META-\d{2})/;
+//
+// Two digits or more. Areas passed 99 items in November 2026, and \d{2} read
+// S4-WEB-129's trailer as no trailer and S4-WEB-130's branch as S4-WEB-13: every
+// three-digit item reported "todo" after it shipped, and blocked whatever
+// depended on it.
+const ID_RE = /^(S[1-4]-[A-Z]{2,3}-\d{2,}|META-\d{2,})/;
 const isMeta = (id) => id.startsWith('META-');
 
 const C = process.stdout.isTTY
@@ -126,7 +131,7 @@ function doneIds() {
     const log = sh(`git log ${ref} --pretty=format:%B`, null);
     if (log === null) fail(`Could not read the history of ${ref}, so nothing can be reported as shipped.`);
     for (const line of log.split('\n')) {
-      const m = line.match(/^\s*Item:\s*(S[1-4]-[A-Z]{2,3}-\d{2})\s*$/);
+      const m = line.match(/^\s*Item:\s*(S[1-4]-[A-Z]{2,3}-\d{2,})\s*$/);
       if (m) found.add(m[1]);
     }
   }

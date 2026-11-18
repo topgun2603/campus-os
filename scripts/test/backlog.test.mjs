@@ -162,6 +162,49 @@ test('an Item trailer for a two-letter area counts as shipped', async () => {
 });
 
 /*
+ * A three-digit item is its whole number, in a trailer and in a branch name.
+ *
+ * With \d{2} the trailer "Item: S4-WEB-129" matched nothing, so every item
+ * past 99 read "todo" after it shipped; and a branch S4-WEB-130-... read as
+ * S4-WEB-13, a different item that had landed long before.
+ */
+test('a three-digit item counts as shipped, and its branch names it and not a two-digit one', async () => {
+  const registry = JSON.parse(await readFile(join(ROOT, 'backlog', 'items.json'), 'utf8'));
+  const long = registry.items.find((i) => /-\d{3}$/.test(i.id));
+  assert.ok(long, 'the registry has an item past 99');
+  const short = long.id.slice(0, -1);
+  assert.ok(registry.items.some((i) => i.id === short), `${short} exists, so a misread would be silent`);
+
+  const dir = await mkdtemp(join(tmpdir(), 'campus-os-three-'));
+  const git = (...args) =>
+    run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir });
+  try {
+    await git('init', '-q', '-b', 'main');
+    const { mkdir, copyFile } = await import('node:fs/promises');
+    await mkdir(join(dir, 'scripts'));
+    await mkdir(join(dir, 'backlog'));
+    await copyFile(TOOL, join(dir, 'scripts', 'backlog.mjs'));
+    await copyFile(join(ROOT, 'backlog', 'items.json'), join(dir, 'backlog', 'items.json'));
+    await git('add', '-A');
+    await git('commit', '-q', '-m', `the work\n\nItem: ${long.id}`);
+    const tool = join(dir, 'scripts', 'backlog.mjs');
+
+    const { stdout } = await run(process.execPath, [tool, 'show', long.id], { cwd: dir });
+    assert.match(stdout, /status\s+done/);
+
+    // Its branch is checked as itself: "already landed", not a word about the shorter id.
+    const output = await run(process.execPath, [tool, 'check', `${long.id}-more-work`], { cwd: dir }).then(
+      (r) => r.stdout + r.stderr,
+      (error) => String(error.stdout ?? '') + String(error.stderr ?? error),
+    );
+    assert.match(output, new RegExp(`${long.id} already landed`));
+    assert.doesNotMatch(output, new RegExp(`${short}\\b(?!\\d)`));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+/*
  * Shipped is read from both main and origin/main.
  *
  * Nobody commits to a local `main` in this repository, so it is only ever a
