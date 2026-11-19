@@ -8412,6 +8412,18 @@
       "notes": "Owner, 2026-11-17: \"can teacher enter the exam marks in their apps\" - \"Yes, absolutely\". API: GET /v1/exams/marking (listMyMarking, exams_grading W) lists every signed-off paper of the newest year in a subject the timetable has the caller teach to a section of its class, with those sections and how many of their children have a mark, open sheets first; entering is the web's PUT /v1/exams/papers/{id}/marks, which is replay-safe. App: Marks from the teacher app, the list, and a mark sheet per paper with a numeric field per child, Absent, a section filter, inline refusal of a mark above the total, Save of only the changed rows in one PUT, and marks kept on the phone without signal. Tests: exam-marking-api.test.mjs (API), apps/mobile/test/teacher."
     },
     {
+      "id": "S4-MOB-41",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Exam timetable in the teacher app: the published papers a teacher teaches, by day, with time, length and maximum",
+      "deps": [
+        "S4-MOB-40",
+        "S4-API-122"
+      ],
+      "notes": "Owner, 2026-11-19: Unit Test 1 2024-25 is published at Sairam; show its details in the teacher app. The marking card (S4-MOB-40) said how many papers wait for marks but not when each is written. A Today card \"Exams · timetable\" names the newest exam and the window of the teacher's own papers, and opens /teacher/exams: each day of the exam with the papers on it in time order, each with class and sections, start time, length and maximum. It is the marking list (GET /v1/exams/marking, now with startsAt and durationMinutes) read as a timetable, so it is kept on the phone and shown with its age offline; grouped by the exam's name because a plan gives each class its own exam of the same name. The day-by-day view lives in lib/src/exams/date_sheet.dart for the parent and student apps to reuse (S4-MOB-42). Strings in English, Hindi and Tamil."
+    },
+    {
       "id": "S4-WEB-129",
       "slice": 4,
       "area": "WEB",

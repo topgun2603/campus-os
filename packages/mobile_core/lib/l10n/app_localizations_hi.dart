@@ -7049,4 +7049,69 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get examMarksUnsavedShort => 'सहेजा नहीं';
+
+  @override
+  String get dateSheetTitle => 'परीक्षा समय-सारणी';
+
+  @override
+  String get dateSheetCardLabel => 'परीक्षा · समय-सारणी';
+
+  @override
+  String dateSheetCardSentence(String exam, String from, String to) {
+    return '$exam: $from से $to';
+  }
+
+  @override
+  String dateSheetYouTeach(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'आपके $count पेपर',
+      one: 'आपका 1 पेपर',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dateSheetOpen => 'समय-सारणी देखें';
+
+  @override
+  String dateSheetWindow(String from, String to) {
+    return '$from से $to';
+  }
+
+  @override
+  String dateSheetMinutes(int minutes) {
+    return '$minutes मिनट';
+  }
+
+  @override
+  String dateSheetHours(int hours) {
+    return '$hours घंटे';
+  }
+
+  @override
+  String dateSheetHoursMinutes(int hours, int minutes) {
+    return '$hours घंटे $minutes मिनट';
+  }
+
+  @override
+  String dateSheetMarks(String marks) {
+    return '$marks अंक';
+  }
+
+  @override
+  String dateSheetPass(String marks) {
+    return 'उत्तीर्ण $marks';
+  }
+
+  @override
+  String get dateSheetNoTime => 'समय बाद में बताया जाएगा';
+
+  @override
+  String get dateSheetNoneTitle => 'अभी कोई परीक्षा समय-सारणी नहीं';
+
+  @override
+  String get dateSheetTeacherNoneBody =>
+      'विद्यालय जब डेट शीट प्रकाशित करेगा, आपके विषयों के पेपर दिन के अनुसार यहाँ दिखेंगे।';
 }

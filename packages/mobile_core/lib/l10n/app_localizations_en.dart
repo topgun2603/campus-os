@@ -7095,4 +7095,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get examMarksUnsavedShort => 'Not saved';
+
+  @override
+  String get dateSheetTitle => 'Exam timetable';
+
+  @override
+  String get dateSheetCardLabel => 'Exams · timetable';
+
+  @override
+  String dateSheetCardSentence(String exam, String from, String to) {
+    return '$exam: $from to $to';
+  }
+
+  @override
+  String dateSheetYouTeach(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count papers you teach',
+      one: '1 paper you teach',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dateSheetOpen => 'See timetable';
+
+  @override
+  String dateSheetWindow(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String dateSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String dateSheetHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String dateSheetHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String dateSheetMarks(String marks) {
+    return '$marks marks';
+  }
+
+  @override
+  String dateSheetPass(String marks) {
+    return 'pass $marks';
+  }
+
+  @override
+  String get dateSheetNoTime => 'Time to be told';
+
+  @override
+  String get dateSheetNoneTitle => 'No exam timetable yet';
+
+  @override
+  String get dateSheetTeacherNoneBody =>
+      'When the school publishes a date sheet, the papers of the subjects you teach appear here by day.';
 }

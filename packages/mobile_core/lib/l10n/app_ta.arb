@@ -1850,5 +1850,19 @@
   "examMarksLeave": "வெளியேறு",
   "examMarksStay": "தொடர்ந்து பதியுங்கள்",
   "examMarksIncomplete": "மதிப்பெண்ணைப் பதியுங்கள் அல்லது மாணவர் வரவில்லை எனக் குறியுங்கள்.",
-  "examMarksUnsavedShort": "சேமிக்கவில்லை"
+  "examMarksUnsavedShort": "சேமிக்கவில்லை",
+  "dateSheetTitle": "தேர்வு அட்டவணை",
+  "dateSheetCardLabel": "தேர்வுகள் · அட்டவணை",
+  "dateSheetCardSentence": "{exam}: {from} முதல் {to} வரை",
+  "dateSheetYouTeach": "{count, plural, =1{நீங்கள் கற்பிக்கும் 1 தாள்} other{நீங்கள் கற்பிக்கும் {count} தாள்கள்}}",
+  "dateSheetOpen": "அட்டவணையைப் பார்க்க",
+  "dateSheetWindow": "{from} முதல் {to} வரை",
+  "dateSheetMinutes": "{minutes} நிமி",
+  "dateSheetHours": "{hours} மணி",
+  "dateSheetHoursMinutes": "{hours} மணி {minutes} நிமி",
+  "dateSheetMarks": "{marks} மதிப்பெண்கள்",
+  "dateSheetPass": "தேர்ச்சி {marks}",
+  "dateSheetNoTime": "நேரம் பின்னர் அறிவிக்கப்படும்",
+  "dateSheetNoneTitle": "இன்னும் தேர்வு அட்டவணை இல்லை",
+  "dateSheetTeacherNoneBody": "பள்ளி தேர்வு அட்டவணையை வெளியிட்டதும், நீங்கள் கற்பிக்கும் பாடங்களின் தாள்கள் நாள் வாரியாக இங்கே தோன்றும்."
 }

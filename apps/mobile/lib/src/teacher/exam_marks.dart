@@ -58,6 +58,8 @@ class MarkingPaper {
     required this.children,
     required this.entered,
     this.sitsOn,
+    this.startsAt,
+    this.durationMinutes = 0,
   });
 
   final String paperId;
@@ -69,6 +71,10 @@ class MarkingPaper {
 
   /// `yyyy-mm-dd`, when the paper is written; null when not on a date sheet.
   final String? sitsOn;
+
+  /// `HH:mm` the paper starts, and how long it is (S4-MOB-41).
+  final String? startsAt;
+  final int durationMinutes;
   final SheetStatus status;
 
   /// Marks can be entered now.
@@ -105,6 +111,8 @@ List<MarkingPaper> markingPapersFromJson(Object? json) {
           subjectName: p['subjectName'] as String? ?? '',
           totalMarks: p['totalMarks'] as num? ?? 0,
           sitsOn: p['sitsOn'] as String?,
+          startsAt: p['startsAt'] as String?,
+          durationMinutes: n(p['durationMinutes']),
           status: SheetStatus.of(p['sheetStatus']),
           open: p['open'] == true,
           sections: [

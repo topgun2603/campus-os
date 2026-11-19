@@ -1849,5 +1849,19 @@
   "examMarksLeave": "निकलें",
   "examMarksStay": "भरते रहें",
   "examMarksIncomplete": "अंक भरें या बच्चे को अनुपस्थित दर्ज करें।",
-  "examMarksUnsavedShort": "सहेजा नहीं"
+  "examMarksUnsavedShort": "सहेजा नहीं",
+  "dateSheetTitle": "परीक्षा समय-सारणी",
+  "dateSheetCardLabel": "परीक्षा · समय-सारणी",
+  "dateSheetCardSentence": "{exam}: {from} से {to}",
+  "dateSheetYouTeach": "{count, plural, =1{आपका 1 पेपर} other{आपके {count} पेपर}}",
+  "dateSheetOpen": "समय-सारणी देखें",
+  "dateSheetWindow": "{from} से {to}",
+  "dateSheetMinutes": "{minutes} मिनट",
+  "dateSheetHours": "{hours} घंटे",
+  "dateSheetHoursMinutes": "{hours} घंटे {minutes} मिनट",
+  "dateSheetMarks": "{marks} अंक",
+  "dateSheetPass": "उत्तीर्ण {marks}",
+  "dateSheetNoTime": "समय बाद में बताया जाएगा",
+  "dateSheetNoneTitle": "अभी कोई परीक्षा समय-सारणी नहीं",
+  "dateSheetTeacherNoneBody": "विद्यालय जब डेट शीट प्रकाशित करेगा, आपके विषयों के पेपर दिन के अनुसार यहाँ दिखेंगे।"
 }

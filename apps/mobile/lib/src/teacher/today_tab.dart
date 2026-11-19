@@ -14,6 +14,7 @@ import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'attendance_tab.dart';
 import 'exam_marks.dart';
 import 'exam_marks_screens.dart';
+import 'exam_timetable.dart';
 import 'school_week.dart';
 import '../crew/crew_controller.dart';
 import '../crew/crew_duty_card.dart';
@@ -255,6 +256,10 @@ class TodayTab extends ConsumerWidget {
           const _MarkingCard(),
           if (papers != null && papers.isNotEmpty)
             ExamMarksCard(papers: papers),
+          // The newest published exam's timetable (S4-MOB-41).
+          if (papers != null)
+            if (teacherTimetables(papers).firstOrNull case final exam?)
+              ExamTimetableCard(exam: exam),
           ..._alerts(context, ref, value),
           _Periods(today: today, sections: value.sections),
         ],

@@ -7143,4 +7143,69 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get examMarksUnsavedShort => 'சேமிக்கவில்லை';
+
+  @override
+  String get dateSheetTitle => 'தேர்வு அட்டவணை';
+
+  @override
+  String get dateSheetCardLabel => 'தேர்வுகள் · அட்டவணை';
+
+  @override
+  String dateSheetCardSentence(String exam, String from, String to) {
+    return '$exam: $from முதல் $to வரை';
+  }
+
+  @override
+  String dateSheetYouTeach(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'நீங்கள் கற்பிக்கும் $count தாள்கள்',
+      one: 'நீங்கள் கற்பிக்கும் 1 தாள்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dateSheetOpen => 'அட்டவணையைப் பார்க்க';
+
+  @override
+  String dateSheetWindow(String from, String to) {
+    return '$from முதல் $to வரை';
+  }
+
+  @override
+  String dateSheetMinutes(int minutes) {
+    return '$minutes நிமி';
+  }
+
+  @override
+  String dateSheetHours(int hours) {
+    return '$hours மணி';
+  }
+
+  @override
+  String dateSheetHoursMinutes(int hours, int minutes) {
+    return '$hours மணி $minutes நிமி';
+  }
+
+  @override
+  String dateSheetMarks(String marks) {
+    return '$marks மதிப்பெண்கள்';
+  }
+
+  @override
+  String dateSheetPass(String marks) {
+    return 'தேர்ச்சி $marks';
+  }
+
+  @override
+  String get dateSheetNoTime => 'நேரம் பின்னர் அறிவிக்கப்படும்';
+
+  @override
+  String get dateSheetNoneTitle => 'இன்னும் தேர்வு அட்டவணை இல்லை';
+
+  @override
+  String get dateSheetTeacherNoneBody =>
+      'பள்ளி தேர்வு அட்டவணையை வெளியிட்டதும், நீங்கள் கற்பிக்கும் பாடங்களின் தாள்கள் நாள் வாரியாக இங்கே தோன்றும்.';
 }

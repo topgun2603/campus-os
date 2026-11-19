@@ -11025,6 +11025,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not saved'**
   String get examMarksUnsavedShort;
+
+  /// No description provided for @dateSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam timetable'**
+  String get dateSheetTitle;
+
+  /// No description provided for @dateSheetCardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exams · timetable'**
+  String get dateSheetCardLabel;
+
+  /// No description provided for @dateSheetCardSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{exam}: {from} to {to}'**
+  String dateSheetCardSentence(String exam, String from, String to);
+
+  /// No description provided for @dateSheetYouTeach.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 paper you teach} other{{count} papers you teach}}'**
+  String dateSheetYouTeach(int count);
+
+  /// No description provided for @dateSheetOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'See timetable'**
+  String get dateSheetOpen;
+
+  /// No description provided for @dateSheetWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String dateSheetWindow(String from, String to);
+
+  /// No description provided for @dateSheetMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String dateSheetMinutes(int minutes);
+
+  /// No description provided for @dateSheetHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String dateSheetHours(int hours);
+
+  /// No description provided for @dateSheetHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String dateSheetHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @dateSheetMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'{marks} marks'**
+  String dateSheetMarks(String marks);
+
+  /// No description provided for @dateSheetPass.
+  ///
+  /// In en, this message translates to:
+  /// **'pass {marks}'**
+  String dateSheetPass(String marks);
+
+  /// No description provided for @dateSheetNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to be told'**
+  String get dateSheetNoTime;
+
+  /// No description provided for @dateSheetNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No exam timetable yet'**
+  String get dateSheetNoneTitle;
+
+  /// No description provided for @dateSheetTeacherNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When the school publishes a date sheet, the papers of the subjects you teach appear here by day.'**
+  String get dateSheetTeacherNoneBody;
 }
 
 class _AppLocalizationsDelegate
