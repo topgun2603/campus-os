@@ -21,7 +21,7 @@ import {
   type Column,
 } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
-import { useTenant } from '../shell/tenant-context.js';
+import { useTenant, useYear, useYearChange } from '../shell/tenant-context.js';
 import { useGo } from '../lib/go.js';
 import { cn } from '../lib/cn.js';
 import { rupees } from '../money.js';
@@ -79,7 +79,9 @@ export function PromoteScreen({ source }: { source: PromoteSource }) {
   const go = useGo();
   const { user } = useTenant();
 
-  const [year, setYear] = useState<string | null>(null);
+  // The year promoted FROM is the header's year (S4-WEB-131); none known is the server's choice.
+  const [headerYear, setYear] = useYear();
+  const year = headerYear || null;
   const [board, setBoard] = useState<PromotionBoard | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [offline, setOffline] = useState(!online());
@@ -104,6 +106,13 @@ export function PromoteScreen({ source }: { source: PromoteSource }) {
   const [moving, setMoving] = useState(false);
   const [problem, setProblem] = useState('');
   const [result, setResult] = useState<PromotionResult | null>(null);
+  // The class, the preview and the last move were that year's.
+  useYearChange(headerYear, () => {
+    setClassId(null);
+    setPreview(null);
+    setResult(null);
+    setProblem('');
+  });
 
   const load = useCallback(() => {
     const mine = ++token.current;
@@ -306,11 +315,7 @@ export function PromoteScreen({ source }: { source: PromoteSource }) {
             className="w-40"
             value={board.year}
             onChange={(value) => {
-              setYear(value);
-              setClassId(null);
-              setPreview(null);
-              setResult(null);
-              setProblem('');
+              if (value && value !== board.year) setYear(value);
             }}
             options={board.years.map((y) => ({ value: y, label: y }))}
           />

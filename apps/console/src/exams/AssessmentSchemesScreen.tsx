@@ -6,7 +6,7 @@ import { GoLink, useGo } from '../lib/go.js';
 import { useStrings } from '../i18n/context.js';
 import type { AssessmentSchemeStrings } from '../i18n/assessment-schemes.strings.js';
 import { useModules } from '../shell/modules-context.js';
-import { useTenant } from '../shell/tenant-context.js';
+import { useTenant, useYear, useYearChange } from '../shell/tenant-context.js';
 import { isOffline, levelOf } from './studio.js';
 import { yearChoices } from './planner.js';
 import { schemeOfClass, summaryOf } from './assessment.js';
@@ -81,7 +81,7 @@ export function AssessmentSchemesScreen({ source }: { source: AssessmentSource }
   const canEdit = level === undefined || level === 'A';
   const branchId = branch?.id;
 
-  const [year, setYear] = useState('');
+  const [year, setYear] = useYear();
   const [termId, setTermId] = useState('');
   const [structure, setStructure] = useState<AssessmentStructure | null>(null);
   const [schemes, setSchemes] = useState<AssessmentSchemeView[] | null>(null);
@@ -90,6 +90,12 @@ export function AssessmentSchemesScreen({ source }: { source: AssessmentSource }
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const token = useRef(0);
+  // The term was that year's; from here or from the header, another year has its own.
+  useYearChange(year, () => {
+    setNotice(null);
+    setTermId('');
+    setStructure(null);
+  });
 
   useEffect(() => {
     const sync = () => setOffline(isOffline());
@@ -211,10 +217,7 @@ export function AssessmentSchemesScreen({ source }: { source: AssessmentSource }
             label={t.year}
             value={year}
             onChange={(y) => {
-              setNotice(null);
-              setTermId('');
-              setStructure(null);
-              setYear(y);
+              if (y && y !== year) setYear(y);
             }}
             options={years.map((y) => ({ value: y, label: y }))}
             className="w-40"

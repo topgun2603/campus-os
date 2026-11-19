@@ -7,7 +7,7 @@ import { GoLink } from '../lib/go.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { PlannerStrings } from '../i18n/exam-planner.strings.js';
 import { useModules } from '../shell/modules-context.js';
-import { useTenant } from '../shell/tenant-context.js';
+import { useTenant, useYear, useYearChange } from '../shell/tenant-context.js';
 import { isOffline, levelOf } from './studio.js';
 import { progressLine, showDay, yearChoices } from './planner.js';
 import { DateSheetDialog, NewExamDialog, TermsDialog } from './PlannerDialogs.js';
@@ -97,7 +97,7 @@ export function ExamPlannerScreen({ source }: { source: PlannerSource }) {
   const canTerms = !modules || termsLevel === 'W' || termsLevel === 'A';
   const branchId = branch?.id;
 
-  const [year, setYear] = useState('');
+  const [year, setYear] = useYear();
   const [termId, setTermId] = useState('');
   const [structure, setStructure] = useState<PlannerStructure | null>(null);
   const [plans, setPlans] = useState<ExamPlanView[] | null>(null);
@@ -107,6 +107,12 @@ export function ExamPlannerScreen({ source }: { source: PlannerSource }) {
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const token = useRef(0);
+  // The term was that year's; from here or from the header, another year has its own.
+  useYearChange(year, () => {
+    setNotice(null);
+    setTermId('');
+    setStructure(null);
+  });
 
   useEffect(() => {
     const sync = () => setOffline(isOffline());
@@ -227,10 +233,7 @@ export function ExamPlannerScreen({ source }: { source: PlannerSource }) {
             label={t.year}
             value={year}
             onChange={(y) => {
-              setNotice(null);
-              setTermId('');
-              setStructure(null);
-              setYear(y);
+              if (y && y !== year) setYear(y);
             }}
             options={years.map((y) => ({ value: y, label: y }))}
             className="w-40"

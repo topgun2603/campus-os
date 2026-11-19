@@ -5,7 +5,7 @@ import { Button, ConfirmDelete, StatTile } from '../ui/index.js';
 import { Plus } from 'lucide-react';
 import { useStrings } from '../i18n/context.js';
 import { GoLink } from '../lib/go.js';
-import { useTenant } from '../shell/tenant-context.js';
+import { useTenant, useYear, useYearChange } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { AcademicError } from './academic.source.js';
 import type {
@@ -105,7 +105,28 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
     [source],
   );
 
-  useEffect(() => load(), [load]);
+  /*
+   * The year is the header's (S4-WEB-131). Opens on it; follows it when it is
+   * changed up there; and a year shown here - picked, copied or just added -
+   * becomes the header's, so the two never name different years.
+   */
+  const [headerYear, setHeaderYear] = useYear();
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    load(headerYear || undefined);
+  }, [load, headerYear]);
+  useEffect(() => {
+    if (view && headerYear && headerYear !== view.academicYear) load(headerYear);
+    // Only the header moving asks for another year; the view landing does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headerYear]);
+  const shown = view?.academicYear;
+  useEffect(() => {
+    if (shown) setHeaderYear(shown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
 
   /*
    * Opens on the first campus rather than on all of them.
@@ -259,7 +280,9 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
                 icon={<YearIcon />}
                 label={t.academic.year}
                 value={year ?? view.academicYear}
-                onChange={(next) => load(next)}
+                onChange={(next) => {
+                  if (next && next !== view.academicYear) setHeaderYear(next);
+                }}
                 options={view.years.map((y) => ({ value: y, label: y }))}
                 {...(canWrite
                   ? {

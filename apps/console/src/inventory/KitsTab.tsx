@@ -10,6 +10,7 @@ import { KitDialog } from './KitDialogs.js';
 import { KitHandout } from './KitHandout.js';
 import type { KitDialogState } from './KitDialogs.js';
 import { InventoryError } from './inventory.source.js';
+import { useYear, useYearChange } from '../shell/tenant-context.js';
 import type { ItemView } from './inventory.source.js';
 import type { KitSource, KitStructure, KitView } from './kits.source.js';
 
@@ -82,7 +83,10 @@ export function kitsStatus({
 }
 
 export function KitsTab({ source, t, items, currentYear, knownYears, branchId, write, offline, roles }: KitsTabProps) {
-  const [year, setYear] = useState(currentYear);
+  // The header's year (S4-WEB-131), or the inventory's own current one when the
+  // school has no year yet.
+  const [headerYear, setYear] = useYear(currentYear);
+  const year = headerYear || currentYear;
   const [kits, setKits] = useState<KitView[] | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [structure, setStructure] = useState<KitStructure | null>(null);
@@ -92,6 +96,7 @@ export function KitsTab({ source, t, items, currentYear, knownYears, branchId, w
   /** The kit whose hand-out sheet is open (S4-WEB-81), in place of the cards. */
   const [handout, setHandout] = useState<KitView | null>(null);
   const token = useRef(0);
+  useYearChange(year, () => setNotice(null));
 
   const read = useCallback(
     (quiet: boolean) => {
@@ -178,8 +183,7 @@ export function KitsTab({ source, t, items, currentYear, knownYears, branchId, w
           label={t.kits.year}
           value={year}
           onChange={(y) => {
-            setNotice(null);
-            setYear(y);
+            if (y && y !== year) setYear(y);
           }}
           options={years.map((y) => ({ value: y, label: y }))}
           className="w-40"

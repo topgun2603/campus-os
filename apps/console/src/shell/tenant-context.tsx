@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 /**
@@ -37,6 +37,17 @@ export interface TenantContextValue {
   readonly terms: readonly Term[];
   readonly term: Term | null;
   readonly setTerm: (termId: string) => void;
+  /**
+   * Choose the year by name, from any screen (S4-WEB-131).
+   *
+   * The header's term is the year the console is looking at, and a screen
+   * with a year picker of its own - Academic settings, Students, the exam
+   * planner - moves the header with it rather than disagreeing with it. A year
+   * the header did not know yet, such as one just added in Academic settings,
+   * joins the list rather than being refused. Optional only so a screen under
+   * test without a shell still keeps a year of its own; see `useYear`.
+   */
+  readonly setYear?: (academicYear: string) => void;
 
   readonly user: { readonly id: string; readonly name: string; readonly roles: readonly string[] };
 
@@ -94,4 +105,85 @@ export function useTenant(): TenantContextValue {
     );
   }
   return value;
+}
+
+/**
+ * The header's terms with years it learned of since sign-in added, newest
+ * first. The context read at sign-in lists the years that had classes then;
+ * a year added in Academic settings afterwards is still a year to pick.
+ */
+export function termsWithYears(terms: readonly Term[], added: readonly string[]): Term[] {
+  const known = new Set(terms.map((t) => t.academicYear));
+  const extra = [...new Set(added)]
+    .filter((y) => y && !known.has(y))
+    .map((y) => ({ id: y, name: 'Academic year', academicYear: y }));
+  return [...terms, ...extra].sort((a, b) => b.academicYear.localeCompare(a.academicYear));
+}
+
+/**
+ * The header's term state for the signed-in shell: which term is chosen, the
+ * terms to choose from, and `setYear` for a screen to choose by year. The
+ * shell spreads this into the context; it is here rather than in main.tsx so
+ * a test can hold the same state the console does.
+ */
+export function useHeaderTerms(
+  base: readonly Term[],
+): Pick<TenantContextValue, 'terms' | 'term' | 'setTerm'> & { setYear: (academicYear: string) => void } {
+  const [termId, setTermId] = useState<string | null>(base[0]?.id ?? null);
+  const [added, setAdded] = useState<string[]>([]);
+  const terms = useMemo(() => termsWithYears(base, added), [base, added]);
+  const setYear = useCallback(
+    (year: string) => {
+      if (!year) return;
+      const known = terms.find((t) => t.academicYear === year);
+      if (!known) setAdded((was) => (was.includes(year) ? was : [...was, year]));
+      setTermId((was) => {
+        // Already in that year - a second term of it, say - stays where it is.
+        if (terms.find((t) => t.id === was)?.academicYear === year) return was;
+        return known?.id ?? year;
+      });
+    },
+    [terms],
+  );
+  return { terms, term: terms.find((t) => t.id === termId) ?? null, setTerm: setTermId, setYear };
+}
+
+/**
+ * The academic year every year picker shows: the header's (S4-WEB-131).
+ *
+ * One year for the whole console. Before this each screen kept its own, so
+ * the header could say 2024-25 while Academic settings showed 2026-27's
+ * classes and the exam planner a third year - three answers to "which year
+ * am I in". Now picking a year anywhere picks it everywhere.
+ *
+ * '' until a year is known: a school with no classes yet has none, and a
+ * screen then takes the year its API names and sets it here.
+ *
+ * Without `setYear` on the context - a screen rendered under test with a
+ * fixture - the year is the screen's own, starting at `initial`, which is
+ * how every screen behaved before.
+ */
+export function useYear(initial = ''): readonly [string, (academicYear: string) => void] {
+  const { term, setYear } = useTenant();
+  const [own, setOwn] = useState(initial);
+  if (setYear) return [term?.academicYear ?? '', setYear];
+  return [own, setOwn];
+}
+
+/**
+ * Runs `reset` when the year moves from one year to another - wherever it was
+ * moved from. A term, class or section chosen on a screen belongs to the year
+ * it was chosen in, and the header can change the year without the screen's
+ * own picker being touched. Not on the first year becoming known: nothing was
+ * chosen in "no year".
+ */
+export function useYearChange(year: string, reset: () => void): void {
+  const seen = useRef(year);
+  const latest = useRef(reset);
+  latest.current = reset;
+  useEffect(() => {
+    const was = seen.current;
+    seen.current = year;
+    if (was && was !== year) latest.current();
+  }, [year]);
 }

@@ -7,7 +7,7 @@ import { GoLink, useGo } from '../lib/go.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { InternalStrings } from '../i18n/internal-assessment.strings.js';
 import { useModules } from '../shell/modules-context.js';
-import { useTenant } from '../shell/tenant-context.js';
+import { useTenant, useYear, useYearChange } from '../shell/tenant-context.js';
 import { isOffline, levelOf } from './studio.js';
 import { showDay, yearChoices } from './planner.js';
 import { AssessmentError } from './assessment.source.js';
@@ -122,7 +122,7 @@ export function InternalAssessmentScreen({
   const canWrite = level === undefined || level === 'W' || level === 'A';
   const branchId = branch?.id;
 
-  const [year, setYear] = useState('');
+  const [year, setYear] = useYear();
   const [termChoice, setTermChoice] = useState(initialTerm ?? '');
   const [classChoice, setClassChoice] = useState('');
   const [sectionChoice, setSectionChoice] = useState(initialSection ?? '');
@@ -141,6 +141,12 @@ export function InternalAssessmentScreen({
   const token = useRef(0);
   const sheetRef = useRef<InternalSheet | null>(null);
   const grid = useRef<HTMLDivElement>(null);
+  // The term was that year's; from here or from the header, another year has its own.
+  useYearChange(year, () => {
+    setNotice(null);
+    setTermChoice('');
+    setStructure(null);
+  });
 
   useEffect(() => {
     const sync = () => setOffline(isOffline());
@@ -362,10 +368,7 @@ export function InternalAssessmentScreen({
             label={t.year}
             value={year}
             onChange={(y) => {
-              setNotice(null);
-              setTermChoice('');
-              setStructure(null);
-              setYear(y);
+              if (y && y !== year) setYear(y);
             }}
             options={years.map((y) => ({ value: y, label: y }))}
             disabled={changed > 0}

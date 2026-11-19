@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MotionConfig, motion } from 'framer-motion';
 import { RouterProvider } from '@tanstack/react-router';
 import { makeRouter } from './app/router.js';
-import { TenantProvider } from './shell/tenant-context.js';
+import { TenantProvider, useHeaderTerms } from './shell/tenant-context.js';
 import { ModulesProvider } from './shell/modules-context.js';
 import { AccentProvider, AccentScope } from './shell/accent.js';
 import { ThemeProvider } from './shell/theme.js';
@@ -203,14 +203,14 @@ function SignedIn({
 }) {
   const router = useMemo(() => makeRouter(), []);
   const [branchId, setBranchId] = useState<string | null>(null);
-  const [termId, setTermId] = useState<string | null>(context.base.terms[0]?.id ?? null);
+  // The header's year, which every year picker shares (S4-WEB-131).
+  const header = useHeaderTerms(context.base.terms);
 
   const value = {
     ...context.base,
+    ...header,
     branch: context.base.branches.find((b) => b.id === branchId) ?? null,
     setBranch: setBranchId,
-    term: context.base.terms.find((t) => t.id === termId) ?? null,
-    setTerm: setTermId,
   };
 
   return (

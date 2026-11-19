@@ -22,7 +22,7 @@ import { Badge, Button, Input, ModuleTag, Select, StatusDot, washFor } from '../
 import { cn } from '../lib/cn.js';
 import { arrivingWith } from '../lib/arriving.js';
 import { useGo } from '../lib/go.js';
-import { useTenant } from '../shell/tenant-context.js';
+import { useTenant, useYear, useYearChange } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { StudentForm } from './StudentForm.js';
@@ -223,10 +223,19 @@ export function StudentsScreen({
    * already placed and an empty year has none. If it cannot be read the screen
    * still works as it did before years: every child, and the filter's sections.
    */
-  const [year, setYear] = useState<string | null>(null);
+  // The header's year (S4-WEB-131): picking one here picks it there too.
+  const [headerYear, setYear] = useYear();
+  const year = headerYear || null;
   const [places, setPlaces] = useState<YearPlaces | null>(null);
   const [yearKnown, setYearKnown] = useState(false);
   const placesYear = useRef<string | null>(null);
+  // The class and section were that year's; from here or the header, another year has its own.
+  useYearChange(headerYear, () => {
+    setClassId(null);
+    setSectionId(null);
+    setClasses([]);
+    setPage(1);
+  });
 
   useEffect(() => {
     if (yearKnown && placesYear.current === year) return;
@@ -655,13 +664,7 @@ export function StudentsScreen({
             label={t.students.yearFilter}
             value={year ?? places.year}
             onChange={(next) => {
-              if (!next || next === year) return;
-              setYear(next);
-              // The class and section were that year's; another year has its own.
-              setClassId(null);
-              setSectionId(null);
-              setClasses([]);
-              setPage(1);
+              if (next && next !== year) setYear(next);
             }}
             options={places.years.map((y) => ({ value: y, label: y }))}
             data={{ 'data-filter': 'year' }}
