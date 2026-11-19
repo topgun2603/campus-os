@@ -13,6 +13,7 @@ import 'package:campus_os_mobile_core/learn/learner.dart';
 import 'package:campus_os_mobile_core/learn/preview.dart';
 import 'package:campus_os_mobile_core/learn/practice/practice_models.dart';
 import 'package:campus_os_mobile_core/learn/practice/practice_providers.dart';
+import '../../home/school_drawer.dart';
 
 /// The student's Practice tab: a few minutes a day, made worth coming back
 /// to.
@@ -33,6 +34,10 @@ class PracticeTab extends ConsumerWidget {
 
     return CosTabPage(
       header: CosPageHeader(
+        // A top bar in the app's colour (owner, 2026-11-19).
+        bar: true,
+        leading: const DrawerMenuButton(),
+
         title: l.navPractice,
         subtitle: l.learnPracticeSubtitle,
       ),

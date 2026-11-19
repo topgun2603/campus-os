@@ -14,6 +14,7 @@ import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'register_controller.dart';
 import 'teacher_data.dart';
 import 'teacher_widgets.dart';
+import '../home/school_drawer.dart';
 
 /// Which register the Attendance tab shows. Outlives the tab, so Today's
 /// "Take 8-B's register" can open it at that section.
@@ -75,6 +76,10 @@ class AttendanceTab extends ConsumerWidget {
     Widget page(List<Widget> children, {Widget? bottom, bool days = false}) =>
         CosTabPage(
           header: CosPageHeader(
+            // A top bar in the app's colour (owner, 2026-11-19).
+            bar: true,
+            leading: const DrawerMenuButton(),
+
             title: l.teacherAttendanceTitle,
             subtitle: _dayWord(context, date, today),
             actions: [if (days) _DayArrows(date: date, today: today)],
@@ -265,14 +270,14 @@ class _DayArrows extends ConsumerWidget {
           key: const Key('day-previous'),
           icon: Icons.chevron_left_rounded,
           tooltip: l.teacherPreviousDay,
-          filled: true,
+          onInk: true,
           onPressed: () => go(-1),
         ),
         CosIconButton(
           key: const Key('day-next'),
           icon: Icons.chevron_right_rounded,
           tooltip: l.teacherNextDay,
-          filled: true,
+          onInk: true,
           onPressed: date.compareTo(today) < 0 ? () => go(1) : null,
         ),
       ],

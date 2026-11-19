@@ -15,6 +15,7 @@ import 'package:campus_os_mobile_core/learn/learn_parts.dart';
 import 'package:campus_os_mobile_core/learn/learner.dart';
 import 'package:campus_os_mobile_core/learn/learning_summary.dart';
 import 'package:campus_os_mobile_core/learn/preview.dart';
+import '../home/school_drawer.dart';
 
 /// The parent's Learn tab: for the child the app is showing, at a glance -
 /// what is due, what is done, how it was scored, and how far through each
@@ -30,7 +31,13 @@ class ParentLearnTab extends ConsumerWidget {
     final children = ref.watch(childrenProvider).value ?? const <Child>[];
 
     return CosTabPage(
-      header: CosPageHeader(title: l.navLearn, subtitle: l.learnParentSubtitle),
+      header: CosPageHeader(
+        // A top bar in the app's colour (owner, 2026-11-19).
+        bar: true,
+        leading: const DrawerMenuButton(),
+        title: l.navLearn,
+        subtitle: l.learnParentSubtitle,
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           final id = learner.value?.studentId;

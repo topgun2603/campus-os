@@ -10,6 +10,7 @@ import 'package:campus_os_mobile_core/learn/preview.dart';
 import 'package:campus_os_mobile_core/learn/homework/homework_models.dart';
 import 'package:campus_os_mobile_core/learn/homework/homework_providers.dart';
 import 'homework_widgets.dart';
+import '../../home/school_drawer.dart';
 
 /// The teacher's Homework tab: what waits to be marked, first and loud, then
 /// everything set, each with how the class is getting on - and one button to
@@ -35,6 +36,10 @@ class TeacherHomeworkTab extends ConsumerWidget {
 
     return CosTabPage(
       header: CosPageHeader(
+        // A top bar in the app's colour (owner, 2026-11-19).
+        bar: true,
+        leading: const DrawerMenuButton(),
+
         title: l.navHomework,
         subtitle: l.learnHwTeacherSubtitle,
       ),

@@ -8480,6 +8480,17 @@
       "notes": "Seen on Archana's phone after S4-MOB-45 (owner, 2026-11-19, \"ok do it\" for the Today panels): with the homework card gone, \"Your courses - Not available to you - ask the school office\" was the next card, for the same reason - Sairam's plan has no LMS, so the entitlements read is refused. The courses card now shows only where the pupil holds smart_lms; an open learner who is nobody's pupil still sees theirs. Also fixes the student_app_test fixture for GET /v1/me/context, which lacked the claudeAddon object required since S4-API-11 and failed every run."
     },
     {
+      "id": "S4-MOB-47",
+      "slice": 4,
+      "area": "MOB",
+      "days": 0.5,
+      "title": "Every tab's header is a top bar in the app's primary colour, with the side panel's button",
+      "deps": [
+        "S4-MOB-44"
+      ],
+      "notes": "Owner, 2026-11-19, on the student Homework tab: \"homework tab should have top bar with primary color\" - and the standing rule from the same day, \"always make top bar color match with primary color\". Class and Messages had the bar (S4-MOB-37); Homework (student and teacher), Practice, Learn, the parent's Learn, Bus, Fees, the teacher's Attend and the not-yet-built tab still drew a large title on the paper with no menu. Each now uses CosPageHeader(bar: true) with the DrawerMenuButton, so it is the same bar a pushed screen has, filled with the brand gradient (S4-MOB-44). The register's previous and next day arrows move onto the bar drawn for ink. App tests pass (436). The golden screenshots were already stale before this item (text wrap and gutters from an earlier kit change, 29% on screens it does not touch) and are not refreshed here."
+    },
+    {
       "id": "S4-WEB-129",
       "slice": 4,
       "area": "WEB",

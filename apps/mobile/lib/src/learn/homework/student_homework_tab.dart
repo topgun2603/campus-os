@@ -12,6 +12,7 @@ import 'package:campus_os_mobile_core/learn/preview.dart';
 import 'package:campus_os_mobile_core/learn/homework/homework_models.dart';
 import 'package:campus_os_mobile_core/learn/homework/homework_providers.dart';
 import 'homework_widgets.dart';
+import '../../home/school_drawer.dart';
 
 enum _Filter { todo, handedIn, marked }
 
@@ -40,6 +41,10 @@ class _StudentHomeworkTabState extends ConsumerState<StudentHomeworkTab> {
 
     Widget body(List<Widget> children) => CosTabPage(
       header: CosPageHeader(
+        // A top bar in the app's colour (owner, 2026-11-19).
+        bar: true,
+        leading: const DrawerMenuButton(),
+
         title: l.navHomework,
         subtitle: l.learnHwTabSubtitle,
       ),

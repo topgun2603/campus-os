@@ -13,6 +13,7 @@ import 'parent_models.dart';
 import 'parent_parts.dart';
 import 'parent_providers.dart';
 import 'parent_routes.dart';
+import '../home/school_drawer.dart';
 
 /// The Fees tab: what the family owes this year, then each child, each
 /// opening their bills, their receipts and the pay button.
@@ -84,6 +85,10 @@ class FeesTab extends ConsumerWidget {
 
     return CosTabPage(
       header: CosPageHeader(
+        // A top bar in the app's colour (owner, 2026-11-19).
+        bar: true,
+        leading: const DrawerMenuButton(),
+
         title: l.navFees,
         subtitle: fetched == null
             ? null

@@ -20,6 +20,7 @@ import 'package:campus_os_mobile_core/learn/library/library_providers.dart';
 import 'package:campus_os_mobile_core/learn/library/library_view.dart';
 import 'parent_learn_tab.dart';
 import 'practice/practice_tab.dart';
+import '../home/school_drawer.dart';
 
 /// The tab S3-MOB-17 draws for [id] in [flavor]'s shell, or null for a tab
 /// that is somebody else's:
@@ -187,7 +188,13 @@ class _TabFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CosTabPage(
-    header: CosPageHeader(title: title, subtitle: subtitle),
+    header: CosPageHeader(
+      // A top bar in the app's colour (owner, 2026-11-19).
+      bar: true,
+      leading: const DrawerMenuButton(),
+      title: title,
+      subtitle: subtitle,
+    ),
     body: RefreshIndicator(
       onRefresh: () async => onRefresh(),
       child: ListView(

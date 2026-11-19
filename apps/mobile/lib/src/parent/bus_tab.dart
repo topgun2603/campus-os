@@ -9,6 +9,7 @@ import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'bus_live.dart';
 import 'bus_requests.dart';
 import 'parent_parts.dart';
+import '../home/school_drawer.dart';
 
 /// The Bus tab (S4-MOB-17): where the selected child's bus is, as it moves.
 ///
@@ -76,7 +77,13 @@ class BusTab extends ConsumerWidget {
     }
 
     return CosTabPage(
-      header: CosPageHeader(title: l.navBus, subtitle: child?.fullName),
+      header: CosPageHeader(
+        // A top bar in the app's colour (owner, 2026-11-19).
+        bar: true,
+        leading: const DrawerMenuButton(),
+        title: l.navBus,
+        subtitle: child?.fullName,
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           if (child == null) return;

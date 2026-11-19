@@ -14,6 +14,7 @@ import 'package:campus_os_mobile_core/sync/needs_attention.dart';
 import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
 import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
+import 'school_drawer.dart';
 
 export 'package:campus_os_mobile_core/ui/greeting.dart';
 
@@ -266,7 +267,12 @@ class ComingTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final coming = comingFor(flavor, destination.id);
     return CosTabPage(
-      header: CosPageHeader(title: destination.label),
+      header: CosPageHeader(
+        // A top bar in the app's colour (owner, 2026-11-19).
+        bar: true,
+        leading: const DrawerMenuButton(),
+        title: destination.label,
+      ),
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
