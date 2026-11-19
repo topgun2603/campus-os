@@ -217,6 +217,10 @@ test('a teacher’s marking lists the papers of the subjects and sections they t
   assert.equal(rao.body[0].paperId, maths);
   assert.equal(rao.body[0].totalMarks, 80);
   assert.equal(rao.body[0].sitsOn, '2026-09-14');
+  // The sitting itself, for the teacher's exam timetable (S4-API-122).
+  assert.equal(rao.body[0].startsAt, '09:30');
+  assert.equal(typeof rao.body[0].durationMinutes, 'number');
+  assert.ok(rao.body[0].durationMinutes > 0);
 
   const das = await get('exams/marking', 'das');
   assert.deepEqual(

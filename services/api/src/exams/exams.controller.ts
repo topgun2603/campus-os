@@ -35,6 +35,7 @@ import {
   CreatePaper,
   ExamDetail,
   ExamQuery,
+  ChildDateSheet,
   ExamResult,
   MyMarkingPaper,
   ExamSummary,
@@ -189,6 +190,31 @@ export class ExamsController {
   })
   results(@Query() query: ResultQuery, @Req() request: Request): Promise<ExamResult[]> {
     return this.marks.results(who(request).tenantId, query.studentId);
+  }
+
+  @Get('date-sheets')
+  @RequirePermission({
+    module: 'exams_grading',
+    level: 'R',
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
+  @ApiOperation({
+    operationId: 'listChildDateSheets',
+    summary: 'A child’s published date sheets, for the parent and student apps',
+    description:
+      'Every exam of the class the child sits in, newest first, with each paper that is signed ' +
+      'off and given a day - its day, time, duration, maximum and pass mark. Only the subjects ' +
+      'the child’s section takes. Read as their results are: a parent their own child, a ' +
+      'student themselves, staff the children they reach.',
+  })
+  @ApiOkResponse({ type: [ChildDateSheet] })
+  @ApiForbiddenResponse({
+    description:
+      'The child is not one the caller reaches - the same answer for another family’s ' +
+      'child, another school’s and an id that names nobody.',
+  })
+  dateSheets(@Query() query: ResultQuery, @Req() request: Request): Promise<ChildDateSheet[]> {
+    return this.marks.childDateSheets(who(request).tenantId, query.studentId);
   }
 
   @Get('class-comparison')

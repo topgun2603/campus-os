@@ -13,6 +13,7 @@ import { actorLabel, loadPaper, NOT_PERMITTED_EXAM, translated } from './paper-c
 import type { PaperRow } from './paper-context';
 import type { AuditRecorder } from '../database/audit';
 import type {
+  ChildDateSheet,
   EnterMarks,
   ExamResult,
   MarkEntry,
@@ -107,6 +108,8 @@ export class MarksService {
         subject_name: string;
         total_marks: number;
         sits_on: string | null;
+        starts_at: string | null;
+        duration_minutes: number;
         sheet_status: string;
         sections: { sectionId: string; name: string }[];
         children: string;
@@ -124,6 +127,7 @@ export class MarksService {
                   c.id AS class_id, c.name AS class_name, c.ordinal AS class_ordinal,
                   sub.id AS subject_id, sub.name AS subject_name, p.total_marks,
                   to_char(p.sits_on, 'YYYY-MM-DD') AS sits_on,
+                  to_char(p.starts_at, 'HH24:MI') AS starts_at, p.duration_minutes,
                   coalesce(ms.status, 'entering') AS sheet_status,
                   array_agg(DISTINCT m.section_id) AS section_ids,
                   jsonb_agg(DISTINCT jsonb_build_object('sectionId', m.section_id, 'name', m.section_name)) AS sections
@@ -160,6 +164,8 @@ export class MarksService {
         subjectName: r.subject_name,
         totalMarks: Number(r.total_marks),
         sitsOn: r.sits_on,
+        startsAt: r.starts_at,
+        durationMinutes: Number(r.duration_minutes),
         sheetStatus: r.sheet_status,
         open: r.sheet_status === 'entering',
         sections: [...r.sections].sort((x, y) => x.name.localeCompare(y.name, 'en', { numeric: true })),
@@ -667,6 +673,77 @@ export class MarksService {
    * anybody: staff read it on the mark sheet, where it is labelled as what it
    * is, rather than on a screen a parent could be shown.
    */
+  /**
+   * A child's published date sheets (S4-API-122), for the parent and student
+   * apps: every exam of the class they sit in now, newest first, with the
+   * papers that are signed off and given a day - a draft or an undated paper
+   * is not on the sheet a family is shown - and only the subjects their
+   * section takes. Past exams stay: the sheet is what the school published,
+   * and a family looking back at July's unit test is reading it, not missing it.
+   */
+  async childDateSheets(tenantId: string, studentId: string): Promise<ChildDateSheet[]> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        exam_id: string;
+        exam_name: string;
+        kind: string | null;
+        academic_year: string;
+        class_name: string;
+        starts_on: string;
+        ends_on: string;
+        paper_id: string;
+        subject_name: string;
+        sits_on: string;
+        starts_at: string | null;
+        duration_minutes: number;
+        total_marks: number;
+        pass_marks: number | null;
+      }>(
+        `SELECT e.id AS exam_id, e.name AS exam_name, e.kind, e.academic_year, c.name AS class_name,
+                to_char(e.starts_on, 'YYYY-MM-DD') AS starts_on, to_char(e.ends_on, 'YYYY-MM-DD') AS ends_on,
+                p.id AS paper_id, sub.name AS subject_name,
+                to_char(p.sits_on, 'YYYY-MM-DD') AS sits_on, to_char(p.starts_at, 'HH24:MI') AS starts_at,
+                p.duration_minutes, p.total_marks, p.pass_marks
+           FROM student s
+           JOIN section sec ON sec.id = s.section_id
+           JOIN exam e ON e.class_id = sec.class_id
+           JOIN class c ON c.id = e.class_id
+           JOIN exam_paper p ON p.exam_id = e.id AND p.status = 'signed_off' AND p.sits_on IS NOT NULL
+           JOIN subject sub ON sub.id = p.subject_id
+          WHERE s.id = $1 AND ${sitsFor('s', 'p.subject_id')}
+          ORDER BY e.starts_on DESC, e.name, p.sits_on, p.starts_at NULLS LAST, sub.ordinal, sub.name`,
+        [studentId],
+      );
+      const exams = new Map<string, ChildDateSheet>();
+      for (const r of rows) {
+        let exam = exams.get(r.exam_id);
+        if (!exam) {
+          exam = {
+            examId: r.exam_id,
+            examName: r.exam_name,
+            kind: r.kind,
+            academicYear: r.academic_year,
+            className: r.class_name,
+            startsOn: r.starts_on,
+            endsOn: r.ends_on,
+            papers: [],
+          };
+          exams.set(r.exam_id, exam);
+        }
+        exam.papers.push({
+          paperId: r.paper_id,
+          subjectName: r.subject_name,
+          sitsOn: r.sits_on,
+          startsAt: r.starts_at,
+          durationMinutes: Number(r.duration_minutes),
+          totalMarks: Number(r.total_marks),
+          passMarks: r.pass_marks === null ? null : Number(r.pass_marks),
+        });
+      }
+      return [...exams.values()];
+    });
+  }
+
   async results(tenantId: string, studentId: string): Promise<ExamResult[]> {
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{

@@ -9365,6 +9365,101 @@
         ],
         "type": "object"
       },
+      "ChildDateSheet": {
+        "properties": {
+          "academicYear": {
+            "example": "2024-25",
+            "type": "string"
+          },
+          "className": {
+            "example": "Std 8",
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2024-07-19",
+            "type": "string"
+          },
+          "examId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "examName": {
+            "example": "Unit Test 1 2024-25",
+            "type": "string"
+          },
+          "kind": {
+            "example": "unit_test",
+            "nullable": true,
+            "type": "string"
+          },
+          "papers": {
+            "description": "By day, then time.",
+            "items": {
+              "$ref": "#/components/schemas/ChildDateSheetPaper"
+            },
+            "type": "array"
+          },
+          "startsOn": {
+            "example": "2024-07-15",
+            "type": "string"
+          }
+        },
+        "required": [
+          "examId",
+          "examName",
+          "kind",
+          "academicYear",
+          "className",
+          "startsOn",
+          "endsOn",
+          "papers"
+        ],
+        "type": "object"
+      },
+      "ChildDateSheetPaper": {
+        "properties": {
+          "durationMinutes": {
+            "example": 90,
+            "type": "number"
+          },
+          "paperId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "passMarks": {
+            "example": 18,
+            "nullable": true,
+            "type": "number"
+          },
+          "sitsOn": {
+            "example": "2026-09-14",
+            "type": "string"
+          },
+          "startsAt": {
+            "example": "09:30",
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectName": {
+            "example": "Mathematics",
+            "type": "string"
+          },
+          "totalMarks": {
+            "example": 50,
+            "type": "number"
+          }
+        },
+        "required": [
+          "paperId",
+          "subjectName",
+          "sitsOn",
+          "startsAt",
+          "durationMinutes",
+          "totalMarks",
+          "passMarks"
+        ],
+        "type": "object"
+      },
       "ChildDto": {
         "properties": {
           "consentGivenAt": {
@@ -31680,6 +31775,11 @@
             "example": "Std 8",
             "type": "string"
           },
+          "durationMinutes": {
+            "description": "How long the sitting is, in minutes (S4-API-122).",
+            "example": 90,
+            "type": "number"
+          },
           "entered": {
             "description": "Of them, those with a mark or marked absent.",
             "type": "number"
@@ -31721,6 +31821,12 @@
             "nullable": true,
             "type": "string"
           },
+          "startsAt": {
+            "description": "When the paper starts (S4-API-122).",
+            "example": "09:30",
+            "nullable": true,
+            "type": "string"
+          },
           "subjectId": {
             "format": "uuid",
             "type": "string"
@@ -31745,6 +31851,8 @@
           "subjectName",
           "totalMarks",
           "sitsOn",
+          "startsAt",
+          "durationMinutes",
           "sheetStatus",
           "open",
           "sections",
@@ -70138,6 +70246,50 @@
           }
         ],
         "summary": "A child’s published results beside their class’s average, never a classmate’s mark",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/date-sheets": {
+      "get": {
+        "description": "Every exam of the class the child sits in, newest first, with each paper that is signed off and given a day - its day, time, duration, maximum and pass mark. Only the subjects the child’s section takes. Read as their results are: a parent their own child, a student themselves, staff the children they reach.",
+        "operationId": "listChildDateSheets",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChildDateSheet"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The child is not one the caller reaches - the same answer for another family’s child, another school’s and an id that names nobody."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A child’s published date sheets, for the parent and student apps",
         "tags": [
           "exams"
         ]

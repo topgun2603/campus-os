@@ -571,12 +571,43 @@ export class MyMarkingPaper {
   @ApiProperty({ example: 'Mathematics' }) subjectName!: string;
   @ApiProperty({ example: 80 }) totalMarks!: number;
   @ApiProperty({ type: String, nullable: true, example: '2026-09-14' }) sitsOn!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '09:30', description: 'When the paper starts (S4-API-122).' })
+  startsAt!: string | null;
+  @ApiProperty({ example: 90, description: 'How long the sitting is, in minutes (S4-API-122).' })
+  durationMinutes!: number;
   @ApiProperty({ enum: ['entering', 'submitted', 'signed_off', 'published'] }) sheetStatus!: string;
   @ApiProperty({ description: 'Marks can be entered now.' }) open!: boolean;
   @ApiProperty({ type: [MarkingSection], description: 'The sections the caller teaches it to.' })
   sections!: MarkingSection[];
   @ApiProperty({ description: 'Children in those sections who sit the paper.' }) children!: number;
   @ApiProperty({ description: 'Of them, those with a mark or marked absent.' }) entered!: number;
+}
+
+/** One sitting on a child's date sheet (S4-API-122). */
+export class ChildDateSheetPaper {
+  @ApiProperty({ format: 'uuid' }) paperId!: string;
+  @ApiProperty({ example: 'Mathematics' }) subjectName!: string;
+  @ApiProperty({ example: '2026-09-14' }) sitsOn!: string;
+  @ApiProperty({ type: String, nullable: true, example: '09:30' }) startsAt!: string | null;
+  @ApiProperty({ example: 90 }) durationMinutes!: number;
+  @ApiProperty({ example: 50 }) totalMarks!: number;
+  @ApiProperty({ type: Number, nullable: true, example: 18 }) passMarks!: number | null;
+}
+
+/**
+ * One exam's published date sheet, as a family reads it (S4-API-122): only
+ * papers signed off with a day, and only the subjects the child sits.
+ */
+export class ChildDateSheet {
+  @ApiProperty({ format: 'uuid' }) examId!: string;
+  @ApiProperty({ example: 'Unit Test 1 2024-25' }) examName!: string;
+  @ApiProperty({ type: String, nullable: true, example: 'unit_test' }) kind!: string | null;
+  @ApiProperty({ example: '2024-25' }) academicYear!: string;
+  @ApiProperty({ example: 'Std 8' }) className!: string;
+  @ApiProperty({ example: '2024-07-15' }) startsOn!: string;
+  @ApiProperty({ example: '2024-07-19' }) endsOn!: string;
+  @ApiProperty({ type: [ChildDateSheetPaper], description: 'By day, then time.' })
+  papers!: ChildDateSheetPaper[];
 }
 
 export class ResultQuery {

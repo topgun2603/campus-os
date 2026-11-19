@@ -8323,6 +8323,17 @@
       "notes": "Owner, 2026-11-16: \"while generating timetable, the solver ran out of time\". Sairam's week - 52 sections, every one of 42 periods taken, 374 lessons - found no grid in the creator's 30 seconds. Every constraint group sat behind an assumption literal so an infeasible week could be explained, and the literals stop presolve simplifying what they guard. The search now builds the model plain, with CP-SAT's at-most-one and, for a section whose lessons fill the week, exactly-one; the explaining model (literals, no objective) is built only when the search proves infeasibility, on the time left. The same week: first grid in about 5 seconds, proven most even in about 21. Tested in services/solver/tests/test_timetable.py on that week with anonymous ids (tests/fixtures/full_week.json), which times out on the old model."
     },
     {
+      "id": "S4-API-122",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A child's published date sheets for the parent and student apps, and the sitting's time and length on the teacher's marking list",
+      "deps": [
+        "S4-API-120"
+      ],
+      "notes": "Owner, 2026-11-19: Unit Test 1 2024-25 is published at Sairam, and its details should show in the teacher, parent and student apps. Families had no way to read a date sheet: GET /v1/exams/{examId}/date-sheet is the planner's, behind exam ids a family never sees. New GET /v1/exams/date-sheets?studentId= (listChildDateSheets): every exam of the class the child sits in, newest first, with each paper signed off and given a day - day, start time, duration, maximum, pass mark - and only the subjects the child's section takes (section_subject). Read as results are, exams_grading R with the student row check: a parent their own child, a pupil themselves, staff the children they reach. Past exams stay listed. GET /v1/exams/marking gains startsAt and durationMinutes (additive) so the teacher app can show the sitting, not only the paper. Tests with the shipped presets: parent and pupil read, a classmate, another family and another school are refused, a draft and an undated paper are left out, a section that does not take a subject is not shown it."
+    },
+    {
       "id": "S4-WEB-124",
       "slice": 4,
       "area": "WEB",

@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 442 items, 810.7 engineer-days
+Weeks 15-22 - 443 items, 811.7 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -793,6 +793,7 @@ Weeks 15-22 - 442 items, 810.7 engineer-days
 | `S4-WEB-122` | WEB | 1 | Subjects per class, one class at a time: a rail of classes with their totals, the chosen class's subjects as rows, and copy to other classes | S4-WEB-51 |
 | `S4-WEB-123` | WEB | 1 | Teachers in the timetable creator, one at a time: a searchable, filterable list beside one teacher's settings, subjects suggested from designations, and the same caps for many | S4-WEB-122 |
 | `S4-API-121` | API | 1 | The timetable solver finds a full week: search with plain rules, and explain an impossible week only once it is proven | S3-API-01 |
+| `S4-API-122` | API | 1 | A child's published date sheets for the parent and student apps, and the sitting's time and length on the teacher's marking list | S4-API-120 |
 | `S4-WEB-124` | WEB | 0.5 | The timetable says class and period, never lesson | S4-WEB-123 |
 | `S4-WEB-125` | WEB | 1 | See what a re-solved week changes before committing it: every moved class, from and to, and each teacher's day before and after | S4-WEB-124 |
 | `S4-WEB-126` | WEB | 0.5 | Download the timetable as a PDF: one page for each class or each teacher | S4-WEB-124 |
