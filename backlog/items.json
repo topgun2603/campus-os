@@ -8469,6 +8469,17 @@
       "notes": "Owner, 2026-11-19, on Archana's Today: \"ok do it\" - two panels looked wrong. (1) \"From school is on its way ... S4-WEB-05\": the student gateway's announcements were a stub returning notYet, though S4-WEB-05 is done and a pupil holds chat R (S4-API-110) and is seated in their class and campus announcement channels. It now reads them as the parent app's board does - GET /v1/chat/channels, each open announcement channel's messages - leaving out held, withdrawn and empty posts, newest first; the channel name is the title. (2) \"Not available to you - ask your class teacher\": GET /v1/homework answered 403 module_not_in_plan, because Sairam's plan has no LMS. Today now shows the homework card only where the person holds smart_lms (me/context), and a refused homework read leaves the card out instead of telling a child to ask their teacher."
     },
     {
+      "id": "S4-MOB-46",
+      "slice": 4,
+      "area": "MOB",
+      "days": 0.25,
+      "title": "Student Today: no courses card where the school has no LMS",
+      "deps": [
+        "S4-MOB-45"
+      ],
+      "notes": "Seen on Archana's phone after S4-MOB-45 (owner, 2026-11-19, \"ok do it\" for the Today panels): with the homework card gone, \"Your courses - Not available to you - ask the school office\" was the next card, for the same reason - Sairam's plan has no LMS, so the entitlements read is refused. The courses card now shows only where the pupil holds smart_lms; an open learner who is nobody's pupil still sees theirs. Also fixes the student_app_test fixture for GET /v1/me/context, which lacked the claudeAddon object required since S4-API-11 and failed every run."
+    },
+    {
       "id": "S4-WEB-129",
       "slice": 4,
       "area": "WEB",

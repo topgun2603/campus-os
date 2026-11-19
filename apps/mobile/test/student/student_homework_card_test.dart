@@ -7,7 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../student_fakes.dart';
 import '../support.dart';
 
-void main() => homeworkCard();
+void main() {
+  homeworkCard();
+  coursesCard();
+}
 
 /// The homework card on Today (owner, 2026-11-19): a school whose plan has no
 /// homework shows no card, rather than "Not available to you".
@@ -51,5 +54,21 @@ void homeworkCard() {
       studentHomework: FakeHomeworkDue(),
     );
     expect(find.byKey(const Key('homework-card')), findsOne);
+  });
+}
+
+void coursesCard() {
+  testWidgets('no LMS in the school: no courses card either', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1080, 3 * 2600)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await pumpApp(
+      tester,
+      Flavor.student,
+      store: MemoryKeyValueStore({StoreKeys.session: storedSession()}),
+      access: FakeAccessGateway({'exams_grading': 'R', 'chat': 'R'}),
+    );
+    expect(find.byKey(const Key('my-courses')), findsNothing);
   });
 }

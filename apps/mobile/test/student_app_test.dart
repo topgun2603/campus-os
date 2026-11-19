@@ -1220,6 +1220,8 @@ void main() {
             'roles': ['pupil'],
           },
           'impersonatedBy': null,
+          // Required since S4-API-11; the answer the API gives today.
+          'claudeAddon': {'enabled': false, 'capReached': false},
         },
       );
       final access = await ApiAccessGateway(api).myAccess();

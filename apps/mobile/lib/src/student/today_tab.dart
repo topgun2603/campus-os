@@ -140,7 +140,9 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
         ),
         const _ResultsCard(),
         const _NoticesSection(),
-        const MyCoursesCard(flavor: Flavor.student),
+        // Courses are the LMS too: a school without it has none to show.
+        if (holds(ref.watch(heldModulesProvider), const {'smart_lms'}))
+          const MyCoursesCard(flavor: Flavor.student),
       ],
       error: (error, _) => [
         StudentFailurePanel(
