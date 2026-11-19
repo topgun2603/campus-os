@@ -9,6 +9,7 @@ import 'package:campus_os_mobile_core/flavor.dart';
 import '../exams/child_date_sheets.dart';
 import '../home/home_parts.dart';
 import '../home/school_drawer.dart';
+import '../home/school_tabs.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import '../learn/my_courses_card.dart';
 import 'package:campus_os_mobile_core/store.dart';
@@ -127,7 +128,10 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
       data: (p) => [
         if (hasStuckChanges(ref)) const NeedsAttentionBanner(),
         _YourDay(pupil: p),
-        _HomeworkCard(pupil: p),
+        // Only where the school has homework (smart_lms): Sairam's plan has
+        // no LMS, and the card was a "Not available to you" panel.
+        if (holds(ref.watch(heldModulesProvider), const {'smart_lms'}))
+          _HomeworkCard(pupil: p),
         if (streak != null) _StreakCard(streak: streak),
         // The published exam timetable (S4-MOB-42), before the results.
         ChildDateSheetCard(
@@ -462,13 +466,20 @@ class _HomeworkCard extends ConsumerWidget {
             onTap: open,
           );
         },
-        error: (error, _) => StudentFailurePanel(
-          error: error,
-          feature: l.navHomework,
-          errorTitle: l.studentHomeworkError,
-          onRetry: () => ref.invalidate(studentHomeworkDueProvider(pupil.id)),
-          compact: true,
-        ),
+        // Refused is not the pupil's to act on - the school's plan or role
+        // has no homework - so Today leaves the card out rather than
+        // telling a child to ask their teacher (owner, 2026-11-19).
+        error: (error, _) =>
+            StudentFailure.of(error).kind == StudentFailureKind.forbidden
+            ? const SizedBox.shrink()
+            : StudentFailurePanel(
+                error: error,
+                feature: l.navHomework,
+                errorTitle: l.studentHomeworkError,
+                onRetry: () =>
+                    ref.invalidate(studentHomeworkDueProvider(pupil.id)),
+                compact: true,
+              ),
         loading: () => const Shimmer(
           key: Key('state-loading'),
           child: SkeletonInsightCard(),
