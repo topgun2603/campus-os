@@ -457,12 +457,19 @@ class _RegistersCard extends ConsumerWidget {
         ? l.teacherNoStudentsYet
         : taken == total
         ? l.teacherRegistersAllTaken
-        : taken == 0
+        : total == 1 && taken == 0
         ? l.teacherRegistersNone(total)
         : l.teacherRegistersSome(taken, total);
+    // The next few registers by name and a count of the rest (owner,
+    // 2026-11-19: "the today screen looks worst"). Fifty-two sections spelled
+    // out was two screens of names before anything else on Today.
+    const named = 3;
     final support = left.isEmpty
         ? l.teacherChildrenMarked(marked, children)
-        : l.teacherRegistersLeft(left.map((s) => s.section.label).join(', '));
+        : l.teacherRegistersNext(
+            left.take(named).map((s) => s.section.label).join(', '),
+            left.length > named ? left.length - named : 0,
+          );
 
     return InsightCard(
       key: const Key('insight-registers'),

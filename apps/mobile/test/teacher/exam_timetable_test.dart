@@ -34,6 +34,7 @@ Map<String, Object?> _paper(
 };
 
 void main() {
+  registersWording();
   test('the marking list carries the sitting: start time and length', () {
     final [p] = markingPapersFromJson([_paper('p1', 'ut1', 'Maths', '2024-07-17')]);
     expect(p.startsAt, '09:30');
@@ -104,5 +105,16 @@ void main() {
     expect(sheetLength(l, 45), '45 min');
     expect(sheetLength(l, 120), '2 h');
     expect(sheetLength(l, 90), '1 h 30 min');
+  });
+}
+
+/// The registers card names three sections and counts the rest (owner,
+/// 2026-11-19: the Today screen read as two screens of section names).
+void registersWording() {
+  final l = AppLocalizationsEn();
+  test('the next registers: three by name, the rest as a number', () {
+    expect(l.teacherRegistersNext('LKG-A, LKG-B, UKG-A', 49), 'Next: LKG-A, LKG-B, UKG-A · 49 more');
+    expect(l.teacherRegistersNext('Std 8-A', 0), 'Next: Std 8-A');
+    expect(l.teacherRegistersSome(0, 52), '0 of 52 registers taken');
   });
 }

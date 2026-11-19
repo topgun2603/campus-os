@@ -36,7 +36,7 @@ void main() {
     await pumpTeacher(tester, seed: week);
 
     expect(find.text('1 of 2 registers taken'), findsOneWidget);
-    expect(find.text('Still to take: Grade 8-A'), findsOneWidget);
+    expect(find.text('Next: Grade 8-A'), findsOneWidget);
 
     await tester.tap(find.text("Take Grade 8-A's register"));
     await tester.pumpAndSettle();
