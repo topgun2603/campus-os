@@ -7114,4 +7114,45 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get dateSheetTeacherNoneBody =>
       'विद्यालय जब डेट शीट प्रकाशित करेगा, आपके विषयों के पेपर दिन के अनुसार यहाँ दिखेंगे।';
+
+  @override
+  String dateSheetPapers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count पेपर',
+      one: '1 पेपर',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dateSheetChildPapers(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name के $count पेपर',
+      one: '$name का 1 पेपर',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dateSheetNotShared =>
+      'आपके विद्यालय ने इस लॉगिन के साथ परीक्षा समय-सारणी साझा नहीं की है।';
+
+  @override
+  String get dateSheetFamilyNoneBody =>
+      'विद्यालय जब डेट शीट प्रकाशित करेगा, हर पेपर का दिन, समय और अंक यहाँ दिखेंगे।';
+
+  @override
+  String teacherRegistersNext(String sections, int more) {
+    String _temp0 = intl.Intl.pluralLogic(
+      more,
+      locale: localeName,
+      other: 'अगला: $sections · $more और',
+      zero: 'अगला: $sections',
+    );
+    return '$_temp0';
+  }
 }

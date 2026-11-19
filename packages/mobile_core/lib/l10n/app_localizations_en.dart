@@ -7160,4 +7160,45 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dateSheetTeacherNoneBody =>
       'When the school publishes a date sheet, the papers of the subjects you teach appear here by day.';
+
+  @override
+  String dateSheetPapers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count papers',
+      one: '1 paper',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dateSheetChildPapers(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count papers for $name',
+      one: '1 paper for $name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dateSheetNotShared =>
+      'Your school has not shared the exam timetable with this login.';
+
+  @override
+  String get dateSheetFamilyNoneBody =>
+      'When the school publishes a date sheet, each paper\'s day, time and marks appear here.';
+
+  @override
+  String teacherRegistersNext(String sections, int more) {
+    String _temp0 = intl.Intl.pluralLogic(
+      more,
+      locale: localeName,
+      other: 'Next: $sections · $more more',
+      zero: 'Next: $sections',
+    );
+    return '$_temp0';
+  }
 }

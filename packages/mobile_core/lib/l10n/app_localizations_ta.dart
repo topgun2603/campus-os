@@ -7208,4 +7208,45 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get dateSheetTeacherNoneBody =>
       'பள்ளி தேர்வு அட்டவணையை வெளியிட்டதும், நீங்கள் கற்பிக்கும் பாடங்களின் தாள்கள் நாள் வாரியாக இங்கே தோன்றும்.';
+
+  @override
+  String dateSheetPapers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count தாள்கள்',
+      one: '1 தாள்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dateSheetChildPapers(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$nameக்கு $count தாள்கள்',
+      one: '$nameக்கு 1 தாள்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dateSheetNotShared =>
+      'உங்கள் பள்ளி இந்த உள்நுழைவுடன் தேர்வு அட்டவணையைப் பகிரவில்லை.';
+
+  @override
+  String get dateSheetFamilyNoneBody =>
+      'பள்ளி தேர்வு அட்டவணையை வெளியிட்டதும், ஒவ்வொரு தாளின் நாள், நேரம், மதிப்பெண்கள் இங்கே தோன்றும்.';
+
+  @override
+  String teacherRegistersNext(String sections, int more) {
+    String _temp0 = intl.Intl.pluralLogic(
+      more,
+      locale: localeName,
+      other: 'அடுத்து: $sections · இன்னும் $more',
+      zero: 'அடுத்து: $sections',
+    );
+    return '$_temp0';
+  }
 }

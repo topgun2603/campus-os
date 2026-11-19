@@ -2306,5 +2306,13 @@
   "@dateSheetPass": {"placeholders":{"marks":{"type":"String"}}},
   "dateSheetNoTime": "Time to be told",
   "dateSheetNoneTitle": "No exam timetable yet",
-  "dateSheetTeacherNoneBody": "When the school publishes a date sheet, the papers of the subjects you teach appear here by day."
+  "dateSheetTeacherNoneBody": "When the school publishes a date sheet, the papers of the subjects you teach appear here by day.",
+  "dateSheetPapers": "{count, plural, =1{1 paper} other{{count} papers}}",
+  "@dateSheetPapers": {"placeholders":{"count":{"type":"int"}}},
+  "dateSheetChildPapers": "{count, plural, =1{1 paper for {name}} other{{count} papers for {name}}}",
+  "@dateSheetChildPapers": {"placeholders":{"name":{"type":"String"},"count":{"type":"int"}}},
+  "dateSheetNotShared": "Your school has not shared the exam timetable with this login.",
+  "dateSheetFamilyNoneBody": "When the school publishes a date sheet, each paper's day, time and marks appear here.",
+  "teacherRegistersNext": "{more, plural, =0{Next: {sections}} other{Next: {sections} · {more} more}}",
+  "@teacherRegistersNext": {"placeholders":{"sections":{"type":"String"},"more":{"type":"int"}}}
 }

@@ -1864,5 +1864,10 @@
   "dateSheetPass": "தேர்ச்சி {marks}",
   "dateSheetNoTime": "நேரம் பின்னர் அறிவிக்கப்படும்",
   "dateSheetNoneTitle": "இன்னும் தேர்வு அட்டவணை இல்லை",
-  "dateSheetTeacherNoneBody": "பள்ளி தேர்வு அட்டவணையை வெளியிட்டதும், நீங்கள் கற்பிக்கும் பாடங்களின் தாள்கள் நாள் வாரியாக இங்கே தோன்றும்."
+  "dateSheetTeacherNoneBody": "பள்ளி தேர்வு அட்டவணையை வெளியிட்டதும், நீங்கள் கற்பிக்கும் பாடங்களின் தாள்கள் நாள் வாரியாக இங்கே தோன்றும்.",
+  "dateSheetPapers": "{count, plural, =1{1 தாள்} other{{count} தாள்கள்}}",
+  "dateSheetChildPapers": "{count, plural, =1{{name}க்கு 1 தாள்} other{{name}க்கு {count} தாள்கள்}}",
+  "dateSheetNotShared": "உங்கள் பள்ளி இந்த உள்நுழைவுடன் தேர்வு அட்டவணையைப் பகிரவில்லை.",
+  "dateSheetFamilyNoneBody": "பள்ளி தேர்வு அட்டவணையை வெளியிட்டதும், ஒவ்வொரு தாளின் நாள், நேரம், மதிப்பெண்கள் இங்கே தோன்றும்.",
+  "teacherRegistersNext": "{more, plural, =0{அடுத்து: {sections}} other{அடுத்து: {sections} · இன்னும் {more}}}"
 }

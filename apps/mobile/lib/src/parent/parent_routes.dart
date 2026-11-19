@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../ai_readings/ai_readings_screen.dart';
+import '../exams/child_date_sheets.dart';
 import '../kit_items/kit_items_screen.dart';
 import 'attendance_screen.dart';
 import 'fees_tab.dart';
@@ -22,12 +23,20 @@ abstract final class ParentPaths {
 
   /// A child's AI reading, as their teacher checked it (S4-MOB-30).
   static String childReading(String studentId) => '/parent/reading/$studentId';
+
+  /// A child's published exam timetables (S4-MOB-42).
+  static String childExams(String studentId) => '/parent/exams/$studentId';
 }
 
 /// The parent app's own routes, spread into the parent flavour's table by
 /// lib/src/router.dart. Not in the student's or the teacher's: a deep link
 /// to a child's fees cannot open in another app.
 List<RouteBase> parentRoutes() => [
+  GoRoute(
+    path: '/parent/exams/:studentId',
+    builder: (context, state) =>
+        ChildDateSheetScreen(studentId: state.pathParameters['studentId']!),
+  ),
   GoRoute(
     path: ParentPaths.attendance,
     builder: (context, state) => const AttendanceScreen(),

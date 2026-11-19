@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import '../exams/child_date_sheets.dart';
 import '../learn/my_courses_card.dart';
 import 'package:campus_os_mobile_core/sync/needs_attention.dart';
 import 'package:campus_os_mobile_core/sync/sync_providers.dart';
@@ -173,8 +174,15 @@ class _ChildCards extends ConsumerWidget {
         if (holds(held, ParentCardModules.attendance))
           AttendanceInsight(child: child),
         if (holds(held, ParentCardModules.fees)) FeesInsight(child: child),
-        if (holds(held, ParentCardModules.results))
+        if (holds(held, ParentCardModules.results)) ...[
+          // The published exam timetable (S4-MOB-42), beside the results.
+          ChildDateSheetCard(
+            studentId: child.id,
+            childName: firstName(child.fullName),
+            onOpen: () => context.push(ParentPaths.childExams(child.id)),
+          ),
           ResultsInsight(child: child),
+        ],
         if (holds(held, ParentCardModules.messages)) const MessagesInsight(),
         if (holds(held, ParentCardModules.day)) ChildDayCard(child: child),
         if (homework != null) _HomeworkInsight(child: child, due: homework),

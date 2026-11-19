@@ -11109,6 +11109,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When the school publishes a date sheet, the papers of the subjects you teach appear here by day.'**
   String get dateSheetTeacherNoneBody;
+
+  /// No description provided for @dateSheetPapers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 paper} other{{count} papers}}'**
+  String dateSheetPapers(int count);
+
+  /// No description provided for @dateSheetChildPapers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 paper for {name}} other{{count} papers for {name}}}'**
+  String dateSheetChildPapers(String name, int count);
+
+  /// No description provided for @dateSheetNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school has not shared the exam timetable with this login.'**
+  String get dateSheetNotShared;
+
+  /// No description provided for @dateSheetFamilyNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When the school publishes a date sheet, each paper\'s day, time and marks appear here.'**
+  String get dateSheetFamilyNoneBody;
+
+  /// No description provided for @teacherRegistersNext.
+  ///
+  /// In en, this message translates to:
+  /// **'{more, plural, =0{Next: {sections}} other{Next: {sections} · {more} more}}'**
+  String teacherRegistersNext(String sections, int more);
 }
 
 class _AppLocalizationsDelegate

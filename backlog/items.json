@@ -8424,6 +8424,29 @@
       "notes": "Owner, 2026-11-19: Unit Test 1 2024-25 is published at Sairam; show its details in the teacher app. The marking card (S4-MOB-40) said how many papers wait for marks but not when each is written. A Today card \"Exams · timetable\" names the newest exam and the window of the teacher's own papers, and opens /teacher/exams: each day of the exam with the papers on it in time order, each with class and sections, start time, length and maximum. It is the marking list (GET /v1/exams/marking, now with startsAt and durationMinutes) read as a timetable, so it is kept on the phone and shown with its age offline; grouped by the exam's name because a plan gives each class its own exam of the same name. The day-by-day view lives in lib/src/exams/date_sheet.dart for the parent and student apps to reuse (S4-MOB-42). Strings in English, Hindi and Tamil."
     },
     {
+      "id": "S4-MOB-42",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Exam timetable in the parent and student apps: the child's published date sheet, by day, with time, length, maximum and pass mark",
+      "deps": [
+        "S4-MOB-41",
+        "S4-API-122"
+      ],
+      "notes": "Owner, 2026-11-19: Unit Test 1 2024-25 is published; show its details in the parents and students apps. A home card in each - the parent's beside the results, \"2 papers for Kavya\"; the pupil's on Today before the results - names the newest exam and its window and opens the timetable: every published exam of the child, newest first, each day with its papers in time order, start time, length, maximum and pass mark. Read from GET /v1/exams/date-sheets (S4-API-122) through its own small gateway, kept through a failed refresh in the session as fees are. Routes /parent/exams/:studentId and /student/exams. Five states; no card while there is nothing published or the read fails. pumpApp fakes the gateway so no home test reaches for the network. Strings in English, Hindi and Tamil; this commit also carries teacherRegistersNext, used by S4-MOB-43."
+    },
+    {
+      "id": "S4-MOB-43",
+      "slice": 4,
+      "area": "MOB",
+      "days": 0.5,
+      "title": "Teacher Today: the registers card names the next three sections and counts the rest",
+      "deps": [
+        "S4-MOB-41"
+      ],
+      "notes": "Owner, 2026-11-19: \"check the today screen, its looks worst.. redesign the screen\". A principal or coordinator reaching 52 sections saw \"None of your 52 registers is taken yet / Still to take:\" followed by every section name - two phone screens of names before the exam cards and the periods. Now the headline is \"0 of 52 registers taken\" with the ring, and the line under it \"Next: LKG-A, LKG-B, UKG-A · 49 more\"; one section left reads \"Next: Std 8-A\". The take-the-next-register action is unchanged."
+    },
+    {
       "id": "S4-WEB-129",
       "slice": 4,
       "area": "WEB",

@@ -20,6 +20,8 @@ import 'package:campus_os_mobile_core/learn/library/library_gateway.dart';
 import 'package:campus_os_mobile_core/learn/library/library_mirror.dart';
 import 'package:campus_os_mobile_core/learn_app/open_gateway.dart';
 import 'package:campus_os_mobile_core/parent/children.dart';
+import 'package:campus_os_mobile/src/exams/child_date_sheets.dart';
+import 'package:campus_os_mobile/src/exams/date_sheet.dart';
 import 'package:campus_os_mobile/src/parent/homework_due.dart';
 import 'package:campus_os_mobile/src/parent/nps_card.dart';
 import 'package:campus_os_mobile/src/parent/parent_gateway.dart';
@@ -239,6 +241,8 @@ Future<ProviderContainer> pumpApp(
   FakeBusGateway? bus,
   // The quarter's recommend-us question (S4-PLT-41): not asked unless a test says.
   FakeNpsGateway? nps,
+  // A child's published exam timetables (S4-MOB-42): none unless a test says.
+  FakeDateSheetGateway? dateSheets,
   // Learning (S3-MOB-17): faked unless a test brings its own, so a screen
   // that is not about it never reaches for the network or the disk.
   FakeLibraryGateway? library,
@@ -313,6 +317,9 @@ Future<ProviderContainer> pumpApp(
       // default, so every tab shows unless a test says what the school holds.
       busGatewayProvider.overrideWithValue(bus ?? FakeBusGateway()),
       npsGatewayProvider.overrideWithValue(nps ?? FakeNpsGateway()),
+      dateSheetGatewayProvider.overrideWithValue(
+        dateSheets ?? FakeDateSheetGateway(),
+      ),
       accessGatewayProvider.overrideWithValue(
         access ??
             FakeAccessGateway(switch (flavor) {
@@ -443,4 +450,20 @@ class _NoHomework implements HomeworkSource {
 
   @override
   Future<HomeworkDue?> due(String studentId) async => null;
+}
+
+/// A child's published exam timetables (S4-MOB-42), by child id.
+class FakeDateSheetGateway implements DateSheetGateway {
+  FakeDateSheetGateway({this.sheets = const {}, this.failure});
+
+  final Map<String, List<ExamTimetable>> sheets;
+  Object? failure;
+  final asked = <String>[];
+
+  @override
+  Future<List<ExamTimetable>> childDateSheets(String studentId) async {
+    asked.add(studentId);
+    if (failure != null) throw failure!;
+    return sheets[studentId] ?? const [];
+  }
 }

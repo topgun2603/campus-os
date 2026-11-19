@@ -1863,5 +1863,10 @@
   "dateSheetPass": "उत्तीर्ण {marks}",
   "dateSheetNoTime": "समय बाद में बताया जाएगा",
   "dateSheetNoneTitle": "अभी कोई परीक्षा समय-सारणी नहीं",
-  "dateSheetTeacherNoneBody": "विद्यालय जब डेट शीट प्रकाशित करेगा, आपके विषयों के पेपर दिन के अनुसार यहाँ दिखेंगे।"
+  "dateSheetTeacherNoneBody": "विद्यालय जब डेट शीट प्रकाशित करेगा, आपके विषयों के पेपर दिन के अनुसार यहाँ दिखेंगे।",
+  "dateSheetPapers": "{count, plural, =1{1 पेपर} other{{count} पेपर}}",
+  "dateSheetChildPapers": "{count, plural, =1{{name} का 1 पेपर} other{{name} के {count} पेपर}}",
+  "dateSheetNotShared": "आपके विद्यालय ने इस लॉगिन के साथ परीक्षा समय-सारणी साझा नहीं की है।",
+  "dateSheetFamilyNoneBody": "विद्यालय जब डेट शीट प्रकाशित करेगा, हर पेपर का दिन, समय और अंक यहाँ दिखेंगे।",
+  "teacherRegistersNext": "{more, plural, =0{अगला: {sections}} other{अगला: {sections} · {more} और}}"
 }

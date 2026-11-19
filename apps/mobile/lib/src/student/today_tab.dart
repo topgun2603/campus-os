@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/flavor.dart';
+import '../exams/child_date_sheets.dart';
 import '../home/home_parts.dart';
 import '../home/school_drawer.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
@@ -128,6 +129,11 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
         _YourDay(pupil: p),
         _HomeworkCard(pupil: p),
         if (streak != null) _StreakCard(streak: streak),
+        // The published exam timetable (S4-MOB-42), before the results.
+        ChildDateSheetCard(
+          studentId: p.id,
+          onOpen: () => context.push(studentExamsPath),
+        ),
         const _ResultsCard(),
         const _NoticesSection(),
         const MyCoursesCard(flavor: Flavor.student),
