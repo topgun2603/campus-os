@@ -971,9 +971,22 @@ class CosAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: t.colorSurfaceInk,
       foregroundColor: t.colorTextOnInk,
       surfaceTintColor: t.colorSurfaceInk,
+      // The app's primary colour, as the home header wears it (owner,
+      // 2026-11-19: "always make top bar color match with primary color").
+      // Filled, not merely decorated: a DecoratedBox with no child has no
+      // size, so the gradient was laid out 0px tall and every pushed screen
+      // showed the dark ink beneath it instead of the app's colour.
       flexibleSpace: switch (CosBrand.gradientOf(context)) {
         final colours? => DecoratedBox(
-          decoration: BoxDecoration(gradient: LinearGradient(colors: colours)),
+          key: const Key('app-bar-brand'),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: colours,
+            ),
+          ),
+          child: const SizedBox.expand(),
         ),
         null => null,
       },

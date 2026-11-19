@@ -8447,6 +8447,17 @@
       "notes": "Owner, 2026-11-19: \"check the today screen, its looks worst.. redesign the screen\". A principal or coordinator reaching 52 sections saw \"None of your 52 registers is taken yet / Still to take:\" followed by every section name - two phone screens of names before the exam cards and the periods. Now the headline is \"0 of 52 registers taken\" with the ring, and the line under it \"Next: LKG-A, LKG-B, UKG-A · 49 more\"; one section left reads \"Next: Std 8-A\". The take-the-next-register action is unchanged."
     },
     {
+      "id": "S4-MOB-44",
+      "slice": 4,
+      "area": "MOB",
+      "days": 0.25,
+      "title": "The top bar of every pushed screen wears the app's primary colour, as the home header does",
+      "deps": [
+        "S4-MOB-41"
+      ],
+      "notes": "Owner, 2026-11-19: \"always make top bar color match with primary color\", seeing the Exam timetable screen's bar in dark navy under the purple Today header. CosAppBar meant to wear the brand gradient (Campus OS, 2026-11-01) but put it in a DecoratedBox with no child, which lays out 0px tall - so every pushed screen in all three apps showed the ink surface beneath. The gradient now fills the bar, angled top-left to bottom-right as the home header is. A widget test checks the coloured box is the bar's full size."
+    },
+    {
       "id": "S4-WEB-129",
       "slice": 4,
       "area": "WEB",

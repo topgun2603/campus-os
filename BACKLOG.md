@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 446 items, 814.2 engineer-days
+Weeks 15-22 - 447 items, 814.45 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -804,6 +804,7 @@ Weeks 15-22 - 446 items, 814.2 engineer-days
 | `S4-MOB-41` | MOB | 1 | Exam timetable in the teacher app: the published papers a teacher teaches, by day, with time, length and maximum | S4-MOB-40, S4-API-122 |
 | `S4-MOB-42` | MOB | 1 | Exam timetable in the parent and student apps: the child's published date sheet, by day, with time, length, maximum and pass mark | S4-MOB-41, S4-API-122 |
 | `S4-MOB-43` | MOB | 0.5 | Teacher Today: the registers card names the next three sections and counts the rest | S4-MOB-41 |
+| `S4-MOB-44` | MOB | 0.25 | The top bar of every pushed screen wears the app's primary colour, as the home header does | S4-MOB-41 |
 | `S4-WEB-129` | WEB | 1 | Add an academic year, earlier or later, started from this year's setup or empty | S4-API-120 |
 | `S4-MOB-32` | MOB | 2 | The parent app shows the term result: subject totals, internal marks by component, and the report card | S4-API-109, S3-API-31 |
 | `S4-MOB-33` | MOB | 1 | Sign in to the school apps with email and password beside the phone code | S1-API-02 |
