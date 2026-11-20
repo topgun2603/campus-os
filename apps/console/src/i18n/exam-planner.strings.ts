@@ -28,6 +28,8 @@ export interface PlannerStrings {
   window: (from: string, to: string) => string;
   wholeYear: string;
   noClasses: string;
+  /** The closed exam's summary: how many classes sit it (S4-WEB-134). */
+  classCount: (n: number) => string;
   progress: {
     dated: (x: number, y: number) => string;
     published: (x: number, y: number) => string;
@@ -164,6 +166,7 @@ export const plannerEn: PlannerStrings = {
   window: (from, to) => `${from} to ${to}`,
   wholeYear: 'No term',
   noClasses: 'No classes yet',
+  classCount: (n) => (n === 1 ? '1 class' : `${n} classes`),
   progress: {
     dated: (x, y) => `${x} of ${y} papers dated`,
     published: (x, y) => `${x} of ${y} published`,
@@ -306,6 +309,7 @@ export const plannerHi: PlannerStrings = {
   window: (from, to) => `${from} से ${to}`,
   wholeYear: 'कोई सत्र नहीं',
   noClasses: 'अभी कोई कक्षा नहीं',
+  classCount: (n) => (n === 1 ? '1 कक्षा' : `${n} कक्षाएँ`),
   progress: {
     dated: (x, y) => `${y} में से ${x} पेपर की तारीख़ तय`,
     published: (x, y) => `${y} में से ${x} प्रकाशित`,
@@ -448,6 +452,7 @@ export const plannerTa: TamilOf<PlannerStrings> = {
   window: (from, to) => `${from} முதல் ${to} வரை`,
   wholeYear: 'பருவம் இல்லை',
   noClasses: 'இன்னும் வகுப்புகள் இல்லை',
+  classCount: (n) => `${n} வகுப்புகள்`,
   progress: {
     dated: (x, y) => `${y} தாள்களில் ${x}-க்குத் தேதி இடப்பட்டது`,
     published: (x, y) => `${y}-இல் ${x} வெளியிடப்பட்டது`,

@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import { isSelectTrigger, pickByValue } from './select-driver.mjs';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -137,6 +137,16 @@ function fakeSource(over = {}) {
 
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 40))));
 
+/*
+ * Every mount, so a test that fails before its own unmount does not leave its
+ * screen and dialogs in the document for the next test's `$` to find (S4-WEB-134:
+ * a dialog left open by one failing test ran the next out of memory).
+ */
+const mounted = new Set();
+afterEach(async () => {
+  for (const m of [...mounted]) await m.unmount();
+});
+
 async function mount(source, { modules, locale = 'en', ctx } = {}) {
   const container = window.document.createElement('div');
   window.document.body.append(container);
@@ -147,16 +157,20 @@ async function mount(source, { modules, locale = 'en', ctx } = {}) {
   await act(async () => root.render(tree));
   await settle();
   const $ = (sel) => container.querySelector(sel) ?? window.document.querySelector(sel);
-  return {
+  const handle = {
     container,
     $,
     $$: (sel) => [...window.document.querySelectorAll(sel)],
     text: () => container.textContent,
     unmount: async () => {
+      if (!mounted.has(handle)) return;
+      mounted.delete(handle);
       await act(async () => root.unmount());
       container.remove();
     },
   };
+  mounted.add(handle);
+  return handle;
 }
 
 const click = (el) => act(async () => void el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })));
@@ -666,4 +680,55 @@ test('Hindi: the screen and the dialogs speak Hindi', async () => {
   await click(m.$('[data-action="new-exam"]'));
   assert.match(m.$('[data-dialog="new-exam"]').textContent, new RegExp(hi.newDialog.lead));
   await m.unmount();
+});
+
+// ------------------------------------------------------- exams as accordions
+
+/*
+ * S4-WEB-134. Owner, 2026-11-20: every exam should be an accordion that opens
+ * to its classes, because the page grows with every exam.
+ */
+const TWO_PLANS = [
+  PLANS[0],
+  { ...PLANS[0], id: 'p2', name: 'Unit Test 1', kind: 'unit_test', classes: [klass({ examId: 'e30', classId: 'c30', className: 'Std 3' })] },
+];
+
+test('with several exams each is closed, says how many classes it has, and opens to them', async () => {
+  const m = await mount(fakeSource({ plans: TWO_PLANS }), { modules: ADMIN });
+  for (const id of ['p1', 'p2']) {
+    const card = m.$(`[data-plan="${id}"]`);
+    assert.equal(card.dataset.open, 'false', id);
+    assert.equal(card.querySelector('[data-action="toggle-plan"]').getAttribute('aria-expanded'), 'false');
+    assert.equal(card.querySelector('[data-part="plan-classes"]'), null, 'no class rows while closed');
+  }
+  assert.equal(m.$('[data-plan="p1"] [data-part="plan-count"]').textContent, '2 classes');
+  assert.equal(m.$('[data-plan="p2"] [data-part="plan-count"]').textContent, '1 class');
+
+  await click(m.$('[data-plan="p2"] [data-action="toggle-plan"]'));
+  await settle();
+  const toggle = m.$('[data-plan="p2"] [data-action="toggle-plan"]');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.ok(m.$(`#${toggle.getAttribute('aria-controls')}`), 'the button names the panel it opens');
+  assert.ok(m.$('[data-plan="p2"] [data-action="open-marks"][data-exam="e30"]'), 'the class rows, with Marks');
+  assert.equal(m.$('[data-plan="p1"] [data-part="plan-classes"]'), null, 'the other exam stays closed');
+
+  const d = await openSheet(m, 'e30');
+  assert.ok(d, 'a class row still opens its date sheet');
+  await m.unmount();
+});
+
+test('an open exam closes again, and a single exam opens by itself', async () => {
+  const m = await mount(fakeSource({ plans: TWO_PLANS }), { modules: ADMIN });
+  await click(m.$('[data-plan="p1"] [data-action="toggle-plan"]'));
+  await settle();
+  assert.ok(m.$('[data-plan="p1"] [data-part="plan-classes"]'));
+  await click(m.$('[data-plan="p1"] [data-action="toggle-plan"]'));
+  await settle(); await settle();
+  assert.equal(m.$('[data-plan="p1"] [data-action="toggle-plan"]').getAttribute('aria-expanded'), 'false');
+  await m.unmount();
+
+  const one = await mount(fakeSource(), { modules: ADMIN });
+  assert.equal(one.$('[data-plan="p1"] [data-action="toggle-plan"]').getAttribute('aria-expanded'), 'true');
+  assert.ok(one.$('[data-plan="p1"] [data-part="plan-classes"]'));
+  await one.unmount();
 });

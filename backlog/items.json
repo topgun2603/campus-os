@@ -8609,6 +8609,17 @@
         "S4-WEB-132"
       ],
       "notes": "Owner, 2026-11-20: in Exams, after clicking Marks there is no breadcrumb to go back - create that, and wherever necessary. The rail marks a section, but a screen reached from another screen is not on the rail, so nothing said how it was reached. shell/trail.ts maps each off-rail path to its parents: mark entry, internal assessment and the paper studio under Exams (the planner); answer sheets under Exams > Paper studio, back to the same paper; assessment schemes under Academic settings; a student's profile under Students; create a timetable under Timetable; the live bus map under Transport; a course player under Courses; and on the platform side a creator under Creators, a school under Schools, a course preview under Course reviews. Parents that are rail entries take the rail's own translated label (nav.items); each screen's crumb is t.trail (en, hi, ta). The shell draws the trail above the screen's heading (shell/Breadcrumbs.tsx); a screen on the rail draws none. Screens keep their existing Back buttons."
+    },
+    {
+      "id": "S4-WEB-134",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Exam planner: each exam is an accordion that opens to its classes, so the page does not grow with every exam",
+      "deps": [
+        "S4-WEB-133"
+      ],
+      "notes": "Owner, 2026-11-20: every exam in the exam section should be an accordion; on open the Std rows should open, because the page will grow. Each plan card's heading holds one button (aria-expanded, aria-controls) with the name, window, term, kind and a class count; the class rows with their date sheet and Marks buttons are in the page only while it is open, animated through Framer Motion and still under prefers-reduced-motion. With several exams every one starts closed; a lone exam opens by itself. The planner test file also unmounts whatever a failing test left behind (afterEach), since a dialog left open by one failing test ran the next out of memory and failed the Hindi test; the New exam date-picker test still fails on main, separately."
     }
   ]
 }

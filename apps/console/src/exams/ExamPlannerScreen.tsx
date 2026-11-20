@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ChevronDown, Sparkles } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, Select } from '../ui/index.js';
 import { GoLink } from '../lib/go.js';
@@ -280,6 +280,9 @@ export function ExamPlannerScreen({ source }: { source: PlannerSource }) {
             <PlanCard
               key={plan.id}
               plan={plan}
+              // One exam opens by itself; with more, each is closed until
+              // asked for, so the page does not grow with every class.
+              startOpen={(plans ?? []).length === 1}
               t={t}
               locale={locale}
               onOpen={(klass) => setDialog({ kind: 'sheet', plan, klass })}
@@ -346,66 +349,114 @@ function PlannerSkeleton() {
   );
 }
 
+/**
+ * An exam as an accordion (S4-WEB-134; owner, 2026-11-20: "every exam in the
+ * exam section should be an accordion; on open the Std should open, because
+ * the page will grow"). The heading holds one button - name, window, term,
+ * kind and how many classes - that opens and closes the class rows; the rows
+ * are not in the page while it is closed.
+ */
 function PlanCard({
   plan,
+  startOpen,
   t,
   locale,
   onOpen,
 }: {
   plan: ExamPlanView;
+  startOpen: boolean;
   t: PlannerStrings;
   locale: string;
   onOpen: (klass: ExamPlanClass) => void;
 }) {
   const classes = plan.classes;
+  const [open, setOpen] = useState(startOpen);
+  const still = useReducedMotion();
+  const panelId = `plan-classes-${plan.id}`;
   return (
     <motion.div layout initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
-      <Card className="flex flex-col gap-3" data-plan={plan.id}>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="m-0 text-section-title font-bold" data-part="plan-name">
-              {plan.name}
-            </h2>
-            <p className="m-0 text-meta text-muted-foreground" data-part="plan-meta">
-              {[t.window(showDay(plan.startsOn, locale), showDay(plan.endsOn, locale)), plan.termName ?? t.wholeYear].join(' · ')}
-            </p>
-          </div>
-          <Badge tone="skipped" data-part="plan-kind">
-            {t.kinds[plan.kind]}
-          </Badge>
-        </div>
-        {classes.length === 0 ? (
-          <p className="m-0 text-meta text-muted-foreground">{t.noClasses}</p>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0" data-part="plan-classes">
-            {classes.map((c) => (
-              <li key={c.examId} className="flex items-stretch gap-2">
-                <button
-                  type="button"
-                  onClick={() => onOpen(c)}
-                  aria-label={t.openSheet(c.className)}
-                  data-action="open-sheet"
-                  data-exam={c.examId}
-                  className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-chip border border-border bg-card px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="text-body font-semibold">{c.className}</span>
-                  <span className="text-meta text-muted-foreground" data-part="class-progress">
-                    {progressLine(t, c)}
-                  </span>
-                </button>
-                <GoLink
-                  to={`/exams/marks?exam=${encodeURIComponent(c.examId)}`}
-                  aria-label={t.openMarks(c.className)}
-                  data-action="open-marks"
-                  data-exam={c.examId}
-                  className="inline-flex shrink-0 items-center rounded-chip border border-border-strong bg-card px-4 text-body font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {t.marks}
-                </GoLink>
-              </li>
-            ))}
-          </ul>
-        )}
+      <Card className="flex flex-col gap-3" data-plan={plan.id} data-open={open ? 'true' : 'false'}>
+        <h2 className="m-0 text-section-title font-bold">
+          <button
+            type="button"
+            onClick={() => setOpen((was) => !was)}
+            aria-expanded={open}
+            aria-controls={panelId}
+            data-action="toggle-plan"
+            className="-m-2 flex w-[calc(100%+1rem)] min-w-0 flex-wrap items-start justify-between gap-2 rounded-chip p-2 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="min-w-0">
+              <span className="block" data-part="plan-name">
+                {plan.name}
+              </span>
+              <span className="block text-meta font-normal text-muted-foreground" data-part="plan-meta">
+                {[t.window(showDay(plan.startsOn, locale), showDay(plan.endsOn, locale)), plan.termName ?? t.wholeYear].join(' · ')}
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2 font-normal">
+              <span className="text-meta text-muted-foreground" data-part="plan-count">
+                {classes.length === 0 ? t.noClasses : t.classCount(classes.length)}
+              </span>
+              <Badge tone="skipped" data-part="plan-kind">
+                {t.kinds[plan.kind]}
+              </Badge>
+              <motion.span
+                aria-hidden="true"
+                className="inline-flex"
+                animate={{ rotate: open ? 180 : 0 }}
+                transition={still ? { duration: 0 } : { duration: 0.18 }}
+              >
+                <ChevronDown className="size-5 text-muted-foreground" />
+              </motion.span>
+            </span>
+          </button>
+        </h2>
+        <AnimatePresence initial={false}>
+          {open ? (
+            <motion.div
+              key="classes"
+              id={panelId}
+              initial={still ? false : { height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={still ? { opacity: 0 } : { height: 0, opacity: 0 }}
+              transition={still ? { duration: 0 } : { duration: 0.2 }}
+              className="overflow-hidden"
+            >
+              {classes.length === 0 ? (
+                <p className="m-0 text-meta text-muted-foreground">{t.noClasses}</p>
+              ) : (
+                <ul className="m-0 flex list-none flex-col gap-2 p-0" data-part="plan-classes">
+                  {classes.map((c) => (
+                    <li key={c.examId} className="flex items-stretch gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onOpen(c)}
+                        aria-label={t.openSheet(c.className)}
+                        data-action="open-sheet"
+                        data-exam={c.examId}
+                        className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-chip border border-border bg-card px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span className="text-body font-semibold">{c.className}</span>
+                        <span className="text-meta text-muted-foreground" data-part="class-progress">
+                          {progressLine(t, c)}
+                        </span>
+                      </button>
+                      <GoLink
+                        to={`/exams/marks?exam=${encodeURIComponent(c.examId)}`}
+                        aria-label={t.openMarks(c.className)}
+                        data-action="open-marks"
+                        data-exam={c.examId}
+                        className="inline-flex shrink-0 items-center rounded-chip border border-border-strong bg-card px-4 text-body font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {t.marks}
+                      </GoLink>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </Card>
     </motion.div>
   );
