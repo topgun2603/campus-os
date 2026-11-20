@@ -8620,6 +8620,17 @@
         "S4-WEB-133"
       ],
       "notes": "Owner, 2026-11-20: every exam in the exam section should be an accordion; on open the Std rows should open, because the page will grow. Each plan card's heading holds one button (aria-expanded, aria-controls) with the name, window, term, kind and a class count; the class rows with their date sheet and Marks buttons are in the page only while it is open, animated through Framer Motion and still under prefers-reduced-motion. With several exams every one starts closed; a lone exam opens by itself. The planner test file also unmounts whatever a failing test left behind (afterEach), since a dialog left open by one failing test ran the next out of memory and failed the Hindi test; the New exam date-picker test still fails on main, separately."
+    },
+    {
+      "id": "S4-MOB-48",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Parent report card: the total marks as a band in the app's colour, not a grey caption",
+      "deps": [
+        "S4-MOB-47"
+      ],
+      "notes": "Owner, 2026-11-20: make total marks more highlighted. The report card's summary said '242 of 350 marks' in a muted caption under the percentage. It is now its own band across the card in the app's brand colour: the marks scored large, ' / total' beside it, and 'Total marks' (en, hi, ta), read by a screen reader as one sentence. It wraps at large text sizes rather than overflowing. Children who need support and absences stay as the caption under the percentage."
     }
   ]
 }

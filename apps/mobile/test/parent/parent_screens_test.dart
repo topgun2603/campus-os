@@ -183,7 +183,14 @@ void main() {
         await go(tester, ParentPaths.results);
         await tapOn(tester, find.byKey(const ValueKey('exam-exam-Term 2')));
         expect(find.text('82%'), findsWidgets);
-        expect(find.text('246 of 300 marks'), findsOne);
+        // The total is a band of its own in the app's colour (S4-MOB-48).
+        expect(find.byKey(const Key('report-total')), findsOne);
+        expect(find.text('246 / 300', findRichText: true), findsOne);
+        expect(find.text('Total marks'), findsOne);
+        expect(
+          find.bySemanticsLabel('Total marks: 246 of 300 marks'),
+          findsOne,
+        );
         expect(find.text('91 / 100'), findsOne);
         expect(find.text('A1'), findsOne);
         expect(find.text('“Careful, confident work.”'), findsOne);

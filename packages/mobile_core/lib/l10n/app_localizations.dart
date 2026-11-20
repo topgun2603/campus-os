@@ -3160,6 +3160,12 @@ abstract class AppLocalizations {
   /// **'{marks} of {total} marks'**
   String parentReportTotal(String marks, String total);
 
+  /// Under the marks scored out of the total on a report card (S4-MOB-48).
+  ///
+  /// In en, this message translates to:
+  /// **'Total marks'**
+  String get parentReportTotalLabel;
+
   /// No description provided for @parentReportAbsences.
   ///
   /// In en, this message translates to:

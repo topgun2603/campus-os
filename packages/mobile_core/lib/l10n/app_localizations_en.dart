@@ -2009,6 +2009,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get parentReportTotalLabel => 'Total marks';
+
+  @override
   String parentReportAbsences(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

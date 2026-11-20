@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart' hide CosBrand;
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'attendance_screen.dart' show ParentChildStateOrSkeleton;
 import 'package:campus_os_mobile_core/parent/children.dart';
@@ -253,6 +253,77 @@ class ReportCardScreen extends ConsumerWidget {
   }
 }
 
+/// The marks scored out of the total, as a band in the app's own colour
+/// across the report card (owner, 2026-11-20: "make total marks more
+/// highlight"). It was a grey caption under the percentage; a family reads
+/// the total first, so it is the largest number after the percentage.
+class _TotalMarks extends StatelessWidget {
+  const _TotalMarks({required this.marks, required this.total});
+
+  final num marks;
+  final num total;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final brand = CosBrand.gradientOf(context)?.first ?? t.colorAccentIndigo;
+    return Semantics(
+      container: true,
+      label:
+          '${l.parentReportTotalLabel}: '
+          '${l.parentReportTotal(_number(marks), _number(total))}',
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          key: const Key('report-total'),
+          decoration: BoxDecoration(
+            color: brand.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: brand.withValues(alpha: 0.28)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            // A Wrap, so at large text the label drops under the number
+            // rather than running off the card.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: CosSpace.base,
+              runSpacing: 2,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: _number(marks),
+                        style: CosMobileType.metric.copyWith(
+                          color: brand,
+                          fontFeatures: tabularFigures,
+                        ),
+                      ),
+                      TextSpan(
+                        text: ' / ${_number(total)}',
+                        style: CosMobileType.title.copyWith(
+                          color: t.colorTextSecondary,
+                          fontFeatures: tabularFigures,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  l.parentReportTotalLabel,
+                  style: context.style(CosMobileType.label, brand),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ReportCard extends StatelessWidget {
   const _ReportCard({required this.report, this.previous});
 
@@ -284,61 +355,66 @@ class _ReportCard extends StatelessWidget {
       children: [
         CosCard(
           key: const Key('report-summary'),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CosOverline(l.parentReportOverall),
-                    const SizedBox(height: CosSpace.tight),
-                    Wrap(
-                      spacing: CosSpace.tight,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          percent == null ? '–' : percentText(percent),
-                          style: CosMobileType.metric.copyWith(
-                            color: t.colorTextPrimary,
-                            fontFeatures: tabularFigures,
-                          ),
+                        CosOverline(l.parentReportOverall),
+                        const SizedBox(height: CosSpace.tight),
+                        Wrap(
+                          spacing: CosSpace.tight,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              percent == null ? '–' : percentText(percent),
+                              style: CosMobileType.metric.copyWith(
+                                color: t.colorTextPrimary,
+                                fontFeatures: tabularFigures,
+                              ),
+                            ),
+                            ?delta,
+                          ],
                         ),
-                        ?delta,
+                        if (report.notPassed > 0 || report.absences > 0) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              if (report.notPassed > 0)
+                                l.parentResultsNeedsSupport(report.notPassed),
+                              if (report.absences > 0)
+                                l.parentReportAbsences(report.absences),
+                            ].join(' · '),
+                            style: context.style(
+                              CosMobileType.caption,
+                              t.colorTextMuted,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      [
-                        l.parentReportTotal(
-                          _number(report.marks),
-                          _number(report.totalMarks),
-                        ),
-                        if (report.notPassed > 0)
-                          l.parentResultsNeedsSupport(report.notPassed),
-                        if (report.absences > 0)
-                          l.parentReportAbsences(report.absences),
-                      ].join(' · '),
-                      style: context.style(
-                        CosMobileType.caption,
-                        t.colorTextMuted,
-                      ),
+                  ),
+                  if (percent != null) ...[
+                    const SizedBox(width: CosSpace.base),
+                    ProgressRing(
+                      value: percent / 100,
+                      size: 72,
+                      tone: report.notPassed > 0
+                          ? CosTone.attention
+                          : CosTone.positive,
+                      semanticLabel: l.percentValue(percent.round()),
                     ),
                   ],
-                ),
+                ],
               ),
-              if (percent != null) ...[
-                const SizedBox(width: CosSpace.base),
-                ProgressRing(
-                  value: percent / 100,
-                  size: 72,
-                  tone: report.notPassed > 0
-                      ? CosTone.attention
-                      : CosTone.positive,
-                  semanticLabel: l.percentValue(percent.round()),
-                ),
-              ],
+              const SizedBox(height: CosSpace.base),
+              _TotalMarks(marks: report.marks, total: report.totalMarks),
             ],
           ),
         ),

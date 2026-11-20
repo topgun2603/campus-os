@@ -2004,6 +2004,9 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get parentReportTotalLabel => 'कुल अंक';
+
+  @override
   String parentReportAbsences(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

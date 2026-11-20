@@ -531,6 +531,7 @@
   "parentReportTitle": "மதிப்பெண் அட்டை",
   "parentReportOverall": "மொத்தமாக",
   "parentReportTotal": "{total}-இல் {marks} மதிப்பெண்கள்",
+  "parentReportTotalLabel": "மொத்த மதிப்பெண்கள்",
   "parentReportAbsences": "{count, plural, =1{1 தாளுக்கு வரவில்லை} other{{count} தாள்களுக்கு வரவில்லை}}",
   "parentReportSubjects": "பாடங்கள்",
   "parentReportSignedOff": "{names} கையொப்பமிட்டது",

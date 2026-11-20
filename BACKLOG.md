@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 453 items, 818.7 engineer-days
+Weeks 15-22 - 454 items, 819.7 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -820,3 +820,4 @@ Weeks 15-22 - 453 items, 818.7 engineer-days
 | `S4-WEB-132` | WEB | 1 | Console sign-in: a mobile typed the Indian way is sent as +91 and ten digits, and a code request the API refuses is not called sent | S4-WEB-131 |
 | `S4-WEB-133` | WEB | 1 | Breadcrumbs above every console screen reached from another one: Exams > Mark entry, Students > Student profile | S4-WEB-132 |
 | `S4-WEB-134` | WEB | 1 | Exam planner: each exam is an accordion that opens to its classes, so the page does not grow with every exam | S4-WEB-133 |
+| `S4-MOB-48` | MOB | 1 | Parent report card: the total marks as a band in the app's colour, not a grey caption | S4-MOB-47 |

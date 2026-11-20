@@ -2023,6 +2023,9 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
+  String get parentReportTotalLabel => 'மொத்த மதிப்பெண்கள்';
+
+  @override
   String parentReportAbsences(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

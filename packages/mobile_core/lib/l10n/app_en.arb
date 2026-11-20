@@ -664,6 +664,8 @@
   "parentReportOverall": "Overall",
   "parentReportTotal": "{marks} of {total} marks",
   "@parentReportTotal": { "placeholders": { "marks": { "type": "String" }, "total": { "type": "String" } }},
+  "parentReportTotalLabel": "Total marks",
+  "@parentReportTotalLabel": { "description": "Under the marks scored out of the total on a report card (S4-MOB-48)." },
   "parentReportAbsences": "{count, plural, =1{absent for 1 paper} other{absent for {count} papers}}",
   "@parentReportAbsences": { "placeholders": { "count": { "type": "int" } }},
   "parentReportSubjects": "Subjects",

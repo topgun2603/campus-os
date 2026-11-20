@@ -531,6 +531,7 @@
   "parentReportTitle": "रिपोर्ट कार्ड",
   "parentReportOverall": "कुल",
   "parentReportTotal": "{total} में से {marks} अंक",
+  "parentReportTotalLabel": "कुल अंक",
   "parentReportAbsences": "{count, plural, =1{1 पेपर में अनुपस्थित} other{{count} पेपर में अनुपस्थित}}",
   "parentReportSubjects": "विषय",
   "parentReportSignedOff": "{names} द्वारा स्वीकृत",
