@@ -8587,6 +8587,17 @@
         "S4-WEB-130"
       ],
       "notes": "Owner, 2026-11-19: once the year is changed in the top bar, the year dropdowns in Academic settings and elsewhere should change with it. The header's term is the academic year (GET /v1/me/context lists the years as terms), and Timetable, the timetable creator and Finance already read it - but Academic settings, Students, Promote a class, the exam planner, assessment schemes, internal assessment and inventory Kits each kept a year of their own, so the header could say 2024-25 while a screen showed 2026-27. Console only: the context gains setYear, and useYear() gives every screen the header's year; picking a year on a screen sets the header, and a year the header did not list (one just added in Academic settings) joins it for the session. useYearChange clears a term, class or section chosen in the old year whichever control moved it. Without a shell (screen tests with a fixture) a screen keeps its own year as before. Dialog defaults that propose a year (Add a year, copy a kit forward, course authoring) are left as they are."
+    },
+    {
+      "id": "S4-WEB-132",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Console sign-in: a mobile typed the Indian way is sent as +91 and ten digits, and a code request the API refuses is not called sent",
+      "deps": [
+        "S4-WEB-131"
+      ],
+      "notes": "Owner, 2026-11-20: signing in as principal with 7538891944 the screen said a code was sent, no code was made, and the code then 'did not match'. The API takes E.164 only (+919876543210) and answered 400; the console sent the field as typed, and outcomeFor called every request answer but 429 'sent'. phoneForSignIn (auth/phone.ts) strips spaces, dashes, dots and brackets and adds +91 to ten digits starting 6-9 (also with a leading 0, 91 or 0091); a plus number is kept when E.164; anything else is refused on the screen before a request is sent. A request answered 400 now says no code was sent and to check the school code and number - format only, so it still tells a stranger nothing about which schools or people exist. Verify sends the same normalised number. Console only; the mobile apps' own number field is not touched."
     }
   ]
 }

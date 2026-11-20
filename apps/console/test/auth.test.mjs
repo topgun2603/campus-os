@@ -585,3 +585,28 @@ test('a screen with no provider is in English rather than broken', async () => {
   }
   assert.match(renderToStaticMarkup(h(Probe, null)), /Submit the register/);
 });
+
+/*
+ * The number as the API takes it (S4-WEB-132). The owner typed 7538891944,
+ * the API refused it as not E.164, and the screen said "code sent".
+ */
+const { phoneForSignIn } = await import('../dist-test/auth/phone.js');
+
+test('a mobile typed the Indian way becomes +91 and ten digits', () => {
+  for (const typed of ['7538891944', ' 75388 91944 ', '075388-91944', '917538891944', '+91 75388 91944', '+91-7538891944', '(+91) 75388.91944', '0091 7538891944']) {
+    assert.equal(phoneForSignIn(typed), '+917538891944', typed);
+  }
+  assert.equal(phoneForSignIn('+44 20 7946 0958'), '+442079460958', 'a number with its own country code is kept');
+});
+
+test('what is not a mobile is refused on the screen, not sent', () => {
+  for (const typed of ['', '12345', '5538891944', '75388919444', '+0123456789', 'seven five three', '+91 75388 9194x']) {
+    assert.equal(phoneForSignIn(typed), null, typed);
+  }
+});
+
+test('a code request the API cannot read is not "sent"', () => {
+  const out = outcomeFor('request', 400, en);
+  assert.equal(out.kind, 'problem');
+  assert.equal(out.text, en.signIn.checkSchoolAndPhone);
+});

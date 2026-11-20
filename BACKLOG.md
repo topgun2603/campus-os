@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 450 items, 815.7 engineer-days
+Weeks 15-22 - 451 items, 816.7 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -817,3 +817,4 @@ Weeks 15-22 - 450 items, 815.7 engineer-days
 | `S4-MOB-39` | MOB | 1 | The school apps in Tamil: a language choice of English, Tamil, Hindi in place of the English-Hindi toggle, and every message in Tamil | S4-API-115 |
 | `S4-WEB-130` | WEB | 1 | Students by year: a year picker on Students, sections offered from the year's setup, and an import into the chosen year | S4-WEB-129 |
 | `S4-WEB-131` | WEB | 1 | One year for the whole console: the header's year drives every year picker, and a year picked on a screen moves the header | S4-WEB-130 |
+| `S4-WEB-132` | WEB | 1 | Console sign-in: a mobile typed the Indian way is sent as +91 and ten digits, and a code request the API refuses is not called sent | S4-WEB-131 |

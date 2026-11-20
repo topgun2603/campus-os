@@ -45,6 +45,11 @@ export function outcomeFor(step: Step, status: number, t: Strings): Outcome {
     // gives nothing away: codes are counted per number whether or not the
     // number belongs to anybody.
     if (status === 429) return problem(t.signIn.tooManyCodes);
+    // A school code or number the API cannot read. It says nothing about which
+    // schools or people exist - only about the characters typed - and calling
+    // it "sent" left the owner waiting for a code that was never made
+    // (S4-WEB-132).
+    if (status === 400) return problem(t.signIn.checkSchoolAndPhone);
     /*
      * Everything else is "sent", including 401 - which is what an unknown
      * school answers. That is deliberate: the alternative tells a stranger

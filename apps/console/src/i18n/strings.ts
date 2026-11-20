@@ -625,6 +625,10 @@ export interface Strings {
     hidePassword: string;
     phone: string;
     needPhone: string;
+    /** The number is not one a code can be sent to (S4-WEB-132). */
+    badPhone: string;
+    /** The API could not read the school code or the number (a 400). */
+    checkSchoolAndPhone: string;
     sendCode: string;
     code: string;
     codeSent: string;
@@ -6693,6 +6697,8 @@ const en: Strings = {
     hidePassword: 'Hide password',
     phone: 'Mobile number',
     needPhone: 'Which number? The one your school has for you.',
+    badPhone: 'That is not a mobile number. Type the 10 digits, such as 98765 43210.',
+    checkSchoolAndPhone: 'No code was sent. Check the school code (small letters, like greenwood-public) and the number.',
     sendCode: 'Send me a code',
     code: 'The six digits we sent',
     codeSent: 'Sent. It is valid for five minutes.',
@@ -13818,6 +13824,8 @@ const hi: Strings = {
     hidePassword: 'पासवर्ड छिपाएँ',
     phone: 'मोबाइल नंबर',
     needPhone: 'कौन सा नंबर? वही जो स्कूल के पास दर्ज है।',
+    badPhone: 'यह मोबाइल नंबर नहीं है। 10 अंक लिखें, जैसे 98765 43210।',
+    checkSchoolAndPhone: 'कोड नहीं भेजा गया। स्कूल कोड (छोटे अक्षर, जैसे greenwood-public) और नंबर जाँचें।',
     sendCode: 'मुझे कोड भेजें',
     code: 'हमने जो छह अंक भेजे हैं',
     codeSent: 'भेज दिया गया। यह पाँच मिनट तक चलेगा।',
@@ -20996,6 +21004,8 @@ const ta: TamilOf<Strings> = {
     hidePassword: 'கடவுச்சொல்லை மறை',
     phone: 'மொபைல் எண்',
     needPhone: 'எந்த எண்? உங்கள் பள்ளியில் பதிவு செய்துள்ள எண்.',
+    badPhone: 'இது கைபேசி எண் அல்ல. 10 இலக்கங்களை உள்ளிடவும், எ.கா. 98765 43210.',
+    checkSchoolAndPhone: 'குறியீடு அனுப்பப்படவில்லை. பள்ளிக் குறியீட்டையும் (சிறிய எழுத்துகள், எ.கா. greenwood-public) எண்ணையும் சரிபார்க்கவும்.',
     sendCode: 'எனக்குக் குறியீடு அனுப்பு',
     code: 'நாங்கள் அனுப்பிய ஆறு இலக்கங்கள்',
     codeSent: 'அனுப்பப்பட்டது. இது ஐந்து நிமிடங்களுக்குச் செல்லுபடியாகும்.',

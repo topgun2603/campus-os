@@ -33,6 +33,7 @@ import {
 import { baseUrl, forgetSchool, setSession, storedSlug } from './session.js';
 import { outcomeFor } from './outcome.js';
 import type { Step } from './outcome.js';
+import { phoneForSignIn } from './phone.js';
 import { LOCALES, LOCALE_NAMES, stringsFor, storeLocale } from '../i18n/strings.js';
 import type { Locale } from '../i18n/strings.js';
 import { cn } from '../lib/cn.js';
@@ -257,11 +258,14 @@ export function SignInScreen({
     if (!slug.trim()) return fail(t.signIn.needSchool);
     if (elsewhere()) return;
     if (!phone.trim()) return fail(t.signIn.needPhone);
+    // As the API takes it: 75388 91944 is +917538891944 (S4-WEB-132).
+    const number = phoneForSignIn(phone);
+    if (!number) return fail(t.signIn.badPhone);
     setBusy(true);
     setProblem(null);
     const response = await post('/v1/auth/otp/request', {
       tenantSlug: slug.trim(),
-      phone: phone.trim(),
+      phone: number,
     });
     setBusy(false);
     if (!response) return;
@@ -279,7 +283,7 @@ export function SignInScreen({
     setProblem(null);
     const response = await post('/v1/auth/otp/verify', {
       tenantSlug: slug.trim(),
-      phone: phone.trim(),
+      phone: phoneForSignIn(phone) ?? phone.trim(),
       code: code.trim(),
     });
     setBusy(false);
