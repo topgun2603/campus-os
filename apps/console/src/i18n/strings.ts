@@ -775,6 +775,26 @@ export interface Strings {
     /** The accessible name of the avatar. Carries the person, because on a shared machine that is the question. */
     account: (name: string) => string;
   };
+  /**
+   * The breadcrumb trail above a screen that is off the rail (S4-WEB-133):
+   * each screen's own crumb. Parent crumbs that are rail entries use
+   * `nav.items`, so the trail says what the rail says.
+   */
+  trail: {
+    label: string;
+    marks: string;
+    internal: string;
+    studio: string;
+    scans: string;
+    assessment: string;
+    student: string;
+    timetableCreate: string;
+    transportLive: string;
+    course: string;
+    creator: string;
+    school: string;
+    reviewPreview: string;
+  };
   nav: {
     pillars: Record<string, string>;
     items: Record<string, string>;
@@ -6818,6 +6838,21 @@ const en: Strings = {
     themeLight: 'Light',
     themeDark: 'Dark',
     account: (name) => `${name} — account and sign out`,
+  },
+  trail: {
+    label: 'Where you are',
+    marks: 'Mark entry',
+    internal: 'Internal assessment',
+    studio: 'Paper studio',
+    scans: 'Answer sheets',
+    assessment: 'Assessment schemes',
+    student: 'Student profile',
+    timetableCreate: 'Create a timetable',
+    transportLive: 'Live map',
+    course: 'Course',
+    creator: 'Creator',
+    school: 'School',
+    reviewPreview: 'Course preview',
   },
   nav: {
     pillars: {
@@ -13943,6 +13978,21 @@ const hi: Strings = {
     themeLight: 'उजला',
     themeDark: 'गहरा',
     account: (name) => `${name} — खाता और साइन आउट`,
+  },
+  trail: {
+    label: 'आप यहाँ हैं',
+    marks: 'अंक प्रविष्टि',
+    internal: 'आंतरिक मूल्यांकन',
+    studio: 'प्रश्नपत्र स्टूडियो',
+    scans: 'उत्तर पुस्तिकाएँ',
+    assessment: 'मूल्यांकन योजनाएँ',
+    student: 'छात्र प्रोफ़ाइल',
+    timetableCreate: 'समय सारणी बनाएँ',
+    transportLive: 'लाइव मानचित्र',
+    course: 'पाठ्यक्रम',
+    creator: 'निर्माता',
+    school: 'स्कूल',
+    reviewPreview: 'पाठ्यक्रम पूर्वावलोकन',
   },
   nav: {
     pillars: {
@@ -21123,6 +21173,21 @@ const ta: TamilOf<Strings> = {
     themeLight: 'வெளிர்',
     themeDark: 'இருள்',
     account: (name) => `${name} — கணக்கும் வெளியேறுதலும்`,
+  },
+  trail: {
+    label: 'நீங்கள் இருக்கும் இடம்',
+    marks: 'மதிப்பெண் பதிவு',
+    internal: 'அக மதிப்பீடு',
+    studio: 'வினாத்தாள் ஸ்டூடியோ',
+    scans: 'விடைத்தாள்கள்',
+    assessment: 'மதிப்பீட்டுத் திட்டங்கள்',
+    student: 'மாணவர் விவரம்',
+    timetableCreate: 'கால அட்டவணை உருவாக்கு',
+    transportLive: 'நேரடி வரைபடம்',
+    course: 'பாடநெறி',
+    creator: 'உருவாக்குநர்',
+    school: 'பள்ளி',
+    reviewPreview: 'பாடநெறி முன்னோட்டம்',
   },
   nav: {
     pillars: {

@@ -22,6 +22,7 @@ import { useTenant } from './tenant-context.js';
 import { endInsideSchool, leaveSupport } from '../auth/session.js';
 import { useModules } from './modules-context.js';
 import { useStrings } from '../i18n/context.js';
+import { Breadcrumbs } from './Breadcrumbs.js';
 
 /**
  * One spring, used by everything in the rail and the tabs.
@@ -111,7 +112,10 @@ export function AppShell({
         <AnnouncementBanner />
         <NpsPrompt />
         <div className={context ? 'shell-main shell-main--with-context' : 'shell-main'}>
-          <main className="shell-content">{children}</main>
+          <main className="shell-content">
+            <Breadcrumbs />
+            {children}
+          </main>
           {context ? <aside className="shell-context">{context}</aside> : null}
         </div>
       </div>

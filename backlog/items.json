@@ -8598,6 +8598,17 @@
         "S4-WEB-131"
       ],
       "notes": "Owner, 2026-11-20: signing in as principal with 7538891944 the screen said a code was sent, no code was made, and the code then 'did not match'. The API takes E.164 only (+919876543210) and answered 400; the console sent the field as typed, and outcomeFor called every request answer but 429 'sent'. phoneForSignIn (auth/phone.ts) strips spaces, dashes, dots and brackets and adds +91 to ten digits starting 6-9 (also with a leading 0, 91 or 0091); a plus number is kept when E.164; anything else is refused on the screen before a request is sent. A request answered 400 now says no code was sent and to check the school code and number - format only, so it still tells a stranger nothing about which schools or people exist. Verify sends the same normalised number. Console only; the mobile apps' own number field is not touched."
+    },
+    {
+      "id": "S4-WEB-133",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Breadcrumbs above every console screen reached from another one: Exams > Mark entry, Students > Student profile",
+      "deps": [
+        "S4-WEB-132"
+      ],
+      "notes": "Owner, 2026-11-20: in Exams, after clicking Marks there is no breadcrumb to go back - create that, and wherever necessary. The rail marks a section, but a screen reached from another screen is not on the rail, so nothing said how it was reached. shell/trail.ts maps each off-rail path to its parents: mark entry, internal assessment and the paper studio under Exams (the planner); answer sheets under Exams > Paper studio, back to the same paper; assessment schemes under Academic settings; a student's profile under Students; create a timetable under Timetable; the live bus map under Transport; a course player under Courses; and on the platform side a creator under Creators, a school under Schools, a course preview under Course reviews. Parents that are rail entries take the rail's own translated label (nav.items); each screen's crumb is t.trail (en, hi, ta). The shell draws the trail above the screen's heading (shell/Breadcrumbs.tsx); a screen on the rail draws none. Screens keep their existing Back buttons."
     }
   ]
 }
