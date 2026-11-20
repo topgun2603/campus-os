@@ -311,7 +311,7 @@ export class IssueService {
             '.',
         );
       }
-      const series = await exemptSeries(client, body.branchId);
+      const series = await exemptSeries(client, body.branchId, issuedOn);
       for (const inv of p.invoices) {
         await this.write(client, audit, body, issuedOn, series, inv);
       }

@@ -8642,6 +8642,17 @@
         "S4-WEB-134"
       ],
       "notes": "Owner, 2026-11-20: why is 'Create one for a class and a year' not working. plansStatus gave the empty state its label and nothing to run, and the same for 'Clear the search and the status filter'. They now open the add-a-structure dialog (for someone who may write) and clear the search, status and page. The shared EmptyPanel drew its button whether or not it had an action; without one the words are now a hint (data-part empty-hint), so no screen shows a button that does nothing. The fee screen also priced only the newest year (classes[0]): with the header on 2024-25 a new structure went to 2026-27. It now follows the header's year (useYear, S4-WEB-131) where the school has classes or structures for it, and the list, counts, drafts and empty state are that year's."
+    },
+    {
+      "id": "S4-API-123",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A fee invoice run backdated to another financial year is numbered in that year's series",
+      "deps": [
+        "S4-API-122"
+      ],
+      "notes": "Found 2026-11-20 issuing Sairam's 2024-25 fee invoices: POST /v1/fees/invoices/issue takes issuedOn, but exemptSeries() chose the series for app_financial_year(now()), so a run dated June 2024 would be numbered FEE/2627/... A tax invoice is numbered in the financial year it is issued in. exemptSeries takes the invoice date and finds or carries forward the exempt series for that date's financial year; the kit charges, which bill today, are unchanged."
     }
   ]
 }

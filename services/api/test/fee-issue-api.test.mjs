@@ -291,3 +291,17 @@ test('a run whose audit write fails issues nothing', async () => {
   const { rows } = await owner.query("SELECT next_serial FROM invoice_series WHERE tenant_id = $1", [id.tenant]).catch(() => ({ rows: [] }));
   void rows;
 });
+
+test('a run backdated to another financial year is numbered in that year, carried forward from the newest series', async () => {
+  // S4-API-123: issuing a 2025 term in 2026 numbered its bills in 2026-27.
+  const { status, body } = await issue('principal', { instalmentNo: 2, issuedOn: '2025-08-01' });
+  assert.equal(status, 200, JSON.stringify(body));
+  const rows = await billed(2);
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every((r) => /^FEE\/2526\//.test(r.number)), rows.map((r) => r.number).join(', '));
+  const { rows: series } = await owner.query(
+    "SELECT prefix FROM invoice_series WHERE tenant_id = $1 AND supply = 'exempt' AND financial_year = '2025-26'",
+    [id.tenant],
+  );
+  assert.deepEqual(series.map((s) => s.prefix), ['FEE'], 'the year gets its own series, with the same prefix');
+});

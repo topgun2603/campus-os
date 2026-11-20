@@ -94,24 +94,28 @@ async function kitHead(
 }
 
 /** The campus's exempt fee series for this financial year, carried forward from last year's if need be. */
-export async function exemptSeries(client: PoolClient, branchId: string): Promise<string> {
+export async function exemptSeries(client: PoolClient, branchId: string, on?: string): Promise<string> {
+  // The financial year of the invoice's own date (S4-API-123): a fee run
+  // backdated to June 2024 is numbered in 2024-25, not in today's year.
+  const year = on ? '$2::date' : 'now()';
+  const args = on ? [branchId, on] : [branchId];
   const find = () =>
     client.query<{ id: string }>(
       `SELECT id FROM invoice_series
-        WHERE branch_id = $1 AND supply = 'exempt' AND financial_year = app_financial_year(now())`,
-      [branchId],
+        WHERE branch_id = $1 AND supply = 'exempt' AND financial_year = app_financial_year(${year})`,
+      args,
     );
   let series = (await find()).rows[0]?.id;
   if (!series) {
     await client.query(
       `INSERT INTO invoice_series (tenant_id, branch_id, supply, financial_year, prefix, width)
-       SELECT tenant_id, branch_id, supply, app_financial_year(now()), prefix, width
+       SELECT tenant_id, branch_id, supply, app_financial_year(${year}), prefix, width
          FROM invoice_series
         WHERE branch_id = $1 AND supply = 'exempt'
         ORDER BY financial_year DESC
         LIMIT 1
        ON CONFLICT (tenant_id, branch_id, supply, financial_year) DO NOTHING`,
-      [branchId],
+      args,
     );
     series = (await find()).rows[0]?.id;
   }
