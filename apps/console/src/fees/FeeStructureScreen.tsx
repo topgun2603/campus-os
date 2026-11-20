@@ -24,7 +24,7 @@ import {
   TabsTrigger,
 } from '../ui/index.js';
 import type { ScreenStatus } from '../ui/index.js';
-import { useTenant } from '../shell/tenant-context.js';
+import { useTenant, useYear } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
 import { cn } from '../lib/cn.js';
@@ -215,13 +215,29 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
     [source],
   );
 
-  /** The newest year the school has, which is the one being priced. */
+  /*
+   * The year being priced: the header's (S4-WEB-135; owner, 2026-11-20 - the
+   * school was pricing 2024-25 and every new structure went to 2026-27), or
+   * the newest year the school has where the header names none it has
+   * classes or structures for.
+   */
+  const [headerYear] = useYear();
+  const newestYear = classes[0]?.academicYear ?? structures?.[0]?.academicYear ?? '';
   const academicYear =
-    classes[0]?.academicYear ?? structures?.[0]?.academicYear ?? '';
+    headerYear &&
+    (classes.some((c) => c.academicYear === headerYear) ||
+      (structures ?? []).some((s) => s.academicYear === headerYear))
+      ? headerYear
+      : newestYear;
+  /** This year's structures: the list, the counts and the empty state are the year's. */
+  const ofYear = useMemo(
+    () => (structures === null ? null : structures.filter((s) => !academicYear || s.academicYear === academicYear)),
+    [structures, academicYear],
+  );
 
   const matching = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (structures ?? []).filter((s) => {
+    return (ofYear ?? []).filter((s) => {
       if (status && s.status !== status) return false;
       if (!needle) return true;
       return [s.className ?? t.fees.campusDefault, s.name, s.academicYear]
@@ -229,13 +245,13 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
         .toLowerCase()
         .includes(needle);
     });
-  }, [structures, q, status, t]);
+  }, [ofYear, q, status, t]);
 
   // Page four of a list that now has two pages is an empty screen that looks
   // like a failure, so any change to what is being listed returns to the top.
   useEffect(() => setPage(1), [q, status, pageSize]);
 
-  const drafts = useMemo(() => (structures ?? []).filter((s) => s.status === 'draft'), [structures]);
+  const drafts = useMemo(() => (ofYear ?? []).filter((s) => s.status === 'draft'), [ofYear]);
 
   const shown = useMemo(
     () => (pageSize <= 0 ? matching : matching.slice((page - 1) * pageSize, page * pageSize)),
@@ -330,7 +346,7 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
 
       <Tabs value={tab} onValueChange={(next) => (isFeesTab(next) ? setTab(next) : undefined)}>
         <TabsList aria-label={t.fees.title}>
-          <TabsTrigger value="classes" count={structures?.length}>
+          <TabsTrigger value="classes" count={ofYear?.length}>
             {t.fees.tabClasses}
           </TabsTrigger>
           <TabsTrigger value="heads" count={heads.length}>
@@ -407,11 +423,19 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
           <Screen
             status={plansStatus({
               t,
-              structures,
+              structures: ofYear,
               failure,
               roles: [...user.roles],
               onRetry: load,
-              filtered: matching.length === 0 && (structures?.length ?? 0) > 0,
+              filtered: matching.length === 0 && (ofYear?.length ?? 0) > 0,
+              // The empty states' buttons do what they say (S4-WEB-135): they
+              // had a label and nothing to run.
+              ...(canWrite ? { onCreate: () => setAsking({ kind: 'structure' }) } : {}),
+              onClearFilters: () => {
+                setQ('');
+                setStatus('');
+                setPage(1);
+              },
             })}
             skeleton={
               <SkeletonTable
@@ -997,6 +1021,8 @@ export function plansStatus({
   roles,
   onRetry,
   filtered = false,
+  onCreate,
+  onClearFilters,
 }: {
   t: Strings;
   structures: FeeStructure[] | null;
@@ -1005,6 +1031,10 @@ export function plansStatus({
   onRetry: () => void;
   /** The school has structures; this search and filter match none of them. */
   filtered?: boolean;
+  /** Opens the add-a-structure dialog. Absent where the person cannot write. */
+  onCreate?: (() => void) | undefined;
+  /** Clears the search and the status filter. */
+  onClearFilters?: (() => void) | undefined;
 }): ScreenStatus {
   if (failure?.status === 403) {
     return {
@@ -1028,7 +1058,7 @@ export function plansStatus({
   }
   if (structures === null) return { kind: 'loading' };
   if (structures.length === 0) {
-    return { kind: 'empty', what: t.fees.noPlans, action: t.fees.noPlansAction };
+    return { kind: 'empty', what: t.fees.noPlans, action: t.fees.noPlansAction, onAction: onCreate };
   }
   /*
    * An empty search is not an empty school.
@@ -1038,7 +1068,7 @@ export function plansStatus({
    * the difference between clearing the filter and ringing somebody.
    */
   if (filtered) {
-    return { kind: 'empty', what: t.fees.nothingFound, action: t.fees.nothingFoundAction };
+    return { kind: 'empty', what: t.fees.nothingFound, action: t.fees.nothingFoundAction, onAction: onClearFilters };
   }
   return { kind: 'ready' };
 }

@@ -47,7 +47,7 @@ test('a screen cannot load without a skeleton of its own', () => {
 // --------------------------------------------------------------- 2  empty
 
 test('empty says what belongs here and offers exactly one primary action', () => {
-  const html = screen({ kind: 'empty', what: 'No students in 9-B yet', action: 'Add a student' });
+  const html = screen({ kind: 'empty', what: 'No students in 9-B yet', action: 'Add a student', onAction: () => {} });
   assert.match(html, /No students in 9-B yet/);
   assert.match(html, /Add a student/);
   // One primary. Two primaries is no primary, and the person is new here.
@@ -57,7 +57,7 @@ test('empty says what belongs here and offers exactly one primary action', () =>
 
 test('an import path is offered only where one exists, and never as the primary', () => {
   const without = renderToStaticMarkup(
-    h(EmptyState, { what: 'No students yet', action: 'Add a student' }),
+    h(EmptyState, { what: 'No students yet', action: 'Add a student', onAction: () => {} }),
   );
   assert.equal((without.match(/<button/g) ?? []).length, 1);
 
@@ -65,6 +65,7 @@ test('an import path is offered only where one exists, and never as the primary'
     h(EmptyState, {
       what: 'No students yet',
       action: 'Add a student',
+      onAction: () => {},
       importPath: 'Import from a spreadsheet',
     }),
   );

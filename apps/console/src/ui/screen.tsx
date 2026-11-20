@@ -268,7 +268,19 @@ export function EmptyPanel({
   return (
     <StateFrame kind="empty" title={what} art={art}>
       <StateActions>
-        <Button onClick={onAction}>{action}</Button>
+        {/*
+         * A button only where pressing it does something (S4-WEB-135). The
+         * fee structures' "Create one for a class and a year" was drawn with
+         * nothing to run; without an action the words are a hint instead -
+         * for somebody who cannot write, what to ask for.
+         */}
+        {onAction ? (
+          <Button onClick={onAction}>{action}</Button>
+        ) : (
+          <p className="m-0 text-body text-muted-foreground" data-part="empty-hint">
+            {action}
+          </p>
+        )}
         {importPath ? (
           <Button variant="secondary" onClick={onImport}>
             {importPath}
