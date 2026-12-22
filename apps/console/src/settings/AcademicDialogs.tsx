@@ -555,14 +555,23 @@ export function SubjectClassesDialog({
   );
 }
 
-/** The years either side of those the school has, two each way (S4-WEB-129). */
+/**
+ * The years either side of those the school has, two each way (S4-WEB-129),
+ * after any missing between them (S4-WEB-137). Adding 2024-25 beside 2026-27
+ * leaves 2025-26 inside the range, where "two past each end" never reaches it;
+ * the gap comes first because filling it is what a school that skipped one is
+ * here to do.
+ */
 export function yearsToAdd(years: readonly string[]): { value: string; before: boolean }[] {
   const starts = years.map((y) => Number(y.slice(0, 4))).filter((n) => Number.isFinite(n));
   if (!starts.length) return [];
   const label = (n: number) => `${n}-${String((n + 1) % 100).padStart(2, '0')}`;
   const low = Math.min(...starts);
   const high = Math.max(...starts);
+  const gaps: { value: string; before: boolean }[] = [];
+  for (let n = high - 1; n > low; n--) gaps.push({ value: label(n), before: true });
   return [
+    ...gaps,
     { value: label(low - 1), before: true },
     { value: label(low - 2), before: true },
     { value: label(high + 1), before: false },

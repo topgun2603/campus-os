@@ -8664,6 +8664,17 @@
         "S4-WEB-135"
       ],
       "notes": "Owner, 2026-12-22: use the Realtime Schools logo (docs/design/brand/realtime-schools-logo.svg, the owner's file with its signing metadata stripped and cropped to the art) and the tag line Learn. Grow. Lead. everywhere Campus OS is present, renaming the product to Realtime Schools. The console's sign-in, platform sign-in, rail, loader, splash and tab title, the marketing site's name, the school sites' title and powered-by line, and every visible string in the console, learn and careers that said Campus OS now say Realtime Schools. The art carries a navy cap, so on the night it sits on a white plate. Sub-brands (Campus Seller, Campus Market, Campus Careers, Learn) keep their own marks; code identifiers and package names are unchanged."
+    },
+    {
+      "id": "S4-WEB-137",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Add a year offers the years missing between the oldest and newest, so a skipped year can still be made",
+      "deps": [
+        "S4-WEB-129"
+      ],
+      "notes": "Owner, 2026-12-22: after adding a year two before 2026-27 (2024-25), the year between (2025-26) could not be added - the dialog offered only two years past each end of the range, so a gap inside it was unreachable. yearsToAdd now offers every missing year between the oldest and newest first, newest gap first, then the two before and the two after as before."
     }
   ]
 }

@@ -169,6 +169,18 @@ test('the years offered are the two before the earliest and the two after the la
   assert.deepEqual(yearsToAdd(['2099-00']).map((y) => y.value), ['2098-99', '2097-98', '2100-01', '2101-02'], 'the century turns');
 });
 
+test('a year skipped between the earliest and the latest is offered first (S4-WEB-137)', () => {
+  // The owner's case: 2024-25 copied from 2026-27, and 2025-26 out of reach.
+  const offered = yearsToAdd(['2026-27', '2024-25']);
+  assert.deepEqual(offered[0], { value: '2025-26', before: true });
+  assert.deepEqual(offered.map((y) => y.value), ['2025-26', '2023-24', '2022-23', '2027-28', '2028-29']);
+  // Several gaps, newest first; years the school has are never offered.
+  assert.deepEqual(
+    yearsToAdd(['2026-27', '2025-26', '2022-23']).map((y) => y.value),
+    ['2024-25', '2023-24', '2021-22', '2020-21', '2027-28', '2028-29'],
+  );
+});
+
 test('Add a year copies this year’s setup into the previous year, and the screen moves to it', async () => {
   const copied = [];
   const previous = { ...year(), academicYear: '2025-26', years: ['2026-27', '2025-26'] };
