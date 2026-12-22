@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MotionConfig, motion } from 'framer-motion';
 import { RouterProvider } from '@tanstack/react-router';
 import { makeRouter } from './app/router.js';
-import { TenantProvider, useHeaderTerms } from './shell/tenant-context.js';
+import { TenantProvider, termKey, useHeaderTerms } from './shell/tenant-context.js';
 import { ModulesProvider } from './shell/modules-context.js';
 import { AccentProvider, AccentScope } from './shell/accent.js';
 import { ThemeProvider } from './shell/theme.js';
@@ -204,7 +204,8 @@ function SignedIn({
   const router = useMemo(() => makeRouter(), []);
   const [branchId, setBranchId] = useState<string | null>(null);
   // The header's year, which every year picker shares (S4-WEB-131).
-  const header = useHeaderTerms(context.base.terms);
+  // Remembered across a reload, per school and person (S4-WEB-141).
+  const header = useHeaderTerms(context.base.terms, termKey(context.base.school.id, context.base.user.id));
 
   const value = {
     ...context.base,

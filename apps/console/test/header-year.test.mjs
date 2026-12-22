@@ -163,3 +163,46 @@ test('without a shell a screen keeps a year of its own, as before', async () => 
   assert.equal(pair[0], '2024-25');
   await act(async () => root.unmount());
 });
+
+test('the chosen year survives a reload, per school and person, and a year no longer offered falls back (S4-WEB-141)', async () => {
+  const { termKey } = await import('../dist-test/shell/tenant-context.js');
+  const key = termKey('school-1', 'user-1');
+  window.localStorage.removeItem(key);
+  const mountKept = (base = BASE, rememberAs = key) => {
+    const seen = {};
+    function Shell() {
+      seen.header = useHeaderTerms(base, rememberAs);
+      return null;
+    }
+    const container = doc.createElement('div');
+    doc.body.append(container);
+    const root = createRoot(container);
+    return {
+      seen,
+      render: () => act(async () => root.render(h(Shell))),
+      unmount: () => act(async () => root.unmount()).then(() => container.remove()),
+    };
+  };
+
+  const first = mountKept();
+  await first.render();
+  assert.equal(first.seen.header.term.academicYear, '2026-27', 'nothing kept yet: the newest year');
+  await act(async () => first.seen.header.setYear('2024-25'));
+  await first.unmount();
+
+  const reloaded = mountKept();
+  await reloaded.render();
+  assert.equal(reloaded.seen.header.term.academicYear, '2024-25', 'a reload opens on the year that was chosen');
+  await reloaded.unmount();
+
+  const other = mountKept(BASE, termKey('school-1', 'user-2'));
+  await other.render();
+  assert.equal(other.seen.header.term.academicYear, '2026-27', 'another person on the same machine starts from the newest');
+  await other.unmount();
+
+  const gone = mountKept(BASE.filter((t) => t.academicYear !== '2024-25'));
+  await gone.render();
+  assert.equal(gone.seen.header.term.academicYear, '2026-27', 'a year the school no longer has falls back to the newest');
+  await gone.unmount();
+  window.localStorage.removeItem(key);
+});

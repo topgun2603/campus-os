@@ -8732,6 +8732,17 @@
         "S4-WEB-136"
       ],
       "notes": "S4-WEB-136 renamed the product and changed the rail's brand to the Realtime Schools mark and name, but test/shell.test.mjs still asserted /Campus/ on the rail, so it failed on main. It now asserts the rail carries the Realtime Schools name and mark, and still not the school's own name."
+    },
+    {
+      "id": "S4-WEB-141",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "The header's year survives a reload, so a published timetable is still there after a refresh",
+      "deps": [
+        "S4-WEB-131"
+      ],
+      "notes": "Owner, 2026-12-22: KR School published a 2023-24 timetable, refreshed, and the timetable page was empty. Nothing was lost - the 1,806 lessons were saved - but the header's chosen year lived only in React state, so a reload fell back to the newest year (2026-27), which has no timetable. The chosen year is now remembered in localStorage per school and person, and restored on reload when that year is still one of the school's; otherwise the newest year as before."
     }
   ]
 }

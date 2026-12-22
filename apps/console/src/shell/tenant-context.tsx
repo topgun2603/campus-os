@@ -120,16 +120,53 @@ export function termsWithYears(terms: readonly Term[], added: readonly string[])
   return [...terms, ...extra].sort((a, b) => b.academicYear.localeCompare(a.academicYear));
 }
 
+/*
+ * The chosen term, kept across a reload (S4-WEB-141). A school working on
+ * 2023-24 published its timetable, refreshed, and found the page empty: the
+ * header had fallen back to the newest year. Storage that cannot throw, as in
+ * auth/session.ts - a private window simply forgets.
+ */
+function rememberedTerm(key: string | undefined): string | null {
+  if (!key) return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function rememberTerm(key: string | undefined, termId: string | null): void {
+  if (!key) return;
+  try {
+    if (termId === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, termId);
+  } catch {
+    // Nothing to do: the choice lasts until the tab reloads.
+  }
+}
+
+/** Where a person's chosen term is kept: one per school and person, so a shared machine does not mix them. */
+export const termKey = (schoolId: string, userId: string) => `campus-os:term:${schoolId}:${userId}`;
+
 /**
  * The header's term state for the signed-in shell: which term is chosen, the
  * terms to choose from, and `setYear` for a screen to choose by year. The
  * shell spreads this into the context; it is here rather than in main.tsx so
- * a test can hold the same state the console does.
+ * a test can hold the same state the console does. With `rememberAs`, the
+ * choice survives a reload while it is still one of the school's terms;
+ * otherwise the newest term, as before.
  */
 export function useHeaderTerms(
   base: readonly Term[],
+  rememberAs?: string,
 ): Pick<TenantContextValue, 'terms' | 'term' | 'setTerm'> & { setYear: (academicYear: string) => void } {
-  const [termId, setTermId] = useState<string | null>(base[0]?.id ?? null);
+  const [termId, setTermId] = useState<string | null>(() => {
+    const kept = rememberedTerm(rememberAs);
+    // A year a screen chose by name is kept under the year itself, so it is matched by year too.
+    const found = kept ? (base.find((t) => t.id === kept) ?? base.find((t) => t.academicYear === kept)) : undefined;
+    return found?.id ?? base[0]?.id ?? null;
+  });
+  useEffect(() => rememberTerm(rememberAs, termId), [rememberAs, termId]);
   const [added, setAdded] = useState<string[]>([]);
   const terms = useMemo(() => termsWithYears(base, added), [base, added]);
   const setYear = useCallback(
