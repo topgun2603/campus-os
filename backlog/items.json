@@ -8778,6 +8778,15 @@
         "S4-API-125"
       ],
       "notes": "Owner, 2026-12-22: 'we need Quarterly Exams as well'. Tamil Nadu schools close their three terms with the Quarterly, Half-yearly and Annual exams, but exam kinds stopped at unit test, periodic test, half-yearly, annual, pre-board and other, so the first term's exam had to be called half-yearly or other. 'quarterly' joins the kinds in the database checks (exam_plan, exam, assessment_component), the API's EXAM_KINDS and the exam and plan contracts, the exam planner and the assessment scheme screen, with English, Hindi and Tamil names. Nothing existing changes kind."
+    },
+    {
+      "id": "S4-WEB-143",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Staff leave is filtered by date and paginated, in the API and on the Leave tab",
+      "deps": [],
+      "notes": "Owner, 2026-12-22: 'staff and payroll the leaves are looking like a long list.. it should be filtered by date and paginated'. With a year of leave for 70 staff (500 requests) GET /v1/staff/leave returned every request in one array and the Leave tab rendered every card. The endpoint now takes from and to (a request is in range when any of its days is) with page and pageSize, and answers a page with the total. The Leave tab gets a From/To day range beside its status pills and the shared pager. The HR header's counts read totals (pending; approved and covering today) instead of fetching every request, and the dashboard's waiting panel reads the first page."
     }
   ]
 }

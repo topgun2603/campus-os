@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 467 items, 826.8000000000001 engineer-days
+Weeks 15-22 - 468 items, 827.3000000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -834,3 +834,4 @@ Weeks 15-22 - 467 items, 826.8000000000001 engineer-days
 | `S4-WEB-142` | WEB | 0.25 | The timetable page keeps its campus picker in view and remembers the campus, so an empty campus is never a dead end | S4-WEB-141 |
 | `S4-API-125` | API | 0.25 | Assessment presets cover every stage: pre-primary, classes 1-5, CBSE 80 + 20, and classes 11-12 with practicals | S4-API-107 |
 | `S4-API-126` | API | 0.5 | Quarterly is an exam kind, so a Tamil Nadu year of Quarterly, Half-yearly and Annual can be planned and counted | S4-API-105, S4-API-107, S4-API-125 |
+| `S4-WEB-143` | WEB | 0.5 | Staff leave is filtered by date and paginated, in the API and on the Leave tab | - |

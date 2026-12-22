@@ -396,12 +396,12 @@ test('a staff id that is not a uuid is a 400, not a 500', async () => {
 test('a campus clerk lists their own campus’s leave and nobody else’s', async () => {
   const mine = await get('staff/leave', 'clerk');
   assert.equal(mine.status, 200);
-  const ids = mine.body.map((l) => l.id);
+  const ids = mine.body.items.map((l) => l.id);
   assert.ok(ids.includes(id.meeraLeave));
   assert.equal(ids.includes(id.raviLeave), false, 'another campus’s leave is listed');
 
   const everybody = await get('staff/leave', 'principal');
-  const all = everybody.body.map((l) => l.id);
+  const all = everybody.body.items.map((l) => l.id);
   assert.ok(all.includes(id.meeraLeave) && all.includes(id.raviLeave));
   assert.equal(all.includes(id.outsiderLeave), false);
 });
@@ -415,7 +415,7 @@ test('naming somebody out of reach in the leave filter is refused, not answered 
   );
   const own = await get(`staff/leave?staffId=${id.meera}`, 'clerk');
   assert.equal(own.status, 200);
-  assert.deepEqual(own.body.map((l) => l.id), [id.meeraLeave]);
+  assert.deepEqual(own.body.items.map((l) => l.id), [id.meeraLeave]);
 });
 
 test('a campus clerk cannot ask for leave on behalf of another campus', async () => {
@@ -677,7 +677,8 @@ test('a grant narrowed to sections reaches no staff, not even its own record', a
   const register = await get('staff', 'scoped');
   assert.equal(register.status, 200);
   assert.equal(register.body.total, 0);
-  assert.deepEqual((await get('staff/leave', 'scoped')).body, []);
+  assert.deepEqual((await get('staff/leave', 'scoped')).body.items, []);
+  assert.equal((await get('staff/leave', 'scoped')).body.total, 0);
   assert.deepEqual((await get('staff/payroll', 'scoped')).body, []);
   assert.equal((await get(`staff/payroll/${id.mainRun}`, 'scoped')).status, 403);
 });

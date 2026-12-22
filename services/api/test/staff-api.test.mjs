@@ -396,7 +396,7 @@ test('leave is counted inclusively, the way a person says it', async () => {
   id.leave = body.id;
 
   const listed = await get('staff/leave', 'bursar');
-  const row = listed.body.find((l) => l.id === id.leave);
+  const row = listed.body.items.find((l) => l.id === id.leave);
   // The fourth to the sixth is three days, not two.
   assert.equal(row.days, 3);
   assert.equal(row.status, 'pending');
@@ -467,6 +467,41 @@ test('another person may be away on the same days', async () => {
     status: 'approved',
   });
   assert.equal(decided.status, 201);
+});
+
+test('leave is filtered by any day in the range, and paged with a total', async () => {
+  // Meera's 4-6 May is approved, the 6-8 May overlap was refused and is pending,
+  // the 5 May one was rejected; Ravi is away 4-6 May.
+  const onSixth = await get('staff/leave?from=2026-05-06&to=2026-05-06', 'bursar');
+  assert.equal(onSixth.status, 200);
+  // A request is in range when any of its days is: 4-6, 6-8 and Ravi's 4-6 touch the sixth; 5-5 does not.
+  assert.equal(onSixth.body.total, 3);
+  assert.ok(onSixth.body.items.every((l) => l.startsOn <= '2026-05-06' && l.endsOn >= '2026-05-06'));
+
+  const afterMay = await get('staff/leave?from=2026-05-07', 'bursar');
+  assert.ok(afterMay.body.items.every((l) => l.endsOn >= '2026-05-07'));
+  assert.ok(afterMay.body.items.some((l) => l.startsOn === '2026-05-06' && l.endsOn === '2026-05-08'));
+
+  const first = await get('staff/leave?pageSize=2', 'bursar');
+  const second = await get('staff/leave?pageSize=2&page=2', 'bursar');
+  assert.equal(first.body.items.length, 2);
+  assert.equal(first.body.pageSize, 2);
+  assert.equal(second.body.page, 2);
+  assert.equal(first.body.total, second.body.total);
+  assert.ok(first.body.total >= 4);
+  const overlap = second.body.items.filter((l) => first.body.items.some((f) => f.id === l.id));
+  assert.equal(overlap.length, 0, 'page two repeats page one');
+
+  // Past the last page: nothing to show, but the total still says how many there are.
+  const beyond = await get('staff/leave?pageSize=2&page=999', 'bursar');
+  assert.deepEqual(beyond.body.items, []);
+  assert.equal(beyond.body.total, first.body.total);
+});
+
+test('a malformed leave range or page size is a 400', async () => {
+  assert.equal((await get('staff/leave?from=yesterday', 'bursar')).status, 400);
+  assert.equal((await get('staff/leave?pageSize=500', 'bursar')).status, 400);
+  assert.equal((await get('staff/leave?page=0', 'bursar')).status, 400);
 });
 
 test('deciding leave needs write access', async () => {

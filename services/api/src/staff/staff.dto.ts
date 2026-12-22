@@ -517,6 +517,36 @@ export class LeaveQuery {
   @IsOptional()
   @IsUUID()
   staffId?: string;
+
+  /*
+   * A day range, and a request is in it when any of its days is: leave from
+   * the 30th to the 2nd belongs to both months, so asking about either finds
+   * it. Both ends inclusive, the way the dates on the request are.
+   */
+  @ApiPropertyOptional({ example: '2026-05-01', description: 'Leave with any day on or after this one.' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  from?: string;
+
+  @ApiPropertyOptional({ example: '2026-05-31', description: 'Leave with any day on or before this one.' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  to?: string;
+
+  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 25, maximum: 200 })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  pageSize?: number;
 }
 
 export class LeaveRequest {
@@ -564,6 +594,20 @@ export class LeaveRequest {
     description: 'Decision responses only: covers still assigned to a person, left for a human to unwind.',
   })
   coversStillAssigned?: number;
+}
+
+export class LeavePage {
+  @ApiProperty({ type: () => [LeaveRequest] })
+  items!: LeaveRequest[];
+
+  @ApiProperty({ example: 1 })
+  page!: number;
+
+  @ApiProperty({ example: 25 })
+  pageSize!: number;
+
+  @ApiProperty({ example: 42, description: 'Every request that matched, across all pages.' })
+  total!: number;
 }
 
 export class RequestLeave {

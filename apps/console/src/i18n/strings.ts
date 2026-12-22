@@ -1521,6 +1521,12 @@ export interface Strings {
     rejectReason: string;
     noLeaveTitle: string;
     noLeaveTitleAll: string;
+    leaveFrom: string;
+    leaveTo: string;
+    leaveDateRange: string;
+    clearLeaveDates: string;
+    noLeaveInDatesTitle: string;
+    noLeaveInDates: string;
     colMonth: string;
     colStaffCount: string;
     colRunStatus: string;
@@ -7725,6 +7731,12 @@ const en: Strings = {
     rejectReason: 'Reason, shown with the decision',
     noLeaveTitle: 'Nothing is waiting on you',
     noLeaveTitleAll: 'No leave requests',
+    leaveFrom: 'From',
+    leaveTo: 'To',
+    leaveDateRange: 'Leave dates',
+    clearLeaveDates: 'Clear dates',
+    noLeaveInDatesTitle: 'No leave on these dates',
+    noLeaveInDates: 'Nobody is away between these dates. Pick other dates or clear them.',
     colMonth: 'Month',
     colStaffCount: 'Staff',
     colRunStatus: 'Status',
@@ -14920,6 +14932,12 @@ const hi: Strings = {
     rejectReason: 'कारण, निर्णय के साथ दिखेगा',
     noLeaveTitle: 'आपके पास कुछ लंबित नहीं है',
     noLeaveTitleAll: 'कोई छुट्टी अनुरोध नहीं',
+    leaveFrom: 'से',
+    leaveTo: 'तक',
+    leaveDateRange: 'छुट्टी की तारीखें',
+    clearLeaveDates: 'तारीखें हटाएँ',
+    noLeaveInDatesTitle: 'इन तारीखों में कोई छुट्टी नहीं',
+    noLeaveInDates: 'इन तारीखों के बीच कोई छुट्टी पर नहीं है। दूसरी तारीखें चुनें या उन्हें हटाएँ।',
     colMonth: 'माह',
     colStaffCount: 'स्टाफ़',
     colRunStatus: 'स्थिति',
@@ -22085,6 +22103,12 @@ const ta: TamilOf<Strings> = {
     rejectReason: 'காரணம், முடிவுடன் காட்டப்படும்',
     noLeaveTitle: 'உங்களுக்காக எதுவும் காத்திருக்கவில்லை',
     noLeaveTitleAll: 'விடுப்புக் கோரிக்கைகள் இல்லை',
+    leaveFrom: 'இருந்து',
+    leaveTo: 'வரை',
+    leaveDateRange: 'விடுப்புத் தேதிகள்',
+    clearLeaveDates: 'தேதிகளை நீக்கு',
+    noLeaveInDatesTitle: 'இந்தத் தேதிகளில் விடுப்பு இல்லை',
+    noLeaveInDates: 'இந்தத் தேதிகளுக்கு இடையில் யாரும் விடுப்பில் இல்லை. வேறு தேதிகளைத் தேர்ந்தெடுக்கவும் அல்லது அவற்றை நீக்கவும்.',
     colMonth: 'மாதம்',
     colStaffCount: 'பணியாளர்கள்',
     colRunStatus: 'நிலை',

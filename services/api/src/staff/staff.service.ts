@@ -21,6 +21,7 @@ import type {
   CreateStaff,
   LeaveDecision,
   LeaveQuery,
+  LeavePage,
   LeaveRequest,
   LeaveType,
   SalaryComponent,
@@ -1164,16 +1165,33 @@ export class StaffService {
 
   // --------------------------------------------------------------- leave
 
-  async leave(tenantId: string, userId: string, query: LeaveQuery): Promise<LeaveRequest[]> {
+  async leave(tenantId: string, userId: string, query: LeaveQuery, onlyId?: string): Promise<LeavePage> {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 25;
     const params: unknown[] = [];
     const clauses: string[] = [];
     // Whose leave: the campuses whose staff this person reaches, the same
     // rule as the register.
     const reach = await this.scope.staffScope(tenantId, userId);
     if (!reach.everyone) {
-      if (!reach.branchIds.length) return [];
+      if (!reach.branchIds.length) return { items: [], page, pageSize, total: 0 };
       params.push(reach.branchIds);
       clauses.push(`s.branch_id = ANY($${params.length}::uuid[])`);
+    }
+    // One request, read back after a decision, under the same reach rule.
+    if (onlyId) {
+      params.push(onlyId);
+      clauses.push(`l.id = $${params.length}::uuid`);
+    }
+    // Any day of the request inside the range: it ends on or after from and
+    // starts on or before to.
+    if (query.from) {
+      params.push(query.from);
+      clauses.push(`l.ends_on >= $${params.length}::date`);
+    }
+    if (query.to) {
+      params.push(query.to);
+      clauses.push(`l.starts_on <= $${params.length}::date`);
     }
     if (query.status) {
       params.push(query.status);
@@ -1186,6 +1204,11 @@ export class StaffService {
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
 
     return this.db.withTenant(tenantId, async (client) => {
+      // Counted on its own, so a page past the last still says how many there are.
+      const counted = await client.query<{ total: string }>(
+        `SELECT count(*) AS total FROM leave_request l JOIN staff s ON s.id = l.staff_id ${where}`,
+        params,
+      );
       const { rows } = await client.query<LeaveRow>(
         `SELECT l.id, l.staff_id, s.full_name, t.name AS leave_type,
                 l.starts_on::text, l.ends_on::text, l.days, l.status, l.reason, l.decision_note
@@ -1193,10 +1216,11 @@ export class StaffService {
            JOIN staff s ON s.id = l.staff_id
            JOIN leave_type t ON t.id = l.leave_type_id
            ${where}
-          ORDER BY l.starts_on DESC, l.id`,
+          ORDER BY l.starts_on DESC, l.id
+          LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
         params,
       );
-      return rows.map(toLeave);
+      return { items: rows.map(toLeave), page, pageSize, total: Number(counted.rows[0]?.total ?? 0) };
     });
   }
 
@@ -1332,9 +1356,7 @@ export class StaffService {
       });
     });
 
-    const [row] = await this.leave(tenantId, userId, { staffId: undefined, status: undefined }).then(
-      (all) => all.filter((l) => l.id === id),
-    );
+    const [row] = (await this.leave(tenantId, userId, {}, id)).items;
     if (!row) throw new NotFoundException('No such leave request.');
     return {
       ...row,

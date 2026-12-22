@@ -22,6 +22,8 @@ import type { Column, ScreenStatus } from '../components/index.js';
 import {
   Avatar,
   Badge,
+  DatePicker,
+  Pagination,
   Button,
   Card,
   Dialog,
@@ -60,7 +62,7 @@ import { useModules } from '../shell/modules-context.js';
 import { SalaryComponents } from './SalaryComponents.js';
 import { ImportStaff } from './ImportStaff.js';
 import { DraftEveryone } from './PayrollDraft.js';
-import { useStrings } from '../i18n/context.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { rupees } from '../money.js';
 import { StaffError } from './staff.source.js';
@@ -69,6 +71,7 @@ import { DeleteStaffDialog, MarkStatusDialog } from './StaffForms.js';
 import { StaffDialog } from './StaffDialog.js';
 import { StudentPhoto } from '../students/StudentPhoto.js';
 import type {
+  LeavePage,
   LeaveRequest,
   LeaveStatus,
   LeaveVerdict,
@@ -150,18 +153,17 @@ function useOverview(source: StaffSource): { overview: Overview; loaded: boolean
     Promise.all([
       orNull(source.register({ branchId: branch?.id, pageSize: 1 })),
       orNull(source.register({ branchId: branch?.id, status: 'active', pageSize: 1 })),
-      orNull(source.leave('pending')),
-      orNull(source.leave('approved')),
+      // Counts, not lists: a page of one carries the total.
+      orNull(source.leave({ status: 'pending', pageSize: 1 })),
+      orNull(source.leave({ status: 'approved', from: today, to: today, pageSize: 1 })),
       orNull(source.runs(branch?.id)),
     ]).then(([all, active, pending, approved, runs]) => {
       if (mine !== token.current) return;
       setOverview({
         total: all?.total ?? null,
         active: active?.total ?? null,
-        leaveWaiting: pending ? pending.length : null,
-        onLeaveToday: approved
-          ? approved.filter((r) => r.startsOn <= today && r.endsOn >= today).length
-          : null,
+        leaveWaiting: pending ? pending.total : null,
+        onLeaveToday: approved ? approved.total : null,
         lastRun: runs?.[0] ?? null,
         runsNeedingAction: runs ? runs.filter((r) => r.status === 'draft' || r.status === 'approved').length : null,
       });
@@ -1483,25 +1485,48 @@ type LeaveState =
   /** A 403: the person is on a campus this role does not cover. */
   | { kind: 'outOfReach' };
 
+/** Cards are taller than table rows, so a page holds fewer. */
+export const LEAVE_PAGE_SIZES = [10, 25, 50] as const;
+
 function Leave({ source, onChanged }: { source: StaffSource; onChanged: () => void }) {
   const { user } = useTenant();
   const t = useStrings();
-  const [status, setStatus] = useState<LeaveStatus | null>('pending');
-  const [list, setList] = useState<LeaveRequest[] | null>(null);
+  const locale = useLanguage()?.locale ?? 'en';
+  const [status, setStatusOnly] = useState<LeaveStatus | null>('pending');
+  // Leave with any day between from and to; empty means no bound.
+  const [range, setRangeOnly] = useState<{ from: string; to: string }>({ from: '', to: '' });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(LEAVE_PAGE_SIZES[0]);
+  const [list, setList] = useState<LeavePage | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [states, setStates] = useState<Record<string, LeaveState>>({});
+  // A filter that changes what matches starts again from the first page.
+  const setStatus = (next: LeaveStatus | null) => {
+    setStatusOnly(next);
+    setPage(1);
+  };
+  const setRange = (next: { from: string; to: string }) => {
+    setRangeOnly(next);
+    setPage(1);
+  };
+  const dated = Boolean(range.from || range.to);
 
   const load = useCallback(() => {
     setFailure(null);
     setStates({});
     source
-      .leave(status ?? undefined)
-      .then(setList)
+      .leave({ status: status ?? undefined, from: range.from, to: range.to, page, pageSize })
+      .then((got) => {
+        // Deciding the last request on a page leaves it empty: step back onto one that exists.
+        const last = Math.max(1, Math.ceil(got.total / got.pageSize));
+        if (!got.items.length && got.page > last) setPage(last);
+        else setList(got);
+      })
       .catch((error: unknown) => {
         setList(null);
         setFailure(error instanceof StaffError ? error.status : 0);
       });
-  }, [source, status]);
+  }, [source, status, range.from, range.to, page, pageSize]);
 
   useEffect(load, [load]);
 
@@ -1516,8 +1541,8 @@ function Leave({ source, onChanged }: { source: StaffSource; onChanged: () => vo
           if (!current) return current;
           // Leaving the Waiting filter: a decided request is no longer in it.
           return status === 'pending'
-            ? current.filter((r) => r.id !== updated.id)
-            : current.map((r) => (r.id === updated.id ? updated : r));
+            ? { ...current, items: current.items.filter((r) => r.id !== updated.id), total: current.total - 1 }
+            : { ...current, items: current.items.map((r) => (r.id === updated.id ? updated : r)) };
         });
         set(request.id, { kind: 'idle' });
         onChanged();
@@ -1541,7 +1566,7 @@ function Leave({ source, onChanged }: { source: StaffSource; onChanged: () => vo
 
   const screenStatus = panelStatus({
     t,
-    data: list,
+    data: list ? list.items : null,
     failure,
     roles: user.roles,
     onRetry: load,
@@ -1562,6 +1587,7 @@ function Leave({ source, onChanged }: { source: StaffSource; onChanged: () => vo
 
   return (
     <section aria-label={t.hr.tabLeave} className="flex flex-col gap-[var(--cos-space-base)]">
+      <div className="flex flex-wrap items-center gap-3" data-part="leave-filters">
       <div
         className="inline-flex w-fit gap-1 rounded-pill border border-border bg-card p-1 shadow-card"
         role="group"
@@ -1585,14 +1611,50 @@ function Leave({ source, onChanged }: { source: StaffSource; onChanged: () => vo
           </button>
         ))}
       </div>
+        <span className="flex flex-wrap items-center gap-2" role="group" aria-label={t.hr.leaveDateRange} data-part="leave-dates">
+          <DatePicker
+            className="w-40"
+            label={t.hr.leaveFrom}
+            placeholder={t.hr.leaveFrom}
+            locale={locale}
+            value={range.from}
+            clearLabel={t.hr.clearLeaveDates}
+            onChange={(from) => setRange({ from, to: from && range.to && from > range.to ? '' : range.to })}
+          />
+          <DatePicker
+            className="w-40"
+            label={t.hr.leaveTo}
+            placeholder={t.hr.leaveTo}
+            locale={locale}
+            value={range.to}
+            clearLabel={t.hr.clearLeaveDates}
+            {...(range.from ? { min: range.from } : {})}
+            onChange={(to) => setRange({ ...range, to })}
+          />
+          {dated ? (
+            <Button variant="ghost" size="sm" data-part="clear-dates" onClick={() => setRange({ from: '', to: '' })}>
+              {t.hr.clearLeaveDates}
+            </Button>
+          ) : null}
+        </span>
+      </div>
 
       {screenStatus.kind === 'empty' ? (
-        <EmptyState
-          tint={status === 'pending' ? 'green' : 'blue'}
-          icon={<CalendarDays />}
-          title={status === 'pending' ? t.hr.noLeaveTitle : t.hr.noLeaveTitleAll}
-          line={status === 'pending' ? t.hr.noLeavePending : t.hr.noLeaveAtAll}
-        />
+        dated ? (
+          <EmptyState
+            tint="blue"
+            icon={<CalendarDays />}
+            title={t.hr.noLeaveInDatesTitle}
+            line={t.hr.noLeaveInDates}
+          />
+        ) : (
+          <EmptyState
+            tint={status === 'pending' ? 'green' : 'blue'}
+            icon={<CalendarDays />}
+            title={status === 'pending' ? t.hr.noLeaveTitle : t.hr.noLeaveTitleAll}
+            line={status === 'pending' ? t.hr.noLeavePending : t.hr.noLeaveAtAll}
+          />
+        )
       ) : (
         <Screen
           status={screenStatus}
@@ -1606,8 +1668,8 @@ function Leave({ source, onChanged }: { source: StaffSource; onChanged: () => vo
             </div>
           }
         >
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {(list ?? []).map((request) => (
+          <ul className="m-0 flex list-none flex-col gap-3 p-0" data-part="leave-list">
+            {(list?.items ?? []).map((request) => (
               <li key={request.id}>
                 <LeaveRow
                   request={request}
@@ -1624,6 +1686,25 @@ function Leave({ source, onChanged }: { source: StaffSource; onChanged: () => vo
               </li>
             ))}
           </ul>
+          {list && list.total > LEAVE_PAGE_SIZES[0] ? (
+            <div data-part="leave-pager">
+              <Pagination
+                shown={list.items.length}
+                pager={{
+                  kind: 'pages',
+                  page: list.page,
+                  pageSize,
+                  total: list.total,
+                  onPage: setPage,
+                  onPageSize: (size: number) => {
+                    setPageSize(size);
+                    setPage(1);
+                  },
+                  sizes: LEAVE_PAGE_SIZES,
+                }}
+              />
+            </div>
+          ) : null}
         </Screen>
       )}
     </section>

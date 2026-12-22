@@ -39,6 +39,7 @@ import {
   UpdateStaff,
   LeaveDecision,
   LeaveQuery,
+  LeavePage,
   LeaveRequest,
   LeaveType,
   SalaryComponent,
@@ -436,14 +437,15 @@ export class StaffController {
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listLeave',
-    summary: 'Leave requests, newest first',
+    summary: 'Leave requests, newest first, a page at a time',
     description:
       'Narrowed to the campuses whose staff the caller reaches. Naming one person with ' +
-      'staffId asks about them, and somebody out of reach is a 403 rather than an empty list.',
+      'staffId asks about them, and somebody out of reach is a 403 rather than an empty list. ' +
+      'from and to keep the requests with any day in that range; total counts every match.',
   })
-  @ApiOkResponse({ type: [LeaveRequest] })
+  @ApiOkResponse({ type: LeavePage })
   @ApiForbiddenResponse({ description: OUT_OF_REACH })
-  leave(@Query() query: LeaveQuery, @Req() request: Request): Promise<LeaveRequest[]> {
+  leave(@Query() query: LeaveQuery, @Req() request: Request): Promise<LeavePage> {
     const { tenantId, userId } = who(request);
     return this.staff.leave(tenantId, userId, query);
   }

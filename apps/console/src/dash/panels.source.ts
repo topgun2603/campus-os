@@ -64,9 +64,10 @@ export function apiPanelSource(client: ApiClient): PanelSource {
       return data;
     },
     async pendingLeave() {
+      // The first page is what the panel has room for; the HR tab has the rest.
       const { data, response } = await client.GET('/v1/staff/leave', { params: { query: { status: 'pending' } } });
       if (!response.ok || !data) throw new PanelError(response.status, '/v1/staff/leave');
-      return data;
+      return data.items;
     },
     async draftPayroll() {
       const { data, response } = await client.GET('/v1/staff/payroll', { params: { query: {} } });

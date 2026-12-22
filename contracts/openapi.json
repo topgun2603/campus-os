@@ -27899,6 +27899,36 @@
         ],
         "type": "object"
       },
+      "LeavePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LeaveRequest"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 25,
+            "type": "number"
+          },
+          "total": {
+            "description": "Every request that matched, across all pages.",
+            "example": 42,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
       "LeaveRequest": {
         "properties": {
           "coversRaised": {
@@ -97760,7 +97790,7 @@
     },
     "/v1/staff/leave": {
       "get": {
-        "description": "Narrowed to the campuses whose staff the caller reaches. Naming one person with staffId asks about them, and somebody out of reach is a 403 rather than an empty list.",
+        "description": "Narrowed to the campuses whose staff the caller reaches. Naming one person with staffId asks about them, and somebody out of reach is a 403 rather than an empty list. from and to keep the requests with any day in that range; total counts every match.",
         "operationId": "listLeave",
         "parameters": [
           {
@@ -97785,6 +97815,47 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Leave with any day on or after this one.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Leave with any day on or before this one.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-05-31",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -97792,10 +97863,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/LeaveRequest"
-                  },
-                  "type": "array"
+                  "$ref": "#/components/schemas/LeavePage"
                 }
               }
             },
@@ -97810,7 +97878,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Leave requests, newest first",
+        "summary": "Leave requests, newest first, a page at a time",
         "tags": [
           "staff"
         ]

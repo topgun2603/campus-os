@@ -14,6 +14,7 @@ export type PayrollRun = components['schemas']['PayrollRun'];
 export type PayrollRunDetail = components['schemas']['PayrollRunDetail'];
 export type Payslip = components['schemas']['Payslip'];
 export type LeaveRequest = components['schemas']['LeaveRequest'];
+export type LeavePage = components['schemas']['LeavePage'];
 export type LeaveType = components['schemas']['LeaveType'];
 export type SalaryComponent = components['schemas']['SalaryComponent'];
 export type SalaryComponentView = components['schemas']['SalaryComponentView'];
@@ -74,6 +75,15 @@ export type StaffSort = NonNullable<
 export type RunVerdict = 'approved' | 'paid' | 'cancelled';
 export type LeaveVerdict = 'approved' | 'rejected';
 
+/** What the Leave tab asks for. Days are YYYY-MM-DD, both ends inclusive. */
+export interface LeaveFilter {
+  status?: LeaveStatus | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  page?: number | undefined;
+  pageSize?: number | undefined;
+}
+
 export interface StaffSource {
   register(query: StaffQuery): Promise<StaffPage>;
   /** Adds somebody to the register (S3-API-61 reuses POST /v1/staff). Answers with the new id. */
@@ -118,7 +128,8 @@ export interface StaffSource {
     lines: { componentId: string; amountPaise: number }[],
     lopDays?: number,
   ): Promise<PayrollRunDetail>;
-  leave(status?: LeaveStatus): Promise<LeaveRequest[]>;
+  /** A page of leave, newest first; a request is in from-to when any of its days is. */
+  leave(query?: LeaveFilter): Promise<LeavePage>;
   decideLeave(id: string, status: LeaveVerdict, note?: string): Promise<LeaveRequest>;
   components(): Promise<SalaryComponent[]>;
   /**
@@ -310,10 +321,10 @@ export function apiStaffSource(client: ApiClient): StaffSource {
       return ok(r.data, r.response);
     },
 
-    async leave(status) {
-      const r = await client.GET('/v1/staff/leave', {
-        params: { query: { ...(status ? { status } : {}) } },
-      });
+    async leave(query = {}) {
+      // Only what was given: an empty from would be a 400, not "any day".
+      const given = Object.fromEntries(Object.entries(query).filter(([, v]) => v !== undefined && v !== ''));
+      const r = await client.GET('/v1/staff/leave', { params: { query: given } });
       return ok(r.data, r.response);
     },
 
