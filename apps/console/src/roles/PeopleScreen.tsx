@@ -764,6 +764,13 @@ function useRoles(source: PeopleSource) {
 
 const newDraft = (campusId: string): ReachDraft => ({ mode: 'whole', campusId, classIds: [] });
 
+/** Once the reach section has opened, bring it into view in the dialog's body. */
+function revealReach(this: void, definition: unknown) {
+  if (typeof definition !== 'object' || definition === null || !('height' in definition) || definition.height !== 'auto') return;
+  const section = document.querySelector('[data-part="reach-section"]');
+  if (section && typeof section.scrollIntoView === 'function') section.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
 function DialogFrame({
   title,
   lead,
@@ -781,7 +788,11 @@ function DialogFrame({
         <DialogTitle className="text-[20px] font-extrabold tracking-tight">{title}</DialogTitle>
         <DialogDescription>{lead}</DialogDescription>
       </DialogHeader>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-6">{children}</div>
+      {/* Children keep their height: a section that clips its overflow would
+          otherwise shrink to the room left instead of letting the body scroll. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-6 [&>*]:shrink-0" data-part="dialog-body">
+        {children}
+      </div>
       <DialogFooter className="border-t border-border px-6 py-4">{footer}</DialogFooter>
     </>
   );
@@ -1032,7 +1043,7 @@ function AddLoginForm({
       </section>
       <AnimatePresence initial={false}>
         {roleChosen ? (
-          <motion.section key="reach" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-2 overflow-hidden">
+          <motion.section key="reach" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} onAnimationComplete={revealReach} className="flex flex-col gap-2 overflow-hidden" data-part="reach-section">
             <h3 className="m-0 text-body font-medium text-[var(--cos-color-text-secondary)]">{t.reachLabel}</h3>
             <ReachPicker draft={draft} onChange={setDraft} classes={classes} t={t} />
           </motion.section>

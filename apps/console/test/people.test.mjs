@@ -311,6 +311,34 @@ async function openAdd(view) {
   await settle();
 }
 
+test('S4-WEB-144: picking a role opens "Where it applies" whole, scrolled into view in a body that scrolls', async () => {
+  const f = fake();
+  const view = await mount(f.source);
+  await openAdd(view);
+  const body = d('[data-dialog] [data-part="dialog-body"]');
+  assert.ok(body, 'the dialog has a scrolling body');
+  // A child that clips its overflow must not shrink to the room left: the body scrolls instead.
+  assert.match(body.className, /overflow-y-auto/);
+  assert.match(body.className, /\[&>\*\]:shrink-0/);
+  const seen = [];
+  const original = window.HTMLElement.prototype.scrollIntoView;
+  window.HTMLElement.prototype.scrollIntoView = function (options) { seen.push({ part: this.getAttribute('data-part'), options }); };
+  try {
+    await click(d('[data-role-card="teacher"]'));
+    await settle(800);
+    const section = d('[data-part="reach-section"]');
+    assert.ok(section, 'the reach section opens');
+    assert.equal(section.parentElement, body, 'it sits directly in the scrolling body');
+    assert.ok(section.querySelector('[data-reach="campus"]'), 'its choices are inside it');
+    assert.deepEqual(seen.filter((x) => x.part === 'reach-section').map((x) => x.options.block), ['nearest']);
+  } finally {
+    window.HTMLElement.prototype.scrollIntoView = original;
+  }
+  await click(d('[data-part="cancel"]'));
+  await settle();
+  await view.unmount();
+});
+
 test('add a login: a name and a phone or an email are required before anything is sent', async () => {
   const f = fake();
   const view = await mount(f.source);

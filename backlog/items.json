@@ -8879,6 +8879,15 @@
         "S4-WEB-03"
       ],
       "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. A Reports tab with the date range and the figures, an overdue CSV download, and a Stock check tab: start, scan or type accession numbers with each seen at once, the missing list, and close with or without recording the missing as lost."
+    },
+    {
+      "id": "S4-WEB-144",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "The people dialogs scroll their body instead of squeezing the reach picker",
+      "deps": [],
+      "notes": "Owner, 2026-12-22, screenshot of Add a login: 'this drop down hides the button'. Picking a first role opens 'Where it applies', an animated section with overflow hidden. As a flex child of the dialog body it shrank to the room left rather than making the body scroll, so its choices were cut off under the footer. The dialog body's children no longer shrink, and the section scrolls itself into view once it has opened."
     }
   ]
 }

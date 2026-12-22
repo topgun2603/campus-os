@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 476 items, 840.3000000000001 engineer-days
+Weeks 15-22 - 477 items, 840.5500000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -843,3 +843,4 @@ Weeks 15-22 - 476 items, 840.3000000000001 engineer-days
 | `S4-MOB-50` | MOB | 1.5 | Library books in the student and parent apps: held, due, fines and history | S4-API-129 |
 | `S4-API-130` | API | 2 | Library reports and a stock check: circulation, most borrowed, overdue export, and finding missing copies | S4-API-01 |
 | `S4-WEB-147` | WEB | 1.5 | Library reports and stock check in the console | S4-API-130, S4-WEB-03 |
+| `S4-WEB-144` | WEB | 0.25 | The people dialogs scroll their body instead of squeezing the reach picker | - |
