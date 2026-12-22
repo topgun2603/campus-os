@@ -8787,6 +8787,98 @@
       "title": "Staff leave is filtered by date and paginated, in the API and on the Leave tab",
       "deps": [],
       "notes": "Owner, 2026-12-22: 'staff and payroll the leaves are looking like a long list.. it should be filtered by date and paginated'. With a year of leave for 70 staff (500 requests) GET /v1/staff/leave returned every request in one array and the Leave tab rendered every card. The endpoint now takes from and to (a request is in range when any of its days is) with page and pageSize, and answers a page with the total. The Leave tab gets a From/To day range beside its status pills and the shared pager. The HR header's counts read totals (pending; approved and covering today) instead of fetching every request, and the dashboard's waiting panel reads the first page."
+    },
+    {
+      "id": "S4-API-127",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Library catalogue upkeep: edit a title, re-price or withdraw a copy, and import the catalogue from a spreadsheet",
+      "deps": [
+        "S4-API-01"
+      ],
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. The S4-API-01 catalogue could only grow: a misspelt title, a missing ISBN or a wrong price stayed forever, and the copy statuses 'withdrawn' and 'lost' had no way in or out except a lost loan. PATCH a title's fields; PATCH a copy's price; withdraw an available copy with a reason and reinstate a withdrawn or lost copy (a lost book found) to the shelf. An import takes rows of title, author, ISBN, subject, language, accession number and price for one campus: a dry run answers what each row would do (a new title, a copy added to a title already held, or the reason it is refused), and the real run is all or nothing. Every write audited under library W."
+    },
+    {
+      "id": "S4-WEB-145",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Library catalogue upkeep in the console: edit a title, copy actions, and a catalogue import",
+      "deps": [
+        "S4-API-127",
+        "S4-WEB-03"
+      ],
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. On the library's catalogue: an Edit dialog for a title, a price and withdraw or reinstate on each copy, and an Import dialog that reads a CSV, shows the dry run row by row and imports when nothing is refused. Dialogs follow the package-dialog layout; five screen states."
+    },
+    {
+      "id": "S4-API-128",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Library renewals and holds: extend a loan within the policy, and a queue for a title that is out",
+      "deps": [
+        "S4-API-01"
+      ],
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. Renew: an open loan that is not overdue moves its due date to today plus the loan days, at most the policy's renewals (new column, default 1), and not while another borrower waits for the title. Holds: a new library_hold table, one active hold per borrower per title, waiting in the order placed. A returned copy of a held title goes to the first waiting hold, which becomes ready for the policy's hold days (default 3) with that copy set aside; the copy can then be issued only to that borrower, which fulfils the hold. Cancelling a hold, or one left uncollected past its days, passes the copy to the next in line or back to the shelf. The borrower is told when a hold is ready (a library notification event). All under library W, audited."
+    },
+    {
+      "id": "S4-WEB-146",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Library renewals and holds in the console",
+      "deps": [
+        "S4-API-128",
+        "S4-WEB-03"
+      ],
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. Renew on an open loan, saying why it is refused when it is. Place a hold from a title with no copy on the shelf. A Holds tab: waiting and ready, ready ones past their days marked, cancel with a reason, and the queue per title."
+    },
+    {
+      "id": "S4-API-129",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Pupils and parents read their own library loans, and are reminded before and after a book is due",
+      "deps": [
+        "S4-API-99",
+        "S4-API-128"
+      ],
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. Owner chose, the same day, to give the pupil and parent presets library R scoped to their own record or child, reversing the handoff matrix row that gave them nothing (docs/design/README.md row 22 updated). A pupil and a guardian read the loans, holds and fines of the child in reach and nobody else's; neither can issue, renew or place a hold. A daily sweep tells the borrower's guardians (and the pupil) the day before a book is due and the day after it becomes overdue, once each, through the notifications outbox and its content rule: no title, no amount."
+    },
+    {
+      "id": "S4-MOB-50",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1.5,
+      "title": "Library books in the student and parent apps: held, due, fines and history",
+      "deps": [
+        "S4-API-129"
+      ],
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. A Library books screen in the student app and on each child in the parent app: books held with their due dates and overdue days, holds and whether one is ready, fines owed, and returned books. Offline shows the last copy read; all five screen states. The library notification opens it."
+    },
+    {
+      "id": "S4-API-130",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Library reports and a stock check: circulation, most borrowed, overdue export, and finding missing copies",
+      "deps": [
+        "S4-API-01"
+      ],
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. Reports for a campus over a date range: books issued and returned, the most borrowed titles, borrowing by class, fines charged, settled and waived; the overdue list as CSV. Stock check: a library_stock_check per campus, open until closed; scanning an accession number marks a copy seen; the check answers seen, out on loan, and missing (on the shelf by the records but not seen); closing it can record the missing as lost. One open check per campus. Library R reads, W runs a check, audited."
+    },
+    {
+      "id": "S4-WEB-147",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Library reports and stock check in the console",
+      "deps": [
+        "S4-API-130",
+        "S4-WEB-03"
+      ],
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. A Reports tab with the date range and the figures, an overdue CSV download, and a Stock check tab: start, scan or type accession numbers with each seen at once, the missing list, and close with or without recording the missing as lost."
     }
   ]
 }

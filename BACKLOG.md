@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 468 items, 827.3000000000001 engineer-days
+Weeks 15-22 - 476 items, 840.3000000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -835,3 +835,11 @@ Weeks 15-22 - 468 items, 827.3000000000001 engineer-days
 | `S4-API-125` | API | 0.25 | Assessment presets cover every stage: pre-primary, classes 1-5, CBSE 80 + 20, and classes 11-12 with practicals | S4-API-107 |
 | `S4-API-126` | API | 0.5 | Quarterly is an exam kind, so a Tamil Nadu year of Quarterly, Half-yearly and Annual can be planned and counted | S4-API-105, S4-API-107, S4-API-125 |
 | `S4-WEB-143` | WEB | 0.5 | Staff leave is filtered by date and paginated, in the API and on the Leave tab | - |
+| `S4-API-127` | API | 1.5 | Library catalogue upkeep: edit a title, re-price or withdraw a copy, and import the catalogue from a spreadsheet | S4-API-01 |
+| `S4-WEB-145` | WEB | 1.5 | Library catalogue upkeep in the console: edit a title, copy actions, and a catalogue import | S4-API-127, S4-WEB-03 |
+| `S4-API-128` | API | 2 | Library renewals and holds: extend a loan within the policy, and a queue for a title that is out | S4-API-01 |
+| `S4-WEB-146` | WEB | 1.5 | Library renewals and holds in the console | S4-API-128, S4-WEB-03 |
+| `S4-API-129` | API | 1.5 | Pupils and parents read their own library loans, and are reminded before and after a book is due | S4-API-99, S4-API-128 |
+| `S4-MOB-50` | MOB | 1.5 | Library books in the student and parent apps: held, due, fines and history | S4-API-129 |
+| `S4-API-130` | API | 2 | Library reports and a stock check: circulation, most borrowed, overdue export, and finding missing copies | S4-API-01 |
+| `S4-WEB-147` | WEB | 1.5 | Library reports and stock check in the console | S4-API-130, S4-WEB-03 |
