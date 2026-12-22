@@ -263,6 +263,19 @@ async function buildSchool() {
     );
   await pay(2000000, 'held');
   await pay(1000000, 'held');
+  /*
+   * And two that never brought money in, which also sit in 'held': a cheque the
+   * bank returned and a UPI payment still waiting on the gateway (S4-API-131).
+   */
+  for (const [amount, status] of [[700000, 'failed'], [400000, 'pending']]) {
+    await owner.query(
+      `INSERT INTO payment
+         (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
+          provider, provider_ref, paid_at, idempotency_key)
+       VALUES ($1, $2, $3, $4, 'upi', $5, 'held', 'acme-pay', $6, now(), $7)`,
+      [tenantId, id.branch, id.voidInvoice, amount, status, randomUUID(), randomUUID()],
+    );
+  }
 
   const role = async (key) => {
     const { rows } = await owner.query(
@@ -474,6 +487,15 @@ test('escrow is reported apart from settled, because they are different facts', 
 
   const held = body.byState.find((r) => r.escrowState === 'held');
   assert.equal(held.payments, 2);
+});
+
+test('S4-API-131: a bounced or pending payment is not money in escrow', async () => {
+  // The fixture also holds a failed 7,000 and a pending 4,000 in 'held'.
+  const { body } = await get('settlements', 'principal');
+  assert.equal(body.inEscrow.paise, 3000000, 'only the two payments that succeeded');
+  const held = body.byState.find((r) => r.escrowState === 'held');
+  assert.equal(held.payments, 2);
+  assert.equal(held.amount.paise, 3000000);
 });
 
 test('the provider is reported from the data, not assumed', async () => {

@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 479 items, 842.0500000000001 engineer-days
+Weeks 15-22 - 480 items, 842.3000000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -846,3 +846,4 @@ Weeks 15-22 - 479 items, 842.0500000000001 engineer-days
 | `S4-WEB-149` | WEB | 1 | The library screen, redesigned so every option is one click from the top | S4-WEB-146, S4-WEB-147 |
 | `S4-WEB-147` | WEB | 1.5 | Library reports and stock check in the console | S4-API-130, S4-WEB-03 |
 | `S4-WEB-144` | WEB | 0.25 | The people dialogs scroll their body instead of squeezing the reach picker | - |
+| `S4-API-131` | API | 0.25 | The settlements summary counts only money that moved: a bounced or pending payment is not in escrow | - |

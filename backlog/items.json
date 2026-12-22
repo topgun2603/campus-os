@@ -8912,6 +8912,15 @@
       "title": "The people dialogs scroll their body instead of squeezing the reach picker",
       "deps": [],
       "notes": "Owner, 2026-12-22, screenshot of Add a login: 'this drop down hides the button'. Picking a first role opens 'Where it applies', an animated section with overflow hidden. As a flex child of the dialog body it shrank to the room left rather than making the body scroll, so its choices were cut off under the footer. The dialog body's children no longer shrink, and the section scrolls itself into view once it has opened."
+    },
+    {
+      "id": "S4-API-131",
+      "slice": 4,
+      "area": "API",
+      "days": 0.25,
+      "title": "The settlements summary counts only money that moved: a bounced or pending payment is not in escrow",
+      "deps": [],
+      "notes": "Owner, 2026-12-22, after a year of KR School's fees was recorded with 19 bounced cheques: Finance, Settlements showed their Rs 3,29,190 as 'in escrow'. GET /v1/finance/settlements grouped every payment row by escrow_state, and a failed or pending payment keeps the default 'held'. It now counts only payments that succeeded or were refunded; the provider list is unchanged."
     }
   ]
 }

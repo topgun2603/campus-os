@@ -271,6 +271,13 @@ export class FinanceService {
       params.push(query.branchId);
       branch = ` WHERE p.branch_id = $${params.length}`;
     }
+    /*
+     * Only money that moved. A bounced cheque or a payment still waiting on the
+     * gateway keeps the default escrow state, 'held', and counting it would show
+     * money in escrow that nobody ever paid (S4-API-131). A refund did move, so
+     * it stays.
+     */
+    const moved = `${branch ? `${branch} AND` : ' WHERE'} p.status IN ('succeeded', 'refunded')`;
 
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<SettlementRowRaw>(
@@ -279,7 +286,7 @@ export class FinanceService {
                 count(*)::text                         AS payments,
                 max(p.settled_at)::date::text          AS latest_settled_on
            FROM payment p
-           ${branch}
+           ${moved}
           GROUP BY p.escrow_state
           ORDER BY p.escrow_state`,
         params,
