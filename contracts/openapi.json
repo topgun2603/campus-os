@@ -5716,6 +5716,32 @@
         ],
         "type": "object"
       },
+      "BorrowedTitle": {
+        "properties": {
+          "author": {
+            "nullable": true,
+            "type": "string"
+          },
+          "loans": {
+            "description": "Loans issued in the range.",
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "titleId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titleId",
+          "title",
+          "author",
+          "loans"
+        ],
+        "type": "object"
+      },
       "Borrower": {
         "properties": {
           "id": {
@@ -9700,6 +9726,36 @@
         ],
         "type": "object"
       },
+      "ClassBorrowing": {
+        "properties": {
+          "borrowers": {
+            "description": "Distinct pupils who borrowed.",
+            "type": "number"
+          },
+          "classId": {
+            "description": "Null: pupils placed in no class.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 8",
+            "nullable": true,
+            "type": "string"
+          },
+          "loans": {
+            "description": "Loans issued in the range to pupils of the class.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "classId",
+          "className",
+          "loans",
+          "borrowers"
+        ],
+        "type": "object"
+      },
       "ClassList": {
         "properties": {
           "items": {
@@ -10141,6 +10197,23 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "CloseStockCheck": {
+        "properties": {
+          "markMissingLost": {
+            "description": "Record every copy still missing as lost. Each is audited.",
+            "type": "boolean"
+          },
+          "note": {
+            "example": "Annual check, shelves A to F.",
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
+        "required": [
+          "markMissingLost"
+        ],
         "type": "object"
       },
       "CloseSupportTicket": {
@@ -22030,6 +22103,33 @@
         ],
         "type": "object"
       },
+      "FineFigures": {
+        "properties": {
+          "chargedPaise": {
+            "description": "Fines fixed on loans closed in the range, paise.",
+            "type": "number"
+          },
+          "owedPaise": {
+            "description": "Of those, still owed, paise.",
+            "type": "number"
+          },
+          "settledPaise": {
+            "description": "Of those, settled at the desk, paise.",
+            "type": "number"
+          },
+          "waivedPaise": {
+            "description": "Of those, waived, paise.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "chargedPaise",
+          "settledPaise",
+          "waivedPaise",
+          "owedPaise"
+        ],
+        "type": "object"
+      },
       "FirebaseSignInDto": {
         "properties": {
           "idToken": {
@@ -28896,6 +28996,73 @@
           "maxRenewals",
           "holdDays",
           "configured"
+        ],
+        "type": "object"
+      },
+      "LibraryReport": {
+        "properties": {
+          "byClass": {
+            "description": "Pupils’ borrowing by class, the busiest first.",
+            "items": {
+              "$ref": "#/components/schemas/ClassBorrowing"
+            },
+            "type": "array"
+          },
+          "fines": {
+            "$ref": "#/components/schemas/FineFigures"
+          },
+          "from": {
+            "example": "2026-06-01",
+            "type": "string"
+          },
+          "issued": {
+            "description": "Loans issued in the range.",
+            "type": "number"
+          },
+          "lost": {
+            "description": "Loans closed as lost in the range.",
+            "type": "number"
+          },
+          "mostBorrowed": {
+            "description": "The ten most borrowed titles in the range.",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedTitle"
+            },
+            "type": "array"
+          },
+          "overdueNow": {
+            "description": "Open loans overdue today, whatever the range.",
+            "type": "number"
+          },
+          "returned": {
+            "description": "Of all loans, those returned in the range.",
+            "type": "number"
+          },
+          "returnedLate": {
+            "description": "Of the loans returned in the range, those returned late.",
+            "type": "number"
+          },
+          "staffLoans": {
+            "description": "Loans issued to staff in the range.",
+            "type": "number"
+          },
+          "to": {
+            "example": "2027-03-31",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "issued",
+          "returned",
+          "lost",
+          "staffLoans",
+          "returnedLate",
+          "overdueNow",
+          "mostBorrowed",
+          "byClass",
+          "fines"
         ],
         "type": "object"
       },
@@ -45704,6 +45871,60 @@
         ],
         "type": "object"
       },
+      "ScanCopy": {
+        "properties": {
+          "accessionNo": {
+            "description": "As scanned or typed. Case and spaces at the ends do not matter.",
+            "example": "ACC-001",
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessionNo"
+        ],
+        "type": "object"
+      },
+      "ScanOutcome": {
+        "properties": {
+          "check": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StockCheckView"
+              }
+            ],
+            "description": "The check’s counts after the scan; missingCopies left empty."
+          },
+          "copy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StockCopy"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "result": {
+            "description": "seen: counted. again: already counted in this check. on_loan, lost, withdrawn: counted, but the records say it should not be on the shelf - put it right at the desk. unknown: no copy with that number at this campus; nothing counted.",
+            "enum": [
+              "seen",
+              "again",
+              "on_loan",
+              "lost",
+              "withdrawn",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "copy",
+          "check"
+        ],
+        "type": "object"
+      },
       "ScheduleDebit": {
         "properties": {
           "amountPaise": {
@@ -51316,6 +51537,19 @@
         ],
         "type": "object"
       },
+      "StartStockCheck": {
+        "properties": {
+          "branchId": {
+            "description": "The campus whose shelves to check.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId"
+        ],
+        "type": "object"
+      },
       "StartTrip": {
         "properties": {
           "direction": {
@@ -51473,6 +51707,139 @@
           "code",
           "name",
           "holidays"
+        ],
+        "type": "object"
+      },
+      "StockCheckList": {
+        "properties": {
+          "items": {
+            "description": "The latest twenty, newest first; missingCopies left empty.",
+            "items": {
+              "$ref": "#/components/schemas/StockCheckView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "StockCheckView": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "closedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "expected": {
+            "description": "Copies the records put on the shelf: available or set aside for a hold.",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "markedLost": {
+            "description": "Missing copies closing recorded as lost.",
+            "nullable": true,
+            "type": "number"
+          },
+          "missing": {
+            "description": "Copies on the shelf by the records that nobody scanned. While open, as of now; once closed, as of the close.",
+            "type": "number"
+          },
+          "missingCopies": {
+            "description": "The missing copies, by accession number, at most 500. Empty once closed.",
+            "items": {
+              "$ref": "#/components/schemas/StockCopy"
+            },
+            "type": "array"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "onLoan": {
+            "description": "Copies out on loan by the records.",
+            "type": "number"
+          },
+          "seen": {
+            "description": "Copies scanned.",
+            "type": "number"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "startedBy": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "state",
+          "startedAt",
+          "startedBy",
+          "closedAt",
+          "closedBy",
+          "markedLost",
+          "note",
+          "seen",
+          "expected",
+          "onLoan",
+          "missing",
+          "missingCopies"
+        ],
+        "type": "object"
+      },
+      "StockCopy": {
+        "properties": {
+          "accessionNo": {
+            "type": "string"
+          },
+          "copyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "on_loan",
+              "on_hold",
+              "lost",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "titleId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "copyId",
+          "accessionNo",
+          "titleId",
+          "title",
+          "status"
         ],
         "type": "object"
       },
@@ -81703,6 +82070,348 @@
           }
         ],
         "summary": "Set a campus’s lending rules",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/reports": {
+      "get": {
+        "description": "Loans issued and returned, lost and late; the ten titles borrowed most; pupils’ borrowing by class; and the fines fixed on loans closed in the range - charged, settled, waived and still owed. Overdue now is as of today, whatever the range.",
+        "operationId": "getLibraryReport",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day, inclusive.",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "example": "2026-06-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, inclusive. At most a year after from.",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "example": "2027-03-31",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryReport"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A range backwards, or longer than a year."
+          },
+          "403": {
+            "description": "No read access to the library."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A campus’s library over a range of days",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/reports/overdue.csv": {
+      "get": {
+        "description": "The longest overdue first, with the borrower, their class or employee number, and the fine so far. Pupils’ names leave the system in it, so each download is audited.",
+        "operationId": "exportLibraryOverdue",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file."
+          },
+          "403": {
+            "description": "No read access to the library."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every book out past its due day, as a spreadsheet",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/stock-checks": {
+      "get": {
+        "description": "Newest first, at most twenty, with their counts.",
+        "operationId": "listLibraryStockChecks",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCheckList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the library."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The latest stock checks, open or closed",
+        "tags": [
+          "library"
+        ]
+      },
+      "post": {
+        "description": "One open check per campus at a time. Audited, with what the records put on the shelf.",
+        "operationId": "startLibraryStockCheck",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartStockCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCheckView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the library, or a campus the caller does not reach."
+          },
+          "409": {
+            "description": "A check is already open at this campus."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Start walking a campus’s shelves",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/stock-checks/{checkId}": {
+      "get": {
+        "description": "Missing: on the shelf by the records - available, or set aside for a hold - and not yet scanned.",
+        "operationId": "getLibraryStockCheck",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "checkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCheckView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the library, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such stock check at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A stock check, with the copies still missing",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/stock-checks/{checkId}/close": {
+      "post": {
+        "description": "Final. With markMissingLost, every missing copy that is simply on the shelf by the records is recorded lost, each audited; a copy set aside for a hold is left for the desk to let the hold go first.",
+        "operationId": "closeLibraryStockCheck",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "checkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseStockCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCheckView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the library, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such stock check at this school."
+          },
+          "409": {
+            "description": "The check is already closed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Finish a stock check, and choose whether the missing are lost",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/stock-checks/{checkId}/scan": {
+      "post": {
+        "description": "Counted once per check. A copy the records say is out, lost or withdrawn is counted and said so, to be put right at the desk. A number that is no copy of this campus counts nothing. Audited.",
+        "operationId": "scanLibraryStockCopy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "checkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanCopy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanOutcome"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the library, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such stock check at this school."
+          },
+          "409": {
+            "description": "The check is closed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A copy found on the shelf",
         "tags": [
           "library"
         ]
