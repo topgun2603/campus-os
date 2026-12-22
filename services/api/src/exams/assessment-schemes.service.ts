@@ -25,11 +25,71 @@ import type {
  * The presets a school starts from. Offered, never applied behind anyone's
  * back: the screen loads one into the form and the school saves it. The term
  * exam is the half-yearly; a school changes it to the annual for its last term.
+ *
+ * One for each stage (S4-API-125). CBSE fixes 80 + 20 for classes 9-10, and
+ * per subject for 11-12 (70 + 30 where there are practicals); pre-primary to
+ * class 8 is the school's own call. Naming only 9-10 read as if the other
+ * classes were not provided for. Every preset adds up to 100, and any of them
+ * can be loaded for any class and changed before saving. Keys never change:
+ * a scheme saved from one keeps nothing of the key, but tests and links do.
  */
 export const PRESETS: readonly AssessmentPreset[] = [
   {
+    key: 'pre_primary',
+    name: 'Pre-primary (LKG, UKG): activities, no written exam',
+    description:
+      'Observed through the term rather than examined: listening and speaking (20), early reading and ' +
+      'writing (20), numbers (20), play and activities (20), art and craft (10), and attendance (10) by bands.',
+    components: [
+      { label: 'Listening and speaking', kind: 'manual', maxMarks: 20 },
+      { label: 'Early reading and writing', kind: 'manual', maxMarks: 20 },
+      { label: 'Numbers', kind: 'manual', maxMarks: 20 },
+      { label: 'Play and activities', kind: 'manual', maxMarks: 20 },
+      { label: 'Art and craft', kind: 'manual', maxMarks: 10 },
+      {
+        label: 'Attendance',
+        kind: 'attendance',
+        maxMarks: 10,
+        attendanceRule: 'bands',
+        attendanceBands: [
+          { minPct: 95, marks: 10 },
+          { minPct: 90, marks: 8 },
+          { minPct: 85, marks: 6 },
+          { minPct: 75, marks: 4 },
+          { minPct: 60, marks: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'primary_1_5',
+    name: 'Classes 1-5: term exam 60 + 40 through the term',
+    description:
+      'The term exam out of 60, the best two periodic tests (10), homework handed in (10), activities (15) ' +
+      'typed by the teacher, and attendance (5) by bands.',
+    components: [
+      { label: 'Term exam', kind: 'exam', maxMarks: 60, examKind: 'half_yearly', combine: 'average' },
+      { label: 'Periodic tests', kind: 'exam', maxMarks: 10, examKind: 'periodic_test', combine: 'best', bestCount: 2 },
+      { label: 'Homework', kind: 'homework', maxMarks: 10, homeworkRule: 'completion' },
+      { label: 'Activities', kind: 'manual', maxMarks: 15 },
+      {
+        label: 'Attendance',
+        kind: 'attendance',
+        maxMarks: 5,
+        attendanceRule: 'bands',
+        attendanceBands: [
+          { minPct: 95, marks: 5 },
+          { minPct: 90, marks: 4 },
+          { minPct: 85, marks: 3 },
+          { minPct: 75, marks: 2 },
+          { minPct: 60, marks: 1 },
+        ],
+      },
+    ],
+  },
+  {
     key: 'cbse_9_10',
-    name: 'CBSE classes 9-10: 80 + 20',
+    name: 'CBSE 80 + 20 (classes 9-10, also used for 6-8)',
     description:
       'The term exam out of 80, and 20 internal: the best two periodic tests (5), notebook (5), ' +
       'subject enrichment (5) and multiple assessment (5).',
@@ -64,6 +124,21 @@ export const PRESETS: readonly AssessmentPreset[] = [
       },
       { label: 'Homework', kind: 'homework', maxMarks: 5, homeworkRule: 'completion' },
       { label: 'Activities', kind: 'manual', maxMarks: 10 },
+    ],
+  },
+  {
+    key: 'senior_practical',
+    name: 'Classes 11-12 with practicals: 70 + 30',
+    description:
+      'For Physics, Chemistry, Biology, Computer Science and other practical subjects: the theory exam out ' +
+      'of 70, and 30 practical - experiments (15), practical record (5), project (5) and viva (5). Subjects ' +
+      'without practicals take CBSE 80 + 20.',
+    components: [
+      { label: 'Theory exam', kind: 'exam', maxMarks: 70, examKind: 'half_yearly', combine: 'average' },
+      { label: 'Experiments', kind: 'manual', maxMarks: 15 },
+      { label: 'Practical record', kind: 'manual', maxMarks: 5 },
+      { label: 'Project', kind: 'manual', maxMarks: 5 },
+      { label: 'Viva', kind: 'manual', maxMarks: 5 },
     ],
   },
 ];

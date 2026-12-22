@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 465 items, 826.0500000000001 engineer-days
+Weeks 15-22 - 466 items, 826.3000000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -832,3 +832,4 @@ Weeks 15-22 - 465 items, 826.0500000000001 engineer-days
 | `S4-WEB-140` | WEB | 0.1 | The shell test looks for the Realtime Schools name on the rail, not Campus | S4-WEB-136 |
 | `S4-WEB-141` | WEB | 0.25 | The header's year survives a reload, so a published timetable is still there after a refresh | S4-WEB-131 |
 | `S4-WEB-142` | WEB | 0.25 | The timetable page keeps its campus picker in view and remembers the campus, so an empty campus is never a dead end | S4-WEB-141 |
+| `S4-API-125` | API | 0.25 | Assessment presets cover every stage: pre-primary, classes 1-5, CBSE 80 + 20, and classes 11-12 with practicals | S4-API-107 |

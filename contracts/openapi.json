@@ -3730,7 +3730,7 @@
             "type": "string"
           },
           "name": {
-            "example": "CBSE classes 9-10: 80 + 20",
+            "example": "CBSE 80 + 20 (classes 9-10, also used for 6-8)",
             "type": "string"
           }
         },

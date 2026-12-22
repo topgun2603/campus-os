@@ -8754,6 +8754,17 @@
         "S4-WEB-141"
       ],
       "notes": "Owner, 2026-12-22: after publishing Ooty's 2023-24 timetable, a refresh showed an empty page and only 'Create timetable', which starts the creator from its first step. The lessons were saved; the page had opened on KR School's first campus, Coimbatore, which has no timetable, and the campus picker sat inside the grid, so an empty campus hid the only way to switch. The picker now sits in the page header, the last campus chosen is remembered per school and person (the address's campus still wins), and the empty state names the campus and year it looked at."
+    },
+    {
+      "id": "S4-API-125",
+      "slice": 4,
+      "area": "API",
+      "days": 0.25,
+      "title": "Assessment presets cover every stage: pre-primary, classes 1-5, CBSE 80 + 20, and classes 11-12 with practicals",
+      "deps": [
+        "S4-API-107"
+      ],
+      "notes": "Owner, 2026-12-22: the scheme presets named only classes 9-10, which read as if the other classes were not provided for. CBSE fixes 80 + 20 for 9-10 and per subject for 11-12 (70 + 30 where there are practicals), and leaves pre-primary to 8 to the school. Added 'Pre-primary (LKG, UKG)' - activities and observation, no written exam; 'Classes 1-5' - term exam 60 + 40 continuous; and 'Classes 11-12 with practicals: 70 + 30'. The CBSE preset is renamed 'CBSE 80 + 20 (classes 9-10, also used for 6-8)'; its key stays cbse_9_10 so nothing saved from it changes."
     }
   ]
 }

@@ -123,6 +123,17 @@ test('presets are offered to anybody who reads exams, as components to save', as
     ],
   );
   assert.ok(presets.attendance_homework.components.some((c) => c.kind === 'attendance'));
+  // One for each stage, each out of 100 (S4-API-125).
+  assert.deepEqual(Object.keys(presets), ['pre_primary', 'primary_1_5', 'cbse_9_10', 'attendance_homework', 'senior_practical']);
+  for (const p of body) {
+    assert.equal(p.components.reduce((n, c) => n + c.maxMarks, 0), 100, `${p.key} adds up to 100`);
+  }
+  assert.ok(!presets.pre_primary.components.some((c) => c.kind === 'exam'), 'pre-primary has no written exam');
+  assert.deepEqual(
+    presets.senior_practical.components.map((c) => [c.label, c.maxMarks]),
+    [['Theory exam', 70], ['Experiments', 15], ['Practical record', 5], ['Project', 5], ['Viva', 5]],
+  );
+  assert.match(presets.cbse_9_10.name, /also used for 6-8/);
 
   const { rows } = await owner.query('SELECT count(*)::int AS n FROM assessment_scheme WHERE tenant_id = $1', [
     id.tenant,
@@ -413,3 +424,11 @@ async function buildRival() {
     )
   ).id;
 }
+
+test('every new preset saves as it is offered (S4-API-125)', async () => {
+  for (const key of ['pre_primary', 'primary_1_5', 'senior_practical']) {
+    const { status, body } = await save(presets[key].components);
+    assert.equal(status, 200, `${key}: ${JSON.stringify(body)}`);
+    assert.equal(body.totalMarks, 100, key);
+  }
+});

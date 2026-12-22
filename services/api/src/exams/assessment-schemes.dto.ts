@@ -173,7 +173,7 @@ export class AssessmentSchemeView {
 
 export class AssessmentPreset {
   @ApiProperty({ example: 'cbse_9_10' }) key!: string;
-  @ApiProperty({ example: 'CBSE classes 9-10: 80 + 20' }) name!: string;
+  @ApiProperty({ example: 'CBSE 80 + 20 (classes 9-10, also used for 6-8)' }) name!: string;
   @ApiProperty() description!: string;
   @ApiProperty({ type: [AssessmentComponentInput] }) components!: AssessmentComponentInput[];
 }
