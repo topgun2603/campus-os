@@ -20,4 +20,6 @@
     <string name="push_body_stop_change_decided">स्कूल ने आपके बस स्टॉप बदलने के अनुरोध पर निर्णय लिया है। देखने के लिए ऐप खोलें।</string>
     <string name="push_title_paper_due">परिवहन दस्तावेज़ देय</string>
     <string name="push_body_paper_due">बस या चालक दल का एक दस्तावेज़ नवीनीकरण के लिए देय है। ट्रांसपोर्ट डेस्क पर देखें।</string>
+    <string name="push_title_library">लाइब्रेरी</string>
+    <string name="push_body_library">लाइब्रेरी की एक किताब लौटानी है, देर हो गई है, या लेने के लिए तैयार है। देखने के लिए ऐप खोलें।</string>
 </resources>

@@ -900,6 +900,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
             const held = await heldModulesForJob(this.db, school.id, this.logger);
             if (held.holds('invoicing_payments')) await this.feeDue(school.id);
             if (held.holds('transport')) await this.transportPapersDue(school.id);
+            if (held.holds('library')) await this.libraryDue(school.id);
           }
           await this.dispatchDue(school.id);
         } catch (error) {
@@ -1210,6 +1211,76 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /**
+   * The library's reminders (S4-API-129): the day before a book is due, the first
+   * sweep after it goes overdue, and when a copy is set aside for a hold that is
+   * still being kept. Once each - a renewal moves the due day, so the next round
+   * starts over - and only about books still out and holds still ready.
+   *
+   * Who hears is the borrower: a member of staff by their own login, a pupil by
+   * theirs if they have one and by every guardian on their record. The push says
+   * which loan or hold and nothing else: no title, no fine (the content rule).
+   */
+  async libraryDue(tenantId: string): Promise<void> {
+    const found = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<LibraryNotice>(
+        `WITH today AS (SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date AS d),
+              due AS (
+           SELECT l.id AS loan_id, NULL::uuid AS hold_id, l.branch_id, l.student_id, l.staff_id,
+                  CASE WHEN l.due_on > t.d THEN 'due' ELSE 'overdue' END || ':' || l.id || ':' || l.due_on AS what
+             FROM library_loan l CROSS JOIN today t
+            WHERE l.returned_on IS NULL
+              AND (l.due_on = t.d + 1 OR l.due_on BETWEEN t.d - 7 AND t.d - 1)
+           UNION ALL
+           SELECT NULL, h.id, h.branch_id, h.student_id, h.staff_id, 'ready:' || h.id
+             FROM library_hold h CROSS JOIN today t
+            WHERE h.state = 'ready' AND h.ready_until >= t.d
+         )
+         ${LIBRARY_RECIPIENTS}`,
+      );
+      return rows;
+    });
+    await this.sendLibrary(tenantId, found);
+  }
+
+  /** A copy was set aside for a hold: tell its borrower now rather than at the next sweep. */
+  libraryHoldsReady(tenantId: string): Promise<void> {
+    return this.fire(tenantId, 'a library hold', async () => {
+      const found = await this.db.withTenant(tenantId, async (client) => {
+        const { rows } = await client.query<LibraryNotice>(
+          `WITH due AS (
+             SELECT NULL::uuid AS loan_id, h.id AS hold_id, h.branch_id, h.student_id, h.staff_id,
+                    'ready:' || h.id AS what
+               FROM library_hold h
+              WHERE h.state = 'ready' AND h.ready_until >= (now() AT TIME ZONE 'Asia/Kolkata')::date
+           )
+           ${LIBRARY_RECIPIENTS}`,
+        );
+        return rows;
+      });
+      await this.sendLibrary(tenantId, found);
+    });
+  }
+
+  private async sendLibrary(tenantId: string, found: readonly LibraryNotice[]): Promise<void> {
+    for (const what of new Set(found.map((r) => r.what))) {
+      const mine = found.filter((r) => r.what === what);
+      const first = mine[0] as LibraryNotice;
+      const ref: Record<string, string> = {};
+      if (first.loan_id) ref['loanId'] = first.loan_id;
+      if (first.hold_id) ref['holdId'] = first.hold_id;
+      if (first.student_id) ref['studentId'] = first.student_id;
+      await this.enqueue({
+        tenantId,
+        kind: 'library',
+        branchId: first.branch_id,
+        ref,
+        dedupe: `library:${what}`,
+        recipients: mine.map((r) => ({ userId: r.user_id })),
+      });
+    }
+  }
+
   private async guardiansOf(
     tenantId: string,
     studentId: string,
@@ -1234,3 +1305,30 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 }
+
+/** One person to tell about one library loan or hold. */
+interface LibraryNotice {
+  loan_id: string | null;
+  hold_id: string | null;
+  branch_id: string;
+  student_id: string | null;
+  what: string;
+  user_id: string;
+}
+
+/**
+ * From a CTE `due` of loans and holds, everyone to tell: the member of staff who
+ * borrowed, the pupil by their own login, and the pupil's guardians. A notice
+ * already queued for the same thing is left alone, so a second sweep sends nothing.
+ */
+const LIBRARY_RECIPIENTS = `
+  SELECT DISTINCT d.loan_id, d.hold_id, d.branch_id, d.student_id, d.what, who.user_id
+    FROM due d
+    JOIN LATERAL (
+          SELECT sf.user_id FROM staff sf WHERE sf.id = d.staff_id AND sf.user_id IS NOT NULL
+          UNION SELECT st.user_id FROM student st WHERE st.id = d.student_id AND st.user_id IS NOT NULL
+          UNION SELECT g.user_id FROM student_guardian g WHERE g.student_id = d.student_id
+         ) who ON true
+   WHERE NOT EXISTS (SELECT 1 FROM notification n
+                      WHERE n.event_kind = 'library'
+                        AND n.idempotency_key LIKE 'library:' || d.what || ':%')`;

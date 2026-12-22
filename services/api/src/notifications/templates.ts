@@ -122,6 +122,13 @@ export const NOTIFY_TEMPLATES: Readonly<Record<EventKind, NotifyTemplate>> = Obj
     'வணக்கம் {#var#}, {#var#}-இல் ஒரு பேருந்து அல்லது பணிக்குழு ஆவணம் புதுப்பிக்க வேண்டியுள்ளது. பார்க்க போக்குவரத்துப் பிரிவைத் திறக்கவும்.',
     'नमस्ते {#var#}, {#var#} में बस या चालक दल का एक दस्तावेज़ नवीनीकरण के लिए देय है। देखने के लिए ट्रांसपोर्ट डेस्क खोलें।',
   ),
+  T(
+    'library',
+    'Library',
+    'Hello {#var#}, the library at {#var#} has news about a book: one is due, overdue or ready to collect. Open the app to see it.',
+    'வணக்கம் {#var#}, {#var#} நூலகத்திலிருந்து ஒரு புத்தகம் பற்றிய செய்தி: திருப்பித் தர வேண்டியது, தாமதமானது அல்லது பெற்றுக்கொள்ளத் தயாராக உள்ளது. பார்க்க செயலியைத் திறக்கவும்.',
+    'नमस्ते {#var#}, {#var#} की लाइब्रेरी से एक किताब की सूचना: लौटाने की तारीख़ आ गई है, देर हो गई है, या किताब लेने के लिए तैयार है। देखने के लिए ऐप खोलें।',
+  ),
 ]) as Record<EventKind, NotifyTemplate>;
 
 if (EVENT_KINDS.some((kind) => !NOTIFY_TEMPLATES[kind])) {

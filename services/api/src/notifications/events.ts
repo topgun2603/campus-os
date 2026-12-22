@@ -28,6 +28,7 @@ export const EVENT_KINDS = [
   'pre_trip_failed',
   'stop_change_decided',
   'paper_due',
+  'library',
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
@@ -69,6 +70,9 @@ export const EVENTS: Readonly<Record<EventKind, EventSpec>> = {
   pre_trip_failed: { quiet: false, safety: true, ids: ['checkId', 'routeId'] },
   stop_change_decided: { quiet: true, ids: ['stopChangeId', 'studentId'] },
   paper_due: { quiet: true, ids: ['paperId'] },
+  // A book due tomorrow or overdue carries its loan; a copy set aside carries its hold
+  // (S4-API-129). Never the title, never a fine: the phone fetches both.
+  library: { quiet: true, ids: ['loanId', 'holdId', 'studentId'] },
 };
 
 export type PushRef = Partial<Record<string, string>>;

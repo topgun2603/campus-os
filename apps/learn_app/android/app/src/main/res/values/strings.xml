@@ -23,4 +23,6 @@
     <string name="push_body_stop_change_decided">The school decided your bus stop change. Open the app to see it.</string>
     <string name="push_title_paper_due">Transport paper due</string>
     <string name="push_body_paper_due">A bus or crew paper needs renewing. See the transport desk.</string>
+    <string name="push_title_library">Library</string>
+    <string name="push_body_library">A library book is due, overdue or ready to collect. Open the app to see it.</string>
 </resources>

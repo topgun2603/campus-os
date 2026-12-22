@@ -11,6 +11,7 @@ import type { AuditRecorder } from '../database/audit';
 import { currentContext } from '../database/tenant-context';
 import { ScopeService } from '../authz/scope.service';
 import { schoolDay } from '../dash/dash.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import type {
   AddCopies,
   CopyView,
@@ -53,6 +54,9 @@ const DEFAULT_PAGE_SIZE = 25;
 interface Reach {
   readonly everyone: boolean;
   readonly branchIds: readonly string[];
+  /** A guardian's own children, and a pupil's own record: matched by the borrower, never by campus (S4-API-129). */
+  readonly guardianOf: boolean;
+  readonly ownRecord: boolean;
 }
 
 interface CopyRow {
@@ -188,6 +192,7 @@ export class LibraryService {
   constructor(
     private readonly db: DatabaseService,
     private readonly scope: ScopeService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Today at the school. A method so a test could stand it on a known day. */
@@ -199,7 +204,7 @@ export class LibraryService {
 
   private async reachOf(tenantId: string, userId: string): Promise<Reach> {
     const scope = await this.scope.studentScope(tenantId, userId);
-    return { everyone: scope.everyone, branchIds: scope.branchIds };
+    return { everyone: scope.everyone, branchIds: scope.branchIds, guardianOf: scope.guardianOf, ownRecord: scope.ownRecord };
   }
 
   /** Whether a grant reaches this campus whole. Another school's or a made-up id is refused alike. */
@@ -351,7 +356,7 @@ export class LibraryService {
     const like = text ? `%${escapeLike(text)}%` : null;
 
     return this.db.withTenant(tenantId, async (client) => {
-      const where = `${CAMPUS('l')}
+      const where = `${BORROWED('l', 8)}
         AND (CASE $4::text
                WHEN 'open' THEN l.returned_on IS NULL
                WHEN 'overdue' THEN l.returned_on IS NULL AND l.due_on < $5::date
@@ -361,7 +366,18 @@ export class LibraryService {
         AND ($6::text IS NULL OR t.title ILIKE $6 OR c.accession_no ILIKE $6
              OR coalesce(st.full_name, sf.full_name) ILIKE $6)
         AND ($7::uuid IS NULL OR l.student_id = $7)`;
-      const args = [reach.everyone, reach.branchIds, query.branchId ?? null, status, today, like, query.studentId ?? null];
+      const args = [
+        reach.everyone,
+        reach.branchIds,
+        query.branchId ?? null,
+        status,
+        today,
+        like,
+        query.studentId ?? null,
+        reach.guardianOf,
+        reach.ownRecord,
+        userId,
+      ];
       const { rows: total } = await client.query<{ n: string }>(
         `SELECT count(*) AS n
            FROM library_loan l
@@ -376,7 +392,7 @@ export class LibraryService {
         `${LOAN_SELECT}
           WHERE ${where}
           ORDER BY (l.returned_on IS NULL) DESC, l.due_on ASC, l.id
-          LIMIT $8 OFFSET $9`,
+          LIMIT $11 OFFSET $12`,
         [...args, pageSize, (page - 1) * pageSize],
       );
       return { items: rows.map((r) => loanOf(r, today)), page, pageSize, total: Number(total[0]?.n ?? 0) };
@@ -436,7 +452,7 @@ export class LibraryService {
     if (!current) throw new NotFoundException('No such title.');
     await this.mayWriteAt(tenantId, userId, current.branch_id);
 
-    return this.mutateUnique(async (client, audit) => {
+    const done = await this.mutateUnique(async (client, audit) => {
       await this.insertCopies(client, tenantId, current, body.copies);
       await this.offerShelf(client, audit, [current.id], this.today());
       const [view] = await this.titlesWithCopies(client, [current]);
@@ -450,6 +466,9 @@ export class LibraryService {
       });
       return view as TitleView;
     });
+    // A copy back on the shelf may have been set aside for a hold: say so now.
+    void this.notifications.libraryHoldsReady(tenantId);
+    return done;
   }
 
   // ------------------------------------------------ upkeep (S4-API-127)
@@ -558,7 +577,7 @@ export class LibraryService {
   async reinstateCopy(tenantId: string, userId: string, copyId: string, reason: string): Promise<TitleView> {
     const why = reason.trim();
     if (why.length < 3) throw new BadRequestException('Reinstating a copy needs a reason.');
-    return this.changeCopy(tenantId, userId, copyId, async (client, copy, audit) => {
+    const done = await this.changeCopy(tenantId, userId, copyId, async (client, copy, audit) => {
       if (copy.status !== 'withdrawn' && copy.status !== 'lost') {
         throw new ConflictException(`Copy ${copy.accession_no} is ${copy.status.replace('_', ' ')}, not off the shelf.`);
       }
@@ -575,6 +594,9 @@ export class LibraryService {
         after: { status: 'available' },
       });
     });
+    // A copy back on the shelf may have been set aside for a hold: say so now.
+    void this.notifications.libraryHoldsReady(tenantId);
+    return done;
   }
 
   /**
@@ -597,7 +619,7 @@ export class LibraryService {
     // Planned again inside the transaction that writes it, against the
     // catalogue as it stands then. A row refused now and not a moment ago lost
     // a race for its accession number.
-    return this.mutateUnique(async (client, audit) => {
+    const done = await this.mutateUnique(async (client, audit) => {
       const plan = await this.planImport(client, body.branchId, body.rows);
       if (plan.result.refused > 0) {
         throw new ConflictException('The catalogue changed while this import ran: check the sheet again.');
@@ -663,6 +685,9 @@ export class LibraryService {
       });
       return { ...plan.result, dryRun: false, imported: true };
     });
+    // A copy back on the shelf may have been set aside for a hold: say so now.
+    void this.notifications.libraryHoldsReady(tenantId);
+    return done;
   }
 
   // ---------------------------------------------------- issue and return
@@ -795,7 +820,7 @@ export class LibraryService {
     const label = actorLabel();
     const lost = body.lost === true;
 
-    return this.db.mutate(async (client, audit) => {
+    const done = await this.db.mutate(async (client, audit) => {
       const { rows } = await client.query<{
         id: string;
         copy_id: string;
@@ -857,6 +882,9 @@ export class LibraryService {
       });
       return closed;
     });
+    // A copy back on the shelf may have been set aside for a hold: say so now.
+    void this.notifications.libraryHoldsReady(tenantId);
+    return done;
   }
 
   async settleFine(tenantId: string, userId: string, loanId: string): Promise<LoanView> {
@@ -1067,7 +1095,7 @@ export class LibraryService {
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
     const status = query.status ?? 'active';
     return this.db.withTenant(tenantId, async (client) => {
-      const where = `${CAMPUS('h')}
+      const where = `${BORROWED('h', 7)}
         AND (CASE $4::text
                WHEN 'active' THEN h.state IN ('waiting', 'ready')
                WHEN 'waiting' THEN h.state = 'waiting'
@@ -1076,12 +1104,22 @@ export class LibraryService {
                ELSE true END)
         AND ($5::uuid IS NULL OR h.title_id = $5)
         AND ($6::uuid IS NULL OR h.student_id = $6)`;
-      const args = [reach.everyone, reach.branchIds, query.branchId ?? null, status, query.titleId ?? null, query.studentId ?? null];
+      const args = [
+        reach.everyone,
+        reach.branchIds,
+        query.branchId ?? null,
+        status,
+        query.titleId ?? null,
+        query.studentId ?? null,
+        reach.guardianOf,
+        reach.ownRecord,
+        userId,
+      ];
       const { rows: total } = await client.query<{ n: string }>(`SELECT count(*) AS n FROM library_hold h WHERE ${where}`, args);
       const { rows } = await client.query<HoldRow>(
         `${HOLD_SELECT} WHERE ${where}
           ORDER BY (h.state = 'ready') DESC, (h.state = 'waiting') DESC, h.placed_at, h.id
-          LIMIT $7 OFFSET $8`,
+          LIMIT $10 OFFSET $11`,
         [...args, pageSize, (page - 1) * pageSize],
       );
       return { items: rows.map((r) => holdOf(r, today)), page, pageSize, total: Number(total[0]?.n ?? 0) };
@@ -1107,7 +1145,7 @@ export class LibraryService {
     await this.mayWriteAt(tenantId, userId, current.branch_id);
     const label = actorLabel();
 
-    return this.db.mutate(async (client, audit) => {
+    const done = await this.db.mutate(async (client, audit) => {
       const { rows } = await client.query<{ state: HoldState; copy_id: string | null; title_id: string }>(
         'SELECT state, copy_id, title_id FROM library_hold WHERE id = $1 FOR UPDATE',
         [holdId],
@@ -1141,6 +1179,9 @@ export class LibraryService {
       });
       return view;
     });
+    // A copy back on the shelf may have been set aside for a hold: say so now.
+    void this.notifications.libraryHoldsReady(tenantId);
+    return done;
   }
 
   /**
@@ -1554,6 +1595,20 @@ export class LibraryService {
 }
 
 // ---------------------------------------------------------------- pure
+
+/**
+ * A loan's or a hold's reach: the campus filter, or - for a guardian and a pupil,
+ * whose grants name no campus - the borrower being their own child or themselves.
+ * $n says whether the caller is a guardian, $n+1 a pupil, $n+2 is their login.
+ */
+const BORROWED = (alias: string, n: number) =>
+  `(($1::boolean OR ${alias}.branch_id = ANY($2::uuid[]))
+     OR (${alias}.student_id IS NOT NULL AND (
+          ($${n}::boolean AND EXISTS (SELECT 1 FROM student_guardian fg
+                                       WHERE fg.student_id = ${alias}.student_id AND fg.user_id = $${n + 2}::uuid))
+       OR ($${n + 1}::boolean AND EXISTS (SELECT 1 FROM student fs
+                                           WHERE fs.id = ${alias}.student_id AND fs.user_id = $${n + 2}::uuid)))))
+   AND ($3::uuid IS NULL OR ${alias}.branch_id = $3::uuid)`;
 
 /** The campus filter every read shares: $1 everyone, $2 campuses reached, $3 one campus asked for. */
 const CAMPUS = (alias: string) =>

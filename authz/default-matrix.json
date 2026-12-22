@@ -170,7 +170,10 @@
     "catalogue and reads loans and stock; W issues, returns, adds titles and",
     "copies and records stock; A also waives a fine. Presets: principal A, hod R,",
     "class_teacher R. A school clones the preset into a librarian and gives it W.",
-    "Parents and pupils hold nothing: borrowing from the app is not built."
+    "Parents and pupils hold R (S4-API-129, owner 2026-12-22): their grant's",
+    "own_children or own_record scope matches a loan or hold by its borrower, so",
+    "they read their own child's books, holds and fines and no catalogue, stock or",
+    "anybody else's. No W: the desk issues, renews and places holds."
   ],
   "$inventory_note": [
     "inventory (S4-API-46) is the Inventory plug-in module (ADR-0029), which the handoff's",
@@ -432,7 +435,8 @@
       "events": "R",
       "school_store": "R",
       "transport_requests": "W",
-      "transport": "R"
+      "transport": "R",
+      "library": "R"
     },
     "pupil": {
       "$name": "Pupil",
@@ -444,7 +448,8 @@
       "learning_progress": "W",
       "exams_grading": "R",
       "homework_submissions": "W",
-      "events": "R"
+      "events": "R",
+      "library": "R"
     }
   },
   "field_masks": {

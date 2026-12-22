@@ -376,7 +376,7 @@ test('choices default to push on and the rest off, and every change is audited',
   assert.equal(start.status, 200);
   assert.equal(start.body.quietHours, true);
   assert.equal(start.body.hasPhone, true);
-  assert.equal(start.body.events.length, 8, 'the seven everyone has, and a stop change, because this is a guardian');
+  assert.equal(start.body.events.length, 9, 'the eight everyone has (the library among them: staff borrow too), and a stop change, because this is a guardian');
   assert.ok(start.body.events.every((e) => e.push && !e.whatsapp && !e.sms));
 
   const changed = await put('/v1/me/notification-preferences', 'parent', {
@@ -741,7 +741,7 @@ test('WhatsApp goes only from an approved template, in the person’s language, 
 
   const listed = await get('/v1/notifications/whatsapp-templates', 'principal');
   assert.equal(listed.status, 200);
-  assert.equal(listed.body.length, 30, 'ten events in three languages');
+  assert.equal(listed.body.length, 33, 'eleven events in three languages');
   assert.ok(listed.body.every((t) => !t.usable));
   assert.match(listed.body.find((t) => t.key === 'notify_homework' && t.language === 'hi').body, /\{\{1\}\}/);
   // English, Tamil, Hindi: the order a school is offered them in.

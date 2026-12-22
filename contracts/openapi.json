@@ -20154,7 +20154,8 @@
               "pupil_login",
               "pre_trip_failed",
               "stop_change_decided",
-              "paper_due"
+              "paper_due",
+              "library"
             ],
             "type": "string"
           },
