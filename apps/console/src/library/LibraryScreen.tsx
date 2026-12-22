@@ -10,6 +10,7 @@ import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { isOverdue, paise, shelfCopy, titleStanding } from './library.js';
 import { LibraryError } from './library.source.js';
+import { LibraryUpkeep, type UpkeepDialog } from './LibraryDialogs.js';
 import type {
   LibrarySnapshot,
   LibrarySource,
@@ -121,6 +122,7 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
   const [filter, setFilter] = useState<LoanFilter>('open');
   const [issuing, setIssuing] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [upkeep, setUpkeep] = useState<UpkeepDialog | null>(null);
 
   // What the next read should ask for, without making `read` change on every keystroke.
   const asked = useRef<{ query: string; filter: LoanFilter }>({ query: '', filter: 'open' });
@@ -220,9 +222,22 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
 
   return (
     <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="library">
-      <header className="min-w-0">
-        <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.library.title}</h1>
-        <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.library.lead}</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.library.title}</h1>
+          <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.library.lead}</p>
+        </div>
+        {/* In the header, not the catalogue card: an empty library is where a first title or an import starts. */}
+        {write && snapshot ? (
+          <div className="flex flex-wrap gap-2" data-part="upkeep-actions">
+            <Button onClick={() => setUpkeep({ kind: 'add' })} data-action="add-title">
+              {t.libraryUpkeep.addTitle}
+            </Button>
+            <Button variant="secondary" onClick={() => setUpkeep({ kind: 'import' })} data-action="import-catalogue">
+              {t.libraryUpkeep.importCatalogue}
+            </Button>
+          </div>
+        ) : null}
       </header>
 
       <Screen
@@ -288,6 +303,8 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
                           open={issuing === title.id}
                           source={source}
                           onOpen={() => setIssuing(title.id)}
+                          onEdit={() => setUpkeep({ kind: 'edit', title })}
+                          onCopies={() => setUpkeep({ kind: 'copies', title })}
                           onClose={() => setIssuing(null)}
                           onIssued={(loan) => {
                             setIssuing(null);
@@ -355,6 +372,16 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
           </div>
         ) : null}
       </Screen>
+      <LibraryUpkeep
+        dialog={write ? upkeep : null}
+        t={t}
+        source={source}
+        onClose={() => setUpkeep(null)}
+        onDone={(message) => {
+          setUpkeep(null);
+          changed(message);
+        }}
+      />
     </div>
   );
 }
@@ -424,6 +451,8 @@ function TitleRow({
   open,
   source,
   onOpen,
+  onEdit,
+  onCopies,
   onClose,
   onIssued,
 }: {
@@ -433,6 +462,8 @@ function TitleRow({
   open: boolean;
   source: LibrarySource;
   onOpen: () => void;
+  onEdit: () => void;
+  onCopies: () => void;
   onClose: () => void;
   onIssued: (loan: LoanView) => void;
 }) {
@@ -459,6 +490,16 @@ function TitleRow({
           <Button size="sm" variant="secondary" onClick={onOpen} data-action="issue-open">
             {t.library.issue}
           </Button>
+        ) : null}
+        {write ? (
+          <span className="flex gap-1" role="group" aria-label={t.libraryUpkeep.rowActions(title.title)}>
+            <Button size="sm" variant="ghost" onClick={onEdit} data-action="edit-title">
+              {t.libraryUpkeep.edit}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={onCopies} data-action="copies">
+              {t.libraryUpkeep.copiesAction(title.copies.length)}
+            </Button>
+          </span>
         ) : null}
       </div>
       <FormDialog

@@ -514,6 +514,7 @@ export interface ModuleUsageStrings {
 import { vendorReviewEn, vendorReviewHi, vendorReviewTa, type VendorReviewStrings } from './vendor-review.strings.js';
 import { promoteEn, promoteHi, promoteTa, type PromoteStrings } from './promote.strings.js';
 import { kitsEn, kitsHi, kitsTa, type KitStrings } from './kits.strings.js';
+import { libraryUpkeepEn, libraryUpkeepHi, libraryUpkeepTa, type LibraryUpkeepStrings } from './library-upkeep.strings.js';
 import { plannerEn, plannerHi, plannerTa, type PlannerStrings } from './exam-planner.strings.js';
 import { markEntryEn, markEntryHi, markEntryTa, type MarkEntryStrings } from './mark-entry.strings.js';
 import { assessmentSchemesEn, assessmentSchemesHi, assessmentSchemesTa, type AssessmentSchemeStrings } from './assessment-schemes.strings.js';
@@ -571,6 +572,7 @@ export interface Strings {
   vendorReview: VendorReviewStrings;
   promote: PromoteStrings;
   kits: KitStrings;
+  libraryUpkeep: LibraryUpkeepStrings;
   examPlanner: PlannerStrings;
   markEntry: MarkEntryStrings;
   assessmentSchemes: AssessmentSchemeStrings;
@@ -6680,6 +6682,7 @@ const en: Strings = {
   vendorReview: vendorReviewEn,
   promote: promoteEn,
   kits: kitsEn,
+  libraryUpkeep: libraryUpkeepEn,
   examPlanner: plannerEn,
   markEntry: markEntryEn,
   assessmentSchemes: assessmentSchemesEn,
@@ -13835,6 +13838,7 @@ const hi: Strings = {
   vendorReview: vendorReviewHi,
   promote: promoteHi,
   kits: kitsHi,
+  libraryUpkeep: libraryUpkeepHi,
   examPlanner: plannerHi,
   markEntry: markEntryHi,
   assessmentSchemes: assessmentSchemesHi,
@@ -21043,6 +21047,7 @@ const ta: TamilOf<Strings> = {
   vendorReview: vendorReviewTa,
   promote: promoteTa,
   kits: kitsTa,
+  libraryUpkeep: libraryUpkeepTa,
   examPlanner: plannerTa,
   markEntry: markEntryTa,
   assessmentSchemes: assessmentSchemesTa,

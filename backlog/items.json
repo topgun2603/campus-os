@@ -8809,7 +8809,7 @@
         "S4-API-127",
         "S4-WEB-03"
       ],
-      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. On the library's catalogue: an Edit dialog for a title, a price and withdraw or reinstate on each copy, and an Import dialog that reads a CSV, shows the dry run row by row and imports when nothing is refused. Dialogs follow the package-dialog layout; five screen states."
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. On the library's catalogue: an Edit dialog for a title, a price and withdraw or reinstate on each copy, and an Import dialog that reads a CSV, shows the dry run row by row and imports when nothing is refused. Dialogs follow the package-dialog layout; five screen states. Found while building it: the screen had no way to add a title at all (the S4-WEB-03 source carried addTitle and nothing called it), so an Add a title dialog is part of this; Add and Import sit in the page header, so an empty library offers them too."
     },
     {
       "id": "S4-API-128",

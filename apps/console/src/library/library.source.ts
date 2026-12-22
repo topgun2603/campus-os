@@ -16,6 +16,8 @@ export type CopyView = components['schemas']['CopyView'];
 export type LoanPage = components['schemas']['LoanPage'];
 export type LoanView = components['schemas']['LoanView'];
 export type LoanFilter = 'open' | 'overdue' | 'returned' | 'owed' | 'all';
+export type ImportResult = components['schemas']['ImportCatalogueResult'];
+export type ImportOutcome = components['schemas']['ImportCatalogueOutcome'];
 
 /** A pupil to issue to, found by name or admission number. */
 export interface Pupil {
@@ -40,11 +42,43 @@ export interface BorrowerRef {
   id: string;
 }
 
+export interface NewCopy {
+  accessionNo: string;
+  pricePaise?: number;
+}
+
 export interface TitleDraft {
   branchId: string;
   title: string;
   author?: string;
-  copies: { accessionNo: string; pricePaise?: number }[];
+  isbn?: string;
+  subject?: string;
+  language?: string;
+  copies: NewCopy[];
+}
+
+/** A correction: a field left out is kept, null clears it. */
+export interface TitlePatch {
+  title?: string;
+  author?: string | null;
+  isbn?: string | null;
+  subject?: string | null;
+  language?: string | null;
+}
+
+export interface CatalogueImport {
+  branchId: string;
+  dryRun: boolean;
+  fileName?: string;
+  rows: {
+    title: string;
+    author?: string;
+    isbn?: string;
+    subject?: string;
+    language?: string;
+    accessionNo: string;
+    pricePaise?: number;
+  }[];
 }
 
 export interface LibrarySnapshot {
@@ -67,6 +101,13 @@ export interface LibrarySource {
   returnLoan(loanId: string, lost: boolean): Promise<LoanView>;
   settleFine(loanId: string): Promise<LoanView>;
   waiveFine(loanId: string, reason: string): Promise<LoanView>;
+  // Upkeep (S4-API-127). Each copy change answers the copy's whole title.
+  updateTitle(titleId: string, patch: TitlePatch): Promise<TitleView>;
+  addCopies(titleId: string, copies: NewCopy[]): Promise<TitleView>;
+  repriceCopy(copyId: string, pricePaise: number | null): Promise<TitleView>;
+  withdrawCopy(copyId: string, reason: string): Promise<TitleView>;
+  reinstateCopy(copyId: string, reason: string): Promise<TitleView>;
+  importCatalogue(body: CatalogueImport): Promise<ImportResult>;
 }
 
 /** 0 is "never reached the server"; 403 no grant or no reach; 409 the book is not where it was thought. */
@@ -177,6 +218,46 @@ export function apiLibrarySource(client: ApiClient): LibrarySource {
       const { data, error, response } = await reach(() =>
         client.POST('/v1/library/loans/{loanId}/fine/waive', { params: { path: { loanId } }, body: { reason } }),
       );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async updateTitle(titleId, patch) {
+      const { data, error, response } = await reach(() =>
+        client.PATCH('/v1/library/titles/{titleId}', { params: { path: { titleId } }, body: patch }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async addCopies(titleId, copies) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/library/titles/{titleId}/copies', { params: { path: { titleId } }, body: { copies } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async repriceCopy(copyId, pricePaise) {
+      const { data, error, response } = await reach(() =>
+        client.PATCH('/v1/library/copies/{copyId}', { params: { path: { copyId } }, body: { pricePaise } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async withdrawCopy(copyId, reason) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/library/copies/{copyId}/withdraw', { params: { path: { copyId } }, body: { reason } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async reinstateCopy(copyId, reason) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/library/copies/{copyId}/reinstate', { params: { path: { copyId } }, body: { reason } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async importCatalogue(body) {
+      const { data, error, response } = await reach(() => client.POST('/v1/library/import', { body }));
       if (!response.ok || !data) throw new LibraryError(response.status, said(error));
       return data;
     },
