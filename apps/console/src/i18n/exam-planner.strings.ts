@@ -1,6 +1,6 @@
 /** The exam planner (S4-WEB-102). Its own file, so these words sit together. */
 import type { TamilOf } from './fallback.js';
-export type PlannerKind = 'unit_test' | 'periodic_test' | 'half_yearly' | 'annual' | 'pre_board' | 'other';
+export type PlannerKind = 'unit_test' | 'periodic_test' | 'quarterly' | 'half_yearly' | 'annual' | 'pre_board' | 'other';
 
 export interface PlannerStrings {
   title: string;
@@ -158,6 +158,7 @@ export const plannerEn: PlannerStrings = {
   kinds: {
     unit_test: 'Unit test',
     periodic_test: 'Periodic test',
+    quarterly: 'Quarterly',
     half_yearly: 'Half-yearly',
     annual: 'Annual',
     pre_board: 'Pre-board',
@@ -301,6 +302,7 @@ export const plannerHi: PlannerStrings = {
   kinds: {
     unit_test: 'यूनिट टेस्ट',
     periodic_test: 'आवधिक परीक्षा',
+    quarterly: 'त्रैमासिक',
     half_yearly: 'अर्धवार्षिक',
     annual: 'वार्षिक',
     pre_board: 'प्री-बोर्ड',
@@ -444,6 +446,7 @@ export const plannerTa: TamilOf<PlannerStrings> = {
   kinds: {
     unit_test: 'அலகுத் தேர்வு',
     periodic_test: 'காலமுறைத் தேர்வு',
+    quarterly: 'காலாண்டு',
     half_yearly: 'அரையாண்டு',
     annual: 'ஆண்டு இறுதி',
     pre_board: 'முன்-பொதுத்தேர்வு',

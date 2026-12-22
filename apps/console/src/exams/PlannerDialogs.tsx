@@ -133,7 +133,7 @@ function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: str
   );
 }
 
-const KINDS: readonly ExamKind[] = ['unit_test', 'periodic_test', 'half_yearly', 'annual', 'pre_board', 'other'];
+const KINDS: readonly ExamKind[] = ['unit_test', 'periodic_test', 'quarterly', 'half_yearly', 'annual', 'pre_board', 'other'];
 
 // ------------------------------------------------------------- new exam
 

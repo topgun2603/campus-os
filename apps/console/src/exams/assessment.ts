@@ -9,7 +9,7 @@ export type ComponentKind = AssessmentComponentInput['kind'];
 export type ExamKind = NonNullable<AssessmentComponentInput['examKind']>;
 
 export const COMPONENT_KINDS: readonly ComponentKind[] = ['exam', 'attendance', 'homework', 'manual'];
-export const EXAM_KINDS: readonly ExamKind[] = ['unit_test', 'periodic_test', 'half_yearly', 'annual', 'pre_board', 'other'];
+export const EXAM_KINDS: readonly ExamKind[] = ['unit_test', 'periodic_test', 'quarterly', 'half_yearly', 'annual', 'pre_board', 'other'];
 
 /** One attendance rung as typed. */
 export interface BandDraft {

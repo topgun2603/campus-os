@@ -41,7 +41,7 @@ export interface AssessmentSchemeStrings {
     kinds: { exam: string; attendance: string; homework: string; manual: string };
     maxMarks: string;
     examKind: string;
-    examKinds: { unit_test: string; periodic_test: string; half_yearly: string; annual: string; pre_board: string; other: string };
+    examKinds: { unit_test: string; periodic_test: string; quarterly: string; half_yearly: string; annual: string; pre_board: string; other: string };
     combine: string;
     combines: { average: string; best: string };
     bestCount: string;
@@ -144,6 +144,7 @@ export const assessmentSchemesEn: AssessmentSchemeStrings = {
     examKinds: {
       unit_test: 'Unit test',
       periodic_test: 'Periodic test',
+      quarterly: 'Quarterly',
       half_yearly: 'Half-yearly',
       annual: 'Annual',
       pre_board: 'Pre-board',
@@ -251,6 +252,7 @@ export const assessmentSchemesHi: AssessmentSchemeStrings = {
     examKinds: {
       unit_test: 'इकाई परीक्षा',
       periodic_test: 'आवधिक परीक्षा',
+      quarterly: 'त्रैमासिक',
       half_yearly: 'अर्धवार्षिक',
       annual: 'वार्षिक',
       pre_board: 'प्री-बोर्ड',
@@ -358,6 +360,7 @@ export const assessmentSchemesTa: TamilOf<AssessmentSchemeStrings> = {
     examKinds: {
       unit_test: 'அலகுத் தேர்வு',
       periodic_test: 'பருவகாலத் தேர்வு',
+      quarterly: 'காலாண்டு',
       half_yearly: 'அரையாண்டு',
       annual: 'ஆண்டு இறுதி',
       pre_board: 'முன்-பொதுத் தேர்வு',

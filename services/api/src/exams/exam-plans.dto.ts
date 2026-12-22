@@ -22,6 +22,7 @@ import {
 export const EXAM_KINDS = [
   'unit_test',
   'periodic_test',
+  'quarterly',
   'half_yearly',
   'annual',
   'pre_board',

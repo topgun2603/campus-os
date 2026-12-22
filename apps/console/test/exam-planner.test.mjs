@@ -476,7 +476,8 @@ test('New exam: the type picks the term named after it and names the exam, and a
 
   await type(term(), 't-0');
   assert.match(termText(), /Quarterly/);
-  assert.equal(d.querySelector('[data-part="kind-term-mismatch"]'), null, 'Quarterly is no kind, so nothing disagrees');
+  // Quarterly is a kind now (S4-API-126), so an Annual exam under it is warned.
+  assert.match(d.querySelector('[data-part="kind-term-mismatch"]').textContent, /Annual exam under the Quarterly term/);
   await type(term(), 't-1');
   assert.match(d.querySelector('[data-part="kind-term-mismatch"]').textContent, /Annual exam under the Half-yearly term/);
 
@@ -524,10 +525,12 @@ test('a term named after a kind is read as that kind, in English or Hindi', () =
   assert.equal(kindOfTerm('Annual', labels), 'annual');
   assert.equal(kindOfTerm('अर्धवार्षिक', labels), 'half_yearly');
   assert.equal(kindOfTerm('Pre-board', labels), 'pre_board');
-  assert.equal(kindOfTerm('Quarterly', labels), null, 'no kind is called quarterly');
+  assert.equal(kindOfTerm('Quarterly', labels), 'quarterly', 'the Tamil Nadu first-term exam (S4-API-126)');
+  assert.equal(kindOfTerm('त्रैमासिक', labels), 'quarterly');
   assert.equal(kindOfTerm('Term 1', labels), null);
   const terms = [{ id: 'q', name: 'Quarterly' }, { id: 'h', name: 'Half-yearly' }, { id: 'a', name: 'Annual' }];
   assert.equal(termForKind('half_yearly', terms, labels).id, 'h');
+  assert.equal(termForKind('quarterly', terms, labels).id, 'q');
   assert.equal(termForKind('unit_test', terms, labels), null);
   assert.equal(termForKind('annual', [...terms, { id: 'a2', name: 'Annual (2)' }], labels), null, 'two candidates: nothing is guessed');
 });

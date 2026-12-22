@@ -37,6 +37,9 @@ An *exam plan* (name, kind, term, window) creates one `exam` per chosen class.
 sitting date, start time and `pass_marks`, and a `source` of `studio` or
 `marks_only`. A marks-only paper has no items and is signed off on its max
 marks and date alone, so marks can be entered on it under the existing trigger.
+*Amended 2026-12-22 (S4-API-126):* `quarterly` joins the kinds, between
+`periodic_test` and `half_yearly`, for the Tamil Nadu year of Quarterly,
+Half-yearly and Annual exams.
 
 **2. A teacher publishes their own marks; there is no HOD sign-off** (owner,
 2026-11-15: "There is not need of HOD signs off", then, asked who releases

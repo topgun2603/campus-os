@@ -8765,6 +8765,19 @@
         "S4-API-107"
       ],
       "notes": "Owner, 2026-12-22: the scheme presets named only classes 9-10, which read as if the other classes were not provided for. CBSE fixes 80 + 20 for 9-10 and per subject for 11-12 (70 + 30 where there are practicals), and leaves pre-primary to 8 to the school. Added 'Pre-primary (LKG, UKG)' - activities and observation, no written exam; 'Classes 1-5' - term exam 60 + 40 continuous; and 'Classes 11-12 with practicals: 70 + 30'. The CBSE preset is renamed 'CBSE 80 + 20 (classes 9-10, also used for 6-8)'; its key stays cbse_9_10 so nothing saved from it changes."
+    },
+    {
+      "id": "S4-API-126",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Quarterly is an exam kind, so a Tamil Nadu year of Quarterly, Half-yearly and Annual can be planned and counted",
+      "deps": [
+        "S4-API-105",
+        "S4-API-107",
+        "S4-API-125"
+      ],
+      "notes": "Owner, 2026-12-22: 'we need Quarterly Exams as well'. Tamil Nadu schools close their three terms with the Quarterly, Half-yearly and Annual exams, but exam kinds stopped at unit test, periodic test, half-yearly, annual, pre-board and other, so the first term's exam had to be called half-yearly or other. 'quarterly' joins the kinds in the database checks (exam_plan, exam, assessment_component), the API's EXAM_KINDS and the exam and plan contracts, the exam planner and the assessment scheme screen, with English, Hindi and Tamil names. Nothing existing changes kind."
     }
   ]
 }

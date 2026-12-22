@@ -85,7 +85,7 @@ export class ExamSummary {
   })
   planId!: string | null;
   @ApiProperty({
-    enum: ['unit_test', 'periodic_test', 'half_yearly', 'annual', 'pre_board', 'other'],
+    enum: ['unit_test', 'periodic_test', 'quarterly', 'half_yearly', 'annual', 'pre_board', 'other'],
     nullable: true,
     type: String,
   })
