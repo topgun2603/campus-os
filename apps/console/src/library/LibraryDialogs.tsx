@@ -316,7 +316,7 @@ function CopiesDialog({ t, source, onClose, onDone, title: first }: Props & { ti
     );
   };
 
-  const tone = { available: 'paid', on_loan: 'pending', lost: 'highRisk', withdrawn: 'skipped' } as const;
+  const tone = { available: 'paid', on_loan: 'pending', on_hold: 'selected', lost: 'highRisk', withdrawn: 'skipped' } as const;
 
   return (
     <FormDialog

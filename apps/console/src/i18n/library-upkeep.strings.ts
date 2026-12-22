@@ -35,7 +35,7 @@ export interface LibraryUpkeepStrings {
     status: string;
     price: string;
     noPrice: string;
-    statuses: { available: string; on_loan: string; lost: string; withdrawn: string };
+    statuses: { available: string; on_loan: string; on_hold: string; lost: string; withdrawn: string };
     setPrice: string;
     savePrice: string;
     priceSaved: (accessionNo: string) => string;
@@ -135,7 +135,7 @@ export const libraryUpkeepEn: LibraryUpkeepStrings = {
     status: 'Status',
     price: 'Price',
     noPrice: 'Not recorded',
-    statuses: { available: 'On the shelf', on_loan: 'Out on loan', lost: 'Lost', withdrawn: 'Withdrawn' },
+    statuses: { available: 'On the shelf', on_loan: 'Out on loan', on_hold: 'Set aside for a hold', lost: 'Lost', withdrawn: 'Withdrawn' },
     setPrice: 'Price',
     savePrice: 'Save price',
     priceSaved: (accessionNo) => `The price of ${accessionNo} was saved.`,
@@ -237,7 +237,7 @@ export const libraryUpkeepHi: LibraryUpkeepStrings = {
     status: 'स्थिति',
     price: 'कीमत',
     noPrice: 'दर्ज नहीं',
-    statuses: { available: 'शेल्फ़ पर', on_loan: 'उधार पर', lost: 'खोई हुई', withdrawn: 'हटाई गई' },
+    statuses: { available: 'शेल्फ़ पर', on_loan: 'उधार पर', on_hold: 'आरक्षण के लिए अलग रखी', lost: 'खोई हुई', withdrawn: 'हटाई गई' },
     setPrice: 'कीमत',
     savePrice: 'कीमत सहेजें',
     priceSaved: (accessionNo) => `${accessionNo} की कीमत सहेजी गई।`,
@@ -339,7 +339,7 @@ export const libraryUpkeepTa: TamilOf<LibraryUpkeepStrings> = {
     status: 'நிலை',
     price: 'விலை',
     noPrice: 'பதிவில்லை',
-    statuses: { available: 'அலமாரியில்', on_loan: 'இரவலில்', lost: 'தொலைந்தது', withdrawn: 'நீக்கப்பட்டது' },
+    statuses: { available: 'அலமாரியில்', on_loan: 'இரவலில்', on_hold: 'முன்பதிவுக்காக ஒதுக்கப்பட்டது', lost: 'தொலைந்தது', withdrawn: 'நீக்கப்பட்டது' },
     setPrice: 'விலை',
     savePrice: 'விலையைச் சேமி',
     priceSaved: (accessionNo) => `${accessionNo} இன் விலை சேமிக்கப்பட்டது.`,

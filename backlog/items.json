@@ -8820,7 +8820,7 @@
       "deps": [
         "S4-API-01"
       ],
-      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. Renew: an open loan that is not overdue moves its due date to today plus the loan days, at most the policy's renewals (new column, default 1), and not while another borrower waits for the title. Holds: a new library_hold table, one active hold per borrower per title, waiting in the order placed. A returned copy of a held title goes to the first waiting hold, which becomes ready for the policy's hold days (default 3) with that copy set aside; the copy can then be issued only to that borrower, which fulfils the hold. Cancelling a hold, or one left uncollected past its days, passes the copy to the next in line or back to the shelf. The borrower is told when a hold is ready (a library notification event). All under library W, audited."
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. Renew: an open loan that is not overdue moves its due date to today plus the loan days, at most the policy's renewals (new column, default 1), and not while another borrower waits for the title. Holds: a new library_hold table, one active hold per borrower per title, waiting in the order placed. A returned copy of a held title goes to the first waiting hold, which becomes ready for the policy's hold days (default 3) with that copy set aside; the copy can then be issued only to that borrower, which fulfils the hold. Cancelling a hold, or one left uncollected past its days, passes the copy to the next in line or back to the shelf. All under library W, audited. Built: telling the borrower a hold is ready moved to S4-API-129, which adds the library notification kind for its reminders anyway; one new event kind touches the outbox, templates and the apps once rather than twice. A ready hold past its days reads as expired and the counter cancels it with a reason; nothing lets it go on a timer."
     },
     {
       "id": "S4-WEB-146",
@@ -8839,12 +8839,12 @@
       "slice": 4,
       "area": "API",
       "days": 1.5,
-      "title": "Pupils and parents read their own library loans, and are reminded before and after a book is due",
+      "title": "Pupils and parents read their own library loans and holds, and are told when a book is due, overdue, or a hold is ready",
       "deps": [
         "S4-API-99",
         "S4-API-128"
       ],
-      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. Owner chose, the same day, to give the pupil and parent presets library R scoped to their own record or child, reversing the handoff matrix row that gave them nothing (docs/design/README.md row 22 updated). A pupil and a guardian read the loans, holds and fines of the child in reach and nobody else's; neither can issue, renew or place a hold. A daily sweep tells the borrower's guardians (and the pupil) the day before a book is due and the day after it becomes overdue, once each, through the notifications outbox and its content rule: no title, no amount."
+      "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. Owner chose, the same day, to give the pupil and parent presets library R scoped to their own record or child, reversing the handoff matrix row that gave them nothing (docs/design/README.md row 22 updated). A pupil and a guardian read the loans, holds and fines of the child in reach and nobody else's; neither can issue, renew or place a hold. A daily sweep tells the borrower's guardians (and the pupil) the day before a book is due and the day after it becomes overdue, once each, through the notifications outbox and its content rule: no title, no amount. From S4-API-128: the same notification kind tells the borrower (and a pupil's guardians) when a copy is set aside for their hold, sent when the hold becomes ready."
     },
     {
       "id": "S4-MOB-50",

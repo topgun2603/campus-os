@@ -21,7 +21,7 @@ import {
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const toNumber = ({ value }: { value: unknown }) => (value === undefined ? undefined : Number(value));
 
-export const COPY_STATUSES = ['available', 'on_loan', 'lost', 'withdrawn'] as const;
+export const COPY_STATUSES = ['available', 'on_loan', 'on_hold', 'lost', 'withdrawn'] as const;
 export type CopyStatus = (typeof COPY_STATUSES)[number];
 
 export const LOAN_FILTERS = ['open', 'overdue', 'returned', 'owed', 'all'] as const;
@@ -136,6 +136,10 @@ export class LibraryPolicy {
   @ApiProperty({ example: 14 }) loanDays!: number;
   @ApiProperty({ example: 100, description: `Paise per day late. ${MONEY}` }) finePerDayPaise!: number;
   @ApiProperty({ example: 3, description: 'Books one borrower may hold at once.' }) maxOpenLoans!: number;
+  @ApiProperty({ example: 1, description: 'How many times one loan may be renewed. 0: loans are not renewed.' })
+  maxRenewals!: number;
+  @ApiProperty({ example: 3, description: 'Days a copy set aside for a ready hold waits to be collected.' })
+  holdDays!: number;
   @ApiProperty({ description: 'False while nobody has set this campus’s rules: these are the defaults.' })
   configured!: boolean;
 }
@@ -143,7 +147,13 @@ export class LibraryPolicy {
 export class CopyView {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ example: 'ACC-00412' }) accessionNo!: string;
-  @ApiProperty({ enum: COPY_STATUSES }) status!: CopyStatus;
+  @ApiProperty({
+    enum: COPY_STATUSES,
+    description:
+      'available: on the shelf. on_loan: out. on_hold: set aside behind the counter for a ready hold. ' +
+      'lost and withdrawn: out of circulation.',
+  })
+  status!: CopyStatus;
   @ApiProperty({
     type: Number,
     nullable: true,
@@ -168,8 +178,11 @@ export class TitleView {
   @ApiProperty({ type: String, nullable: true, example: '9788173711466' }) isbn!: string | null;
   @ApiProperty({ type: String, nullable: true, example: 'Biography' }) subject!: string | null;
   @ApiProperty({ type: String, nullable: true, example: 'English' }) language!: string | null;
-  @ApiProperty({ example: 4, description: 'Copies in circulation or out: not lost, not withdrawn.' }) copyCount!: number;
-  @ApiProperty({ example: 2, description: 'Copies on the shelf now.' }) availableCount!: number;
+  @ApiProperty({ example: 4, description: 'Copies in circulation: on the shelf, out or set aside; not lost, not withdrawn.' })
+  copyCount!: number;
+  @ApiProperty({ example: 2, description: 'Copies on the shelf now, not counting copies set aside for a hold.' })
+  availableCount!: number;
+  @ApiProperty({ example: 0, description: 'Borrowers waiting in the queue for this title.' }) waitingHolds!: number;
   @ApiProperty({ type: [CopyView] }) copies!: CopyView[];
 }
 
@@ -248,6 +261,7 @@ export class LoanView {
   finePaise!: number;
   @ApiProperty({ enum: FINE_STATES, description: 'none: nothing owed. due: owed. settled: collected. waived: forgiven.' })
   fineState!: FineState;
+  @ApiProperty({ example: 0, description: 'How many times the loan has been renewed.' }) renewals!: number;
   @ApiProperty({ type: String, nullable: true, description: 'The reason a fine was waived.' }) fineNote!: string | null;
 }
 
@@ -270,6 +284,8 @@ export class LibraryOverview {
   accruingFinesPaise!: number;
   @ApiProperty({ example: 40000, description: `Fines on closed loans still due at the counter, in paise. ${MONEY}` })
   owedFinesPaise!: number;
+  @ApiProperty({ example: 6, description: 'Holds waiting for a copy.' }) holdsWaiting!: number;
+  @ApiProperty({ example: 2, description: 'Holds with a copy set aside, waiting to be collected.' }) holdsReady!: number;
 }
 
 // ---------------------------------------------------------------- writing
@@ -428,6 +444,20 @@ export class SetLibraryPolicy {
   @Min(1)
   @Max(50)
   maxOpenLoans!: number;
+
+  @ApiPropertyOptional({ example: 1, minimum: 0, maximum: 10, description: 'Omitted, unchanged.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  maxRenewals?: number;
+
+  @ApiPropertyOptional({ example: 3, minimum: 1, maximum: 30, description: 'Omitted, unchanged.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  holdDays?: number;
 }
 
 // ---------------------------------------------------------- upkeep (S4-API-127)
@@ -577,4 +607,114 @@ export class ImportCatalogueResult {
   copiesAdded!: number;
   @ApiProperty({ example: 0 }) refused!: number;
   @ApiProperty({ type: [ImportCatalogueOutcome] }) rows!: ImportCatalogueOutcome[];
+}
+
+// ------------------------------------------------- renewals and holds (S4-API-128)
+
+export const HOLD_STATES = ['waiting', 'ready', 'fulfilled', 'cancelled'] as const;
+export type HoldState = (typeof HOLD_STATES)[number];
+
+export const HOLD_FILTERS = ['active', 'waiting', 'ready', 'closed', 'all'] as const;
+export type HoldFilter = (typeof HOLD_FILTERS)[number];
+
+export class PlaceHold {
+  @ApiProperty({ format: 'uuid', description: 'The title to wait for. Every copy of it is out or set aside.' })
+  @IsUUID()
+  titleId!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'A pupil. Send this or staffId.' })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'A member of staff. Send this or studentId.' })
+  @IsOptional()
+  @IsUUID()
+  staffId?: string;
+}
+
+export class HoldListQuery extends LibraryCampusQuery {
+  @ApiPropertyOptional({
+    enum: HOLD_FILTERS,
+    default: 'active',
+    description:
+      'active: waiting or ready. waiting: in the queue. ready: a copy is set aside. closed: fulfilled or ' +
+      'cancelled. all: every hold.',
+  })
+  @IsOptional()
+  @IsIn(HOLD_FILTERS)
+  status?: HoldFilter;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'One title’s holds, in queue order.' })
+  @IsOptional()
+  @IsUUID()
+  titleId?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'One pupil’s holds. A pupil outside the caller’s reach is refused.',
+  })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
+  @ApiPropertyOptional({ example: 1, default: 1 })
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ example: 25, default: 25, maximum: 100 })
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize?: number;
+}
+
+export class HoldView {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) branchId!: string;
+  @ApiProperty({ format: 'uuid' }) titleId!: string;
+  @ApiProperty({ example: 'Wings of Fire' }) title!: string;
+  @ApiProperty({ type: Borrower }) borrower!: Borrower;
+  @ApiProperty({ example: '2026-12-22T09:30:00.000Z' }) placedAt!: string;
+  @ApiProperty({ enum: HOLD_STATES }) state!: HoldState;
+  @ApiProperty({ type: Number, nullable: true, example: 2, description: 'Place in the queue while waiting, from 1.' })
+  position!: number | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid', description: 'The copy set aside, once ready.' })
+  copyId!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: 'ACC-00412' }) accessionNo!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '2026-12-22' }) readyOn!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '2026-12-25', description: 'The last day to collect it.' })
+  readyUntil!: string | null;
+  @ApiProperty({ description: 'Ready and past its last day to collect: the counter cancels it to pass the copy on.' })
+  expired!: boolean;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid', description: 'The loan that fulfilled it.' })
+  loanId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) closedAt!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: 'Not collected in time' }) closeReason!: string | null;
+}
+
+export class HoldPage {
+  @ApiProperty({ type: [HoldView] }) items!: HoldView[];
+  @ApiProperty({ example: 1 }) page!: number;
+  @ApiProperty({ example: 25 }) pageSize!: number;
+  @ApiProperty({ example: 6 }) total!: number;
+}
+
+export class HoldParams {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  holdId!: string;
+}
+
+export class CancelHold {
+  @ApiProperty({ example: 'Not collected in time', description: 'Why. Recorded on the hold and audited.' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
+  reason!: string;
 }

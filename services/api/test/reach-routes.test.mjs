@@ -67,6 +67,9 @@ const ALLOWED = new Map([
   // (LibraryService.mayWriteAt), and the borrower is looked up only at that
   // same campus, so a pupil elsewhere is simply not found (S4-API-01).
   ['POST /v1/library/loans', 'campus reach checked on the copy; the borrower must be at that campus'],
+  // The same for a hold (S4-API-128): the title is found first, the grant must
+  // reach its whole campus, and the borrower is looked up only there.
+  ['POST /v1/library/holds', 'campus reach checked on the title; the borrower must be at that campus'],
   // Not gaps. Inventory is a campus's, not a section's: the item being issued is
   // found first and the caller's grant must reach its whole campus
   // (InventoryService.mayWriteAt), and the holder is looked up only at that same

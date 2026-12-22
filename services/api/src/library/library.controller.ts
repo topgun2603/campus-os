@@ -17,9 +17,14 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { LibraryService } from './library.service';
 import {
   AddCopies,
+  CancelHold,
   CopyParams,
   CopyReason,
   CreateTitle,
+  HoldListQuery,
+  HoldPage,
+  HoldParams,
+  HoldView,
   ImportCatalogue,
   ImportCatalogueResult,
   IssueLoan,
@@ -30,6 +35,7 @@ import {
   LoanPage,
   LoanParams,
   LoanView,
+  PlaceHold,
   PolicyQuery,
   RepriceCopy,
   StaffBorrowerList,
@@ -326,6 +332,86 @@ export class LibraryController {
   waive(@Param() params: LoanParams, @Body() body: WaiveFine, @Req() request: Request): Promise<LoanView> {
     const { tenantId, userId } = caller(request);
     return this.library.waiveFine(tenantId, userId, params.loanId, body.reason);
+  }
+
+  // ---------------------------------- renewals and holds (S4-API-128)
+
+  @Post('loans/:loanId/renew')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'renewLibraryLoan',
+    summary: 'More time on a book still out',
+    description:
+      'The due day moves to the campus’s loan days from today, never earlier than it was. Refused when the ' +
+      'loan is overdue, has had the renewals the campus allows, or someone is waiting for the title. Audited.',
+  })
+  @ApiOkResponse({ type: LoanView })
+  @ApiConflictResponse({ description: 'Returned, overdue, renewed to the limit, or wanted by someone waiting.' })
+  @ApiForbiddenResponse({ description: 'No write access to the library, or a campus the caller does not reach.' })
+  @ApiNotFoundResponse({ description: 'No such loan at this school.' })
+  renew(@Param() params: LoanParams, @Req() request: Request): Promise<LoanView> {
+    const { tenantId, userId } = caller(request);
+    return this.library.renew(tenantId, userId, params.loanId);
+  }
+
+  @Get('holds')
+  @RequirePermission({
+    module: 'library',
+    level: 'R',
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
+  @ApiOperation({
+    operationId: 'listLibraryHolds',
+    summary: 'Holds: waiting in a title’s queue, ready to collect, or closed',
+    description:
+      'Ready holds first, then the waiting ones in the order placed. A waiting hold carries its place in ' +
+      'its title’s queue; a ready one, the copy set aside and the last day to collect it.',
+  })
+  @ApiOkResponse({ type: HoldPage })
+  @ApiForbiddenResponse({ description: 'No read access to the library, or a named pupil outside the caller’s reach.' })
+  holds(@Query() query: HoldListQuery, @Req() request: Request): Promise<HoldPage> {
+    const { tenantId, userId } = caller(request);
+    return this.library.listHolds(tenantId, userId, query);
+  }
+
+  @Post('holds')
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'placeLibraryHold',
+    summary: 'Put a pupil or a member of staff in the queue for a title that is out',
+    description:
+      'The borrower must be at the title’s campus. When a copy comes back it is set aside for the first in ' +
+      'line, for the campus’s hold days. Audited.',
+  })
+  @ApiCreatedResponse({ type: HoldView })
+  @ApiBadRequestResponse({ description: 'Neither or both of studentId and staffId.' })
+  @ApiConflictResponse({
+    description: 'A copy is on the shelf, no copy is held at all, the borrower has it out, or is already waiting.',
+  })
+  @ApiForbiddenResponse({ description: 'No write access to the library, or a campus the caller does not reach.' })
+  @ApiNotFoundResponse({ description: 'No such title, or no such borrower at its campus.' })
+  placeHold(@Body() body: PlaceHold, @Req() request: Request): Promise<HoldView> {
+    const { tenantId, userId } = caller(request);
+    return this.library.placeHold(tenantId, userId, body);
+  }
+
+  @Post('holds/:holdId/cancel')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'cancelLibraryHold',
+    summary: 'Take a borrower out of the queue, or let go of a copy they did not collect',
+    description: 'A ready hold’s copy goes to the next in line, or back to the shelf. Audited with the reason.',
+  })
+  @ApiOkResponse({ type: HoldView })
+  @ApiBadRequestResponse({ description: 'No reason given.' })
+  @ApiConflictResponse({ description: 'The hold is already fulfilled or cancelled.' })
+  @ApiForbiddenResponse({ description: 'No write access to the library, or a campus the caller does not reach.' })
+  @ApiNotFoundResponse({ description: 'No such hold at this school.' })
+  cancelHold(@Param() params: HoldParams, @Body() body: CancelHold, @Req() request: Request): Promise<HoldView> {
+    const { tenantId, userId } = caller(request);
+    return this.library.cancelHold(tenantId, userId, params.holdId, body.reason);
   }
 
   @Get('policy')

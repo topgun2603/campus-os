@@ -6728,6 +6728,21 @@
         },
         "type": "object"
       },
+      "CancelHold": {
+        "properties": {
+          "reason": {
+            "description": "Why. Recorded on the hold and audited.",
+            "example": "Not collected in time",
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "CancelSubstitution": {
         "properties": {
           "note": {
@@ -12327,9 +12342,11 @@
             "type": "number"
           },
           "status": {
+            "description": "available: on the shelf. on_loan: out. on_hold: set aside behind the counter for a ready hold. lost and withdrawn: out of circulation.",
             "enum": [
               "available",
               "on_loan",
+              "on_hold",
               "lost",
               "withdrawn"
             ],
@@ -23938,6 +23955,137 @@
         ],
         "type": "object"
       },
+      "HoldPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HoldView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 25,
+            "type": "number"
+          },
+          "total": {
+            "example": 6,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
+      "HoldView": {
+        "properties": {
+          "accessionNo": {
+            "example": "ACC-00412",
+            "nullable": true,
+            "type": "string"
+          },
+          "borrower": {
+            "$ref": "#/components/schemas/Borrower"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "closeReason": {
+            "example": "Not collected in time",
+            "nullable": true,
+            "type": "string"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "copyId": {
+            "description": "The copy set aside, once ready.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "expired": {
+            "description": "Ready and past its last day to collect: the counter cancels it to pass the copy on.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "loanId": {
+            "description": "The loan that fulfilled it.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "placedAt": {
+            "example": "2026-12-22T09:30:00.000Z",
+            "type": "string"
+          },
+          "position": {
+            "description": "Place in the queue while waiting, from 1.",
+            "example": 2,
+            "nullable": true,
+            "type": "number"
+          },
+          "readyOn": {
+            "example": "2026-12-22",
+            "nullable": true,
+            "type": "string"
+          },
+          "readyUntil": {
+            "description": "The last day to collect it.",
+            "example": "2026-12-25",
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "ready",
+              "fulfilled",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "example": "Wings of Fire",
+            "type": "string"
+          },
+          "titleId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "titleId",
+          "title",
+          "borrower",
+          "placedAt",
+          "state",
+          "position",
+          "copyId",
+          "accessionNo",
+          "readyOn",
+          "readyUntil",
+          "expired",
+          "loanId",
+          "closedAt",
+          "closeReason"
+        ],
+        "type": "object"
+      },
       "HolderView": {
         "properties": {
           "id": {
@@ -28663,6 +28811,16 @@
             "example": 9100,
             "type": "number"
           },
+          "holdsReady": {
+            "description": "Holds with a copy set aside, waiting to be collected.",
+            "example": 2,
+            "type": "number"
+          },
+          "holdsWaiting": {
+            "description": "Holds waiting for a copy.",
+            "example": 6,
+            "type": "number"
+          },
           "onLoan": {
             "example": 412,
             "type": "number"
@@ -28688,7 +28846,9 @@
           "onLoan",
           "overdue",
           "accruingFinesPaise",
-          "owedFinesPaise"
+          "owedFinesPaise",
+          "holdsWaiting",
+          "holdsReady"
         ],
         "type": "object"
       },
@@ -28707,6 +28867,11 @@
             "example": 100,
             "type": "number"
           },
+          "holdDays": {
+            "description": "Days a copy set aside for a ready hold waits to be collected.",
+            "example": 3,
+            "type": "number"
+          },
           "loanDays": {
             "example": 14,
             "type": "number"
@@ -28715,6 +28880,11 @@
             "description": "Books one borrower may hold at once.",
             "example": 3,
             "type": "number"
+          },
+          "maxRenewals": {
+            "description": "How many times one loan may be renewed. 0: loans are not renewed.",
+            "example": 1,
+            "type": "number"
           }
         },
         "required": [
@@ -28722,6 +28892,8 @@
           "loanDays",
           "finePerDayPaise",
           "maxOpenLoans",
+          "maxRenewals",
+          "holdDays",
           "configured"
         ],
         "type": "object"
@@ -28996,6 +29168,11 @@
             "nullable": true,
             "type": "string"
           },
+          "renewals": {
+            "description": "How many times the loan has been renewed.",
+            "example": 0,
+            "type": "number"
+          },
           "returnedOn": {
             "example": "2026-10-30",
             "nullable": true,
@@ -29025,6 +29202,7 @@
           "daysOverdue",
           "finePaise",
           "fineState",
+          "renewals",
           "fineNote"
         ],
         "type": "object"
@@ -36406,6 +36584,29 @@
         "required": [
           "name",
           "sections"
+        ],
+        "type": "object"
+      },
+      "PlaceHold": {
+        "properties": {
+          "staffId": {
+            "description": "A member of staff. Send this or studentId.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "A pupil. Send this or staffId.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "titleId": {
+            "description": "The title to wait for. Every copy of it is out or set aside.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titleId"
         ],
         "type": "object"
       },
@@ -48208,6 +48409,13 @@
             "minimum": 0,
             "type": "number"
           },
+          "holdDays": {
+            "description": "Omitted, unchanged.",
+            "example": 3,
+            "maximum": 30,
+            "minimum": 1,
+            "type": "number"
+          },
           "loanDays": {
             "example": 14,
             "maximum": 180,
@@ -48218,6 +48426,13 @@
             "example": 3,
             "maximum": 50,
             "minimum": 1,
+            "type": "number"
+          },
+          "maxRenewals": {
+            "description": "Omitted, unchanged.",
+            "example": 1,
+            "maximum": 10,
+            "minimum": 0,
             "type": "number"
           }
         },
@@ -54992,7 +55207,7 @@
             "type": "string"
           },
           "availableCount": {
-            "description": "Copies on the shelf now.",
+            "description": "Copies on the shelf now, not counting copies set aside for a hold.",
             "example": 2,
             "type": "number"
           },
@@ -55007,7 +55222,7 @@
             "type": "array"
           },
           "copyCount": {
-            "description": "Copies in circulation or out: not lost, not withdrawn.",
+            "description": "Copies in circulation: on the shelf, out or set aside; not lost, not withdrawn.",
             "example": 4,
             "type": "number"
           },
@@ -55033,6 +55248,11 @@
           "title": {
             "example": "Wings of Fire",
             "type": "string"
+          },
+          "waitingHolds": {
+            "description": "Borrowers waiting in the queue for this title.",
+            "example": 0,
+            "type": "number"
           }
         },
         "required": [
@@ -55045,6 +55265,7 @@
           "language",
           "copyCount",
           "availableCount",
+          "waitingHolds",
           "copies"
         ],
         "type": "object"
@@ -80749,6 +80970,216 @@
         ]
       }
     },
+    "/v1/library/holds": {
+      "get": {
+        "description": "Ready holds first, then the waiting ones in the order placed. A waiting hold carries its place in its title’s queue; a ready one, the copy set aside and the last day to collect it.",
+        "operationId": "listLibraryHolds",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "active: waiting or ready. waiting: in the queue. ready: a copy is set aside. closed: fulfilled or cancelled. all: every hold.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "active",
+              "enum": [
+                "active",
+                "waiting",
+                "ready",
+                "closed",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One title’s holds, in queue order.",
+            "in": "query",
+            "name": "titleId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One pupil’s holds. A pupil outside the caller’s reach is refused.",
+            "in": "query",
+            "name": "studentId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "example": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the library, or a named pupil outside the caller’s reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Holds: waiting in a title’s queue, ready to collect, or closed",
+        "tags": [
+          "library"
+        ]
+      },
+      "post": {
+        "description": "The borrower must be at the title’s campus. When a copy comes back it is set aside for the first in line, for the campus’s hold days. Audited.",
+        "operationId": "placeLibraryHold",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceHold"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Neither or both of studentId and staffId."
+          },
+          "403": {
+            "description": "No write access to the library, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such title, or no such borrower at its campus."
+          },
+          "409": {
+            "description": "A copy is on the shelf, no copy is held at all, the borrower has it out, or is already waiting."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a pupil or a member of staff in the queue for a title that is out",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/holds/{holdId}/cancel": {
+      "post": {
+        "description": "A ready hold’s copy goes to the next in line, or back to the shelf. Audited with the reason.",
+        "operationId": "cancelLibraryHold",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "holdId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelHold"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No reason given."
+          },
+          "403": {
+            "description": "No write access to the library, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such hold at this school."
+          },
+          "409": {
+            "description": "The hold is already fulfilled or cancelled."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a borrower out of the queue, or let go of a copy they did not collect",
+        "tags": [
+          "library"
+        ]
+      }
+    },
     "/v1/library/import": {
       "post": {
         "description": "A row joins a title already held when its ISBN matches, or without an ISBN its title and author; rows matching nothing held make new titles. dryRun answers what each row would do and writes nothing. A real run is all or nothing: with any refused row, imported is false and nothing is written. One audit event per import.",
@@ -81045,6 +81476,53 @@
           }
         ],
         "summary": "Forgive a fine, with a reason",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/loans/{loanId}/renew": {
+      "post": {
+        "description": "The due day moves to the campus’s loan days from today, never earlier than it was. Refused when the loan is overdue, has had the renewals the campus allows, or someone is waiting for the title. Audited.",
+        "operationId": "renewLibraryLoan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the library, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such loan at this school."
+          },
+          "409": {
+            "description": "Returned, overdue, renewed to the limit, or wanted by someone waiting."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "More time on a book still out",
         "tags": [
           "library"
         ]

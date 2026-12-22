@@ -839,7 +839,7 @@ Weeks 15-22 - 477 items, 840.5500000000001 engineer-days
 | `S4-WEB-145` | WEB | 1.5 | Library catalogue upkeep in the console: edit a title, copy actions, and a catalogue import | S4-API-127, S4-WEB-03 |
 | `S4-API-128` | API | 2 | Library renewals and holds: extend a loan within the policy, and a queue for a title that is out | S4-API-01 |
 | `S4-WEB-146` | WEB | 1.5 | Library renewals and holds in the console | S4-API-128, S4-WEB-03 |
-| `S4-API-129` | API | 1.5 | Pupils and parents read their own library loans, and are reminded before and after a book is due | S4-API-99, S4-API-128 |
+| `S4-API-129` | API | 1.5 | Pupils and parents read their own library loans and holds, and are told when a book is due, overdue, or a hold is ready | S4-API-99, S4-API-128 |
 | `S4-MOB-50` | MOB | 1.5 | Library books in the student and parent apps: held, due, fines and history | S4-API-129 |
 | `S4-API-130` | API | 2 | Library reports and a stock check: circulation, most borrowed, overdue export, and finding missing copies | S4-API-01 |
 | `S4-WEB-147` | WEB | 1.5 | Library reports and stock check in the console | S4-API-130, S4-WEB-03 |

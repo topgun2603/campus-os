@@ -16,6 +16,10 @@ import type {
   CopyView,
   CreateTitle,
   FineState,
+  HoldListQuery,
+  HoldPage,
+  HoldState,
+  HoldView,
   ImportCatalogue,
   ImportCatalogueOutcome,
   ImportCatalogueResult,
@@ -28,6 +32,7 @@ import type {
   LoanPage,
   LoanView,
   NewCopy,
+  PlaceHold,
   ReturnLoan,
   SetLibraryPolicy,
   StaffBorrowerList,
@@ -39,7 +44,9 @@ import type {
 } from './library.dto';
 
 const NOT_AT_CAMPUS = 'Not permitted at this campus.';
-const DEFAULT_POLICY = { loanDays: 14, finePerDayPaise: 100, maxOpenLoans: 3 } as const;
+const DEFAULT_POLICY = { loanDays: 14, finePerDayPaise: 100, maxOpenLoans: 3, maxRenewals: 1, holdDays: 3 } as const;
+/** In circulation: what a title counts as held. */
+const LIVE = ['available', 'on_loan', 'on_hold'] as const;
 const MAX_LOAN_DAYS = 180;
 const DEFAULT_PAGE_SIZE = 25;
 
@@ -88,6 +95,7 @@ interface LoanRow {
   fine_paise: number | null;
   fine_state: FineState;
   fine_note: string | null;
+  renewals: number;
 }
 
 const LOAN_SELECT = `
@@ -99,7 +107,7 @@ const LOAN_SELECT = `
          to_char(l.issued_on, 'YYYY-MM-DD') AS issued_on,
          to_char(l.due_on, 'YYYY-MM-DD') AS due_on,
          to_char(l.returned_on, 'YYYY-MM-DD') AS returned_on,
-         l.outcome, l.fine_per_day_paise, l.fine_paise, l.fine_state, l.fine_note
+         l.outcome, l.fine_per_day_paise, l.fine_paise, l.fine_state, l.fine_note, l.renewals
     FROM library_loan l
     JOIN library_copy c ON c.tenant_id = l.tenant_id AND c.id = l.copy_id
     JOIN library_title t ON t.tenant_id = c.tenant_id AND t.id = c.title_id
@@ -107,6 +115,50 @@ const LOAN_SELECT = `
     LEFT JOIN section sec ON sec.tenant_id = st.tenant_id AND sec.id = st.section_id
     LEFT JOIN class k ON k.tenant_id = sec.tenant_id AND k.id = sec.class_id
     LEFT JOIN staff sf ON sf.tenant_id = l.tenant_id AND sf.id = l.staff_id`;
+
+interface HoldRow {
+  id: string;
+  branch_id: string;
+  title_id: string;
+  title: string;
+  student_id: string | null;
+  staff_id: string | null;
+  borrower_name: string;
+  borrower_label: string | null;
+  placed_at: Date;
+  state: HoldState;
+  position: string | null;
+  copy_id: string | null;
+  accession_no: string | null;
+  ready_on: string | null;
+  ready_until: string | null;
+  loan_id: string | null;
+  closed_at: Date | null;
+  close_reason: string | null;
+}
+
+/** A hold with its borrower and, while waiting, its place in the title's queue. */
+const HOLD_SELECT = `
+  SELECT h.id, h.branch_id, h.title_id, t.title, h.student_id, h.staff_id,
+         coalesce(st.full_name, sf.full_name) AS borrower_name,
+         CASE WHEN st.id IS NOT NULL THEN nullif(btrim(coalesce(k.name, '') || ' ' || coalesce(sec.name, '')), '')
+              ELSE sf.employee_no END AS borrower_label,
+         h.placed_at, h.state,
+         CASE WHEN h.state = 'waiting' THEN (
+           SELECT count(*) FROM library_hold q
+            WHERE q.tenant_id = h.tenant_id AND q.title_id = h.title_id AND q.state = 'waiting'
+              AND (q.placed_at, q.id) <= (h.placed_at, h.id)) END AS position,
+         h.copy_id, c.accession_no,
+         to_char(h.ready_on, 'YYYY-MM-DD') AS ready_on,
+         to_char(h.ready_until, 'YYYY-MM-DD') AS ready_until,
+         h.loan_id, h.closed_at, h.close_reason
+    FROM library_hold h
+    JOIN library_title t ON t.tenant_id = h.tenant_id AND t.id = h.title_id
+    LEFT JOIN library_copy c ON c.tenant_id = h.tenant_id AND c.id = h.copy_id
+    LEFT JOIN student st ON st.tenant_id = h.tenant_id AND st.id = h.student_id
+    LEFT JOIN section sec ON sec.tenant_id = st.tenant_id AND sec.id = st.section_id
+    LEFT JOIN class k ON k.tenant_id = sec.tenant_id AND k.id = sec.class_id
+    LEFT JOIN staff sf ON sf.tenant_id = h.tenant_id AND sf.id = h.staff_id`;
 
 /**
  * Library and inventory (S4-API-01): the catalogue, issue and return, the
@@ -168,10 +220,12 @@ export class LibraryService {
     const today = this.today();
     return this.db.withTenant(tenantId, async (client) => {
       const args = [reach.everyone, reach.branchIds, query.branchId ?? null];
-      const { rows: counts } = await client.query<{ titles: string; copies: string }>(
+      const { rows: counts } = await client.query<{ titles: string; copies: string; waiting: string; ready: string }>(
         `SELECT (SELECT count(*) FROM library_title t WHERE ${CAMPUS('t')}) AS titles,
                 (SELECT count(*) FROM library_copy c WHERE ${CAMPUS('c')}
-                    AND c.status IN ('available', 'on_loan')) AS copies`,
+                    AND c.status IN ('available', 'on_loan', 'on_hold')) AS copies,
+                (SELECT count(*) FROM library_hold h WHERE ${CAMPUS('h')} AND h.state = 'waiting') AS waiting,
+                (SELECT count(*) FROM library_hold h WHERE ${CAMPUS('h')} AND h.state = 'ready') AS ready`,
         args,
       );
       const { rows: open } = await client.query<{
@@ -204,6 +258,8 @@ export class LibraryService {
         overdue,
         accruingFinesPaise: accruing,
         owedFinesPaise: Number(owed[0]?.paise ?? 0),
+        holdsWaiting: Number(counts[0]?.waiting ?? 0),
+        holdsReady: Number(counts[0]?.ready ?? 0),
       };
     });
   }
@@ -382,6 +438,7 @@ export class LibraryService {
 
     return this.mutateUnique(async (client, audit) => {
       await this.insertCopies(client, tenantId, current, body.copies);
+      await this.offerShelf(client, audit, [current.id], this.today());
       const [view] = await this.titlesWithCopies(client, [current]);
       audit({
         action: 'library.copies_added',
@@ -506,6 +563,7 @@ export class LibraryService {
         throw new ConflictException(`Copy ${copy.accession_no} is ${copy.status.replace('_', ' ')}, not off the shelf.`);
       }
       await client.query("UPDATE library_copy SET status = 'available', status_note = NULL WHERE id = $1", [copy.id]);
+      await this.offerShelf(client, audit, [copy.title_id], this.today());
       audit({
         action: 'library.copy_reinstated',
         entityType: 'library_copy',
@@ -584,6 +642,9 @@ export class LibraryService {
           copies.map((c) => c.pricePaise),
         ],
       );
+      // Copies added to titles already held may be what somebody is waiting for.
+      const joined = [...new Set(plan.copies.map((c) => c.titleId).filter((id): id is string => id !== null))];
+      if (joined.length) await this.offerShelf(client, audit, joined, this.today());
       audit({
         action: 'library.catalogue_imported',
         entityType: 'branch',
@@ -642,7 +703,7 @@ export class LibraryService {
           [found.id],
         );
         const copy = locked[0] as CopyRow;
-        if (copy.status !== 'available') {
+        if (copy.status !== 'available' && copy.status !== 'on_hold') {
           throw new ConflictException(
             copy.status === 'on_loan'
               ? `Copy ${copy.accession_no} is already out on loan.`
@@ -651,6 +712,20 @@ export class LibraryService {
         }
 
         const borrower = await this.borrowerAt(client, copy.branch_id, body);
+        // A copy set aside is lent to the borrower it is set aside for, and nobody else.
+        if (copy.status === 'on_hold') {
+          const { rows: aside } = await client.query<{ student_id: string | null; staff_id: string | null; ready_until: string }>(
+            `SELECT student_id, staff_id, to_char(ready_until, 'YYYY-MM-DD') AS ready_until
+               FROM library_hold WHERE copy_id = $1 AND state = 'ready' FOR UPDATE`,
+            [copy.id],
+          );
+          const hold = aside[0];
+          if (hold && (hold.student_id ?? hold.staff_id) !== borrower.id) {
+            throw new ConflictException(
+              `Copy ${copy.accession_no} is set aside for a hold until ${hold.ready_until}: lend another copy, or cancel the hold first.`,
+            );
+          }
+        }
         const policy = await this.policyOf(client, copy.branch_id);
         const { rows: held } = await client.query<{ n: string }>(
           `SELECT count(*) AS n FROM library_loan
@@ -683,7 +758,9 @@ export class LibraryService {
           ],
         );
         await client.query("UPDATE library_copy SET status = 'on_loan' WHERE id = $1", [copy.id]);
-        const loan = await this.loanById(client, (rows[0] as { id: string }).id, today);
+        const loanId = (rows[0] as { id: string }).id;
+        await this.fulfilHold(client, audit, copy, borrower, loanId, label, today);
+        const loan = await this.loanById(client, loanId, today);
         audit({
           action: 'library.loan_issued',
           entityType: 'library_loan',
@@ -727,10 +804,11 @@ export class LibraryService {
         fine_per_day_paise: number;
         price_paise: number | null;
         accession_no: string;
+        title_id: string;
       }>(
         `SELECT l.id, l.copy_id, to_char(l.due_on, 'YYYY-MM-DD') AS due_on,
                 to_char(l.returned_on, 'YYYY-MM-DD') AS returned_on,
-                l.fine_per_day_paise, c.price_paise, c.accession_no
+                l.fine_per_day_paise, c.price_paise, c.accession_no, c.title_id
            FROM library_loan l
            JOIN library_copy c ON c.tenant_id = l.tenant_id AND c.id = l.copy_id
           WHERE l.id = $1 FOR UPDATE OF l`,
@@ -756,6 +834,8 @@ export class LibraryService {
         loan.copy_id,
         lost ? 'lost' : 'available',
       ]);
+      // A book back on the shelf goes first to whoever is waiting for it.
+      if (!lost) await this.offerShelf(client, audit, [loan.title_id], today);
 
       const closed = await this.loanById(client, loanId, today);
       audit({
@@ -839,28 +919,351 @@ export class LibraryService {
     });
   }
 
+  // ---------------------------------------- renewals and holds (S4-API-128)
+
+  /**
+   * More time on a book still out: the due day moves to the campus's loan days
+   * from today, never earlier than it was. Refused when the loan is overdue
+   * (bring it back first), has had the renewals the policy allows, or someone
+   * is waiting for the title.
+   */
+  async renew(tenantId: string, userId: string, loanId: string): Promise<LoanView> {
+    const today = this.today();
+    const current = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ branch_id: string }>('SELECT branch_id FROM library_loan WHERE id = $1', [
+        loanId,
+      ]);
+      return rows[0];
+    });
+    if (!current) throw new NotFoundException('No such loan.');
+    await this.mayWriteAt(tenantId, userId, current.branch_id);
+
+    return this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{
+        branch_id: string;
+        title_id: string;
+        accession_no: string;
+        due_on: string;
+        returned_on: string | null;
+        renewals: number;
+      }>(
+        `SELECT l.branch_id, c.title_id, c.accession_no, to_char(l.due_on, 'YYYY-MM-DD') AS due_on,
+                to_char(l.returned_on, 'YYYY-MM-DD') AS returned_on, l.renewals
+           FROM library_loan l
+           JOIN library_copy c ON c.tenant_id = l.tenant_id AND c.id = l.copy_id
+          WHERE l.id = $1 FOR UPDATE OF l`,
+        [loanId],
+      );
+      const loan = rows[0];
+      if (!loan) throw new NotFoundException('No such loan.');
+      if (loan.returned_on) {
+        throw new ConflictException(`Copy ${loan.accession_no} was already returned on ${loan.returned_on}.`);
+      }
+      const late = daysBetween(loan.due_on, today);
+      if (late > 0) {
+        throw new ConflictException(
+          `This book is ${late} ${late === 1 ? 'day' : 'days'} overdue: take it back, and lend it again if it should go out.`,
+        );
+      }
+      const policy = await this.policyOf(client, loan.branch_id);
+      if (loan.renewals >= policy.maxRenewals) {
+        throw new ConflictException(
+          policy.maxRenewals === 0
+            ? 'This library does not renew loans.'
+            : `This loan has been renewed ${loan.renewals} ${loan.renewals === 1 ? 'time' : 'times'}, the most this library allows.`,
+        );
+      }
+      const { rows: queue } = await client.query<{ n: string }>(
+        "SELECT count(*) AS n FROM library_hold WHERE title_id = $1 AND state = 'waiting'",
+        [loan.title_id],
+      );
+      const waiting = Number(queue[0]?.n ?? 0);
+      if (waiting > 0) {
+        throw new ConflictException(
+          `${waiting} ${waiting === 1 ? 'borrower is' : 'borrowers are'} waiting for this title, so it cannot be renewed.`,
+        );
+      }
+
+      const extended = addDays(today, policy.loanDays);
+      const dueOn = extended > loan.due_on ? extended : loan.due_on;
+      await client.query('UPDATE library_loan SET due_on = $2, renewals = renewals + 1 WHERE id = $1', [loanId, dueOn]);
+      const view = await this.loanById(client, loanId, today);
+      audit({
+        action: 'library.loan_renewed',
+        entityType: 'library_loan',
+        entityId: view.id,
+        branchId: view.branchId,
+        summary: `"${view.title}" (${view.accessionNo}) was renewed for ${view.borrower.name}, now due ${view.dueOn}`,
+        before: { dueOn: loan.due_on, renewals: loan.renewals },
+        after: { dueOn: view.dueOn, renewals: view.renewals },
+      });
+      return view;
+    });
+  }
+
+  /**
+   * A place in the queue for a title with no copy on the shelf. Refused when a
+   * copy is on the shelf (issue it), when the library holds no copy to wait
+   * for, when the borrower has the title out already, or is already waiting.
+   */
+  async placeHold(tenantId: string, userId: string, body: PlaceHold): Promise<HoldView> {
+    if (Boolean(body.studentId) === Boolean(body.staffId)) {
+      throw new BadRequestException('Name the borrower by studentId or by staffId, not both and not neither.');
+    }
+    const title = await this.titleRow(tenantId, body.titleId);
+    await this.mayWriteAt(tenantId, userId, title.branch_id);
+    const label = actorLabel();
+    const today = this.today();
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const borrower = await this.borrowerAt(client, title.branch_id, body);
+        const column = borrower.kind === 'student' ? 'student_id' : 'staff_id';
+        const { rows: copies } = await client.query<{ status: CopyView['status'] }>(
+          'SELECT status FROM library_copy WHERE title_id = $1',
+          [title.id],
+        );
+        if (copies.some((c) => c.status === 'available')) {
+          throw new ConflictException(`A copy of "${title.title}" is on the shelf: issue it rather than holding it.`);
+        }
+        if (!copies.some((c) => c.status === 'on_loan' || c.status === 'on_hold')) {
+          throw new ConflictException(`The library holds no copy of "${title.title}" to wait for.`);
+        }
+        const { rows: out } = await client.query(
+          `SELECT 1 FROM library_loan l JOIN library_copy c ON c.tenant_id = l.tenant_id AND c.id = l.copy_id
+            WHERE c.title_id = $1 AND l.returned_on IS NULL AND l.${column} = $2`,
+          [title.id, borrower.id],
+        );
+        if (out.length) throw new ConflictException(`${borrower.name} already has "${title.title}" out.`);
+
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO library_hold (tenant_id, branch_id, title_id, ${column}, placed_by_label)
+           VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [tenantId, title.branch_id, title.id, borrower.id, label],
+        );
+        const hold = await this.holdById(client, (rows[0] as { id: string }).id, today);
+        audit({
+          action: 'library.hold_placed',
+          entityType: 'library_hold',
+          entityId: hold.id,
+          branchId: hold.branchId,
+          summary: `${borrower.name} joined the queue for "${title.title}" at place ${hold.position}`,
+          after: { titleId: title.id, borrower: borrower.id, position: hold.position },
+        });
+        return hold;
+      });
+    } catch (error) {
+      if (isUniqueViolation(error, 'library_hold_one_active_student') || isUniqueViolation(error, 'library_hold_one_active_staff')) {
+        throw new ConflictException(`This borrower is already waiting for "${title.title}".`);
+      }
+      throw error;
+    }
+  }
+
+  async listHolds(tenantId: string, userId: string, query: HoldListQuery): Promise<HoldPage> {
+    const reach = await this.reachOf(tenantId, userId);
+    const today = this.today();
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
+    const status = query.status ?? 'active';
+    return this.db.withTenant(tenantId, async (client) => {
+      const where = `${CAMPUS('h')}
+        AND (CASE $4::text
+               WHEN 'active' THEN h.state IN ('waiting', 'ready')
+               WHEN 'waiting' THEN h.state = 'waiting'
+               WHEN 'ready' THEN h.state = 'ready'
+               WHEN 'closed' THEN h.state IN ('fulfilled', 'cancelled')
+               ELSE true END)
+        AND ($5::uuid IS NULL OR h.title_id = $5)
+        AND ($6::uuid IS NULL OR h.student_id = $6)`;
+      const args = [reach.everyone, reach.branchIds, query.branchId ?? null, status, query.titleId ?? null, query.studentId ?? null];
+      const { rows: total } = await client.query<{ n: string }>(`SELECT count(*) AS n FROM library_hold h WHERE ${where}`, args);
+      const { rows } = await client.query<HoldRow>(
+        `${HOLD_SELECT} WHERE ${where}
+          ORDER BY (h.state = 'ready') DESC, (h.state = 'waiting') DESC, h.placed_at, h.id
+          LIMIT $7 OFFSET $8`,
+        [...args, pageSize, (page - 1) * pageSize],
+      );
+      return { items: rows.map((r) => holdOf(r, today)), page, pageSize, total: Number(total[0]?.n ?? 0) };
+    });
+  }
+
+  /**
+   * Takes a borrower out of the queue: they asked, or a copy set aside for
+   * them went uncollected. A ready hold's copy goes to the next in line, or
+   * back to the shelf.
+   */
+  async cancelHold(tenantId: string, userId: string, holdId: string, reason: string): Promise<HoldView> {
+    const why = reason.trim();
+    if (why.length < 3) throw new BadRequestException('Cancelling a hold needs a reason.');
+    const today = this.today();
+    const current = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ branch_id: string }>('SELECT branch_id FROM library_hold WHERE id = $1', [
+        holdId,
+      ]);
+      return rows[0];
+    });
+    if (!current) throw new NotFoundException('No such hold.');
+    await this.mayWriteAt(tenantId, userId, current.branch_id);
+    const label = actorLabel();
+
+    return this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ state: HoldState; copy_id: string | null; title_id: string }>(
+        'SELECT state, copy_id, title_id FROM library_hold WHERE id = $1 FOR UPDATE',
+        [holdId],
+      );
+      const hold = rows[0];
+      if (!hold) throw new NotFoundException('No such hold.');
+      if (hold.state !== 'waiting' && hold.state !== 'ready') {
+        throw new ConflictException(`This hold is already ${hold.state}.`);
+      }
+      await client.query(
+        `UPDATE library_hold SET state = 'cancelled', closed_at = now(), close_reason = $2, closed_by_label = $3
+          WHERE id = $1`,
+        [holdId, why, label],
+      );
+      if (hold.state === 'ready' && hold.copy_id) {
+        await client.query("UPDATE library_copy SET status = 'available' WHERE id = $1 AND status = 'on_hold'", [
+          hold.copy_id,
+        ]);
+        await this.offerShelf(client, audit, [hold.title_id], today);
+      }
+      const view = await this.holdById(client, holdId, today);
+      audit({
+        action: 'library.hold_cancelled',
+        entityType: 'library_hold',
+        entityId: view.id,
+        branchId: view.branchId,
+        summary: `${view.borrower.name}'s hold on "${view.title}" was cancelled`,
+        reason: why,
+        before: { state: hold.state },
+        after: { state: 'cancelled' },
+      });
+      return view;
+    });
+  }
+
+  /**
+   * Pairs each title's waiting holds with its copies on the shelf, first come
+   * first served: the copy is set aside and the hold becomes ready for the
+   * campus's hold days. Skips rows another transaction holds, so two copies
+   * coming back at once serve two borrowers rather than one twice.
+   */
+  private async offerShelf(client: PoolClient, audit: AuditRecorder, titleIds: readonly string[], today: string) {
+    for (const titleId of titleIds) {
+      for (;;) {
+        const { rows: holds } = await client.query<{ id: string; branch_id: string }>(
+          `SELECT id, branch_id FROM library_hold WHERE title_id = $1 AND state = 'waiting'
+            ORDER BY placed_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+          [titleId],
+        );
+        const hold = holds[0];
+        if (!hold) break;
+        const { rows: copies } = await client.query<{ id: string; accession_no: string }>(
+          `SELECT id, accession_no FROM library_copy WHERE title_id = $1 AND status = 'available'
+            ORDER BY accession_no LIMIT 1 FOR UPDATE SKIP LOCKED`,
+          [titleId],
+        );
+        const copy = copies[0];
+        if (!copy) break;
+        const policy = await this.policyOf(client, hold.branch_id);
+        const until = addDays(today, policy.holdDays);
+        await client.query("UPDATE library_copy SET status = 'on_hold' WHERE id = $1", [copy.id]);
+        await client.query(
+          `UPDATE library_hold SET state = 'ready', copy_id = $2, ready_on = $3, ready_until = $4 WHERE id = $1`,
+          [hold.id, copy.id, today, until],
+        );
+        const view = await this.holdById(client, hold.id, today);
+        audit({
+          action: 'library.hold_ready',
+          entityType: 'library_hold',
+          entityId: view.id,
+          branchId: view.branchId,
+          summary: `Copy ${copy.accession_no} of "${view.title}" was set aside for ${view.borrower.name} until ${until}`,
+          before: { state: 'waiting', copyStatus: 'available' },
+          after: { state: 'ready', copyId: copy.id, readyUntil: until, copyStatus: 'on_hold' },
+        });
+      }
+    }
+  }
+
+  /**
+   * The borrower's own hold on this title is fulfilled by the loan, whichever
+   * copy it was waiting on. A copy set aside for them that they did not take
+   * goes back to the queue.
+   */
+  private async fulfilHold(
+    client: PoolClient,
+    audit: AuditRecorder,
+    copy: CopyRow,
+    borrower: { kind: 'student' | 'staff'; id: string; name: string },
+    loanId: string,
+    label: string,
+    today: string,
+  ): Promise<void> {
+    const column = borrower.kind === 'student' ? 'student_id' : 'staff_id';
+    const { rows } = await client.query<{ id: string; state: HoldState; copy_id: string | null }>(
+      `SELECT id, state, copy_id FROM library_hold
+        WHERE title_id = $1 AND ${column} = $2 AND state IN ('waiting', 'ready') FOR UPDATE`,
+      [copy.title_id, borrower.id],
+    );
+    const hold = rows[0];
+    if (!hold) return;
+    await client.query(
+      `UPDATE library_hold SET state = 'fulfilled', loan_id = $2, closed_at = now(), closed_by_label = $3 WHERE id = $1`,
+      [hold.id, loanId, label],
+    );
+    audit({
+      action: 'library.hold_fulfilled',
+      entityType: 'library_hold',
+      entityId: hold.id,
+      branchId: copy.branch_id,
+      summary: `${borrower.name}'s hold was fulfilled with copy ${copy.accession_no}`,
+      before: { state: hold.state },
+      after: { state: 'fulfilled', loanId },
+    });
+    if (hold.state === 'ready' && hold.copy_id && hold.copy_id !== copy.id) {
+      await client.query("UPDATE library_copy SET status = 'available' WHERE id = $1 AND status = 'on_hold'", [
+        hold.copy_id,
+      ]);
+      await this.offerShelf(client, audit, [copy.title_id], today);
+    }
+  }
+
+  private async holdById(client: PoolClient, holdId: string, today: string): Promise<HoldView> {
+    const { rows } = await client.query<HoldRow>(`${HOLD_SELECT} WHERE h.id = $1`, [holdId]);
+    return holdOf(rows[0] as HoldRow, today);
+  }
+
   // ---------------------------------------------------- policy and stock
 
   async setPolicy(tenantId: string, userId: string, body: SetLibraryPolicy): Promise<LibraryPolicy> {
     await this.mayWriteAt(tenantId, userId, body.branchId);
     const before = await this.db.withTenant(tenantId, (client) => this.policyOf(client, body.branchId));
+    const maxRenewals = body.maxRenewals ?? before.maxRenewals;
+    const holdDays = body.holdDays ?? before.holdDays;
     if (
       before.configured &&
       before.loanDays === body.loanDays &&
       before.finePerDayPaise === body.finePerDayPaise &&
-      before.maxOpenLoans === body.maxOpenLoans
+      before.maxOpenLoans === body.maxOpenLoans &&
+      before.maxRenewals === maxRenewals &&
+      before.holdDays === holdDays
     ) {
       return before;
     }
     return this.db.mutate(async (client, audit) => {
       await client.query(
-        `INSERT INTO library_policy (tenant_id, branch_id, loan_days, fine_per_day_paise, max_open_loans)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO library_policy
+           (tenant_id, branch_id, loan_days, fine_per_day_paise, max_open_loans, max_renewals, hold_days)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          ON CONFLICT (tenant_id, branch_id) DO UPDATE
            SET loan_days = EXCLUDED.loan_days,
                fine_per_day_paise = EXCLUDED.fine_per_day_paise,
-               max_open_loans = EXCLUDED.max_open_loans`,
-        [tenantId, body.branchId, body.loanDays, body.finePerDayPaise, body.maxOpenLoans],
+               max_open_loans = EXCLUDED.max_open_loans,
+               max_renewals = EXCLUDED.max_renewals,
+               hold_days = EXCLUDED.hold_days`,
+        [tenantId, body.branchId, body.loanDays, body.finePerDayPaise, body.maxOpenLoans, maxRenewals, holdDays],
       );
       const after = await this.policyOf(client, body.branchId);
       audit({
@@ -1069,6 +1472,12 @@ export class LibraryService {
          FROM library_copy WHERE title_id = ANY($1::uuid[]) ORDER BY accession_no`,
       [titles.map((t) => t.id)],
     );
+    const { rows: queues } = await client.query<{ title_id: string; n: string }>(
+      `SELECT title_id, count(*) AS n FROM library_hold
+        WHERE title_id = ANY($1::uuid[]) AND state = 'waiting' GROUP BY title_id`,
+      [titles.map((t) => t.id)],
+    );
+    const waiting = new Map(queues.map((q) => [q.title_id, Number(q.n)]));
     return titles.map((t) => {
       const copies: CopyView[] = rows
         .filter((c) => c.title_id === t.id)
@@ -1079,7 +1488,7 @@ export class LibraryService {
           pricePaise: c.price_paise,
           statusNote: c.status_note ?? null,
         }));
-      const live = copies.filter((c) => c.status === 'available' || c.status === 'on_loan');
+      const live = copies.filter((c) => (LIVE as readonly string[]).includes(c.status));
       return {
         id: t.id,
         branchId: t.branch_id,
@@ -1090,6 +1499,7 @@ export class LibraryService {
         language: t.language,
         copyCount: live.length,
         availableCount: live.filter((c) => c.status === 'available').length,
+        waitingHolds: waiting.get(t.id) ?? 0,
         copies,
       };
     });
@@ -1100,7 +1510,13 @@ export class LibraryService {
       loan_days: number;
       fine_per_day_paise: number;
       max_open_loans: number;
-    }>('SELECT loan_days, fine_per_day_paise, max_open_loans FROM library_policy WHERE branch_id = $1', [branchId]);
+      max_renewals: number;
+      hold_days: number;
+    }>(
+      `SELECT loan_days, fine_per_day_paise, max_open_loans, max_renewals, hold_days
+         FROM library_policy WHERE branch_id = $1`,
+      [branchId],
+    );
     const row = rows[0];
     return row
       ? {
@@ -1108,6 +1524,8 @@ export class LibraryService {
           loanDays: row.loan_days,
           finePerDayPaise: row.fine_per_day_paise,
           maxOpenLoans: row.max_open_loans,
+          maxRenewals: row.max_renewals,
+          holdDays: row.hold_days,
           configured: true,
         }
       : { branchId, ...DEFAULT_POLICY, configured: false };
@@ -1117,7 +1535,7 @@ export class LibraryService {
   private async borrowerAt(
     client: PoolClient,
     branchId: string,
-    body: IssueLoan,
+    body: Pick<IssueLoan, 'studentId' | 'staffId'>,
   ): Promise<{ kind: 'student' | 'staff'; id: string; name: string }> {
     const student = Boolean(body.studentId);
     const { rows } = await client.query<{ id: string; full_name: string }>(
@@ -1168,6 +1586,33 @@ function loanOf(row: LoanRow, today: string): LoanView {
     finePaise,
     fineState: row.fine_state,
     fineNote: row.fine_note,
+    renewals: row.renewals,
+  };
+}
+
+function holdOf(row: HoldRow, today: string): HoldView {
+  return {
+    id: row.id,
+    branchId: row.branch_id,
+    titleId: row.title_id,
+    title: row.title,
+    borrower: {
+      kind: row.student_id ? 'student' : 'staff',
+      id: (row.student_id ?? row.staff_id) as string,
+      name: row.borrower_name,
+      label: row.borrower_label,
+    },
+    placedAt: new Date(row.placed_at).toISOString(),
+    state: row.state,
+    position: row.position === null ? null : Number(row.position),
+    copyId: row.copy_id,
+    accessionNo: row.state === 'ready' || row.state === 'fulfilled' ? row.accession_no : null,
+    readyOn: row.ready_on,
+    readyUntil: row.ready_until,
+    expired: row.state === 'ready' && row.ready_until !== null && row.ready_until < today,
+    loanId: row.loan_id,
+    closedAt: row.closed_at ? new Date(row.closed_at).toISOString() : null,
+    closeReason: row.close_reason,
   };
 }
 
@@ -1218,7 +1663,13 @@ function escapeLike(value: string): string {
 }
 
 function pick(p: LibraryPolicy) {
-  return { loanDays: p.loanDays, finePerDayPaise: p.finePerDayPaise, maxOpenLoans: p.maxOpenLoans };
+  return {
+    loanDays: p.loanDays,
+    finePerDayPaise: p.finePerDayPaise,
+    maxOpenLoans: p.maxOpenLoans,
+    maxRenewals: p.maxRenewals,
+    holdDays: p.holdDays,
+  };
 }
 
 function isUniqueViolation(error: unknown, constraint: string): boolean {
