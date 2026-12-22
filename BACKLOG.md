@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 459 items, 824.2 engineer-days
+Weeks 15-22 - 461 items, 825.2 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -827,3 +827,4 @@ Weeks 15-22 - 459 items, 824.2 engineer-days
 | `S4-WEB-137` | WEB | 0.5 | Add a year offers the years missing between the oldest and newest, so a skipped year can still be made | S4-WEB-129 |
 | `S4-MOB-49` | MOB | 1 | The school apps wear the Realtime Schools logo and "Learn. Grow. Lead." wherever Campus OS showed | S4-MOB-48, S4-WEB-136 |
 | `S4-API-124` | API | 0.5 | What the API says to people names Realtime Schools, not Campus OS | S4-API-123, S4-WEB-136 |
+| `S4-WEB-138` | WEB | 0.5 | Subjects per class measures a class by its busiest section, so stream sections no longer read as an overfull week | S4-WEB-108 |

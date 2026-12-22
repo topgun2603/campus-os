@@ -30,6 +30,7 @@ import { ease, failureText } from './shared.js';
 import {
   buildDay,
   classSummary,
+  classWeek,
   colourOf,
   dayEnds,
   endsPastMidnight,
@@ -637,7 +638,16 @@ function CurriculumStep({
   const current = curriculum.classes.find((k) => k.id === picked) ?? curriculum.classes[0];
   const [copying, setCopying] = useState(false);
   const [copyTo, setCopyTo] = useState<Set<string>>(new Set());
-  const totalOf = (classId: string) => curriculum.subjects.reduce((n, s) => n + (draft.get(key(classId, s.id)) ?? 0), 0);
+  // A class's week is its busiest section's, not the sum of every subject
+  // the class has: stream sections each take only some of them (S4-WEB-138).
+  const weekOf = (classId: string) =>
+    classWeek(
+      classId,
+      curriculum.subjects.map((s) => ({ classId, subjectId: s.id, periodsPerWeek: draft.get(key(classId, s.id)) ?? null })),
+      sectionList,
+      sectionCells,
+    );
+  const totalOf = (classId: string) => weekOf(classId).total;
   const dirtyOf = (classId: string) =>
     curriculum.subjects.some((s) => (draft.get(key(classId, s.id)) ?? null) !== (saved.get(key(classId, s.id)) ?? null));
   const setCell = (classId: string, subjectId: string, value: number | null) =>
@@ -735,7 +745,8 @@ function CurriculumStep({
         {current ? (
           (() => {
             const k = current;
-            const total = totalOf(k.id);
+            const { total, busiest } = weekOf(k.id);
+            const busiestName = busiest ? sectionList.find((x) => x.id === busiest)?.name : undefined;
             const over = weekSlots > 0 && total > weekSlots;
             const pct = weekSlots ? Math.min(100, Math.round((total / weekSlots) * 100)) : 0;
             const taken = curriculum.subjects.filter((s) => saved.has(key(k.id, s.id)));
@@ -757,6 +768,11 @@ function CurriculumStep({
                       transition={{ duration: 0.3, ease }}
                     />
                   </span>
+                  {busiestName ? (
+                    <span className="text-meta text-muted-foreground" data-part="busiest-section">
+                      {c.busiestSection(busiestName)}
+                    </span>
+                  ) : null}
                 </header>
 
                 {taken.length === 0 ? (

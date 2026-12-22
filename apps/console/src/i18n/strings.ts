@@ -6025,6 +6025,8 @@ export interface Strings {
     over: (n: number, cap: number) => string;
     saveClass: string;
     sectionsDiffer: (n: number) => string;
+    /** A class's week is its busiest section's (S4-WEB-138): which one, when sections differ. */
+    busiestSection: (section: string) => string;
     /** One class at a time (owner, 2026-11-16). */
     classesRail: string;
     unsavedClass: string;
@@ -13121,6 +13123,7 @@ const en: Strings = {
     over: (n, cap) => `${n} of ${cap}: too many`,
     saveClass: 'Save class',
     sectionsDiffer: (n) => (n === 1 ? '1 section differs' : `${n} sections differ`),
+    busiestSection: (section) => `Sections take different subjects, so this is the week of the busiest one, ${section}.`,
     classesRail: 'Classes',
     unsavedClass: 'Unsaved',
     noSubjectsFor: (k) => `${k} takes no subjects yet. Tick its subjects in Academic settings first.`,
@@ -20311,6 +20314,7 @@ const hi: Strings = {
     over: (n, cap) => `${cap} में से ${n}: बहुत ज़्यादा`,
     saveClass: 'कक्षा सहेजें',
     sectionsDiffer: (n) => `${n} सेक्शन अलग`,
+    busiestSection: (section) => `सेक्शन अलग विषय लेते हैं: यह सबसे व्यस्त सेक्शन ${section} का सप्ताह है।`,
     classesRail: 'कक्षाएँ',
     unsavedClass: 'सहेजा नहीं',
     noSubjectsFor: (k) => `${k} में अभी कोई विषय नहीं है। पहले शैक्षणिक सेटिंग्स में उसके विषय चुनें।`,
@@ -27437,6 +27441,7 @@ const ta: TamilOf<Strings> = {
     over: (n, cap) => `${cap}-இல் ${n}: மிக அதிகம்`,
     saveClass: 'வகுப்பைச் சேமி',
     sectionsDiffer: (n) => (n === 1 ? '1 பிரிவு வேறுபடுகிறது' : `${n} பிரிவுகள் வேறுபடுகின்றன`),
+    busiestSection: (section) => `பிரிவுகள் வெவ்வேறு பாடங்களை எடுக்கின்றன: இது அதிக பாடவேளைகள் உள்ள பிரிவு ${section}-இன் வாரம்.`,
     sectionsButton: 'பிரிவுகள்',
     sectionsTitle: (k) => `${k}: பிரிவு வாரியாகப் பாடங்களும் பாடவேளைகளும்`,
     sectionsLead: 'ஒரு பிரிவு எடுக்காத பாடத்தின் தேர்வை நீக்கவும், அல்லது வாரத்துக்கான அதன் சொந்தப் பாடவேளைகளை உள்ளிடவும். காலியான பெட்டி வகுப்பைப் பின்பற்றும்.',

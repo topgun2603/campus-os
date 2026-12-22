@@ -183,6 +183,31 @@ export function classTotals(cells: readonly PlanCell[]): Map<string, number> {
 }
 
 /**
+ * Periods a week a class asks of its timetable: its busiest section's, each
+ * section counted with its own exceptions (S4-WEB-138). Class 11 with Science,
+ * Commerce and Arts sections has thirteen subjects but no section takes more
+ * than six of them, so adding up the class's subjects called a 41-period week
+ * "95 of 42". A class with no sections still adds up its subjects. `busiest`
+ * is named only when the sections disagree, so it is worth saying.
+ */
+export function classWeek(
+  classId: string,
+  cells: readonly PlanCell[],
+  sections: readonly Pick<PlanSection, 'id' | 'classId'>[],
+  sectionCells: readonly PlanSectionCell[] = [],
+): { total: number; busiest: string | null } {
+  const own = cells.filter((c) => c.classId === classId);
+  const mine = sections.filter((s) => s.classId === classId);
+  if (mine.length === 0) return { total: own.reduce((n, c) => n + (c.periodsPerWeek ?? 0), 0), busiest: null };
+  const weeks = mine.map((s) => ({
+    id: s.id,
+    total: own.reduce((n, c) => n + sectionPeriods({ id: s.id, classId, label: '' }, c.subjectId, own, sectionCells), 0),
+  }));
+  const top = weeks.reduce((a, b) => (b.total > a.total ? b : a));
+  return { total: top.total, busiest: weeks.some((w) => w.total !== top.total) ? top.id : null };
+}
+
+/**
  * Teachers chosen for every section's subjects. `weekSlots` stands in for the
  * cap of a teacher who has none: nobody can teach more periods than the week has.
  */

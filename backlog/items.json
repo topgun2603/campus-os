@@ -8699,6 +8699,17 @@
         "S4-WEB-136"
       ],
       "notes": "Owner, 2026-12-22, as S4-WEB-136 for the API: the authenticator label, the renewal reminder, careers and network refusals, the moderation, review, refund, KYC and commission-invoice actor labels in audit_event and notifications, the platform tenant's default name at bootstrap and seed, and the OpenAPI titles and descriptions say Realtime Schools. A platform tenant already created keeps its stored name (rename it on the row); an authenticator enrolled before this keeps its old label until re-enrolled."
+    },
+    {
+      "id": "S4-WEB-138",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Subjects per class measures a class by its busiest section, so stream sections no longer read as an overfull week",
+      "deps": [
+        "S4-WEB-108"
+      ],
+      "notes": "Owner, 2026-12-22: Class 11 and 12 at KR School have Science, Commerce and Arts sections, each taking six of the class's thirteen subjects. The rail and the class panel added every subject's periods (95 of 42: too many) although no section takes more than 41. A class's week is now its busiest section's, each section counted with its own exceptions, and the panel names that section when sections differ; a class with no sections still adds up its subjects."
     }
   ]
 }

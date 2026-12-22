@@ -8,7 +8,7 @@ import { act, click, failing, h, mount, settle, type, window } from './platform-
  * caps, a plan the solver is handed, and a week a person publishes. The source
  * is faked; the API's own tests hold its half.
  */
-const { buildDay, specOf, plan, subjectBalance, classTotals, sectionPeriods, suggestSubjects } = await import('../dist-test/timetable/creator.js');
+const { buildDay, specOf, plan, subjectBalance, classTotals, classWeek, sectionPeriods, suggestSubjects } = await import('../dist-test/timetable/creator.js');
 const { CreatorScreen } = await import('../dist-test/timetable/CreatorScreen.js');
 const { TimetableError } = await import('../dist-test/timetable/timetable.source.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
@@ -65,6 +65,24 @@ test('teachers are chosen hardest first, inside their caps, and a lesson nobody 
 
   assert.deepEqual(subjectBalance(sections, cells, teachers, 'phy', 30), { need: 8, supply: 7, uncovered: [] });
   assert.equal(classTotals(cells).get('c8'), 9);
+});
+
+test('a class with stream sections is as full as its busiest section, not every subject added up (S4-WEB-138)', () => {
+  const cells = ['eng', 'phy', 'acc', 'his'].map((subjectId) => ({ classId: 'c11', subjectId, periodsPerWeek: 10 }));
+  const sections = [
+    { id: 'sci', classId: 'c11', label: 'Science' },
+    { id: 'com', classId: 'c11', label: 'Commerce' },
+    { id: 'art', classId: 'c11', label: 'Arts' },
+  ];
+  const not = (sectionId, subjectId) => ({ sectionId, subjectId, taken: false, periodsPerWeek: null });
+  const streams = [not('sci', 'acc'), not('sci', 'his'), not('com', 'phy'), not('com', 'his'), not('art', 'phy'), not('art', 'acc')];
+  assert.deepEqual(classWeek('c11', cells, sections, streams), { total: 20, busiest: null }, 'every stream takes two subjects: 20, not 40');
+  const longer = [...streams.filter((x) => !(x.sectionId === 'art' && x.subjectId === 'acc'))];
+  assert.deepEqual(classWeek('c11', cells, sections, longer), { total: 30, busiest: 'art' }, 'Arts takes a third subject, so Arts sets the week');
+  const ownCount = [...streams, { sectionId: 'com', subjectId: 'eng', taken: true, periodsPerWeek: 4 }];
+  assert.deepEqual(classWeek('c11', cells, sections, ownCount), { total: 20, busiest: 'sci' }, 'a section’s own count is used');
+  assert.deepEqual(classWeek('c11', cells, [], streams), { total: 40, busiest: null }, 'with no sections the class adds up its subjects');
+  assert.deepEqual(classWeek('c11', cells, sections), { total: 40, busiest: null }, 'sections that follow the class take all of it');
 });
 
 // ------------------------------------------------------------------ the screen
@@ -808,6 +826,27 @@ test('sections: a class with sections that differ says how many, and the others 
   await click(m.q('[data-action="pick-class"][data-class="c9"]'));
   await settle();
   assert.ok(m.q('[data-class="c9"] [data-action="sections"]'), 'every class with a section has the button');
+  await m.unmount();
+});
+
+test('sections: a class whose sections drop subjects is measured by its busiest section, and says so (S4-WEB-138)', async () => {
+  const source = withSections();
+  const curriculum = await source.curriculum();
+  // Grade 9 asks 18 of 15; its only section drops English, so it takes 18 minus English.
+  const eng = curriculum.cells.find((x) => x.classId === 'c9' && x.subjectId === 'eng').periodsPerWeek;
+  curriculum.sectionCells = [{ sectionId: 's9a', subjectId: 'eng', taken: false, periodsPerWeek: null }];
+  // Grade 8: section B drops English, so A is the busiest and is named.
+  curriculum.sectionCells.push({ sectionId: 's8b', subjectId: 'eng', taken: false, periodsPerWeek: null });
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await go(m, 'curriculum');
+  const total = (classId) => m.q(`[data-class="${classId}"] [data-part="class-total"]`).textContent;
+  assert.equal(total('c8'), '5 of 15', 'section A takes everything, as the class does');
+  assert.equal(total('c9'), `${18 - eng} of 15`);
+  assert.ok(!/too many/.test(total('c9')), 'not red: the one section fits its week');
+  assert.match(m.q('[data-part="busiest-section"]').textContent, /busiest one, A\.$/);
+  await click(m.q('[data-action="pick-class"][data-class="c9"]'));
+  await settle();
+  assert.ok(!m.q('[data-part="busiest-section"]'), 'one section: nothing to compare, nothing said');
   await m.unmount();
 });
 
