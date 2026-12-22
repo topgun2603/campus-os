@@ -340,7 +340,7 @@ export class NetworkReviewService {
    */
   async approve(reviewId: string, note: string | undefined): Promise<NetworkReview> {
     const context = requireContext();
-    const label = context.actorLabel ?? 'Campus OS';
+    const label = context.actorLabel ?? 'Realtime Schools';
     const review = await this.review(reviewId);
     if (review.decision !== 'pending' && review.decision !== 'approved') {
       throw new ConflictException(`That submission is ${review.decision}.`);
@@ -388,7 +388,7 @@ export class NetworkReviewService {
         entityType: 'course',
         entityId: row.course_id,
         branchId: row.branch_id,
-        summary: `"${row.title}" approved for learners outside the school, by Campus OS's review`,
+        summary: `"${row.title}" approved for learners outside the school, by Realtime Schools's review`,
         after: { reviewState: 'approved', revision: row.network_revision },
       });
       return row;
@@ -473,7 +473,7 @@ export class NetworkReviewService {
   /** Refuses one revision, with a note the school reads. */
   async reject(reviewId: string, note: string | undefined): Promise<NetworkReview> {
     const context = requireContext();
-    const label = context.actorLabel ?? 'Campus OS';
+    const label = context.actorLabel ?? 'Realtime Schools';
     if (!note?.trim()) {
       throw new UnprocessableEntityException('Say what the school has to change: a rejection needs a note.');
     }
@@ -499,7 +499,7 @@ export class NetworkReviewService {
         entityId: row.course_id,
         branchId: row.branch_id,
         reason: note,
-        summary: `"${row.title}" not approved for the network by Campus OS's review`,
+        summary: `"${row.title}" not approved for the network by Realtime Schools's review`,
       });
       return row;
     });
@@ -562,7 +562,7 @@ export class NetworkReviewService {
   ): Promise<T> {
     const seller: RequestContext = {
       tenantId: review.seller_tenant_id,
-      actorLabel: `Campus OS review: ${label}`,
+      actorLabel: `Realtime Schools review: ${label}`,
       requestId: currentRequestId(),
     };
     try {

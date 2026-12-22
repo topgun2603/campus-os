@@ -22,14 +22,14 @@ export type ApiService = 'api' | 'learn-api';
  */
 const SERVICES: Record<ApiService, { title: string; description: string; port: number }> = {
   api: {
-    title: 'Campus OS API',
+    title: 'Realtime Schools API',
     description:
       'Multi-tenant school ERP. Every request is scoped to one tenant and one branch; ' +
       'the server derives that scope from the access token and never from a body field.',
     port: 3000,
   },
   'learn-api': {
-    title: 'Campus OS learn-api',
+    title: 'Realtime Schools learn-api',
     description:
       'The LMS: marketplace, open learning, creators, shorts and the network store (ADR-0025). ' +
       'The same database, identity and payments as the school ERP, served on its own. ' +

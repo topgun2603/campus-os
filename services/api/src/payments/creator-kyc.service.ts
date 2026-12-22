@@ -477,7 +477,7 @@ export class CreatorKycService {
     const label = `${me.actorLabel ?? 'An operator'} (platform)`;
 
     const outcome = await this.db.mutateAsTenant(
-      { tenantId: review.creatorTenantId, actorLabel: `Campus OS: ${label}`, requestId: currentRequestId() },
+      { tenantId: review.creatorTenantId, actorLabel: `Realtime Schools: ${label}`, requestId: currentRequestId() },
       async (client, audit) => {
         const before = await kycRow(client, true);
         if (!before) throw new NotFoundException('That creator has not submitted KYC.');
@@ -523,7 +523,7 @@ export class CreatorKycService {
           entityType: 'creator_kyc',
           entityId: row.id,
           branchId: row.branch_id,
-          summary: `KYC ${before.state} to ${rule.to}, by Campus OS`,
+          summary: `KYC ${before.state} to ${rule.to}, by Realtime Schools`,
           reason: reason ?? undefined,
           before: { state: before.state },
           after: { state: rule.to, revision: row.revision, payoutAccount: payout },
@@ -548,7 +548,7 @@ export class CreatorKycService {
     const me = requireContext();
     const review = await this.review(id);
     const label = `${me.actorLabel ?? 'An operator'} (platform)`;
-    await this.connect({ tenantId: review.creatorTenantId, actorLabel: `Campus OS: ${label}`, requestId: currentRequestId() });
+    await this.connect({ tenantId: review.creatorTenantId, actorLabel: `Realtime Schools: ${label}`, requestId: currentRequestId() });
     await this.syncQueue(review.creatorTenantId, {
       action: 'creator_kyc.route_resent',
       entityType: 'creator_kyc_review',
@@ -568,7 +568,7 @@ export class CreatorKycService {
     const review = await this.review(id);
     const label = `${me.actorLabel ?? 'An operator'} (platform)`;
     const row = await this.db.mutateAsTenant(
-      { tenantId: review.creatorTenantId, actorLabel: `Campus OS: ${label}`, requestId: currentRequestId() },
+      { tenantId: review.creatorTenantId, actorLabel: `Realtime Schools: ${label}`, requestId: currentRequestId() },
       async (client, audit) => {
         const row = await kycRow(client);
         if (!row) throw new NotFoundException('That creator has not submitted KYC.');

@@ -29,7 +29,7 @@ const REQUIRED_IN_PRODUCTION = ['AUTH_JWT_PRIVATE_KEY', 'AUTH_JWT_PUBLIC_KEY'] a
 /** What differs between the school api and learn-api when they start. */
 export interface ServiceStart {
   service: ApiService;
-  /** The name in the startup line, e.g. "Campus OS API". */
+  /** The name in the startup line, e.g. "Realtime Schools API". */
   title: string;
   root: Type<unknown> | DynamicModule;
   port: number;

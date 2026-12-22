@@ -373,7 +373,7 @@ export class CareersReportController {
   @Throttle({ default: { limit: REPORT_LIMIT, ttl: REPORT_WINDOW_MS } })
   @ApiOperation({
     operationId: 'reportCareersJob',
-    summary: 'Report a job to Campus OS',
+    summary: 'Report a job to Realtime Schools',
     description: 'A job on the board or one this candidate applied to. One open report per person per job. The school is never told who, or that anybody did.',
   })
   @ApiCreatedResponse({ type: PostingReportReceivedDto })
@@ -431,7 +431,7 @@ export class CareersSchoolController {
   @RequirePermission({ module: 'careers', level: 'W', row: POSTING_ROW })
   @ApiOperation({ operationId: 'updateCareersPosting', summary: 'Change a posting that is not closed' })
   @ApiOkResponse({ type: PostingDto })
-  @ApiConflictResponse({ description: 'It is closed, the campus would change, or Campus OS took it down (reason taken_down).' })
+  @ApiConflictResponse({ description: 'It is closed, the campus would change, or Realtime Schools took it down (reason taken_down).' })
   updatePosting(@Param() params: IdParams, @Body() body: SavePostingDto): Promise<PostingDto> {
     return this.school.updatePosting(params.id, body);
   }
@@ -447,7 +447,7 @@ export class CareersSchoolController {
   })
   @ApiOkResponse({ type: PostingDto })
   @ApiUnprocessableEntityResponse({ description: 'The new closing date is not in the future.' })
-  @ApiConflictResponse({ description: 'Its closing date has passed and no new one was given (reason closing_date_passed), or Campus OS took it down (reason taken_down).' })
+  @ApiConflictResponse({ description: 'Its closing date has passed and no new one was given (reason closing_date_passed), or Realtime Schools took it down (reason taken_down).' })
   publishPosting(@Param() params: IdParams, @Body() body: PublishPostingDto): Promise<PostingDto> {
     return this.school.publishPosting(params.id, body.closesAt);
   }
@@ -457,7 +457,7 @@ export class CareersSchoolController {
   @RequirePermission({ module: 'careers', level: 'W', row: POSTING_ROW })
   @ApiOperation({ operationId: 'closeCareersPosting', summary: 'Close a posting: it leaves the board and takes no more applications' })
   @ApiOkResponse({ type: PostingDto })
-  @ApiConflictResponse({ description: 'Campus OS took it down (reason taken_down).' })
+  @ApiConflictResponse({ description: 'Realtime Schools took it down (reason taken_down).' })
   closePosting(@Param() params: IdParams): Promise<PostingDto> {
     return this.school.closePosting(params.id);
   }

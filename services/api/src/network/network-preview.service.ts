@@ -122,7 +122,7 @@ export class NetworkPreviewService {
           reason,
           summary:
             `${operator.label} previewed "${listing.title}", revision ${review.revision}, ` +
-            `for Campus OS's network review, for ${minutes} minutes`,
+            `for Realtime Schools's network review, for ${minutes} minutes`,
           after: {
             previewId: preview.id,
             reviewId: review.id,
@@ -243,7 +243,7 @@ async function stillUnderReview(
 function who(): Operator {
   const context = currentContext();
   if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
-  return { id: context.userId, label: `${context.actorLabel ?? 'Campus OS review'} (platform)` };
+  return { id: context.userId, label: `${context.actorLabel ?? 'Realtime Schools review'} (platform)` };
 }
 
 function toPreview(review: ReviewRow, preview: PreviewRow, lessons: SellerLesson[]): NetworkPreview {

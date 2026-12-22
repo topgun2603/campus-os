@@ -307,7 +307,7 @@ export class RenewalsService {
     const text =
       body.message?.trim() ||
       (renewal.kind === 'renewal'
-        ? `Your year with Campus OS runs out on ${longDate(renewal.dueOn)}${renewal.annualPaise ? ` (${inr(renewal.annualPaise)} a year at list price)` : ''}. Reply to your platform contact or raise a request in Support to renew, change plan, or ask anything.`
+        ? `Your year with Realtime Schools runs out on ${longDate(renewal.dueOn)}${renewal.annualPaise ? ` (${inr(renewal.annualPaise)} a year at list price)` : ''}. Reply to your platform contact or raise a request in Support to renew, change plan, or ask anything.`
         : `Your trial runs out on ${longDate(renewal.dueOn)}. Choose a plan before then to keep everything you have set up. Raise a request in Support and we will help.`);
     // On screen until the day after it is due, and at least a week.
     const ends = new Date(Math.max(Date.parse(`${renewal.dueOn}T18:30:00Z`) + DAY, Date.now() + 7 * DAY));

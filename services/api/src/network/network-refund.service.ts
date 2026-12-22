@@ -66,7 +66,7 @@ const STALE_REFUNDING = "interval '2 minutes'";
  * Inside the promise the purchase was sold with - refund_days from paying,
  * under refund_watch_limit_bp watched, both copied onto the purchase - a
  * request is refunded at once, through the seller's own refund path, as the
- * seller. Outside it the request is a dispute, and Campus OS decides it,
+ * seller. Outside it the request is a dispute, and Realtime Schools decides it,
  * with a permission cell on the platform tenant (network_disputes), never
  * the seller.
  *
@@ -114,7 +114,7 @@ export class NetworkRefundService {
    * Asks for the money back.
    *
    * Inside the promise: refunded now, and the answer says refunded. Outside
-   * it: a dispute is opened for Campus OS, and the answer says open. Either
+   * it: a dispute is opened for Realtime Schools, and the answer says open. Either
    * way exactly one request per purchase; another is a 409.
    */
   async ask(userId: string, purchaseId: string, reason: string): Promise<NetworkRefundRequest> {
@@ -206,7 +206,7 @@ export class NetworkRefundService {
           route === 'policy'
             ? `Refund of "${purchase.course_title}" asked for, inside the promise`
             : `Refund of "${purchase.course_title}" asked for outside the promise ` +
-              `(${refusal}); for Campus OS to decide`,
+              `(${refusal}); for Realtime Schools to decide`,
         after: {
           route,
           purchaseId: purchase.id,
@@ -223,7 +223,7 @@ export class NetworkRefundService {
         reason:
           `Network refund promise: within ${purchase.refund_days} days of paying, ` +
           `under ${purchase.refund_watch_limit_bp / 100}% watched`,
-        actorLabel: 'Campus OS (network refund promise)',
+        actorLabel: 'Realtime Schools (network refund promise)',
         onFailure: 'failed',
       });
     }
@@ -250,12 +250,12 @@ export class NetworkRefundService {
   }
 
   /**
-   * Campus OS refunds a dispute: the seller's refund path, as the seller,
+   * Realtime Schools refunds a dispute: the seller's refund path, as the seller,
    * with the decision recorded in the open tenant and in our own trail.
    */
   async approve(requestId: string, note: string | undefined): Promise<NetworkRefundDispute> {
     const operator = requireOperator();
-    const label = operator.actorLabel ?? 'Campus OS';
+    const label = operator.actorLabel ?? 'Realtime Schools';
     const row = await this.dispute(requestId);
     const purchase = await this.store.own(row.user_id, row.purchase_id);
     if (!purchase) throw new NotFoundException('No such dispute.');
@@ -281,15 +281,15 @@ export class NetworkRefundService {
           entityId: row.id,
           branchId: open.branchId,
           reason: note,
-          summary: `Campus OS refunds "${row.course_title}" from ${row.seller_name} on a dispute`,
+          summary: `Realtime Schools refunds "${row.course_title}" from ${row.seller_name} on a dispute`,
           after: { decidedBy: label },
         });
       },
     );
 
     await this.refund(row.id, purchase, {
-      reason: 'Refunded on Campus OS’s decision of a refund dispute',
-      actorLabel: `Campus OS refund dispute: ${label}`,
+      reason: 'Refunded on Realtime Schools’s decision of a refund dispute',
+      actorLabel: `Realtime Schools refund dispute: ${label}`,
       onFailure: 'open',
     });
 
@@ -302,10 +302,10 @@ export class NetworkRefundService {
     return toDispute(await this.dispute(requestId));
   }
 
-  /** Campus OS turns a dispute down, saying why; the learner reads the note. */
+  /** Realtime Schools turns a dispute down, saying why; the learner reads the note. */
   async decline(requestId: string, note: string | undefined): Promise<NetworkRefundDispute> {
     const operator = requireOperator();
-    const label = operator.actorLabel ?? 'Campus OS';
+    const label = operator.actorLabel ?? 'Realtime Schools';
     const words = note?.trim();
     if (!words || words.length < 3) {
       throw new UnprocessableEntityException('Say why: declining a refund needs a note the learner will read.');
@@ -331,7 +331,7 @@ export class NetworkRefundService {
           entityId: row.id,
           branchId: open.branchId,
           reason: words,
-          summary: `Campus OS declined the refund of "${row.course_title}" from ${row.seller_name}`,
+          summary: `Realtime Schools declined the refund of "${row.course_title}" from ${row.seller_name}`,
           after: { decidedBy: label },
         });
       },
@@ -486,7 +486,7 @@ export class NetworkRefundService {
     return row;
   }
 
-  /** Our own trail, in the platform tenant: who at Campus OS decided what. */
+  /** Our own trail, in the platform tenant: who at Realtime Schools decided what. */
   private async platformTrail(action: string, row: RequestRow, summary: string, note: string | undefined) {
     await this.db.mutate((_client, audit) => {
       audit({
@@ -521,9 +521,9 @@ function alreadyAsked(row: RequestRow): ConflictException {
     case 'refunded':
       return new ConflictException('That purchase has already been refunded.');
     case 'open':
-      return new ConflictException('A refund has already been asked for, and is with Campus OS to decide.');
+      return new ConflictException('A refund has already been asked for, and is with Realtime Schools to decide.');
     case 'declined':
-      return new ConflictException('A refund was asked for and declined by Campus OS.');
+      return new ConflictException('A refund was asked for and declined by Realtime Schools.');
     default:
       return new ConflictException('A refund is already being made on this purchase.');
   }

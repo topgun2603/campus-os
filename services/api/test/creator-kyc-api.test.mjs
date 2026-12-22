@@ -886,7 +886,7 @@ test('a reviewer can send a creator’s kept details to Route for them', async (
       [creator.tenantId, entry.id],
     )
   ).rows;
-  assert.ok(trail.some((a) => a.tenant_id === creator.tenantId && /Campus OS/.test(a.actor_label)), JSON.stringify(trail));
+  assert.ok(trail.some((a) => a.tenant_id === creator.tenantId && /Realtime Schools/.test(a.actor_label)), JSON.stringify(trail));
   assert.ok(trail.some((a) => a.tenant_id === id.platform), JSON.stringify(trail));
 });
 

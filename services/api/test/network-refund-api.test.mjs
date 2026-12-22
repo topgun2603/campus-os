@@ -497,7 +497,7 @@ test('asking again refunds it at once: from the seller, with a credit note, audi
   for (const action of ['course_order.refunded', 'course_credit_note.issued']) {
     const rows = await sellerAudit(action, seller.orderId);
     assert.equal(rows.length, 1, action);
-    assert.match(rows[0].actor_label, /Campus OS/);
+    assert.match(rows[0].actor_label, /Realtime Schools/);
     assert.equal(rows[0].actor_user_id, null);
   }
   // ... and the open tenant's, as Priya.
@@ -689,8 +689,8 @@ test('approving a dispute: a refusal puts it back in the queue; then it is refun
   assert.equal(seller.order.status, 'refunded');
   assert.equal(seller.notes.length, 1);
   const refunded = await sellerAudit('course_order.refunded', seller.orderId);
-  assert.match(refunded[0].actor_label, /^Campus OS refund dispute: Desk Divya/);
-  assert.match(refunded[0].reason, /Campus OS’s decision/);
+  assert.match(refunded[0].actor_label, /^Realtime Schools refund dispute: Desk Divya/);
+  assert.match(refunded[0].reason, /Realtime Schools’s decision/);
 
   const mine = (await get('other', 'open/purchases')).body.find((p) => p.id === id.otherPurchase);
   assert.equal(mine.status, 'refunded');

@@ -91,7 +91,7 @@ export class RefundRoute {
 
 export class AnalyticsRefunds {
   @ApiProperty({ type: RefundRoute, description: 'Inside the promise: refunded at once.' }) policy!: RefundRoute;
-  @ApiProperty({ type: RefundRoute, description: 'Outside it: decided by Campus OS.' }) dispute!: RefundRoute;
+  @ApiProperty({ type: RefundRoute, description: 'Outside it: decided by Realtime Schools.' }) dispute!: RefundRoute;
   @ApiProperty({ description: 'Disputes still waiting for a decision.' }) open!: number;
   @ApiProperty() declined!: number;
 }

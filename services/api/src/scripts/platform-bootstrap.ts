@@ -22,7 +22,7 @@ async function main(): Promise<void> {
     await client.query(
       `INSERT INTO tenant (slug, name, kind) VALUES ($1, $2, 'platform')
        ON CONFLICT DO NOTHING`,
-      [process.env['PLATFORM_SLUG'] ?? 'platform', process.env['PLATFORM_NAME'] ?? 'Campus OS'],
+      [process.env['PLATFORM_SLUG'] ?? 'platform', process.env['PLATFORM_NAME'] ?? 'Realtime Schools'],
     );
     const { rows } = await client.query<{ id: string }>("SELECT id FROM tenant WHERE kind = 'platform'");
     const tenantId = rows[0]!.id;

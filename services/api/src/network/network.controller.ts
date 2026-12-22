@@ -92,7 +92,7 @@ export class NetworkListingController {
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'offerCourseToNetwork',
-    summary: 'Offer a course to learners with no school, for Campus OS’s review',
+    summary: 'Offer a course to learners with no school, for Realtime Schools’s review',
     description:
       'The course must be published and on sale, and the school must have a GSTIN for the ' +
       'campus, an active payout account (its KYC done) and an invoice series for this year. ' +
@@ -254,7 +254,7 @@ export class NetworkPreviewController {
 
 /**
  * Refund disputes on network purchases: requests outside the promise, which
- * Campus OS decides and the seller does not (owner decision C7).
+ * Realtime Schools decides and the seller does not (owner decision C7).
  *
  * Who decides is a cell on the platform tenant's role_permission -
  * network_disputes, R to read the queue and A to decide - not the operator
@@ -342,8 +342,8 @@ export class NetworkStoreController {
       'Inside the promise the course was sold with - within the refund window of paying, and ' +
       'under the watch limit - it is refunded at once, from the seller, with a GST credit note ' +
       'against their invoice, and the course stops playing. Outside it, the request goes to ' +
-      'Campus OS to decide, not to the seller. One request per purchase. The reason is kept ' +
-      'by Campus OS; the seller is never told who asked or why.',
+      'Realtime Schools to decide, not to the seller. One request per purchase. The reason is kept ' +
+      'by Realtime Schools; the seller is never told who asked or why.',
   })
   @ApiCreatedResponse({ type: NetworkRefundRequest })
   @ApiNotFoundResponse({ description: 'No such purchase of this parent’s.' })
@@ -376,7 +376,7 @@ export class NetworkStoreController {
   @ApiOperation({
     operationId: 'listNetworkCourses',
     summary: 'Courses on sale to learners with no school',
-    description: 'Every one has been reviewed by Campus OS. Prices include GST in totalPaise.',
+    description: 'Every one has been reviewed by Realtime Schools. Prices include GST in totalPaise.',
   })
   @ApiOkResponse({ type: NetworkCourse, isArray: true })
   async catalogue(@Query() query: NetworkCatalogueQuery): Promise<NetworkCourse[]> {
@@ -438,7 +438,7 @@ export class NetworkStoreController {
     summary: 'The lessons of a course this parent bought, with how far they got',
     description:
       'Read through the live seat at the seller, so a refund there is a refund here. Kept when ' +
-      'the seller withdraws the course or leaves. Progress is kept by Campus OS, never by the seller.',
+      'the seller withdraws the course or leaves. Progress is kept by Realtime Schools, never by the seller.',
   })
   @ApiOkResponse({ type: NetworkCourseLessons })
   @ApiNotFoundResponse({ description: 'No such purchase of this parent’s.' })
@@ -532,7 +532,7 @@ export class NetworkStoreController {
       'Idempotent and clamping, like the school’s own sync: one row per lesson, positions never ' +
       'rewind, finished stays finished. A lesson no longer in the course is dropped. Returns the ' +
       'share of the course watched, which the refund promise reads and which only rises. Kept by ' +
-      'Campus OS; the seller is never told.',
+      'Realtime Schools; the seller is never told.',
   })
   @ApiOkResponse({ type: NetworkProgressResult })
   @ApiBadRequestResponse({ description: 'The same lesson twice in one batch.' })

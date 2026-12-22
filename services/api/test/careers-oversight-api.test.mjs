@@ -508,7 +508,7 @@ test('it is audited with who and why, in the school’s trail and ours', async (
   const school = await audit(A.id);
   assert.equal(school.length, 1);
   assert.equal(school[0].reason, 'Asks candidates for a deposit.');
-  assert.equal(school[0].actor_label, 'Campus OS moderation: Moderator Mira');
+  assert.equal(school[0].actor_label, 'Realtime Schools moderation: Moderator Mira');
   assert.equal(school[0].branch_id, A.branch);
 
   const ours = await audit(P.id);

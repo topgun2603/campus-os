@@ -8687,6 +8687,18 @@
         "S4-WEB-136"
       ],
       "notes": "Owner, 2026-12-22, as S4-WEB-136 for the phones: the welcome's last page shows the Realtime Schools logo (assets/brand/realtime_schools_logo.png, rendered from docs/design/brand) over the tag line and the app's name; the horizontal logo, the splash line and the app names read Realtime Schools; the tag line replaces \"Unified campus management platform\" in English, Hindi and Tamil; every string that said Campus OS (refunds, link codes, the Razorpay checkout's merchant name) says Realtime Schools. The app icons are unchanged."
+    },
+    {
+      "id": "S4-API-124",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "What the API says to people names Realtime Schools, not Campus OS",
+      "deps": [
+        "S4-API-123",
+        "S4-WEB-136"
+      ],
+      "notes": "Owner, 2026-12-22, as S4-WEB-136 for the API: the authenticator label, the renewal reminder, careers and network refusals, the moderation, review, refund, KYC and commission-invoice actor labels in audit_event and notifications, the platform tenant's default name at bootstrap and seed, and the OpenAPI titles and descriptions say Realtime Schools. A platform tenant already created keeps its stored name (rename it on the row); an authenticator enrolled before this keeps its old label until re-enrolled."
     }
   ]
 }

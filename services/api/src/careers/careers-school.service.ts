@@ -174,7 +174,7 @@ const toPosting = (p: PostingWithSchool): PostingDto => {
 };
 
 /**
- * The database's refusal to change a posting Campus OS took down (0269), as the
+ * The database's refusal to change a posting Realtime Schools took down (0269), as the
  * school hears it. The trigger is the one check, so a write that races the
  * take-down gets this answer too.
  */
@@ -183,7 +183,7 @@ async function unlessTakenDown<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     if ((error as { constraint?: string }).constraint === 'careers_posting_taken_down') {
-      throw new ConflictException({ statusCode: 409, message: 'Campus OS took this posting down. It cannot be changed or published again.', reason: 'taken_down' });
+      throw new ConflictException({ statusCode: 409, message: 'Realtime Schools took this posting down. It cannot be changed or published again.', reason: 'taken_down' });
     }
     throw error;
   }

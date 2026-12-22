@@ -181,7 +181,7 @@ test('an operator’s password opens no session until an app is set up', async (
   const setup = await call('POST', 'auth/two-factor/setup', null, { challenge: first.body.challenge });
   assert.equal(setup.status, 200);
   secret = setup.body.secret;
-  assert.match(setup.body.otpauthUrl, /^otpauth:\/\/totp\/Campus%20OS%3Aops%40campusos\.example\?secret=/);
+  assert.match(setup.body.otpauthUrl, /^otpauth:\/\/totp\/Realtime%20Schools%3Aops%40campusos\.example\?secret=/);
 
   const again = await call('POST', 'auth/two-factor/setup', null, { challenge: first.body.challenge });
   assert.equal(again.body.secret, secret, 'a reload voided the scan');

@@ -113,7 +113,7 @@ function pageOf<R extends { total: string }, D>(rows: R[], offset: number, limit
 function requireLabel(): string {
   const context = currentContext();
   if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
-  return context.actorLabel ?? 'Campus OS';
+  return context.actorLabel ?? 'Realtime Schools';
 }
 
 /**
@@ -122,7 +122,7 @@ function requireLabel(): string {
  * course moderation queue (S4-API-19), and it follows that: a decision is written
  * in the school's own trail, in a transaction in the school's tenant whose id comes
  * from the posting and never from a request; the operator is named there as
- * "Campus OS moderation"; and who reported is not on any answer.
+ * "Realtime Schools moderation"; and who reported is not on any answer.
  *
  * Reads go through the definers of migration 0269, which answer only a session in
  * the platform tenant. The guard on the routes says the same first.
@@ -173,7 +173,7 @@ export class CareersOversightService {
     if (before.status === 'taken_down') throw new ConflictException('This posting is taken down already.');
 
     await this.db.mutateAsTenant(
-      { tenantId: before.tenant_id, actorLabel: `Campus OS moderation: ${label}`, requestId: currentRequestId() },
+      { tenantId: before.tenant_id, actorLabel: `Realtime Schools moderation: ${label}`, requestId: currentRequestId() },
       async (client, audit) => {
         const done = await client.query(
           `UPDATE careers_posting
@@ -196,7 +196,7 @@ export class CareersOversightService {
           entityId: id,
           branchId: before.branch_id,
           reason,
-          summary: `Campus OS took down the posting "${before.title}"; its applications stay`,
+          summary: `Realtime Schools took down the posting "${before.title}"; its applications stay`,
           before: { status: before.status },
           after: { status: 'taken_down', applicantsTold: told.rowCount ?? 0 },
         });
@@ -206,7 +206,7 @@ export class CareersOversightService {
             schoolId: before.tenant_id,
             schoolName: before.school_name,
             title: 'A careers posting was taken down',
-            body: `Campus OS took "${before.title}" off the careers network. The reason is on the posting, in Careers.`,
+            body: `Realtime Schools took "${before.title}" off the careers network. The reason is on the posting, in Careers.`,
             endsAt: new Date(Date.now() + NOTICE_DAYS * DAY),
             label,
             why: `posting "${before.title}" taken down`,

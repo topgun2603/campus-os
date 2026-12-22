@@ -85,7 +85,7 @@ export class CommissionInvoice {
   @ApiProperty()
   sellerName!: string;
 
-  @ApiProperty({ description: 'The supplier: Campus OS.' })
+  @ApiProperty({ description: 'The supplier: Realtime Schools.' })
   platformGstin!: string;
 
   @ApiProperty({ description: 'The recipient: the seller, who takes the input tax credit.' })

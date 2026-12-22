@@ -222,7 +222,7 @@ export class NetworkRefundAsk {
     minLength: 3,
     maxLength: 1000,
     description:
-      'Why, in the learner’s words. Kept by Campus OS and read by us if it becomes a dispute; ' +
+      'Why, in the learner’s words. Kept by Realtime Schools and read by us if it becomes a dispute; ' +
       'never shown to the seller.',
   })
   @IsString()
@@ -239,7 +239,7 @@ export class NetworkRefundRequest {
   @ApiProperty() totalPaise!: number;
   @ApiProperty({
     enum: NETWORK_REFUND_ROUTES,
-    description: 'policy: inside the promise, refunded at once. dispute: outside it, decided by Campus OS.',
+    description: 'policy: inside the promise, refunded at once. dispute: outside it, decided by Realtime Schools.',
   })
   route!: (typeof NETWORK_REFUND_ROUTES)[number];
   @ApiProperty({ enum: NETWORK_REFUND_STATUSES }) status!: (typeof NETWORK_REFUND_STATUSES)[number];
@@ -251,7 +251,7 @@ export class NetworkRefundRequest {
   @ApiProperty({ description: 'The end of the refund window the purchase was sold with.' })
   refundUntil!: string;
   @ApiPropertyOptional({ nullable: true }) decidedAt!: string | null;
-  @ApiPropertyOptional({ nullable: true, description: 'Campus OS’s note on a decided dispute.' })
+  @ApiPropertyOptional({ nullable: true, description: 'Realtime Schools’s note on a decided dispute.' })
   decisionNote!: string | null;
   @ApiPropertyOptional({ nullable: true }) refundedAt!: string | null;
   @ApiPropertyOptional({ nullable: true, description: 'The seller’s GST credit note.' })
@@ -261,7 +261,7 @@ export class NetworkRefundRequest {
 
 export class NetworkRefundDispute extends NetworkRefundRequest {
   @ApiProperty({ format: 'uuid' }) sellerTenantId!: string;
-  @ApiPropertyOptional({ nullable: true, description: 'Who at Campus OS decided it.' })
+  @ApiPropertyOptional({ nullable: true, description: 'Who at Realtime Schools decided it.' })
   decidedBy!: string | null;
   @ApiProperty({ description: 'Times the money was asked back from the aggregator.' }) attempts!: number;
   @ApiPropertyOptional({ nullable: true, description: 'The last thing that went wrong returning it.' })

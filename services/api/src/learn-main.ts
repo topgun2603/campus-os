@@ -19,4 +19,4 @@ import { serve } from './serve';
  */
 const PORT = Number(process.env['LEARN_API_PORT'] ?? process.env['PORT'] ?? 3001);
 
-void serve({ service: 'learn-api', title: 'Campus OS learn-api', root: LearnAppModule, port: PORT });
+void serve({ service: 'learn-api', title: 'Realtime Schools learn-api', root: LearnAppModule, port: PORT });

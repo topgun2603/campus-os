@@ -661,7 +661,7 @@ export class CareersCandidateService {
   // --------------------------------------------------------------- reporting
 
   /**
-   * A candidate reports a posting to Campus OS (S4-PLT-04). One open report per
+   * A candidate reports a posting to Realtime Schools (S4-PLT-04). One open report per
    * person per posting; only a job on the board, or one they applied to, which
    * they can still see and may have reason to report after it closed.
    *

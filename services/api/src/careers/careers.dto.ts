@@ -726,7 +726,7 @@ export class ApplicationDto {
   @ApiProperty({ type: [ApplicationStepDto] }) timeline!: ApplicationStepDto[];
   @ApiProperty({ type: String, nullable: true }) interviewAt!: string | null;
   @ApiProperty() coverNote!: string;
-  @ApiProperty({ type: String, nullable: true, description: 'When Campus OS took the job off the network while this application was live (S4-API-54). The school still has it.' })
+  @ApiProperty({ type: String, nullable: true, description: 'When Realtime Schools took the job off the network while this application was live (S4-API-54). The school still has it.' })
   postingRemovedAt!: string | null;
   @ApiPropertyOptional({ description: 'This key had already made this application.' }) replayed?: boolean;
 }
@@ -930,14 +930,14 @@ export class PublishPostingDto {
 
 export class PostingTakenDownDto {
   @ApiProperty() at!: string;
-  @ApiProperty({ description: 'Why, in the words Campus OS wrote for the school.' }) reason!: string;
+  @ApiProperty({ description: 'Why, in the words Realtime Schools wrote for the school.' }) reason!: string;
 }
 
 export class PostingDto extends JobDto {
   @ApiProperty({ format: 'uuid' }) branchId!: string;
-  @ApiProperty({ enum: ['draft', 'published', 'closed'], description: 'A posting Campus OS took down reads closed here, with takenDown set.' }) status!: string;
+  @ApiProperty({ enum: ['draft', 'published', 'closed'], description: 'A posting Realtime Schools took down reads closed here, with takenDown set.' }) status!: string;
   @ApiProperty({ description: 'Applications, withdrawn ones not counted.' }) applicants!: number;
-  @ApiProperty({ type: PostingTakenDownDto, nullable: true, description: 'Set once Campus OS has taken it down. It then does not change, and cannot be reopened.' })
+  @ApiProperty({ type: PostingTakenDownDto, nullable: true, description: 'Set once Realtime Schools has taken it down. It then does not change, and cannot be reopened.' })
   takenDown!: PostingTakenDownDto | null;
 }
 
@@ -1221,7 +1221,7 @@ export class ReportPostingDto {
   @IsIn(POSTING_REPORT_REASONS)
   reason!: (typeof POSTING_REPORT_REASONS)[number];
 
-  @ApiPropertyOptional({ maxLength: 1000, description: 'What the candidate saw, in their words. Only Campus OS reads this.' })
+  @ApiPropertyOptional({ maxLength: 1000, description: 'What the candidate saw, in their words. Only Realtime Schools reads this.' })
   @IsOptional()
   @IsString()
   @MaxLength(1000)

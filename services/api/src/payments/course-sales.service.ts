@@ -279,7 +279,7 @@ export class CourseSalesService {
     // A tax invoice is reversed by the seller's credit note, in this same
     // transaction, whatever kind of sale it was - a network sale (S3-API-51)
     // or the school's own to its families (S2-PAY-17) - and whichever path
-    // refunded it: finance, the buyer's request, Campus OS's decision, or the
+    // refunded it: finance, the buyer's request, Realtime Schools's decision, or the
     // aggregator's notice. An exempt sale was billed on a bill of supply,
     // which charged no tax, so it has nothing to credit (0118); the refund
     // itself is the record, and its audit row says so.

@@ -338,7 +338,7 @@ export class ModerationService {
     });
     // The creator's studio shows their shorts as taken down, in their own trail.
     await this.db.mutateAsTenant(
-      { tenantId: sellerTenantId, actorLabel: `Campus OS moderation: ${label}`, requestId: currentRequestId() },
+      { tenantId: sellerTenantId, actorLabel: `Realtime Schools moderation: ${label}`, requestId: currentRequestId() },
       async (client, audit) => {
         const { rowCount } = await client.query(
           `UPDATE creator_short SET status = 'delisted', review_note = 'Your account was suspended.', decided_at = now()
@@ -361,7 +361,7 @@ export class ModerationService {
   private requireLabel(): string {
     const context = currentContext();
     if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
-    return context.actorLabel ?? 'Campus OS';
+    return context.actorLabel ?? 'Realtime Schools';
   }
 
   private asOpen(tenantId: string, label: string): RequestContext {
@@ -375,7 +375,7 @@ export class ModerationService {
     record: (audit: AuditRecorder) => void,
   ): Promise<void> {
     await this.db.mutateAsTenant(
-      { tenantId: sellerTenantId, actorLabel: `Campus OS moderation: ${label}`, requestId: currentRequestId() },
+      { tenantId: sellerTenantId, actorLabel: `Realtime Schools moderation: ${label}`, requestId: currentRequestId() },
       (_client, audit) => {
         record(audit);
         return Promise.resolve();

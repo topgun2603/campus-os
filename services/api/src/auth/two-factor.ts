@@ -86,8 +86,8 @@ export function matchingStep(secret: Buffer, code: string, after: number, now = 
 }
 
 export function otpauthUrl(secret: string, account: string): string {
-  const label = encodeURIComponent(`Campus OS:${account}`);
-  return `otpauth://totp/${label}?secret=${secret}&issuer=Campus%20OS&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`;
+  const label = encodeURIComponent(`Realtime Schools:${account}`);
+  return `otpauth://totp/${label}?secret=${secret}&issuer=Realtime%20Schools&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`;
 }
 
 /** Off only outside production, and off by default only in the test suite, whose sign-ins are not about this. */
