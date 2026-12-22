@@ -19,7 +19,7 @@ export const configuredOrigin = (): URL | null => originOf(process.env['WWW_ORIG
 /** Falls back to the dev server; `robots.ts` refuses all crawling in that case. */
 export const siteOrigin = (): URL => configuredOrigin() ?? new URL(`http://localhost:${process.env['PORT'] ?? '3600'}`);
 
-export const siteName = (): string => process.env['WWW_NAME']?.trim() || 'Campus OS';
+export const siteName = (): string => process.env['WWW_NAME']?.trim() || 'Realtime Schools';
 
 const origin = (name: string, devPort: number): string =>
   (originOf(process.env[name]) ?? new URL(`http://localhost:${devPort}`)).origin;

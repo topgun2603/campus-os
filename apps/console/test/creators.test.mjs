@@ -698,7 +698,7 @@ test('"Route is not configured" is a calm notice, not an error, and still offers
     read: async () => entry({ routeAccountId: null, routeError: 'Route is not configured on this deployment' }),
   });
   const m = await profile(source);
-  assert.match(m.q('[data-part="route-notice"]').textContent, /Razorpay isn’t set up on Campus OS yet/);
+  assert.match(m.q('[data-part="route-notice"]').textContent, /Razorpay isn’t set up on Realtime Schools yet/);
   assert.equal(m.q('[data-part="route-error"]'), null);
   assert.ok(m.q('[data-part="connect-send"]'));
   await m.unmount();

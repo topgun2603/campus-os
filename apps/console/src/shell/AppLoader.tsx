@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRouterState } from '@tanstack/react-router';
-import { CampusMark } from '../auth/CampusMark.js';
+import { BRAND_NAME, BRAND_TAGLINE, CampusMark } from '../auth/CampusMark.js';
 import { inFlightNow, onActivity } from './activity.js';
 
 /**
  * The console's own loader (owner, 2026-11-01).
  *
  * Two pieces, one look. The full-screen one stands while the console signs
- * somebody back in or opens their console after signing in: the Campus OS
+ * somebody back in or opens their console after signing in: the Realtime Schools
  * mark in a turning ring of the brand's blues, on the sign-in page's navy,
  * so the step from sign-in to console never flashes white. The bar runs
  * along the top of the console whenever a request or a change of screen is
@@ -33,17 +33,18 @@ export function AppLoader({ label }: { label: string }) {
           transition={{ duration: 1.1, ease: 'linear', repeat: Infinity }}
         />
         <motion.span
-          className="flex size-24 items-center justify-center rounded-full bg-white/10 backdrop-blur"
+          className="flex size-24 items-center justify-center rounded-full bg-white"
           animate={{ scale: [1, 1.05, 1] }}
           transition={{ duration: 1.6, ease: 'easeInOut', repeat: Infinity }}
         >
-          <CampusMark onDark className="size-14" />
+          <CampusMark className="w-16" />
         </motion.span>
       </span>
       <span className="relative flex flex-col items-center gap-2">
         <span className="text-[26px] font-extrabold tracking-tight text-white">
-          Campus <span className="text-[#38BDF8]">OS</span>
+          {BRAND_NAME}
         </span>
+        <span className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#38BDF8]">{BRAND_TAGLINE}</span>
         <span className="text-body text-white/70">{label}</span>
       </span>
       <span className="relative h-1 w-48 overflow-hidden rounded-full bg-white/10" aria-hidden="true">

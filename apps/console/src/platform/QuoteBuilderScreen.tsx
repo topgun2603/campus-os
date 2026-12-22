@@ -628,7 +628,8 @@ export function QuoteSheet({
     <Card pad="default" className="flex flex-col gap-5 bg-white" data-print-sheet="" data-sheet={quote.number} lang={quote.language}>
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <span className="flex flex-col gap-1">
-          <span className="text-[22px] font-extrabold text-[#0B1E4A]">Campus OS</span>
+          <img src="/brand/realtime-schools-logo.svg" alt="Realtime Schools" className="h-16 w-fit" />
+          <span className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#041D5D]">Learn. Grow. Lead.</span>
           <span className="text-meta text-muted-foreground">{s.quotes.sheet.from}</span>
         </span>
         <span className="flex flex-col items-end gap-1 text-right">

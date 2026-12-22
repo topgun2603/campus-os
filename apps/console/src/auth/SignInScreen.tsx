@@ -37,7 +37,7 @@ import { phoneForSignIn } from './phone.js';
 import { LOCALES, LOCALE_NAMES, stringsFor, storeLocale } from '../i18n/strings.js';
 import type { Locale } from '../i18n/strings.js';
 import { cn } from '../lib/cn.js';
-import { CampusLogo } from './CampusMark.js';
+import { BRAND_NAME, CampusLogo } from './CampusMark.js';
 import { googleIdToken } from './firebase.js';
 import { here, isPlatformSlug, platformAddress } from './portal.js';
 
@@ -393,7 +393,7 @@ export function SignInScreen({
               {t.signIn.welcomeTo}
               <br />
               <span className="bg-[linear-gradient(90deg,#3BE3FF,#00D4FF_45%,#0A66FF)] bg-clip-text text-transparent">
-                Campus OS
+                {BRAND_NAME}
               </span>
             </p>
             <span aria-hidden="true" className="mt-4 block h-1 w-12 rounded-full bg-[#00D4FF]" />

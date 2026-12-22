@@ -5,7 +5,7 @@ import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-m
 import { NAV, isExactPath, reachableNav } from './nav.js';
 import type { NavGroup, NavItem } from './nav.js';
 import { Icon } from './icons.js';
-import { CampusMark } from '../auth/CampusMark.js';
+import { BRAND_NAME, CampusMark } from '../auth/CampusMark.js';
 import { TopLoader } from './AppLoader.js';
 import { AnnouncementBanner } from './AnnouncementBanner.js';
 import { NpsPrompt } from '../platform/NpsScreen.js';
@@ -248,7 +248,7 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
     <nav className="rail" aria-label={t.shell.sections}>
       <div className="rail-brand">
         <CampusMark onDark className="rail-brand-mark" />
-        <span className="sr-only">Campus OS</span>
+        <span className="sr-only">{BRAND_NAME}</span>
       </div>
       <LayoutGroup id="rail">
         {groups.map((group) => (

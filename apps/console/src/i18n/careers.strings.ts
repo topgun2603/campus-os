@@ -296,7 +296,7 @@ export const careersEn: CareersStrings = {
   closingPassed: 'Closing date has passed',
   takenDown: {
     badge: 'Taken down',
-    byCampusOs: 'Taken down by Campus OS',
+    byCampusOs: 'Taken down by Realtime Schools',
     reasonIs: 'Reason given',
     final: 'This is final. The posting cannot be published, edited or closed again; post the job afresh if it should run.',
   },
@@ -651,7 +651,7 @@ export const careersHi: CareersStrings = {
   closingPassed: 'अंतिम तिथि बीत चुकी है',
   takenDown: {
     badge: 'हटाया गया',
-    byCampusOs: 'Campus OS ने हटाया',
+    byCampusOs: 'Realtime Schools ने हटाया',
     reasonIs: 'बताया गया कारण',
     final: 'यह अंतिम है। इस पद को दोबारा प्रकाशित, संपादित या बंद नहीं किया जा सकता; ज़रूरत हो तो नौकरी नए सिरे से पोस्ट करें।',
   },
@@ -1006,7 +1006,7 @@ export const careersTa: TamilOf<CareersStrings> = {
   closingPassed: 'கடைசி நாள் கடந்துவிட்டது',
   takenDown: {
     badge: 'அகற்றப்பட்டது',
-    byCampusOs: 'Campus OS அகற்றியது',
+    byCampusOs: 'Realtime Schools அகற்றியது',
     reasonIs: 'கூறப்பட்ட காரணம்',
     final: 'இது இறுதியானது. இந்தப் பணியிடத்தை மீண்டும் வெளியிடவோ, திருத்தவோ, மூடவோ முடியாது; தேவையெனில் பணியிடத்தைப் புதிதாக வெளியிடவும்.',
   },

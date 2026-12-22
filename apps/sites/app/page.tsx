@@ -13,9 +13,12 @@
 export default function Apex() {
   return (
     <main className="apex">
-      <h1>Campus OS</h1>
+      <h1>
+        <img className="apex-logo" src="/brand/realtime-schools-logo.svg" alt="Realtime Schools" width={281} height={202} />
+      </h1>
+      <p className="apex-line">Learn. Grow. Lead.</p>
       <p>
-        Every school on Campus OS has its own address. If you are looking for a particular
+        Every school on Realtime Schools has its own address. If you are looking for a particular
         school, its web address is the one on their prospectus — something like{' '}
         <code>greenwood.campus-sites.lurasoftwaresolutions.com</code>.
       </p>

@@ -151,7 +151,7 @@ test('reset: the menu opens a confirm, the POST follows, and the handover shows 
   await click(dlg.querySelector('[data-part="copy-all"]'));
   assert.equal(
     copied[1],
-    'Campus OS sign-in for Asha Menon: http://localhost · School code greenwood-public · asha@school.test · Temporary password Reset-Pass-9876 — change it after signing in.',
+    'Realtime Schools sign-in for Asha Menon: http://localhost · School code greenwood-public · asha@school.test · Temporary password Reset-Pass-9876 — change it after signing in.',
   );
   await click(dlg.querySelector('[data-part="handover-done"]'));
   await settle();

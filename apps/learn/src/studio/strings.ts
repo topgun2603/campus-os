@@ -135,7 +135,7 @@ const en = {
   routeRetry: 'Correct the details below and send them again. It picks up where it stopped.',
   payoutsSavedTitle: 'Your details are saved',
   payoutsNotConfigured: "Your details are saved. Payouts aren't connected yet, so you can't sell until they are. Nothing more to type.",
-  payoutsNotSetUp: "Payouts are not set up on Campus OS yet. This is not your doing, and your details are safe. Once payouts are set up, connect them here.",
+  payoutsNotSetUp: "Payouts are not set up on Realtime Schools yet. This is not your doing, and your details are safe. Once payouts are set up, connect them here.",
   payoutsConnect: 'Connect payouts',
   payoutsConnecting: 'Connecting',
   payoutsSendAgain: 'Send my details again',
@@ -275,7 +275,7 @@ export type StudioStrings = typeof en;
 const hi: Partial<StudioStrings> = {
   payoutsSavedTitle: 'आपका विवरण सहेज लिया गया है',
   payoutsNotConfigured: 'आपका विवरण सहेज लिया गया है। भुगतान अभी जुड़े नहीं हैं, इसलिए जब तक वे नहीं जुड़ते आप बिक्री नहीं कर सकते। आपको और कुछ लिखने की ज़रूरत नहीं है।',
-  payoutsNotSetUp: 'Campus OS पर भुगतान अभी चालू नहीं हुए हैं। इसमें आपकी कोई गलती नहीं है, और आपका विवरण सुरक्षित है। भुगतान चालू होते ही उन्हें यहाँ से जोड़ें।',
+  payoutsNotSetUp: 'Realtime Schools पर भुगतान अभी चालू नहीं हुए हैं। इसमें आपकी कोई गलती नहीं है, और आपका विवरण सुरक्षित है। भुगतान चालू होते ही उन्हें यहाँ से जोड़ें।',
   payoutsConnect: 'भुगतान जोड़ें',
   payoutsConnecting: 'जोड़ रहे हैं',
   payoutsSendAgain: 'मेरा विवरण फिर से भेजें',
@@ -290,7 +290,7 @@ const hi: Partial<StudioStrings> = {
 const ta: Partial<StudioStrings> = {
   payoutsSavedTitle: 'உங்கள் விவரங்கள் சேமிக்கப்பட்டன',
   payoutsNotConfigured: 'உங்கள் விவரங்கள் சேமிக்கப்பட்டன. பணப் பரிமாற்றங்கள் இன்னும் இணைக்கப்படவில்லை, அதனால் அவை இணையும் வரை நீங்கள் விற்க முடியாது. நீங்கள் வேறு எதுவும் எழுத வேண்டியதில்லை.',
-  payoutsNotSetUp: 'Campus OS-இல் பணப் பரிமாற்றங்கள் இன்னும் தொடங்கப்படவில்லை. இது உங்கள் தவறு அல்ல, உங்கள் விவரங்கள் பாதுகாப்பாக உள்ளன. அவை தொடங்கியதும் இங்கிருந்து இணைக்கவும்.',
+  payoutsNotSetUp: 'Realtime Schools-இல் பணப் பரிமாற்றங்கள் இன்னும் தொடங்கப்படவில்லை. இது உங்கள் தவறு அல்ல, உங்கள் விவரங்கள் பாதுகாப்பாக உள்ளன. அவை தொடங்கியதும் இங்கிருந்து இணைக்கவும்.',
   payoutsConnect: 'பணப் பரிமாற்றங்களை இணை',
   payoutsConnecting: 'இணைக்கிறது',
   payoutsSendAgain: 'என் விவரங்களை மீண்டும் அனுப்பு',

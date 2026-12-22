@@ -76,7 +76,7 @@ export default async function SchoolLayout({
 
       <footer className="site-foot">
         <p>
-          {school.provisionalName} · powered by Campus OS
+          {school.provisionalName} · powered by Realtime Schools — Learn. Grow. Lead.
         </p>
       </footer>
     </div>

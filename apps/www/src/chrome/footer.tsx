@@ -23,8 +23,9 @@ export function Footer({ name, current }: { name: string; current?: WorldKey }) 
         </Link>
       ) : null}
       <div className="page-wrap flex flex-col gap-6 py-10 md:flex-row md:items-center md:justify-between">
-        <Link href="/" className="font-display text-xl font-bold tracking-[-0.03em]">
-          {name}
+        <Link href="/" className="flex w-fit flex-col items-center rounded-2xl bg-white px-5 py-3">
+          <img src="/brand/realtime-schools-logo.svg" alt={name} width={111} height={80} className="h-20 w-auto" />
+          <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.28em] text-[#041D5D]">Learn. Grow. Lead.</span>
         </Link>
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/70">
           {PRODUCTS.map((p) => (

@@ -1,46 +1,29 @@
-import { useId } from 'react';
 import { cn } from '../lib/cn.js';
 
+/** The product's name and its line (owner, 2026-12-22, S4-WEB-136). */
+export const BRAND_NAME = 'Realtime Schools';
+export const BRAND_TAGLINE = 'Learn. Grow. Lead.';
+
 /*
- * The Campus OS mark (owner's asset pack, docs/design/campus-os, 2026-11-01):
- * a graduation cap over an open book, in the pack's blues. Drawn rather than
- * an image, so it is sharp at every size and sits on white or on the night.
- * `onDark` turns the cap blue, as the dark logo has it.
+ * The Realtime Schools mark: the red R with the sky swoosh under a navy cap,
+ * cut from the owner's logo (docs/design/brand). The cap is navy, so on the
+ * night the mark sits on a white plate, or it would lose its top.
  */
 export function CampusMark({ className, onDark = false }: { className?: string; onDark?: boolean }) {
-  const id = useId().replace(/:/g, '');
+  const img = <img src="/brand/realtime-schools-mark.svg" alt="" className="size-full object-contain" draggable={false} />;
+  if (!onDark) return <span className={cn('inline-flex', className)} aria-hidden="true">{img}</span>;
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={`${id}-book`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3BA7FF" />
-          <stop offset="1" stopColor="#0647D9" />
-        </linearGradient>
-        <linearGradient id={`${id}-page`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#E8F4FF" />
-          <stop offset="1" stopColor="#9ED3FF" />
-        </linearGradient>
-        <linearGradient id={`${id}-cap`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={onDark ? '#3BA7FF' : '#1E3A8A'} />
-          <stop offset="1" stopColor={onDark ? '#0A66FF' : '#0B1B3B'} />
-        </linearGradient>
-      </defs>
-      {/* The book: two blue covers, light pages inside. */}
-      <path d="M4 30c10-3 20-1 27 6v22c-7-6-17-8-27-5Z" fill={`url(#${id}-book)`} />
-      <path d="M60 30c-10-3-20-1-27 6v22c7-6 17-8 27-5Z" fill={`url(#${id}-book)`} />
-      <path d="M9 32c8-1 15 1 21 6v15c-6-4-13-5-21-4Z" fill={`url(#${id}-page)`} />
-      <path d="M55 32c-8-1-15 1-21 6v15c6-4 13-5 21-4Z" fill={`url(#${id}-page)`} />
-      {/* The cap. */}
-      <path d="M18 21v8c0 3 6 6 14 6s14-3 14-6v-8l-14 6Z" fill={`url(#${id}-cap)`} />
-      <path d="M32 6 58 17 32 28 6 17Z" fill={`url(#${id}-cap)`} />
-      <path d="M32 9 52 17 32 25 12 17Z" fill="#FFFFFF" opacity="0.14" />
-      <path d="M54 18.5v10" stroke="#00D4FF" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="54" cy="30" r="2.4" fill="#00D4FF" />
-    </svg>
+    <span className={cn('inline-flex items-center justify-center rounded-[22%] bg-white p-[12%] shadow-sm', className)} aria-hidden="true">
+      {img}
+    </span>
   );
 }
 
-/** The mark, "Campus OS" and the platform line: the horizontal logo. */
+/**
+ * The full logo - the mark over REALTIME SCHOOLS - with "Learn. Grow. Lead."
+ * under it. On the night it stands on a white card, for the same reason as
+ * the mark.
+ */
 export function CampusLogo({
   onDark = false,
   className,
@@ -51,27 +34,28 @@ export function CampusLogo({
   size?: 'md' | 'lg';
 }) {
   return (
-    <span className={cn('inline-flex items-center gap-3', className)}>
-      <CampusMark onDark={onDark} className={size === 'lg' ? 'size-14' : 'size-11'} />
-      <span className="flex flex-col leading-none">
-        <span
-          className={cn(
-            'font-display font-extrabold tracking-tight',
-            size === 'lg' ? 'text-[34px]' : 'text-[26px]',
-            onDark ? 'text-white' : 'text-[#0B1B3B]',
-          )}
-        >
-          Campus <span className="text-[#0A66FF]">OS</span>
-        </span>
-        <span
-          className={cn(
-            'mt-1.5 whitespace-nowrap font-semibold uppercase',
-            size === 'lg' ? 'text-[11px] tracking-[0.18em]' : 'text-[8px] tracking-[0.1em]',
-            onDark ? 'text-white/80' : 'text-[#0B1B3B]/70',
-          )}
-        >
-          Unified campus management platform
-        </span>
+    <span
+      className={cn(
+        'inline-flex w-fit flex-col items-center',
+        onDark && 'rounded-2xl bg-white shadow-[0_10px_30px_-12px_rgb(0_0_0/0.6)]',
+        onDark && (size === 'lg' ? 'px-6 py-4' : 'px-4 py-3'),
+        className,
+      )}
+      data-part="brand-logo"
+    >
+      <img
+        src="/brand/realtime-schools-logo.svg"
+        alt={BRAND_NAME}
+        className={cn('w-auto', size === 'lg' ? 'h-24' : 'h-16')}
+        draggable={false}
+      />
+      <span
+        className={cn(
+          'mt-1.5 whitespace-nowrap font-display font-bold uppercase text-[#041D5D]',
+          size === 'lg' ? 'text-[13px] tracking-[0.3em]' : 'text-[10px] tracking-[0.24em]',
+        )}
+      >
+        {BRAND_TAGLINE}
       </span>
     </span>
   );

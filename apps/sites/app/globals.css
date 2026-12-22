@@ -263,3 +263,19 @@ code {
 .apex p {
   margin: 0;
 }
+
+/* The Realtime Schools logo and its line (S4-WEB-136). */
+.apex-logo {
+  display: block;
+  width: 280px;
+  max-width: 100%;
+  height: auto;
+}
+
+.apex .apex-line {
+  margin-top: calc(-1 * var(--cos-space-tight, 8px));
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #041d5d;
+}

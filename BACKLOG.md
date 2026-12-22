@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 456 items, 821.7 engineer-days
+Weeks 15-22 - 457 items, 822.7 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -823,3 +823,4 @@ Weeks 15-22 - 456 items, 821.7 engineer-days
 | `S4-MOB-48` | MOB | 1 | Parent report card: the total marks as a band in the app's colour, not a grey caption | S4-MOB-47 |
 | `S4-WEB-135` | WEB | 1 | Fee structure: the empty state's buttons work, a new structure is for the header's year, and no empty state draws a dead button | S4-WEB-134 |
 | `S4-API-123` | API | 1 | A fee invoice run backdated to another financial year is numbered in that year's series | S4-API-122 |
+| `S4-WEB-136` | WEB | 1 | The web apps wear the Realtime Schools logo and "Learn. Grow. Lead." wherever Campus OS showed | S4-WEB-135 |

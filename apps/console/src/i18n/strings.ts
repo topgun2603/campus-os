@@ -597,7 +597,7 @@ export interface Strings {
       two: { lead: string; text: string };
       three: { lead: string; text: string };
     };
-    /** "Welcome to", above the Campus OS name (2026-11-01 login). */
+    /** "Welcome to", above the Realtime Schools name (2026-11-01 login). */
     welcomeTo: string;
     /** Four things the platform does, beside the form. */
     features: {
@@ -764,7 +764,7 @@ export interface Strings {
     supportBand: (school: string) => string;
     leaveSupport: string;
     /** The rail's toggle, named for what pressing it does rather than for its state. */
-    /** The rail's search box (Campus OS rail, 2026-11-01). */
+    /** The rail's search box (Realtime Schools rail, 2026-11-01). */
     searchMenu: string;
     searchNone: string;
     /** Folding a group of the rail. */
@@ -6675,7 +6675,7 @@ const en: Strings = {
   careersOversight: careersOversightEn,
   signIn: {
     title: 'Sign in',
-    lead: 'Your campus, connected. Use your account to access Campus OS.',
+    lead: 'Your campus, connected. Use your account to access Realtime Schools.',
     console: 'School console',
     pitch: 'The complete campus management system for students, staff and administrators.',
     welcomeTo: 'Welcome to',
@@ -6730,7 +6730,7 @@ const en: Strings = {
     languageLabel: 'Language',
     wrongDetails: 'That school, email and password do not go together. Nothing else is wrong.',
     wrongCode: 'That code does not match. Ask for a new one if it has been more than five minutes.',
-    unreachable: 'We cannot reach Campus OS from here. Your details have not been sent.',
+    unreachable: 'We cannot reach Realtime Schools from here. Your details have not been sent.',
     ourFault: 'Something on our side did not answer. Your details have not been sent — try again in a moment.',
     tooManyCodes: 'Several codes have gone to that number already. Wait a few minutes, then ask again.',
     noAccess: 'These details are right, but this login does not open the console. Ask your school office to give you a role.',
@@ -6750,7 +6750,7 @@ const en: Strings = {
     platform: {
       badge: 'Platform team',
       title: 'Team sign-in',
-      lead: 'For the team that runs Campus OS. Schools, sellers and creators do not sign in here.',
+      lead: 'For the team that runs Realtime Schools. Schools, sellers and creators do not sign in here.',
       wrongDetails: 'That email and password do not go together. Nothing else is wrong.',
       googleNotHere: 'That Google account is not on the platform team. Ask a platform admin to invite you.',
       noAccess: 'These details are right, but this account holds no platform role. Ask a platform admin to give you one.',
@@ -6767,14 +6767,14 @@ const en: Strings = {
         money: { title: 'Marketplace and payouts', text: 'Sellers, creators, commission and settlements.' },
         safety: { title: 'Security and support', text: 'Sign-in alerts, data requests and help for schools.' },
       },
-      restricted: 'For the Campus OS platform team only. Sign-ins here are monitored.',
+      restricted: 'For the Realtime Schools platform team only. Sign-ins here are monitored.',
       or: 'or',
     },
     twoFactor: {
       enrolTitle: 'Protect your account',
       enrolLead: 'A platform account reaches every school, so it needs a second step. Scan this with an authenticator app such as Google Authenticator, then enter the code it shows.',
       enterTitle: 'Enter your code',
-      enterLead: 'Open your authenticator app and enter the six digits it shows for Campus OS.',
+      enterLead: 'Open your authenticator app and enter the six digits it shows for Realtime Schools.',
       qrLabel: 'QR code to scan with an authenticator app',
       manual: 'Cannot scan it? Type this into the app:',
       codeLabel: 'Six-digit code',
@@ -8206,7 +8206,7 @@ const en: Strings = {
     emptyAction: 'Set the products’ prices on the Schools page first.',
     sheet: {
       title: 'Quotation',
-      from: 'School management software, by Campus OS',
+      from: 'School management software, by Realtime Schools',
       to: 'Prepared for',
       dated: (day) => `Dated ${day}`,
       valid: (day) => `Valid until ${day}`,
@@ -8562,7 +8562,7 @@ const en: Strings = {
     email: 'Email',
     accountNumber: 'Account number',
     address: 'Address',
-    routeNotSetUp: 'Razorpay isn’t set up on Campus OS yet.',
+    routeNotSetUp: 'Razorpay isn’t set up on Realtime Schools yet.',
     connectTitle: 'Razorpay',
     connectLead: 'Send this creator’s kept details to Razorpay so their linked account can be opened.',
     connectSend: 'Send to Razorpay',
@@ -8647,7 +8647,7 @@ const en: Strings = {
     noCompletion: 'No course has 5 learners in this range yet.',
     refundsTitle: 'Refund requests',
     refundPolicy: 'Refunded at once (inside the promise)',
-    refundDispute: 'Sent to Campus OS (outside it)',
+    refundDispute: 'Sent to Realtime Schools (outside it)',
     refundOpen: 'Waiting for a decision',
     refundDeclined: 'Declined',
     creatorsTitle: 'Creators by sales',
@@ -9965,7 +9965,7 @@ const en: Strings = {
     copiedAll: 'Message copied',
     copyFailed: 'Copying is not allowed here. Select the text and copy it by hand.',
     handoverMessage: (name, address, code, login, password) =>
-      `Campus OS sign-in for ${name}: ${address} · School code ${code} · ${login} · Temporary password ${password} — change it after signing in.`,
+      `Realtime Schools sign-in for ${name}: ${address} · School code ${code} · ${login} · Temporary password ${password} — change it after signing in.`,
     done: 'Done',
     editErrors: {
       phone_taken: 'Someone else already uses that mobile number.',
@@ -10456,7 +10456,7 @@ const en: Strings = {
     module: 'platform tenants',
   },
   nps: {
-    question: 'How likely are you to recommend Campus OS to another school?',
+    question: 'How likely are you to recommend Realtime Schools to another school?',
     questionHint: 'Once a quarter, a few seconds. 0 is not at all, 10 is certainly.',
     unlikely: 'Not at all likely',
     likely: 'Extremely likely',
@@ -13817,7 +13817,7 @@ const hi: Strings = {
   careersOversight: careersOversightHi,
   signIn: {
     title: 'साइन इन करें',
-    lead: 'आपका कैंपस, जुड़ा हुआ। Campus OS खोलने के लिए अपने खाते का इस्तेमाल करें।',
+    lead: 'आपका कैंपस, जुड़ा हुआ। Realtime Schools खोलने के लिए अपने खाते का इस्तेमाल करें।',
     console: 'स्कूल कंसोल',
     pitch: 'विद्यार्थियों, स्टाफ़ और प्रशासकों के लिए पूरा कैंपस प्रबंधन सिस्टम।',
     welcomeTo: 'आपका स्वागत है',
@@ -13872,7 +13872,7 @@ const hi: Strings = {
     languageLabel: 'भाषा',
     wrongDetails: 'यह स्कूल, ईमेल और पासवर्ड आपस में मेल नहीं खाते। और कुछ गलत नहीं है।',
     wrongCode: 'यह कोड मेल नहीं खाता। पाँच मिनट से ज़्यादा हो गए हों तो नया कोड माँगें।',
-    unreachable: 'यहाँ से Campus OS तक नहीं पहुँच पा रहे हैं। आपकी जानकारी भेजी नहीं गई है।',
+    unreachable: 'यहाँ से Realtime Schools तक नहीं पहुँच पा रहे हैं। आपकी जानकारी भेजी नहीं गई है।',
     ourFault: 'हमारी तरफ़ से कुछ जवाब नहीं आया। आपकी जानकारी भेजी नहीं गई — थोड़ी देर में फिर कोशिश करें।',
     tooManyCodes: 'उस नंबर पर पहले ही कई कोड भेजे जा चुके हैं। कुछ मिनट रुककर दोबारा माँगें।',
     noAccess: 'जानकारी सही है, पर इस लॉगिन से कंसोल नहीं खुलता। अपने स्कूल कार्यालय से अपनी भूमिका जुड़वाएँ।',
@@ -13892,7 +13892,7 @@ const hi: Strings = {
     platform: {
       badge: 'प्लेटफ़ॉर्म टीम',
       title: 'टीम साइन इन',
-      lead: 'Campus OS चलाने वाली टीम के लिए। स्कूल, विक्रेता और रचनाकार यहाँ साइन इन नहीं करते।',
+      lead: 'Realtime Schools चलाने वाली टीम के लिए। स्कूल, विक्रेता और रचनाकार यहाँ साइन इन नहीं करते।',
       wrongDetails: 'यह ईमेल और पासवर्ड आपस में मेल नहीं खाते। और कुछ गलत नहीं है।',
       googleNotHere: 'यह Google खाता प्लेटफ़ॉर्म टीम में नहीं है। किसी प्लेटफ़ॉर्म एडमिन से आपको आमंत्रित करने को कहें।',
       noAccess: 'ये विवरण सही हैं, पर इस खाते के पास कोई प्लेटफ़ॉर्म भूमिका नहीं है। किसी प्लेटफ़ॉर्म एडमिन से भूमिका देने को कहें।',
@@ -13909,14 +13909,14 @@ const hi: Strings = {
         money: { title: 'मार्केटप्लेस और भुगतान', text: 'विक्रेता, रचनाकार, कमीशन और सेटलमेंट।' },
         safety: { title: 'सुरक्षा और सहायता', text: 'साइन-इन अलर्ट, डेटा अनुरोध और स्कूलों की मदद।' },
       },
-      restricted: 'केवल Campus OS प्लेटफ़ॉर्म टीम के लिए। यहाँ के साइन-इन की निगरानी होती है।',
+      restricted: 'केवल Realtime Schools प्लेटफ़ॉर्म टीम के लिए। यहाँ के साइन-इन की निगरानी होती है।',
       or: 'या',
     },
     twoFactor: {
       enrolTitle: 'अपना खाता सुरक्षित करें',
       enrolLead: 'प्लेटफ़ॉर्म खाते से हर स्कूल तक पहुँचा जा सकता है, इसलिए एक दूसरा चरण ज़रूरी है। इसे Google Authenticator जैसे ऑथेंटिकेटर ऐप से स्कैन करें, फिर दिखाया गया कोड डालें।',
       enterTitle: 'अपना कोड डालें',
-      enterLead: 'अपना ऑथेंटिकेटर ऐप खोलें और Campus OS के लिए दिखाए गए छह अंक डालें।',
+      enterLead: 'अपना ऑथेंटिकेटर ऐप खोलें और Realtime Schools के लिए दिखाए गए छह अंक डालें।',
       qrLabel: 'ऑथेंटिकेटर ऐप से स्कैन करने का QR कोड',
       manual: 'स्कैन नहीं हो रहा? इसे ऐप में टाइप करें:',
       codeLabel: 'छह अंकों का कोड',
@@ -15391,7 +15391,7 @@ const hi: Strings = {
     emptyAction: 'पहले स्कूल पेज पर उत्पादों की कीमत तय करें।',
     sheet: {
       title: 'कोटेशन',
-      from: 'स्कूल प्रबंधन सॉफ़्टवेयर, Campus OS द्वारा',
+      from: 'स्कूल प्रबंधन सॉफ़्टवेयर, Realtime Schools द्वारा',
       to: 'इनके लिए तैयार',
       dated: (day) => `दिनांक ${day}`,
       valid: (day) => `${day} तक मान्य`,
@@ -15742,7 +15742,7 @@ const hi: Strings = {
     email: 'ईमेल',
     accountNumber: 'खाता संख्या',
     address: 'पता',
-    routeNotSetUp: 'Razorpay अभी Campus OS पर सेट नहीं है।',
+    routeNotSetUp: 'Razorpay अभी Realtime Schools पर सेट नहीं है।',
     connectTitle: 'Razorpay',
     connectLead: 'इस क्रिएटर के रखे गए विवरण Razorpay को भेजें ताकि उनका लिंक्ड खाता खोला जा सके।',
     connectSend: 'Razorpay को भेजें',
@@ -15827,7 +15827,7 @@ const hi: Strings = {
     noCompletion: 'इस अवधि में किसी कोर्स के 5 शिक्षार्थी नहीं।',
     refundsTitle: 'रिफ़ंड अनुरोध',
     refundPolicy: 'तुरंत रिफ़ंड (वादे के भीतर)',
-    refundDispute: 'Campus OS को भेजे गए (वादे के बाहर)',
+    refundDispute: 'Realtime Schools को भेजे गए (वादे के बाहर)',
     refundOpen: 'निर्णय की प्रतीक्षा',
     refundDeclined: 'अस्वीकृत',
     creatorsTitle: 'बिक्री के अनुसार क्रिएटर',
@@ -17157,7 +17157,7 @@ const hi: Strings = {
     copiedAll: 'संदेश कॉपी हो गया',
     copyFailed: 'यहाँ कॉपी की अनुमति नहीं है। टेक्स्ट चुनकर हाथ से कॉपी करें।',
     handoverMessage: (name, address, code, login, password) =>
-      `${name} के लिए Campus OS साइन-इन: ${address} · स्कूल कोड ${code} · ${login} · अस्थायी पासवर्ड ${password} — साइन इन करने के बाद इसे बदल लें।`,
+      `${name} के लिए Realtime Schools साइन-इन: ${address} · स्कूल कोड ${code} · ${login} · अस्थायी पासवर्ड ${password} — साइन इन करने के बाद इसे बदल लें।`,
     done: 'हो गया',
     editErrors: {
       phone_taken: 'यह मोबाइल नंबर कोई और इस्तेमाल कर रहा है।',
@@ -17648,7 +17648,7 @@ const hi: Strings = {
     module: 'platform tenants',
   },
   nps: {
-    question: 'आप किसी दूसरे स्कूल को Campus OS की सिफ़ारिश करने की कितनी संभावना रखते हैं?',
+    question: 'आप किसी दूसरे स्कूल को Realtime Schools की सिफ़ारिश करने की कितनी संभावना रखते हैं?',
     questionHint: 'तिमाही में एक बार, कुछ सेकंड। 0 यानी बिल्कुल नहीं, 10 यानी निश्चित रूप से।',
     unlikely: 'बिल्कुल संभावना नहीं',
     likely: 'बहुत अधिक संभावना',
@@ -21012,7 +21012,7 @@ const ta: TamilOf<Strings> = {
   careersOversight: careersOversightTa,
   signIn: {
     title: 'உள்நுழைக',
-    lead: 'உங்கள் வளாகம், இணைக்கப்பட்டது. Campus OS-ஐத் திறக்க உங்கள் கணக்கைப் பயன்படுத்தவும்.',
+    lead: 'உங்கள் வளாகம், இணைக்கப்பட்டது. Realtime Schools-ஐத் திறக்க உங்கள் கணக்கைப் பயன்படுத்தவும்.',
     console: 'பள்ளி கன்சோல்',
     pitch: 'மாணவர்கள், பணியாளர்கள், நிர்வாகிகளுக்கான முழுமையான வளாக மேலாண்மை அமைப்பு.',
     welcomeTo: 'வரவேற்கிறோம்',
@@ -21067,7 +21067,7 @@ const ta: TamilOf<Strings> = {
     languageLabel: 'மொழி',
     wrongDetails: 'அந்தப் பள்ளி, மின்னஞ்சல், கடவுச்சொல் ஒன்றோடொன்று பொருந்தவில்லை. வேறு எந்தத் தவறும் இல்லை.',
     wrongCode: 'அந்தக் குறியீடு பொருந்தவில்லை. ஐந்து நிமிடங்களுக்கு மேல் ஆகியிருந்தால் புதிய குறியீட்டைக் கேட்கவும்.',
-    unreachable: 'இங்கிருந்து Campus OS-ஐ அணுக முடியவில்லை. உங்கள் விவரங்கள் அனுப்பப்படவில்லை.',
+    unreachable: 'இங்கிருந்து Realtime Schools-ஐ அணுக முடியவில்லை. உங்கள் விவரங்கள் அனுப்பப்படவில்லை.',
     ourFault: 'எங்கள் பக்கத்தில் ஏதோ பதிலளிக்கவில்லை. உங்கள் விவரங்கள் அனுப்பப்படவில்லை — சிறிது நேரத்தில் மீண்டும் முயலவும்.',
     tooManyCodes: 'அந்த எண்ணுக்கு ஏற்கனவே பல குறியீடுகள் அனுப்பப்பட்டுள்ளன. சில நிமிடங்கள் காத்திருந்து மீண்டும் கேட்கவும்.',
     noAccess: 'இந்த விவரங்கள் சரியானவை, ஆனால் இந்த உள்நுழைவு கன்சோலைத் திறக்காது. உங்களுக்குப் பங்கு வழங்க பள்ளி அலுவலகத்திடம் கேட்கவும்.',
@@ -21087,7 +21087,7 @@ const ta: TamilOf<Strings> = {
     platform: {
       badge: 'தளக் குழு',
       title: 'குழு உள்நுழைவு',
-      lead: 'Campus OS-ஐ இயக்கும் குழுவுக்கானது. பள்ளிகள், விற்பனையாளர்கள், படைப்பாளர்கள் இங்கே உள்நுழைவதில்லை.',
+      lead: 'Realtime Schools-ஐ இயக்கும் குழுவுக்கானது. பள்ளிகள், விற்பனையாளர்கள், படைப்பாளர்கள் இங்கே உள்நுழைவதில்லை.',
       wrongDetails: 'அந்த மின்னஞ்சலும் கடவுச்சொல்லும் பொருந்தவில்லை. வேறு எந்தத் தவறும் இல்லை.',
       googleNotHere: 'அந்த Google கணக்கு தளக் குழுவில் இல்லை. உங்களை அழைக்க ஒரு தள நிர்வாகியிடம் கேட்கவும்.',
       noAccess: 'இந்த விவரங்கள் சரியானவை, ஆனால் இந்தக் கணக்கிற்கு எந்தத் தளப் பங்கும் இல்லை. பங்கு வழங்க ஒரு தள நிர்வாகியிடம் கேட்கவும்.',
@@ -21104,14 +21104,14 @@ const ta: TamilOf<Strings> = {
         money: { title: 'சந்தையும் பணப்பட்டுவாடாவும்', text: 'விற்பனையாளர்கள், படைப்பாளர்கள், கமிஷன், தீர்வுகள்.' },
         safety: { title: 'பாதுகாப்பும் உதவியும்', text: 'உள்நுழைவு எச்சரிக்கைகள், தரவுக் கோரிக்கைகள், பள்ளிகளுக்கான உதவி.' },
       },
-      restricted: 'Campus OS தளக் குழுவுக்கு மட்டும். இங்குள்ள உள்நுழைவுகள் கண்காணிக்கப்படுகின்றன.',
+      restricted: 'Realtime Schools தளக் குழுவுக்கு மட்டும். இங்குள்ள உள்நுழைவுகள் கண்காணிக்கப்படுகின்றன.',
       or: 'அல்லது',
     },
     twoFactor: {
       enrolTitle: 'உங்கள் கணக்கைப் பாதுகாக்கவும்',
       enrolLead: 'தளக் கணக்கு ஒவ்வொரு பள்ளியையும் அணுகும், எனவே அதற்கு இரண்டாவது படி தேவை. Google Authenticator போன்ற அங்கீகரிப்புச் செயலியில் இதை ஸ்கேன் செய்து, அது காட்டும் குறியீட்டை உள்ளிடுக.',
       enterTitle: 'உங்கள் குறியீட்டை உள்ளிடுக',
-      enterLead: 'உங்கள் அங்கீகரிப்புச் செயலியைத் திறந்து, Campus OS-க்கு அது காட்டும் ஆறு இலக்கங்களை உள்ளிடுக.',
+      enterLead: 'உங்கள் அங்கீகரிப்புச் செயலியைத் திறந்து, Realtime Schools-க்கு அது காட்டும் ஆறு இலக்கங்களை உள்ளிடுக.',
       qrLabel: 'அங்கீகரிப்புச் செயலியில் ஸ்கேன் செய்ய வேண்டிய QR குறியீடு',
       manual: 'ஸ்கேன் செய்ய முடியவில்லையா? இதைச் செயலியில் தட்டச்சு செய்யவும்:',
       codeLabel: 'ஆறு இலக்கக் குறியீடு',
@@ -22549,7 +22549,7 @@ const ta: TamilOf<Strings> = {
     emptyAction: 'முதலில் பள்ளிகள் பக்கத்தில் தயாரிப்புகளின் விலைகளை அமைக்கவும்.',
     sheet: {
       title: 'விலைமதிப்பீடு',
-      from: 'பள்ளி நிர்வாக மென்பொருள், Campus OS வழங்குவது',
+      from: 'பள்ளி நிர்வாக மென்பொருள், Realtime Schools வழங்குவது',
       to: 'இவருக்காகத் தயாரிக்கப்பட்டது',
       dated: (day) => `தேதி ${day}`,
       valid: (day) => `${day} வரை செல்லுபடியாகும்`,
@@ -22900,7 +22900,7 @@ const ta: TamilOf<Strings> = {
     email: 'மின்னஞ்சல்',
     accountNumber: 'கணக்கு எண்',
     address: 'முகவரி',
-    routeNotSetUp: 'Campus OS-இல் Razorpay இன்னும் அமைக்கப்படவில்லை.',
+    routeNotSetUp: 'Realtime Schools-இல் Razorpay இன்னும் அமைக்கப்படவில்லை.',
     connectTitle: 'Razorpay',
     connectLead: 'இந்தப் படைப்பாளரின் இணைக்கப்பட்ட கணக்கைத் திறக்க, வைக்கப்பட்ட விவரங்களை Razorpay-க்கு அனுப்பவும்.',
     connectSend: 'Razorpay-க்கு அனுப்பு',
@@ -22985,7 +22985,7 @@ const ta: TamilOf<Strings> = {
     noCompletion: 'இந்தக் காலத்தில் எந்தப் பாடநெறிக்கும் இன்னும் 5 கற்பவர்கள் இல்லை.',
     refundsTitle: 'பணத்திருப்பக் கோரிக்கைகள்',
     refundPolicy: 'உடனே திருப்பப்பட்டது (வாக்குறுதிக்குள்)',
-    refundDispute: 'Campus OS-க்கு அனுப்பப்பட்டது (அதற்கு வெளியே)',
+    refundDispute: 'Realtime Schools-க்கு அனுப்பப்பட்டது (அதற்கு வெளியே)',
     refundOpen: 'முடிவுக்குக் காத்திருக்கிறது',
     refundDeclined: 'மறுக்கப்பட்டது',
     creatorsTitle: 'விற்பனை வாரியாகப் படைப்பாளர்கள்',
@@ -24315,7 +24315,7 @@ const ta: TamilOf<Strings> = {
     copiedAll: 'செய்தி நகலெடுக்கப்பட்டது',
     copyFailed: 'இங்கு நகலெடுக்க அனுமதி இல்லை. உரையைத் தேர்ந்தெடுத்துக் கைமுறையாக நகலெடுக்கவும்.',
     handoverMessage: (name, address, code, login, password) =>
-      `${name}-க்கான Campus OS உள்நுழைவு: ${address} · பள்ளிக் குறியீடு ${code} · ${login} · தற்காலிகக் கடவுச்சொல் ${password} — உள்நுழைந்த பிறகு இதை மாற்றவும்.`,
+      `${name}-க்கான Realtime Schools உள்நுழைவு: ${address} · பள்ளிக் குறியீடு ${code} · ${login} · தற்காலிகக் கடவுச்சொல் ${password} — உள்நுழைந்த பிறகு இதை மாற்றவும்.`,
     done: 'முடிந்தது',
     editErrors: {
       phone_taken: 'அந்தக் கைபேசி எண்ணை வேறொருவர் ஏற்கனவே பயன்படுத்துகிறார்.',
@@ -24806,7 +24806,7 @@ const ta: TamilOf<Strings> = {
     module: 'platform tenants',
   },
   nps: {
-    question: 'Campus OS-ஐ வேறொரு பள்ளிக்குப் பரிந்துரைக்க எவ்வளவு வாய்ப்பு உள்ளது?',
+    question: 'Realtime Schools-ஐ வேறொரு பள்ளிக்குப் பரிந்துரைக்க எவ்வளவு வாய்ப்பு உள்ளது?',
     questionHint: 'காலாண்டுக்கு ஒருமுறை, சில வினாடிகள். 0 என்றால் இல்லவே இல்லை, 10 என்றால் நிச்சயமாக.',
     unlikely: 'வாய்ப்பே இல்லை',
     likely: 'மிக அதிக வாய்ப்பு',

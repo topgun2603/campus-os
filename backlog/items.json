@@ -8653,6 +8653,17 @@
         "S4-API-122"
       ],
       "notes": "Found 2026-11-20 issuing Sairam's 2024-25 fee invoices: POST /v1/fees/invoices/issue takes issuedOn, but exemptSeries() chose the series for app_financial_year(now()), so a run dated June 2024 would be numbered FEE/2627/... A tax invoice is numbered in the financial year it is issued in. exemptSeries takes the invoice date and finds or carries forward the exempt series for that date's financial year; the kit charges, which bill today, are unchanged."
+    },
+    {
+      "id": "S4-WEB-136",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "The web apps wear the Realtime Schools logo and \"Learn. Grow. Lead.\" wherever Campus OS showed",
+      "deps": [
+        "S4-WEB-135"
+      ],
+      "notes": "Owner, 2026-12-22: use the Realtime Schools logo (docs/design/brand/realtime-schools-logo.svg, the owner's file with its signing metadata stripped and cropped to the art) and the tag line Learn. Grow. Lead. everywhere Campus OS is present, renaming the product to Realtime Schools. The console's sign-in, platform sign-in, rail, loader, splash and tab title, the marketing site's name, the school sites' title and powered-by line, and every visible string in the console, learn and careers that said Campus OS now say Realtime Schools. The art carries a navy cap, so on the night it sits on a white plate. Sub-brands (Campus Seller, Campus Market, Campus Careers, Learn) keep their own marks; code identifiers and package names are unchanged."
     }
   ]
 }

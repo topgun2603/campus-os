@@ -297,7 +297,7 @@ test('a posting Campus OS took down says so with its reason, and offers no publi
   assert.equal(needsNewDate(down), false, 'taken down is its own state, not a passed closing date');
   const m = await mount(source({ postings: async () => [down, live] }), 'W');
   const row = '[data-posting="p7"]';
-  assert.match($(m, `${row} [data-part="taken-down"]`).textContent, /Taken down by Campus OS/);
+  assert.match($(m, `${row} [data-part="taken-down"]`).textContent, /Taken down by Realtime Schools/);
   assert.match($(m, `${row} [data-part="taken-down"]`).textContent, /Asked candidates for a fee\./);
   assert.match($(m, `${row} [data-part="status"]`).textContent, /Taken down/);
   assert.equal($(m, `${row} [data-part="needs-new-date"]`), null);

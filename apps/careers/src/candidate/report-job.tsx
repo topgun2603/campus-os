@@ -60,7 +60,7 @@ function ReportPanel({ slug, onCancel }: { slug: string; onCancel: () => void })
     return (
       <div role="status" className="rounded-[20px] border bg-muted/60 p-5" data-part="report-sign-in">
         <p className="text-[15px] font-semibold">Sign in to report this job</p>
-        <p className="mt-1 text-sm text-muted-foreground">Reports come from signed-in candidates, so Campus OS can stop one person sending the same report again and again.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Reports come from signed-in candidates, so Realtime Schools can stop one person sending the same report again and again.</p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Button asChild variant="cta">
             <a href={`/sign-in?next=${encodeURIComponent(`/jobs/${slug}`)}`}>Sign in</a>
@@ -76,14 +76,14 @@ function ReportPanel({ slug, onCancel }: { slug: string; onCancel: () => void })
   if (result?.kind === 'sent') {
     return (
       <p role="status" className="rounded-[20px] border bg-accent p-5 text-[15px] font-semibold text-accent-foreground" data-part="report-sent">
-        Thank you. Campus OS has your report and will look at this job. The school is not told who reported it.
+        Thank you. Realtime Schools has your report and will look at this job. The school is not told who reported it.
       </p>
     );
   }
   if (result?.kind === 'already') {
     return (
       <p role="status" className="rounded-[20px] border bg-muted/60 p-5 text-[15px] font-semibold" data-part="report-already">
-        You have already reported this job. Campus OS has it and does not need it again.
+        You have already reported this job. Realtime Schools has it and does not need it again.
       </p>
     );
   }

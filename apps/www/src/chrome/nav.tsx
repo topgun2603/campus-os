@@ -29,7 +29,11 @@ export function Nav({ name, current, onDark, ctaHref, ctaLabel }: { name: string
         )}
       >
         <nav aria-label="Products" className="flex h-14 items-center gap-2 pl-4 pr-2">
-          <Link href="/" className={cn('mr-3 font-display text-[19px] font-bold tracking-[-0.03em]', dark ? 'text-white' : 'text-[#14161f]')}>
+          <Link href="/" className={cn('mr-3 flex items-center gap-2.5 font-display text-[19px] font-bold tracking-[-0.03em]', dark ? 'text-white' : 'text-[#14161f]')}>
+            {/* The Realtime Schools mark on a white chip, so its navy cap holds on a dark hero (S4-WEB-136). */}
+            <span aria-hidden="true" className="flex size-9 flex-none items-center justify-center rounded-xl bg-white p-1 shadow-sm">
+              <img src="/brand/realtime-schools-mark.svg" alt="" width={28} height={20} className="h-auto w-full" />
+            </span>
             {name}
           </Link>
           <ul className="hidden flex-1 items-center gap-1 md:flex">

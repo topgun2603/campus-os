@@ -285,7 +285,8 @@ test('the screen says what this is before the form asks for anything', async () 
   // what it was or whose it was.
   // The Campus OS login (owner, 2026-11-01): the name, what it is, what it does.
   const html = render();
-  assert.match(html, /Campus /);
+  assert.match(html, /Realtime Schools/);
+  assert.match(html, /Learn\. Grow\. Lead\./);
   assert.match(html, /complete campus management system/);
   assert.match(html, /Student Management/);
   assert.match(html, /Nothing happens unseen/);
