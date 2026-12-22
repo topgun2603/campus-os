@@ -17,6 +17,10 @@ export type LoanPage = components['schemas']['LoanPage'];
 export type LoanView = components['schemas']['LoanView'];
 export type LoanFilter = 'open' | 'overdue' | 'returned' | 'owed' | 'all';
 export type ImportResult = components['schemas']['ImportCatalogueResult'];
+export type HoldView = components['schemas']['HoldView'];
+export type HoldPage = components['schemas']['HoldPage'];
+/** The console's three views of the holds: in play, ready at the counter, and done with. */
+export type HoldFilter = 'active' | 'ready' | 'closed';
 export type ImportOutcome = components['schemas']['ImportCatalogueOutcome'];
 
 /** A pupil to issue to, found by name or admission number. */
@@ -85,6 +89,7 @@ export interface LibrarySnapshot {
   overview: LibraryOverview;
   titles: TitlePage;
   loans: LoanPage;
+  holds: HoldPage;
 }
 
 export interface LibrarySource {
@@ -108,6 +113,11 @@ export interface LibrarySource {
   withdrawCopy(copyId: string, reason: string): Promise<TitleView>;
   reinstateCopy(copyId: string, reason: string): Promise<TitleView>;
   importCatalogue(body: CatalogueImport): Promise<ImportResult>;
+  // Renewals and holds (S4-API-128).
+  renew(loanId: string): Promise<LoanView>;
+  holds(filter: HoldFilter): Promise<HoldPage>;
+  placeHold(titleId: string, borrower: BorrowerRef): Promise<HoldView>;
+  cancelHold(holdId: string, reason: string): Promise<HoldView>;
 }
 
 /** 0 is "never reached the server"; 403 no grant or no reach; 409 the book is not where it was thought. */
@@ -149,18 +159,50 @@ export function apiLibrarySource(client: ApiClient): LibrarySource {
     if (!response.ok || !data) throw new LibraryError(response.status);
     return data;
   };
+  const holds = async (filter: HoldFilter): Promise<HoldPage> => {
+    const { data, response } = await reach(() =>
+      client.GET('/v1/library/holds', { params: { query: { status: filter, pageSize: 25 } } }),
+    );
+    if (!response.ok || !data) throw new LibraryError(response.status);
+    return data;
+  };
   return {
     titles,
     loans,
+    holds,
     async read({ q, loans: filter }) {
-      const [overview, catalogue, onLoan] = await Promise.all([
+      const [overview, catalogue, onLoan, held] = await Promise.all([
         reach(() => client.GET('/v1/library/overview')),
         titles(q ?? ''),
         loans(filter),
+        holds('active'),
       ]);
       if (!overview.response.ok) throw new LibraryError(overview.response.status);
       if (!overview.data) throw new LibraryError(overview.response.status);
-      return { overview: overview.data, titles: catalogue, loans: onLoan };
+      return { overview: overview.data, titles: catalogue, loans: onLoan, holds: held };
+    },
+    async renew(loanId) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/library/loans/{loanId}/renew', { params: { path: { loanId } } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async placeHold(titleId, borrower) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/library/holds', {
+          body: { titleId, ...(borrower.kind === 'staff' ? { staffId: borrower.id } : { studentId: borrower.id }) },
+        }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async cancelHold(holdId, reason) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/library/holds/{holdId}/cancel', { params: { path: { holdId } }, body: { reason } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
     },
     async pupils(q) {
       const { data, response } = await reach(() =>

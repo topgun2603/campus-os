@@ -12,6 +12,8 @@ import { isOverdue, paise, shelfCopy, titleStanding } from './library.js';
 import { LibraryError } from './library.source.js';
 import { LibraryUpkeep, type UpkeepDialog } from './LibraryDialogs.js';
 import type {
+  HoldFilter,
+  HoldView,
   LibrarySnapshot,
   LibrarySource,
   LoanFilter,
@@ -20,6 +22,7 @@ import type {
   StaffPerson,
   TitleView,
 } from './library.source.js';
+import { HoldsPanel } from './HoldsPanel.js';
 
 /**
  * /library: the catalogue, issue and return and overdue fines (S4-WEB-03). The
@@ -120,13 +123,15 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<LoanFilter>('open');
-  const [issuing, setIssuing] = useState<string | null>(null);
+  /** The counter open on a title: issuing a copy, or a hold when every copy is out. */
+  const [counter, setCounter] = useState<{ titleId: string; mode: CounterMode } | null>(null);
+  const [holdFilter, setHoldFilter] = useState<HoldFilter>('active');
   const [notice, setNotice] = useState<string | null>(null);
   const [upkeep, setUpkeep] = useState<UpkeepDialog | null>(null);
 
   // What the next read should ask for, without making `read` change on every keystroke.
-  const asked = useRef<{ query: string; filter: LoanFilter }>({ query: '', filter: 'open' });
-  asked.current = { query, filter };
+  const asked = useRef<{ query: string; filter: LoanFilter; holds: HoldFilter }>({ query: '', filter: 'open', holds: 'active' });
+  asked.current = { query, filter, holds: holdFilter };
   const token = useRef(0);
 
   const read = useCallback(
@@ -138,9 +143,13 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
       }
       return source
         .read({ q: asked.current.query, loans: asked.current.filter })
-        .then((next) => {
+        .then(async (next) => {
           if (mine !== token.current) return;
-          setSnapshot(next);
+          // read() brings the active holds; a counter looking at another view keeps it.
+          const view = asked.current.holds;
+          const holds = view === 'active' ? next.holds : await source.holds(view).catch(() => next.holds);
+          if (mine !== token.current) return;
+          setSnapshot({ ...next, holds });
           setLoadedAt(new Date());
         })
         .catch((error: unknown) => {
@@ -177,6 +186,17 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   }, [query, source]);
+
+  const changeHoldFilter = (next: HoldFilter) => {
+    setHoldFilter(next);
+    const mine = ++token.current;
+    source
+      .holds(next)
+      .then((holds) => {
+        if (mine === token.current) setSnapshot((s) => (s ? { ...s, holds } : s));
+      })
+      .catch(() => undefined);
+  };
 
   const changeFilter = (next: LoanFilter) => {
     setFilter(next);
@@ -300,15 +320,19 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
                           title={title}
                           t={t}
                           write={write}
-                          open={issuing === title.id}
+                          open={counter?.titleId === title.id ? counter.mode : null}
                           source={source}
-                          onOpen={() => setIssuing(title.id)}
+                          onOpen={(mode) => setCounter({ titleId: title.id, mode })}
                           onEdit={() => setUpkeep({ kind: 'edit', title })}
                           onCopies={() => setUpkeep({ kind: 'copies', title })}
-                          onClose={() => setIssuing(null)}
+                          onClose={() => setCounter(null)}
                           onIssued={(loan) => {
-                            setIssuing(null);
+                            setCounter(null);
                             changed(t.library.issued(loan.borrower.name, loan.dueOn));
+                          }}
+                          onHeld={(hold) => {
+                            setCounter(null);
+                            changed(t.libraryHolds.held(hold.borrower.name, hold.position ?? 1));
                           }}
                         />
                       </motion.li>
@@ -360,6 +384,17 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
                   )}
                 </Card>
 
+                <HoldsPanel
+                  holds={snapshot.holds}
+                  filter={holdFilter}
+                  onFilter={changeHoldFilter}
+                  t={t}
+                  locale={locale}
+                  write={write}
+                  source={source}
+                  onChanged={changed}
+                />
+
                 {inventoryLink ? (
                   <p className="m-0 text-body" data-part="inventory-moved">
                     <GoLink to="/inventory" className="underline" data-action="open-inventory">
@@ -390,8 +425,8 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
 function LibrarySkeleton() {
   return (
     <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {[0, 1, 2, 3, 4].map((i) => (
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
           <Card key={i} pad="default" className="flex flex-col gap-2">
             <Skeleton width="50%" height={12} />
             <Skeleton width="40%" height={26} />
@@ -423,9 +458,10 @@ function Stats({ snapshot, t }: { snapshot: LibrarySnapshot; t: Strings }) {
     { key: 'overdue', label: t.library.stats.overdue, value: o.overdue.toLocaleString('en-IN'), ...(o.overdue > 0 ? { tone: 'danger' as const } : {}) },
     { key: 'accruing', label: t.library.stats.accruing, value: paise(o.accruingFinesPaise) },
     { key: 'owed', label: t.library.stats.owed, value: paise(o.owedFinesPaise) },
+    { key: 'holds-ready', label: t.libraryHolds.stat, value: (o.holdsReady ?? 0).toLocaleString('en-IN') },
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-part="stats">
+    <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6" data-part="stats">
       {cells.map((c) => (
         <Card key={c.key} pad="default" className="flex flex-col gap-1" data-stat={c.key}>
           <span className="text-meta text-muted-foreground">{c.label}</span>
@@ -443,6 +479,9 @@ function Stats({ snapshot, t }: { snapshot: LibrarySnapshot; t: Strings }) {
 
 const STANDING_TONE = { available: 'paid', allOut: 'pending', none: 'skipped' } as const;
 
+/** What the counter on a title is doing: lending a copy, or queueing a borrower for one. */
+type CounterMode = 'issue' | 'hold';
+
 /** One title: how many copies are on the shelf, and an Issue button that opens the counter. */
 function TitleRow({
   title,
@@ -455,20 +494,24 @@ function TitleRow({
   onCopies,
   onClose,
   onIssued,
+  onHeld,
 }: {
   title: TitleView;
   t: Strings;
   write: boolean;
-  open: boolean;
+  open: CounterMode | null;
   source: LibrarySource;
-  onOpen: () => void;
+  onOpen: (mode: CounterMode) => void;
   onEdit: () => void;
   onCopies: () => void;
   onClose: () => void;
   onIssued: (loan: LoanView) => void;
+  onHeld: (hold: HoldView) => void;
 }) {
   const standing = titleStanding(title);
   const canIssue = write && shelfCopy(title) !== null;
+  // Every copy out or set aside: the counter offers a place in the queue instead.
+  const canHold = write && standing === 'allOut';
   return (
     <div className="rounded-inner border border-border bg-card p-3" data-part="title" data-standing={standing}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -486,9 +529,19 @@ function TitleRow({
         <Badge tone={STANDING_TONE[standing]} data-part="standing">
           {t.library.standing[standing]}
         </Badge>
+        {title.waitingHolds > 0 ? (
+          <Badge tone="pending" data-part="waiting">
+            {t.libraryHolds.waiting(title.waitingHolds)}
+          </Badge>
+        ) : null}
         {canIssue && !open ? (
-          <Button size="sm" variant="secondary" onClick={onOpen} data-action="issue-open">
+          <Button size="sm" variant="secondary" onClick={() => onOpen('issue')} data-action="issue-open">
             {t.library.issue}
+          </Button>
+        ) : null}
+        {canHold && !open ? (
+          <Button size="sm" variant="secondary" onClick={() => onOpen('hold')} data-action="hold-open">
+            {t.libraryHolds.placeHold}
           </Button>
         ) : null}
         {write ? (
@@ -503,14 +556,24 @@ function TitleRow({
         ) : null}
       </div>
       <FormDialog
-        open={open && write}
+        open={open === 'issue' && write}
         onClose={onClose}
         name="issue-book"
         width={680}
         title={t.library.issue}
         description={t.library.issueTitle(title.title)}
       >
-        <IssuePanel title={title} t={t} source={source} onClose={onClose} onIssued={onIssued} />
+        <IssuePanel mode="issue" title={title} t={t} source={source} onClose={onClose} onIssued={onIssued} onHeld={onHeld} />
+      </FormDialog>
+      <FormDialog
+        open={open === 'hold' && write}
+        onClose={onClose}
+        name="place-hold"
+        width={680}
+        title={t.libraryHolds.placeHold}
+        description={t.libraryHolds.holdLead(title.title)}
+      >
+        <IssuePanel mode="hold" title={title} t={t} source={source} onClose={onClose} onIssued={onIssued} onHeld={onHeld} />
       </FormDialog>
     </div>
   );
@@ -534,17 +597,22 @@ const fromStaff = (m: StaffPerson): Candidate => ({ id: m.id, name: m.name, ref:
  * read the staff register - and issue. The API says if the copy is already out.
  */
 function IssuePanel({
+  mode,
   title,
   t,
   source,
   onClose,
   onIssued,
+  onHeld,
 }: {
+  /** issue: lend a copy on the shelf. hold: the same borrower picker, for a place in the queue. */
+  mode: CounterMode;
   title: TitleView;
   t: Strings;
   source: LibrarySource;
   onClose: () => void;
   onIssued: (loan: LoanView) => void;
+  onHeld: (hold: HoldView) => void;
 }) {
   const shelf = title.copies.filter((c) => c.status === 'available');
   const [copyId, setCopyId] = useState(shelf[0]?.id ?? '');
@@ -602,13 +670,14 @@ function IssuePanel({
     return () => clearTimeout(timer);
   }, [q, chosen, kind, source, t]);
 
+  const holding = mode === 'hold';
   const submit = () => {
-    if (!copyId || !chosen || busy) return;
+    if ((!holding && !copyId) || !chosen || busy) return;
     setBusy(true);
     setError(null);
-    source
-      .issue(copyId, { kind, id: chosen.id })
-      .then((loan) => onIssued(loan))
+    (holding
+      ? source.placeHold(title.id, { kind, id: chosen.id }).then((hold) => onHeld(hold))
+      : source.issue(copyId, { kind, id: chosen.id }).then((loan) => onIssued(loan)))
       .catch((e: unknown) => {
         if (mounted.current) setError(writeFailure(t, e));
       })
@@ -622,7 +691,7 @@ function IssuePanel({
   return (
     <form
       className="flex flex-col gap-4"
-      data-form="issue"
+      data-form={holding ? 'hold' : 'issue'}
       data-borrower-kind={kind}
       noValidate
       onSubmit={(e) => {
@@ -653,16 +722,18 @@ function IssuePanel({
         </Button>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`copy-${title.id}`}>{t.library.copyLabel}</Label>
-          <Select
-            id={`copy-${title.id}`}
-            label={t.library.copyLabel}
-            value={copyId}
-            onChange={setCopyId}
-            options={shelf.map((c) => ({ value: c.id, label: c.accessionNo }))}
-          />
-        </div>
+        {holding ? null : (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`copy-${title.id}`}>{t.library.copyLabel}</Label>
+            <Select
+              id={`copy-${title.id}`}
+              label={t.library.copyLabel}
+              value={copyId}
+              onChange={setCopyId}
+              options={shelf.map((c) => ({ value: c.id, label: c.accessionNo }))}
+            />
+          </div>
+        )}
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${prefix}-${title.id}`}>{kind === 'staff' ? t.library.staffLabel : t.library.pupilLabel}</Label>
           <Input
@@ -717,9 +788,15 @@ function IssuePanel({
         </p>
       ) : null}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={!copyId || !chosen || busy} data-action="issue-confirm">
-          {busy ? t.library.issuing : t.library.confirmIssue}
-        </Button>
+        {holding ? (
+          <Button type="submit" size="sm" disabled={!chosen || busy} data-action="hold-confirm">
+            {busy ? t.libraryHolds.placing : t.libraryHolds.confirmHold}
+          </Button>
+        ) : (
+          <Button type="submit" size="sm" disabled={!copyId || !chosen || busy} data-action="issue-confirm">
+            {busy ? t.library.issuing : t.library.confirmIssue}
+          </Button>
+        )}
         <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onClose} data-action="issue-cancel">
           {t.library.cancel}
         </Button>
@@ -762,14 +839,14 @@ function LoanRow({
   const late = isOverdue(loan);
   const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-  const run = (call: () => Promise<unknown>, message: string) => {
+  const run = <R,>(call: () => Promise<R>, message: string | ((result: R) => string)) => {
     if (busy) return;
     setBusy(true);
     setError(null);
     call()
-      .then(() => {
+      .then((result) => {
         if (mounted.current) setAsking(null);
-        onChanged(message);
+        onChanged(typeof message === 'function' ? message(result) : message);
       })
       .catch((e: unknown) => {
         if (mounted.current) setError(writeFailure(t, e));
@@ -827,12 +904,28 @@ function LoanRow({
           {fine}
         </p>
       ) : null}
+      {(loan.renewals ?? 0) > 0 ? (
+        <p className="m-0 mt-1 text-meta text-muted-foreground" data-part="renewals">
+          {t.libraryHolds.renewals(loan.renewals)}
+        </p>
+      ) : null}
 
       {write && open && asking === null ? (
         <div className="mt-2 flex gap-2">
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => source.returnLoan(loan.id, false), t.library.returnedDone(loan.title))} data-action="return">
             {busy ? t.library.returning : t.library.returnBook}
           </Button>
+          {!late ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => run(() => source.renew(loan.id), (next: LoanView) => t.libraryHolds.renewed(next.title, day(next.dueOn)))}
+              data-action="renew"
+            >
+              {t.libraryHolds.renew}
+            </Button>
+          ) : null}
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAsking('lost')} data-action="lost">
             {t.library.markLost}
           </Button>

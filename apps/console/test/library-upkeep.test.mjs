@@ -82,11 +82,13 @@ const SNAP = {
   overview,
   titles: { items: [title()], page: 1, pageSize: 25, total: 1 },
   loans: { items: [], page: 1, pageSize: 25, total: 0 },
+  holds: { items: [], page: 1, pageSize: 25, total: 0 },
 };
 const EMPTY = {
   overview: { ...overview, titles: 0, copies: 0 },
   titles: { items: [], page: 1, pageSize: 25, total: 0 },
   loans: { items: [], page: 1, pageSize: 25, total: 0 },
+  holds: { items: [], page: 1, pageSize: 25, total: 0 },
 };
 
 function fakeSource(over = {}) {
@@ -102,6 +104,18 @@ function fakeSource(over = {}) {
     },
     async titles() {
       return SNAP.titles;
+    },
+    async holds() {
+      return { items: [], page: 1, pageSize: 25, total: 0 };
+    },
+    async renew() {
+      throw new Error('not used');
+    },
+    async placeHold() {
+      throw new Error('not used');
+    },
+    async cancelHold() {
+      throw new Error('not used');
     },
     async loans() {
       return SNAP.loans;

@@ -114,11 +114,13 @@ const SNAP = {
   overview: { titles: 8240, copies: 9100, onLoan: 412, overdue: 14, accruingFinesPaise: 112000, owedFinesPaise: 500 },
   titles: { items: [title(), title({ id: 't2', title: 'Atlas of India', author: null, subject: null, copyCount: 1, availableCount: 0, copies: [copy({ id: 'c9', accessionNo: 'ACC-090', status: 'on_loan' })] })], page: 1, pageSize: 25, total: 2 },
   loans: { items: [loan(), owedLoan], page: 1, pageSize: 25, total: 2 },
+  holds: { items: [], page: 1, pageSize: 25, total: 0 },
 };
 const EMPTY = {
   overview: { titles: 0, copies: 0, onLoan: 0, overdue: 0, accruingFinesPaise: 0, owedFinesPaise: 0 },
   titles: { items: [], page: 1, pageSize: 25, total: 0 },
   loans: { items: [], page: 1, pageSize: 25, total: 0 },
+  holds: { items: [], page: 1, pageSize: 25, total: 0 },
 };
 
 /** A source that remembers what it was asked, and answers from a script. */
@@ -137,6 +139,18 @@ function fakeSource(over = {}) {
     async titles(q) {
       calls.titles.push(q);
       return { ...SNAP.titles, items: SNAP.titles.items.filter((x) => x.title.toLowerCase().includes(q.toLowerCase())) };
+    },
+    async holds() {
+      return { items: [], page: 1, pageSize: 25, total: 0 };
+    },
+    async renew() {
+      throw new Error('not used');
+    },
+    async placeHold() {
+      throw new Error('not used');
+    },
+    async cancelHold() {
+      throw new Error('not used');
     },
     async loans(filter) {
       calls.loans.push(filter);
@@ -674,7 +688,7 @@ test('the API source asks for the right routes, and maps failures to the status 
   await assert.rejects(down.titles(''), (e) => e instanceof LibraryError && e.status === 0);
 });
 
-test('reading everything at once asks the three routes and returns one snapshot', async () => {
+test('reading everything at once asks the four routes and returns one snapshot', async () => {
   const paths = [];
   const client = {
     GET: async (path) => {
@@ -683,12 +697,13 @@ test('reading everything at once asks the three routes and returns one snapshot'
         '/v1/library/overview': SNAP.overview,
         '/v1/library/titles': SNAP.titles,
         '/v1/library/loans': SNAP.loans,
+        '/v1/library/holds': SNAP.holds,
       }[path];
       return { data: body, error: undefined, response: { ok: true, status: 200 } };
     },
   };
   const snap = await apiLibrarySource(client).read({ q: '', loans: 'open' });
-  assert.deepEqual([...paths].sort(), ['/v1/library/loans', '/v1/library/overview', '/v1/library/titles']);
+  assert.deepEqual([...paths].sort(), ['/v1/library/holds', '/v1/library/loans', '/v1/library/overview', '/v1/library/titles']);
   assert.equal('assets' in snap, false, 'no equipment list: that is Inventory now');
   assert.equal(snap.overview.onLoan, 412);
 
