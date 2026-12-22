@@ -16,6 +16,10 @@ import type {
   CopyView,
   CreateTitle,
   FineState,
+  ImportCatalogue,
+  ImportCatalogueOutcome,
+  ImportCatalogueResult,
+  ImportCatalogueRow,
   IssueLoan,
   LibraryCampusQuery,
   LibraryOverview,
@@ -31,6 +35,7 @@ import type {
   TitlePage,
   TitleSearchQuery,
   TitleView,
+  UpdateTitle,
 } from './library.dto';
 
 const NOT_AT_CAMPUS = 'Not permitted at this campus.';
@@ -50,6 +55,7 @@ interface CopyRow {
   accession_no: string;
   status: CopyView['status'];
   price_paise: number | null;
+  status_note?: string | null;
 }
 
 interface TitleRow {
@@ -389,6 +395,215 @@ export class LibraryService {
     });
   }
 
+  // ------------------------------------------------ upkeep (S4-API-127)
+
+  /**
+   * Corrects a title's fields. A field left out is kept; null or blank clears
+   * one, except the title itself. Saving what is already there writes nothing.
+   */
+  async updateTitle(tenantId: string, userId: string, titleId: string, body: UpdateTitle): Promise<TitleView> {
+    if (body.title !== undefined && !body.title?.trim()) throw new BadRequestException('A title needs a name.');
+    const current = await this.titleRow(tenantId, titleId);
+    await this.mayWriteAt(tenantId, userId, current.branch_id);
+
+    const next: TitleRow = {
+      ...current,
+      title: body.title === undefined ? current.title : body.title.trim(),
+      author: body.author === undefined ? current.author : clean(body.author ?? undefined),
+      isbn: body.isbn === undefined ? current.isbn : clean(body.isbn ?? undefined),
+      subject: body.subject === undefined ? current.subject : clean(body.subject ?? undefined),
+      language: body.language === undefined ? current.language : clean(body.language ?? undefined),
+    };
+    const fields = ['title', 'author', 'isbn', 'subject', 'language'] as const;
+    const changed = fields.filter((f) => next[f] !== current[f]);
+    if (!changed.length) {
+      return this.db.withTenant(tenantId, async (client) => (await this.titlesWithCopies(client, [current]))[0] as TitleView);
+    }
+
+    return this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<TitleRow>(
+        `UPDATE library_title SET title = $2, author = $3, isbn = $4, subject = $5, language = $6
+          WHERE id = $1
+          RETURNING id, branch_id, title, author, isbn, subject, language`,
+        [titleId, next.title, next.author, next.isbn, next.subject, next.language],
+      );
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No such title.');
+      audit({
+        action: 'library.title_edited',
+        entityType: 'library_title',
+        entityId: row.id,
+        branchId: row.branch_id,
+        summary: `"${row.title}" was corrected: ${changed.join(', ')}`,
+        before: Object.fromEntries(changed.map((f) => [f, current[f]])),
+        after: Object.fromEntries(changed.map((f) => [f, row[f]])),
+      });
+      return (await this.titlesWithCopies(client, [row]))[0] as TitleView;
+    });
+  }
+
+  /** A copy's replacement cost. A loan already closed keeps the fine it was given. */
+  async repriceCopy(tenantId: string, userId: string, copyId: string, pricePaise: number | null): Promise<TitleView> {
+    return this.changeCopy(
+      tenantId,
+      userId,
+      copyId,
+      async (client, copy, audit) => {
+        await client.query('UPDATE library_copy SET price_paise = $2 WHERE id = $1', [copy.id, pricePaise]);
+      audit({
+        action: 'library.copy_repriced',
+        entityType: 'library_copy',
+        entityId: copy.id,
+        branchId: copy.branch_id,
+        summary: `Copy ${copy.accession_no} was priced at ${pricePaise === null ? 'not recorded' : money(pricePaise)}`,
+        before: { pricePaise: copy.price_paise },
+        after: { pricePaise },
+      });
+      },
+      (copy) => copy.price_paise === pricePaise,
+    );
+  }
+
+  /** Takes a copy on the shelf out of circulation: torn, outdated, given away. */
+  async withdrawCopy(tenantId: string, userId: string, copyId: string, reason: string): Promise<TitleView> {
+    const why = reason.trim();
+    if (why.length < 3) throw new BadRequestException('Withdrawing a copy needs a reason.');
+    return this.changeCopy(tenantId, userId, copyId, async (client, copy, audit) => {
+      if (copy.status !== 'available') {
+        throw new ConflictException(
+          copy.status === 'on_loan'
+            ? `Copy ${copy.accession_no} is out on loan: take it back before withdrawing it.`
+            : `Copy ${copy.accession_no} is already ${copy.status}.`,
+        );
+      }
+      await client.query("UPDATE library_copy SET status = 'withdrawn', status_note = $2 WHERE id = $1", [
+        copy.id,
+        why,
+      ]);
+      audit({
+        action: 'library.copy_withdrawn',
+        entityType: 'library_copy',
+        entityId: copy.id,
+        branchId: copy.branch_id,
+        summary: `Copy ${copy.accession_no} was withdrawn from circulation`,
+        reason: why,
+        before: { status: copy.status },
+        after: { status: 'withdrawn' },
+      });
+    });
+  }
+
+  /**
+   * Puts a withdrawn copy, or a lost one that turned up, back on the shelf.
+   * The fine on the loan that lost it stands: forgiving it is a waiver, which
+   * is its own decision with its own permission.
+   */
+  async reinstateCopy(tenantId: string, userId: string, copyId: string, reason: string): Promise<TitleView> {
+    const why = reason.trim();
+    if (why.length < 3) throw new BadRequestException('Reinstating a copy needs a reason.');
+    return this.changeCopy(tenantId, userId, copyId, async (client, copy, audit) => {
+      if (copy.status !== 'withdrawn' && copy.status !== 'lost') {
+        throw new ConflictException(`Copy ${copy.accession_no} is ${copy.status.replace('_', ' ')}, not off the shelf.`);
+      }
+      await client.query("UPDATE library_copy SET status = 'available', status_note = NULL WHERE id = $1", [copy.id]);
+      audit({
+        action: 'library.copy_reinstated',
+        entityType: 'library_copy',
+        entityId: copy.id,
+        branchId: copy.branch_id,
+        summary: `Copy ${copy.accession_no} was put back on the shelf`,
+        reason: why,
+        before: { status: copy.status },
+        after: { status: 'available' },
+      });
+    });
+  }
+
+  /**
+   * A campus's catalogue from a spreadsheet: one row per copy.
+   *
+   * A row joins a title the library already holds when its ISBN matches one,
+   * or, without an ISBN, its title and author do; rows that match nothing held
+   * but match each other make one new title between them. A dry run says what
+   * each row would do. A real run is all or nothing: with any refused row it
+   * writes nothing and says why, so a sheet is fixed and sent again rather
+   * than half-imported.
+   */
+  async importCatalogue(tenantId: string, userId: string, body: ImportCatalogue): Promise<ImportCatalogueResult> {
+    await this.mayWriteAt(tenantId, userId, body.branchId);
+    const dryRun = body.dryRun === true;
+    const first = await this.db.withTenant(tenantId, (client) => this.planImport(client, body.branchId, body.rows));
+    if (dryRun || first.result.refused > 0) return { ...first.result, dryRun, imported: false };
+    const label = actorLabel();
+
+    // Planned again inside the transaction that writes it, against the
+    // catalogue as it stands then. A row refused now and not a moment ago lost
+    // a race for its accession number.
+    return this.mutateUnique(async (client, audit) => {
+      const plan = await this.planImport(client, body.branchId, body.rows);
+      if (plan.result.refused > 0) {
+        throw new ConflictException('The catalogue changed while this import ran: check the sheet again.');
+      }
+
+      const groups = [...plan.newTitles.values()];
+      const { rows: ids } = await client.query<{ id: string }>(
+        'SELECT uuid_generate_v7() AS id FROM generate_series(1, $1)',
+        [groups.length],
+      );
+      groups.forEach((group, i) => (group.id = (ids[i] as { id: string }).id));
+      if (groups.length) {
+        await client.query(
+          `INSERT INTO library_title
+             (id, tenant_id, branch_id, title, author, isbn, subject, language, created_by_label)
+           SELECT t.id, $1, $2, t.title, t.author, t.isbn, t.subject, t.language, $3
+             FROM unnest($4::uuid[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[])
+                  AS t(id, title, author, isbn, subject, language)`,
+          [
+            tenantId,
+            body.branchId,
+            label,
+            groups.map((g) => g.id),
+            groups.map((g) => g.title),
+            groups.map((g) => g.author),
+            groups.map((g) => g.isbn),
+            groups.map((g) => g.subject),
+            groups.map((g) => g.language),
+          ],
+        );
+      }
+      const copies = plan.copies.map((c) => ({ ...c, titleId: c.titleId ?? (c.group?.id as string) }));
+      await client.query(
+        `INSERT INTO library_copy (tenant_id, branch_id, title_id, accession_no, price_paise)
+         SELECT $1, $2, c.title_id, c.accession_no, c.price_paise
+           FROM unnest($3::uuid[], $4::text[], $5::int[]) AS c(title_id, accession_no, price_paise)`,
+        [
+          tenantId,
+          body.branchId,
+          copies.map((c) => c.titleId),
+          copies.map((c) => c.accessionNo),
+          copies.map((c) => c.pricePaise),
+        ],
+      );
+      audit({
+        action: 'library.catalogue_imported',
+        entityType: 'branch',
+        entityId: body.branchId,
+        branchId: body.branchId,
+        summary:
+          `${plan.result.copiesAdded} copies were imported into the library, ` +
+          `${plan.result.newTitles} of them new titles${body.fileName ? `, from ${body.fileName}` : ''}`,
+        after: {
+          fileName: body.fileName ?? null,
+          newTitles: plan.result.newTitles,
+          copiesAdded: plan.result.copiesAdded,
+          firstAccessionNo: copies[0]?.accessionNo ?? null,
+          lastAccessionNo: copies[copies.length - 1]?.accessionNo ?? null,
+        },
+      });
+      return { ...plan.result, dryRun: false, imported: true };
+    });
+  }
+
   // ---------------------------------------------------- issue and return
 
   async issue(tenantId: string, userId: string, body: IssueLoan): Promise<LoanView> {
@@ -663,6 +878,154 @@ export class LibraryService {
 
   // ----------------------------------------------------------- helpers
 
+  private async titleRow(tenantId: string, titleId: string): Promise<TitleRow> {
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<TitleRow>(
+        'SELECT id, branch_id, title, author, isbn, subject, language FROM library_title WHERE id = $1',
+        [titleId],
+      );
+      return rows[0];
+    });
+    if (!row) throw new NotFoundException('No such title.');
+    return row;
+  }
+
+  /**
+   * One change to one copy, under the copy's lock - the same lock issue takes,
+   * so a withdrawal and an issue of the same copy cannot both go through.
+   * When `unchanged` says the copy already reads as asked, nothing is written
+   * or audited.
+   */
+  private async changeCopy(
+    tenantId: string,
+    userId: string,
+    copyId: string,
+    change: (client: PoolClient, copy: CopyRow, audit: AuditRecorder) => Promise<void>,
+    unchanged?: (copy: CopyRow) => boolean,
+  ): Promise<TitleView> {
+    const found = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<CopyRow>(
+        'SELECT id, branch_id, title_id, accession_no, status, price_paise, status_note FROM library_copy WHERE id = $1',
+        [copyId],
+      );
+      return rows[0];
+    });
+    if (!found) throw new NotFoundException('No such copy at this school.');
+    await this.mayWriteAt(tenantId, userId, found.branch_id);
+
+    const view = async (client: PoolClient, titleId: string) => {
+      const { rows } = await client.query<TitleRow>(
+        'SELECT id, branch_id, title, author, isbn, subject, language FROM library_title WHERE id = $1',
+        [titleId],
+      );
+      return (await this.titlesWithCopies(client, rows))[0] as TitleView;
+    };
+    if (unchanged?.(found)) return this.db.withTenant(tenantId, (client) => view(client, found.title_id));
+
+    return this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<CopyRow>(
+        `SELECT id, branch_id, title_id, accession_no, status, price_paise, status_note
+           FROM library_copy WHERE id = $1 FOR UPDATE`,
+        [copyId],
+      );
+      const copy = rows[0];
+      if (!copy) throw new NotFoundException('No such copy at this school.');
+      await change(client, copy, audit);
+      return view(client, copy.title_id);
+    });
+  }
+
+  /** What an import would do, row by row, without writing anything. */
+  private async planImport(client: PoolClient, branchId: string, input: readonly ImportCatalogueRow[]) {
+    interface NewTitle {
+      id?: string;
+      title: string;
+      author: string | null;
+      isbn: string | null;
+      subject: string | null;
+      language: string | null;
+    }
+    const { rows: held } = await client.query<{ id: string; title: string; author: string | null; isbn: string | null }>(
+      'SELECT id, title, author, isbn FROM library_title WHERE branch_id = $1',
+      [branchId],
+    );
+    const byIsbn = new Map<string, string>();
+    const byName = new Map<string, string>();
+    for (const t of held) {
+      if (t.isbn) byIsbn.set(isbnKey(t.isbn), t.id);
+      byName.set(nameKey(t.title, t.author), t.id);
+    }
+    const wanted = input.map((r) => r.accessionNo.trim().toLowerCase()).filter(Boolean);
+    const { rows: taken } = await client.query<{ accession_no: string }>(
+      'SELECT lower(accession_no) AS accession_no FROM library_copy WHERE lower(accession_no) = ANY($1::text[])',
+      [wanted],
+    );
+    const inUse = new Set(taken.map((t) => t.accession_no));
+
+    const seen = new Set<string>();
+    const newTitles = new Map<string, NewTitle>();
+    const copies: { titleId: string | null; group: NewTitle | null; accessionNo: string; pricePaise: number | null }[] =
+      [];
+    const outcomes: ImportCatalogueOutcome[] = input.map((raw, i) => {
+      const accessionNo = raw.accessionNo.trim();
+      const title = raw.title.trim();
+      const author = clean(raw.author);
+      const isbn = clean(raw.isbn);
+      const refuse = (reason: string): ImportCatalogueOutcome => ({
+        row: i + 1,
+        accessionNo,
+        title,
+        action: 'refused',
+        titleId: null,
+        reason,
+      });
+      if (!title) return refuse('The row has no title.');
+      if (title.length > 200) return refuse('A title is at most 200 characters.');
+      if (author && author.length > 200) return refuse('An author is at most 200 characters.');
+      if (isbn && !/^[0-9Xx-]{10,17}$/.test(isbn)) return refuse(`ISBN ${isbn} is not 10 to 17 digits, X and hyphens.`);
+      const subject = clean(raw.subject);
+      if (subject && subject.length > 80) return refuse('A subject is at most 80 characters.');
+      const language = clean(raw.language);
+      if (language && language.length > 40) return refuse('A language is at most 40 characters.');
+      if (!accessionNo) return refuse('The row has no accession number.');
+      if (!/^[A-Za-z0-9][A-Za-z0-9/._-]{0,39}$/.test(accessionNo)) {
+        return refuse(`Accession number ${accessionNo} is not letters, digits and / . _ - up to 40 characters.`);
+      }
+      const key = accessionNo.toLowerCase();
+      if (seen.has(key)) return refuse(`Accession number ${accessionNo} is on an earlier row.`);
+      seen.add(key);
+      if (inUse.has(key)) return refuse(`Accession number ${accessionNo} is already in use at this school.`);
+
+      const existing = (isbn && byIsbn.get(isbnKey(isbn))) || (!isbn && byName.get(nameKey(title, author))) || null;
+      const pricePaise = raw.pricePaise ?? null;
+      if (existing) {
+        copies.push({ titleId: existing, group: null, accessionNo, pricePaise });
+        return { row: i + 1, accessionNo, title, action: 'add_copy', titleId: existing, reason: null };
+      }
+      const groupKey = isbn ? `isbn:${isbnKey(isbn)}` : `name:${nameKey(title, author)}`;
+      let group = newTitles.get(groupKey);
+      const first = !group;
+      if (!group) {
+        group = { title, author, isbn, subject, language };
+        newTitles.set(groupKey, group);
+      }
+      copies.push({ titleId: null, group, accessionNo, pricePaise });
+      return { row: i + 1, accessionNo, title, action: first ? 'new_title' : 'add_copy', titleId: null, reason: null };
+    });
+
+    const refused = outcomes.filter((o) => o.action === 'refused').length;
+    return {
+      newTitles,
+      copies,
+      result: {
+        newTitles: newTitles.size,
+        copiesAdded: copies.length,
+        refused,
+        rows: outcomes,
+      },
+    };
+  }
+
   /** A mutation whose only conflicts are duplicate accession numbers. */
   private async mutateUnique<T>(fn: (client: PoolClient, audit: AuditRecorder) => Promise<T>): Promise<T> {
     try {
@@ -702,14 +1065,20 @@ export class LibraryService {
   private async titlesWithCopies(client: PoolClient, titles: readonly TitleRow[]): Promise<TitleView[]> {
     if (!titles.length) return [];
     const { rows } = await client.query<CopyRow>(
-      `SELECT id, branch_id, title_id, accession_no, status, price_paise
+      `SELECT id, branch_id, title_id, accession_no, status, price_paise, status_note
          FROM library_copy WHERE title_id = ANY($1::uuid[]) ORDER BY accession_no`,
       [titles.map((t) => t.id)],
     );
     return titles.map((t) => {
       const copies: CopyView[] = rows
         .filter((c) => c.title_id === t.id)
-        .map((c) => ({ id: c.id, accessionNo: c.accession_no, status: c.status, pricePaise: c.price_paise }));
+        .map((c) => ({
+          id: c.id,
+          accessionNo: c.accession_no,
+          status: c.status,
+          pricePaise: c.price_paise,
+          statusNote: c.status_note ?? null,
+        }));
       const live = copies.filter((c) => c.status === 'available' || c.status === 'on_loan');
       return {
         id: t.id,
@@ -831,6 +1200,17 @@ function money(paise: number): string {
 function clean(value: string | undefined): string | null {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;
+}
+
+/** ISBNs compare without hyphens, and with an x as an X. */
+function isbnKey(isbn: string): string {
+  return isbn.replaceAll('-', '').toUpperCase();
+}
+
+/** A title without an ISBN is the same book when its title and author match, in any case and spacing. */
+function nameKey(title: string, author: string | null): string {
+  const norm = (v: string | null) => (v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return `${norm(title)}|${norm(author)}`;
 }
 
 function escapeLike(value: string): string {

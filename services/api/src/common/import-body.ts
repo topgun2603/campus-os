@@ -19,6 +19,8 @@ export const IMPORT_BODY_LIMIT = '8mb';
 const IMPORT_ROUTES = [
   /^\/v1\/students\/import\/?$/,
   /^\/v1\/platform\/schools\/[^/]+\/imports\/?$/,
+  // A campus's library catalogue (S4-API-127), one row per copy, also capped at 5000.
+  /^\/v1\/library\/import\/?$/,
 ];
 
 export function importBodyParser() {

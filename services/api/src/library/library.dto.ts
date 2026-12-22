@@ -151,6 +151,13 @@ export class CopyView {
     description: `What replacing it costs, charged when a loan is closed as lost. Null when not recorded. ${MONEY}`,
   })
   pricePaise!: number | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Spine torn, pages missing',
+    description: 'Why a withdrawn copy left circulation. Null on the shelf or out on loan.',
+  })
+  statusNote!: string | null;
 }
 
 export class TitleView {
@@ -421,4 +428,153 @@ export class SetLibraryPolicy {
   @Min(1)
   @Max(50)
   maxOpenLoans!: number;
+}
+
+// ---------------------------------------------------------- upkeep (S4-API-127)
+
+export class UpdateTitle {
+  @ApiPropertyOptional({ example: 'Wings of Fire', description: 'Omitted, unchanged. Never blank.' })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  title?: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Omitted, unchanged; null or blank clears it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  author?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '978-81-7371-146-6',
+    description: 'Omitted, unchanged; null or blank clears it.',
+  })
+  @IsOptional()
+  @Matches(/^([0-9Xx-]{10,17})?$/, { message: 'isbn is 10 to 17 digits, X and hyphens' })
+  isbn?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Omitted, unchanged; null or blank clears it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  subject?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Omitted, unchanged; null or blank clears it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  language?: string | null;
+}
+
+export class CopyParams {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  copyId!: string;
+}
+
+export class RepriceCopy {
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 42000,
+    description:
+      'The replacement cost; null when it is not known. It caps the overdue fine of a loan still out and is ' +
+      `charged when one is closed as lost. A closed loan keeps the fine it was given. ${MONEY}`,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100000000)
+  pricePaise!: number | null;
+}
+
+export class CopyReason {
+  @ApiProperty({ example: 'Spine torn, pages missing', description: 'Why. Shown on the catalogue and audited.' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
+  reason!: string;
+}
+
+export const IMPORT_ACTIONS = ['new_title', 'add_copy', 'refused'] as const;
+export type ImportAction = (typeof IMPORT_ACTIONS)[number];
+
+/**
+ * One line of a spreadsheet. Loose on purpose: a sheet is checked row by row,
+ * and a bad row is answered with its reason rather than refusing the request.
+ */
+export class ImportCatalogueRow {
+  @ApiProperty({ example: 'Wings of Fire' }) @IsString() @MaxLength(400) title!: string;
+  @ApiPropertyOptional({ example: 'A. P. J. Abdul Kalam' }) @IsOptional() @IsString() @MaxLength(400) author?: string;
+  @ApiPropertyOptional({ example: '978-81-7371-146-6' }) @IsOptional() @IsString() @MaxLength(40) isbn?: string;
+  @ApiPropertyOptional({ example: 'Biography' }) @IsOptional() @IsString() @MaxLength(200) subject?: string;
+  @ApiPropertyOptional({ example: 'English' }) @IsOptional() @IsString() @MaxLength(100) language?: string;
+  @ApiProperty({ example: 'ACC-00412' }) @IsString() @MaxLength(80) accessionNo!: string;
+  @ApiPropertyOptional({ example: 35000, description: MONEY })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100000000)
+  pricePaise?: number;
+}
+
+export class ImportCatalogue {
+  @ApiProperty({ format: 'uuid', description: 'The campus library the books go into.' })
+  @IsUUID()
+  branchId!: string;
+
+  @ApiPropertyOptional({ default: false, description: 'True answers what each row would do and writes nothing.' })
+  @IsOptional()
+  @IsBoolean()
+  dryRun?: boolean;
+
+  @ApiPropertyOptional({ maxLength: 200, example: 'catalogue-2026.csv', description: 'Recorded on the audit event.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  fileName?: string;
+
+  @ApiProperty({ type: [ImportCatalogueRow], description: 'One row per copy, at most 5000.' })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(5000)
+  @ValidateNested({ each: true })
+  @Type(() => ImportCatalogueRow)
+  rows!: ImportCatalogueRow[];
+}
+
+export class ImportCatalogueOutcome {
+  @ApiProperty({ example: 1, description: 'The row’s place in what was sent, counted from 1.' }) row!: number;
+  @ApiProperty({ example: 'ACC-00412' }) accessionNo!: string;
+  @ApiProperty({ example: 'Wings of Fire' }) title!: string;
+  @ApiProperty({
+    enum: IMPORT_ACTIONS,
+    description:
+      'new_title: the first copy of a title the library does not hold. add_copy: another copy of a title ' +
+      'already held, or of one an earlier row makes. refused: see reason.',
+  })
+  action!: ImportAction;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    format: 'uuid',
+    description: 'The title already held that this copy joins. Null for a new title and a refused row.',
+  })
+  titleId!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: 'Accession number ACC-00412 is already in use at this school.' })
+  reason!: string | null;
+}
+
+export class ImportCatalogueResult {
+  @ApiProperty() dryRun!: boolean;
+  @ApiProperty({ description: 'True when the rows were written. A run with any refused row writes nothing.' })
+  imported!: boolean;
+  @ApiProperty({ example: 120 }) newTitles!: number;
+  @ApiProperty({ example: 340, description: 'Copies, the first copy of each new title included.' })
+  copiesAdded!: number;
+  @ApiProperty({ example: 0 }) refused!: number;
+  @ApiProperty({ type: [ImportCatalogueOutcome] }) rows!: ImportCatalogueOutcome[];
 }

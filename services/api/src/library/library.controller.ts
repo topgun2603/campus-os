@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query, Req, UnauthorizedException } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -17,7 +17,11 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { LibraryService } from './library.service';
 import {
   AddCopies,
+  CopyParams,
+  CopyReason,
   CreateTitle,
+  ImportCatalogue,
+  ImportCatalogueResult,
   IssueLoan,
   LibraryCampusQuery,
   LibraryOverview,
@@ -27,6 +31,7 @@ import {
   LoanParams,
   LoanView,
   PolicyQuery,
+  RepriceCopy,
   StaffBorrowerList,
   StaffBorrowerQuery,
   ReturnLoan,
@@ -35,6 +40,7 @@ import {
   TitleParams,
   TitleSearchQuery,
   TitleView,
+  UpdateTitle,
   WaiveFine,
 } from './library.dto';
 
@@ -107,6 +113,101 @@ export class LibraryController {
   addCopies(@Param() params: TitleParams, @Body() body: AddCopies, @Req() request: Request): Promise<TitleView> {
     const { tenantId, userId } = caller(request);
     return this.library.addCopies(tenantId, userId, params.titleId, body);
+  }
+
+  // ---------------------------------------------- upkeep (S4-API-127)
+
+  @Patch('titles/:titleId')
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'updateLibraryTitle',
+    summary: 'Correct a title: its name, author, ISBN, subject or language',
+    description:
+      'A field left out is kept; null or blank clears it, except the name. Saving what is already there ' +
+      'writes nothing; any other change is audited with what it said before.',
+  })
+  @ApiOkResponse({ type: TitleView })
+  @ApiBadRequestResponse({ description: 'A blank name or a malformed ISBN.' })
+  @ApiForbiddenResponse({ description: 'No write access, or the title is at a campus the caller does not reach.' })
+  @ApiNotFoundResponse({ description: 'No such title at this school.' })
+  updateTitle(@Param() params: TitleParams, @Body() body: UpdateTitle, @Req() request: Request): Promise<TitleView> {
+    const { tenantId, userId } = caller(request);
+    return this.library.updateTitle(tenantId, userId, params.titleId, body);
+  }
+
+  @Patch('copies/:copyId')
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'repriceLibraryCopy',
+    summary: 'Set what a copy costs to replace',
+    description:
+      'Caps the overdue fine of a loan still out, and is charged when one is closed as lost. A closed loan ' +
+      'keeps the fine it was given. Audited. Answers the copy’s title.',
+  })
+  @ApiOkResponse({ type: TitleView })
+  @ApiForbiddenResponse({ description: 'No write access, or the copy is at a campus the caller does not reach.' })
+  @ApiNotFoundResponse({ description: 'No such copy at this school.' })
+  reprice(@Param() params: CopyParams, @Body() body: RepriceCopy, @Req() request: Request): Promise<TitleView> {
+    const { tenantId, userId } = caller(request);
+    return this.library.repriceCopy(tenantId, userId, params.copyId, body.pricePaise ?? null);
+  }
+
+  @Post('copies/:copyId/withdraw')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'withdrawLibraryCopy',
+    summary: 'Take a copy on the shelf out of circulation, with a reason',
+    description: 'Torn, outdated, given away. The reason shows on the catalogue. Audited. Answers the copy’s title.',
+  })
+  @ApiOkResponse({ type: TitleView })
+  @ApiBadRequestResponse({ description: 'No reason given.' })
+  @ApiConflictResponse({ description: 'The copy is out on loan, or already off the shelf.' })
+  @ApiForbiddenResponse({ description: 'No write access, or the copy is at a campus the caller does not reach.' })
+  @ApiNotFoundResponse({ description: 'No such copy at this school.' })
+  withdraw(@Param() params: CopyParams, @Body() body: CopyReason, @Req() request: Request): Promise<TitleView> {
+    const { tenantId, userId } = caller(request);
+    return this.library.withdrawCopy(tenantId, userId, params.copyId, body.reason);
+  }
+
+  @Post('copies/:copyId/reinstate')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'reinstateLibraryCopy',
+    summary: 'Put a withdrawn copy, or a lost one that turned up, back on the shelf',
+    description:
+      'The fine on the loan that lost it stands; forgiving it is a waiver. Audited with the reason. ' +
+      'Answers the copy’s title.',
+  })
+  @ApiOkResponse({ type: TitleView })
+  @ApiBadRequestResponse({ description: 'No reason given.' })
+  @ApiConflictResponse({ description: 'The copy is on the shelf or out on loan.' })
+  @ApiForbiddenResponse({ description: 'No write access, or the copy is at a campus the caller does not reach.' })
+  @ApiNotFoundResponse({ description: 'No such copy at this school.' })
+  reinstate(@Param() params: CopyParams, @Body() body: CopyReason, @Req() request: Request): Promise<TitleView> {
+    const { tenantId, userId } = caller(request);
+    return this.library.reinstateCopy(tenantId, userId, params.copyId, body.reason);
+  }
+
+  @Post('import')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'library', level: 'W', branchFrom: 'body', branchKey: 'branchId' })
+  @ApiOperation({
+    operationId: 'importLibraryCatalogue',
+    summary: 'Import a campus’s catalogue from a spreadsheet, one row per copy',
+    description:
+      'A row joins a title already held when its ISBN matches, or without an ISBN its title and author; ' +
+      'rows matching nothing held make new titles. dryRun answers what each row would do and writes ' +
+      'nothing. A real run is all or nothing: with any refused row, imported is false and nothing is ' +
+      'written. One audit event per import.',
+  })
+  @ApiOkResponse({ type: ImportCatalogueResult })
+  @ApiForbiddenResponse({ description: 'No write access, or a campus the caller’s grants do not reach.' })
+  @ApiConflictResponse({ description: 'An accession number was taken by someone else while this ran.' })
+  importCatalogue(@Body() body: ImportCatalogue, @Req() request: Request): Promise<ImportCatalogueResult> {
+    const { tenantId, userId } = caller(request);
+    return this.library.importCatalogue(tenantId, userId, body);
   }
 
   @Get('loans')

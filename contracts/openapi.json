@@ -12295,6 +12295,21 @@
         ],
         "type": "object"
       },
+      "CopyReason": {
+        "properties": {
+          "reason": {
+            "description": "Why. Shown on the catalogue and audited.",
+            "example": "Spine torn, pages missing",
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "CopyView": {
         "properties": {
           "accessionNo": {
@@ -12319,13 +12334,20 @@
               "withdrawn"
             ],
             "type": "string"
+          },
+          "statusNote": {
+            "description": "Why a withdrawn copy left circulation. Null on the shelf or out on loan.",
+            "example": "Spine torn, pages missing",
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "id",
           "accessionNo",
           "status",
-          "pricePaise"
+          "pricePaise",
+          "statusNote"
         ],
         "type": "object"
       },
@@ -24678,6 +24700,171 @@
         "required": [
           "kind",
           "reason"
+        ],
+        "type": "object"
+      },
+      "ImportCatalogue": {
+        "properties": {
+          "branchId": {
+            "description": "The campus library the books go into.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "dryRun": {
+            "default": false,
+            "description": "True answers what each row would do and writes nothing.",
+            "type": "boolean"
+          },
+          "fileName": {
+            "description": "Recorded on the audit event.",
+            "example": "catalogue-2026.csv",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "rows": {
+            "description": "One row per copy, at most 5000.",
+            "items": {
+              "$ref": "#/components/schemas/ImportCatalogueRow"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "branchId",
+          "rows"
+        ],
+        "type": "object"
+      },
+      "ImportCatalogueOutcome": {
+        "properties": {
+          "accessionNo": {
+            "example": "ACC-00412",
+            "type": "string"
+          },
+          "action": {
+            "description": "new_title: the first copy of a title the library does not hold. add_copy: another copy of a title already held, or of one an earlier row makes. refused: see reason.",
+            "enum": [
+              "new_title",
+              "add_copy",
+              "refused"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "example": "Accession number ACC-00412 is already in use at this school.",
+            "nullable": true,
+            "type": "string"
+          },
+          "row": {
+            "description": "The row’s place in what was sent, counted from 1.",
+            "example": 1,
+            "type": "number"
+          },
+          "title": {
+            "example": "Wings of Fire",
+            "type": "string"
+          },
+          "titleId": {
+            "description": "The title already held that this copy joins. Null for a new title and a refused row.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "accessionNo",
+          "title",
+          "action",
+          "titleId",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ImportCatalogueResult": {
+        "properties": {
+          "copiesAdded": {
+            "description": "Copies, the first copy of each new title included.",
+            "example": 340,
+            "type": "number"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "imported": {
+            "description": "True when the rows were written. A run with any refused row writes nothing.",
+            "type": "boolean"
+          },
+          "newTitles": {
+            "example": 120,
+            "type": "number"
+          },
+          "refused": {
+            "example": 0,
+            "type": "number"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportCatalogueOutcome"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "dryRun",
+          "imported",
+          "newTitles",
+          "copiesAdded",
+          "refused",
+          "rows"
+        ],
+        "type": "object"
+      },
+      "ImportCatalogueRow": {
+        "properties": {
+          "accessionNo": {
+            "example": "ACC-00412",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "author": {
+            "example": "A. P. J. Abdul Kalam",
+            "maxLength": 400,
+            "type": "string"
+          },
+          "isbn": {
+            "example": "978-81-7371-146-6",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "language": {
+            "example": "English",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "pricePaise": {
+            "description": "Money is whole paise, an integer: 100 is one rupee. A fine is recorded as a due on the loan for the school’s own counter; it is never routed through the platform.",
+            "example": 35000,
+            "maximum": 100000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "subject": {
+            "example": "Biography",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": {
+            "example": "Wings of Fire",
+            "maxLength": 400,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "accessionNo"
         ],
         "type": "object"
       },
@@ -43482,6 +43669,22 @@
         ],
         "type": "object"
       },
+      "RepriceCopy": {
+        "properties": {
+          "pricePaise": {
+            "description": "The replacement cost; null when it is not known. It caps the overdue fine of a loan still out and is charged when one is closed as lost. A closed loan keeps the fine it was given. Money is whole paise, an integer: 100 is one rupee. A fine is recorded as a due on the loan for the school’s own counter; it is never routed through the platform.",
+            "example": 42000,
+            "maximum": 100000000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "pricePaise"
+        ],
+        "type": "object"
+      },
       "RequestChatChannel": {
         "properties": {
           "branchId": {
@@ -56202,6 +56405,43 @@
           "phone": {
             "description": "An empty string clears it, here and on the fields below.",
             "maxLength": 30,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateTitle": {
+        "properties": {
+          "author": {
+            "description": "Omitted, unchanged; null or blank clears it.",
+            "maxLength": 200,
+            "nullable": true,
+            "type": "string"
+          },
+          "isbn": {
+            "description": "Omitted, unchanged; null or blank clears it.",
+            "example": "978-81-7371-146-6",
+            "nullable": true,
+            "pattern": "^([0-9Xx-]{10,17})?$",
+            "type": "string"
+          },
+          "language": {
+            "description": "Omitted, unchanged; null or blank clears it.",
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
+          "subject": {
+            "description": "Omitted, unchanged; null or blank clears it.",
+            "maxLength": 80,
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "description": "Omitted, unchanged. Never blank.",
+            "example": "Wings of Fire",
+            "maxLength": 200,
+            "minLength": 1,
             "type": "string"
           }
         },
@@ -80335,6 +80575,224 @@
         ]
       }
     },
+    "/v1/library/copies/{copyId}": {
+      "patch": {
+        "description": "Caps the overdue fine of a loan still out, and is charged when one is closed as lost. A closed loan keeps the fine it was given. Audited. Answers the copy’s title.",
+        "operationId": "repriceLibraryCopy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepriceCopy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or the copy is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such copy at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set what a copy costs to replace",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/copies/{copyId}/reinstate": {
+      "post": {
+        "description": "The fine on the loan that lost it stands; forgiving it is a waiver. Audited with the reason. Answers the copy’s title.",
+        "operationId": "reinstateLibraryCopy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyReason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No reason given."
+          },
+          "403": {
+            "description": "No write access, or the copy is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such copy at this school."
+          },
+          "409": {
+            "description": "The copy is on the shelf or out on loan."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a withdrawn copy, or a lost one that turned up, back on the shelf",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/copies/{copyId}/withdraw": {
+      "post": {
+        "description": "Torn, outdated, given away. The reason shows on the catalogue. Audited. Answers the copy’s title.",
+        "operationId": "withdrawLibraryCopy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyReason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No reason given."
+          },
+          "403": {
+            "description": "No write access, or the copy is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such copy at this school."
+          },
+          "409": {
+            "description": "The copy is out on loan, or already off the shelf."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a copy on the shelf out of circulation, with a reason",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/import": {
+      "post": {
+        "description": "A row joins a title already held when its ISBN matches, or without an ISBN its title and author; rows matching nothing held make new titles. dryRun answers what each row would do and writes nothing. A real run is all or nothing: with any refused row, imported is false and nothing is written. One audit event per import.",
+        "operationId": "importLibraryCatalogue",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCatalogue"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCatalogueResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller’s grants do not reach."
+          },
+          "409": {
+            "description": "An accession number was taken by someone else while this ran."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Import a campus’s catalogue from a spreadsheet, one row per copy",
+        "tags": [
+          "library"
+        ]
+      }
+    },
     "/v1/library/loans": {
       "get": {
         "description": "Open loans come first, earliest due first. A loan still out carries the fine it has built up so far; a closed one carries the fine frozen at its return. With `studentId`, that pupil’s loans only.",
@@ -80896,6 +81354,63 @@
           }
         ],
         "summary": "Add a title with its first copies",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/titles/{titleId}": {
+      "patch": {
+        "description": "A field left out is kept; null or blank clears it, except the name. Saving what is already there writes nothing; any other change is audited with what it said before.",
+        "operationId": "updateLibraryTitle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "titleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTitle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A blank name or a malformed ISBN."
+          },
+          "403": {
+            "description": "No write access, or the title is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such title at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Correct a title: its name, author, ISBN, subject or language",
         "tags": [
           "library"
         ]
