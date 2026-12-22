@@ -50,6 +50,15 @@ String? routeForPush(Flavor flavor, Map<String, String> data) {
       return '/';
     case 'stop_change_decided':
       return flavor == Flavor.parent ? '/' : null;
+    case 'library':
+      // A pupil's own books; a guardian's child's. Staff borrow too, but the
+      // teacher app has no library screen yet, so it opens at home.
+      final student = id('studentId');
+      return switch (flavor) {
+        Flavor.student => studentLibraryPath,
+        Flavor.parent when student != null => ParentPaths.childLibrary(student),
+        _ => null,
+      };
     default:
       return null;
   }

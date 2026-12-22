@@ -192,6 +192,16 @@ class _Class extends ConsumerWidget {
             onTap: () => context.push(studentResultsPath),
           ),
           CosListRow(
+            key: const Key('open-library'),
+            leading: const ModuleMark(
+              icon: Icons.local_library_rounded,
+              hue: CosHue.academics,
+            ),
+            title: l.booksTitle,
+            subtitle: l.booksRowSub,
+            onTap: () => context.push(studentLibraryPath),
+          ),
+          CosListRow(
             key: const Key('open-notices'),
             leading: const ModuleMark(
               icon: Icons.campaign_rounded,

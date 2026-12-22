@@ -139,6 +139,7 @@ const _kinds = {
   'pre_trip_failed': api.EventPreferenceKind.preTripFailed,
   'stop_change_decided': api.EventPreferenceKind.stopChangeDecided,
   'paper_due': api.EventPreferenceKind.paperDue,
+  'library': api.EventPreferenceKind.library_,
 };
 
 class ApiPushGateway implements PushGateway {

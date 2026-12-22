@@ -325,5 +325,6 @@ String eventName(AppLocalizations l, String kind) => switch (kind) {
   'pre_trip_failed' => l.notifEventPreTripFailed,
   'stop_change_decided' => l.notifEventStopChangeDecided,
   'paper_due' => l.notifEventPaperDue,
+  'library' => l.notifEventLibrary,
   _ => kind,
 };

@@ -7252,4 +7252,111 @@ class AppLocalizationsTa extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get booksTitle => 'நூலகப் புத்தகங்கள்';
+
+  @override
+  String get booksRowSub =>
+      'எடுத்த புத்தகங்கள், முன்பதிவுகள், அபராதங்கள், திருப்பியவை';
+
+  @override
+  String get booksNotShared =>
+      'பள்ளி இந்த உள்நுழைவுடன் நூலகப் புத்தகங்களைப் பகிரவில்லை.';
+
+  @override
+  String get booksNoneTitle => 'இன்னும் நூலகப் புத்தகங்கள் இல்லை';
+
+  @override
+  String get booksNoneBody =>
+      'பள்ளி நூலகத்திலிருந்து எடுத்த புத்தகங்கள், ஒவ்வொன்றையும் திருப்பித் தர வேண்டிய நாளுடன், இங்கே தோன்றும்.';
+
+  @override
+  String get booksReady => 'பெற்றுக்கொள்ளத் தயார்';
+
+  @override
+  String booksCollectBy(String day) {
+    return '$day க்குள் பெற்றுக்கொள்ளவும்';
+  }
+
+  @override
+  String booksExpired(String day) {
+    return '$day வரை வைக்கப்பட்டிருந்தது';
+  }
+
+  @override
+  String get booksOut => 'எடுத்த புத்தகங்கள்';
+
+  @override
+  String booksDue(String day) {
+    return '$day க்குள் திருப்பித் தர வேண்டும்';
+  }
+
+  @override
+  String booksOverdueDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days நாட்கள் தாமதம்',
+      one: '1 நாள் தாமதம்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get booksOverdueShort => 'தாமதம்';
+
+  @override
+  String booksRenewed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count முறை புதுப்பிக்கப்பட்டது',
+      one: 'ஒரு முறை புதுப்பிக்கப்பட்டது',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String booksFineLine(String amount) {
+    return 'அபராதம் $amount';
+  }
+
+  @override
+  String get booksWaiting => 'காத்திருப்பவை';
+
+  @override
+  String booksPosition(int place) {
+    return 'வரிசையில் $place-ஆவது';
+  }
+
+  @override
+  String get booksFines => 'செலுத்த வேண்டிய அபராதங்கள்';
+
+  @override
+  String booksFinesTotal(String amount) {
+    return 'மொத்தம் $amount';
+  }
+
+  @override
+  String get booksFinesNote =>
+      'பள்ளி நூலக மேசையில் செலுத்தவும், செயலியில் அல்ல.';
+
+  @override
+  String get booksReturned => 'திருப்பியவை';
+
+  @override
+  String booksReturnedOn(String day) {
+    return '$day அன்று திருப்பியது';
+  }
+
+  @override
+  String get booksLost => 'தொலைந்ததாகப் பதிவு';
+
+  @override
+  String get notifEventLibrary => 'நூலகப் புத்தகங்கள்';
+
+  @override
+  String get pushBannerLibrary =>
+      'ஒரு நூலகப் புத்தகம் திருப்பித் தர வேண்டியது, தாமதமானது அல்லது பெற்றுக்கொள்ளத் தயார்';
 }

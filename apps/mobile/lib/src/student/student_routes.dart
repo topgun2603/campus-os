@@ -6,6 +6,7 @@ import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import '../exams/child_date_sheets.dart';
+import '../library/library_books_screen.dart';
 import 'notices_screen.dart';
 import 'student_providers.dart';
 import 'results_screen.dart';
@@ -19,6 +20,9 @@ const studentNoticesPath = '/student/notices';
 
 /// The pupil's own published exam timetables (S4-MOB-42).
 const studentExamsPath = '/student/exams';
+
+/// The pupil's own library books (S4-MOB-50).
+const studentLibraryPath = '/student/library';
 
 /// Spread into the student flavour's route table (router.dart), and only
 /// that one: a parent's build cannot open a pupil's timetable by deep link.
@@ -39,6 +43,10 @@ final List<RouteBase> studentRoutes = [
     path: studentExamsPath,
     builder: (context, state) => const StudentExamsScreen(),
   ),
+  GoRoute(
+    path: studentLibraryPath,
+    builder: (context, state) => const LibraryBooksScreen(),
+  ),
 ];
 
 /// The pupil's sheets, once their own record has said who they are.
@@ -53,7 +61,10 @@ class StudentExamsScreen extends ConsumerWidget {
         appBar: CosAppBar(title: AppLocalizations.of(context).dateSheetTitle),
         body: const Padding(
           padding: EdgeInsets.all(CosSpace.loose),
-          child: Shimmer(key: Key('state-loading'), child: SkeletonList(rows: 3)),
+          child: Shimmer(
+            key: Key('state-loading'),
+            child: SkeletonList(rows: 3),
+          ),
         ),
       );
     }

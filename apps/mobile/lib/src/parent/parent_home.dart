@@ -708,6 +708,13 @@ class _ChildLinks extends ConsumerWidget {
             onTap: () => context.push(ParentPaths.childKit(child.id)),
           ),
           CosListRow(
+            key: const Key('open-library'),
+            leading: mark(Icons.local_library_rounded, CosHue.academics),
+            title: l.booksTitle,
+            subtitle: l.booksRowSub,
+            onTap: () => context.push(ParentPaths.childLibrary(child.id)),
+          ),
+          CosListRow(
             key: const Key('open-reading'),
             leading: mark(Icons.auto_awesome_rounded, CosHue.exams),
             title: l.readingTitle,

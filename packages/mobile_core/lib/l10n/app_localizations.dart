@@ -79,8 +79,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -88,9 +87,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -11145,6 +11142,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{more, plural, =0{Next: {sections}} other{Next: {sections} · {more} more}}'**
   String teacherRegistersNext(String sections, int more);
+
+  /// No description provided for @booksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library books'**
+  String get booksTitle;
+
+  /// No description provided for @booksRowSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Books out, holds, fines and returns'**
+  String get booksRowSub;
+
+  /// No description provided for @booksNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'The school has not shared library books with this login.'**
+  String get booksNotShared;
+
+  /// No description provided for @booksNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No library books yet'**
+  String get booksNoneTitle;
+
+  /// No description provided for @booksNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Books borrowed from the school library show here, with the day each is due back.'**
+  String get booksNoneBody;
+
+  /// No description provided for @booksReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to collect'**
+  String get booksReady;
+
+  /// No description provided for @booksCollectBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect by {day}'**
+  String booksCollectBy(String day);
+
+  /// No description provided for @booksExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Was kept until {day}'**
+  String booksExpired(String day);
+
+  /// No description provided for @booksOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Books out'**
+  String get booksOut;
+
+  /// No description provided for @booksDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due back {day}'**
+  String booksDue(String day);
+
+  /// No description provided for @booksOverdueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day overdue} other{{days} days overdue}}'**
+  String booksOverdueDays(int days);
+
+  /// No description provided for @booksOverdueShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get booksOverdueShort;
+
+  /// No description provided for @booksRenewed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Renewed once} other{Renewed {count} times}}'**
+  String booksRenewed(int count);
+
+  /// No description provided for @booksFineLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine {amount}'**
+  String booksFineLine(String amount);
+
+  /// No description provided for @booksWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for'**
+  String get booksWaiting;
+
+  /// No description provided for @booksPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Number {place} in the queue'**
+  String booksPosition(int place);
+
+  /// No description provided for @booksFines.
+  ///
+  /// In en, this message translates to:
+  /// **'Fines owed'**
+  String get booksFines;
+
+  /// No description provided for @booksFinesTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total owed {amount}'**
+  String booksFinesTotal(String amount);
+
+  /// No description provided for @booksFinesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid at the school library desk, not in the app.'**
+  String get booksFinesNote;
+
+  /// No description provided for @booksReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get booksReturned;
+
+  /// No description provided for @booksReturnedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned {day}'**
+  String booksReturnedOn(String day);
+
+  /// No description provided for @booksLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked lost'**
+  String get booksLost;
+
+  /// No description provided for @notifEventLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library books'**
+  String get notifEventLibrary;
+
+  /// No description provided for @pushBannerLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'A library book is due, overdue or ready to collect'**
+  String get pushBannerLibrary;
 }
 
 class _AppLocalizationsDelegate

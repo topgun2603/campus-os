@@ -7158,4 +7158,109 @@ class AppLocalizationsHi extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get booksTitle => 'लाइब्रेरी की किताबें';
+
+  @override
+  String get booksRowSub => 'ली गई किताबें, होल्ड, जुर्माना और वापसी';
+
+  @override
+  String get booksNotShared =>
+      'स्कूल ने इस लॉगिन के साथ लाइब्रेरी की किताबें साझा नहीं की हैं।';
+
+  @override
+  String get booksNoneTitle => 'अभी लाइब्रेरी की कोई किताब नहीं';
+
+  @override
+  String get booksNoneBody =>
+      'स्कूल की लाइब्रेरी से ली गई किताबें यहाँ दिखेंगी, हर किताब लौटाने की तारीख़ के साथ।';
+
+  @override
+  String get booksReady => 'लेने के लिए तैयार';
+
+  @override
+  String booksCollectBy(String day) {
+    return '$day तक ले लें';
+  }
+
+  @override
+  String booksExpired(String day) {
+    return '$day तक रखी गई थी';
+  }
+
+  @override
+  String get booksOut => 'ली गई किताबें';
+
+  @override
+  String booksDue(String day) {
+    return '$day तक लौटानी है';
+  }
+
+  @override
+  String booksOverdueDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days दिन की देरी',
+      one: '1 दिन की देरी',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get booksOverdueShort => 'देरी';
+
+  @override
+  String booksRenewed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बार बढ़ाई गई',
+      one: 'एक बार बढ़ाई गई',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String booksFineLine(String amount) {
+    return 'जुर्माना $amount';
+  }
+
+  @override
+  String get booksWaiting => 'इंतज़ार में';
+
+  @override
+  String booksPosition(int place) {
+    return 'कतार में $placeवें स्थान पर';
+  }
+
+  @override
+  String get booksFines => 'बकाया जुर्माना';
+
+  @override
+  String booksFinesTotal(String amount) {
+    return 'कुल बकाया $amount';
+  }
+
+  @override
+  String get booksFinesNote => 'स्कूल की लाइब्रेरी डेस्क पर भरें, ऐप में नहीं।';
+
+  @override
+  String get booksReturned => 'लौटाई गईं';
+
+  @override
+  String booksReturnedOn(String day) {
+    return '$day को लौटाई';
+  }
+
+  @override
+  String get booksLost => 'खोई हुई दर्ज';
+
+  @override
+  String get notifEventLibrary => 'लाइब्रेरी की किताबें';
+
+  @override
+  String get pushBannerLibrary =>
+      'लाइब्रेरी की एक किताब लौटानी है, देर हो गई है, या लेने के लिए तैयार है';
 }

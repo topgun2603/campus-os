@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../ai_readings/ai_readings_screen.dart';
 import '../exams/child_date_sheets.dart';
 import '../kit_items/kit_items_screen.dart';
+import '../library/library_books_screen.dart';
 import 'attendance_screen.dart';
 import 'fees_tab.dart';
 import 'notices_screen.dart';
@@ -20,6 +21,9 @@ abstract final class ParentPaths {
 
   /// A child's books and kit (S4-MOB-29).
   static String childKit(String studentId) => '/parent/kit/$studentId';
+
+  /// A child's library books (S4-MOB-50).
+  static String childLibrary(String studentId) => '/parent/library/$studentId';
 
   /// A child's AI reading, as their teacher checked it (S4-MOB-30).
   static String childReading(String studentId) => '/parent/reading/$studentId';
@@ -65,6 +69,11 @@ List<RouteBase> parentRoutes() => [
     path: '/parent/kit/:studentId',
     builder: (context, state) =>
         KitItemsScreen(studentId: state.pathParameters['studentId']!),
+  ),
+  GoRoute(
+    path: '/parent/library/:studentId',
+    builder: (context, state) =>
+        LibraryBooksScreen(studentId: state.pathParameters['studentId']!),
   ),
   GoRoute(
     path: '/parent/reading/:studentId',

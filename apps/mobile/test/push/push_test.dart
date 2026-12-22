@@ -61,6 +61,20 @@ void main() {
         ParentPaths.attendance,
       );
       expect(routeForPush(Flavor.parent, {'kind': 'pupil_login'}), '/');
+      // A library notice: the pupil's own books, a guardian's child's (S4-MOB-50).
+      expect(
+        routeForPush(Flavor.student, {'kind': 'library', 'loanId': homeworkId}),
+        '/student/library',
+      );
+      expect(
+        routeForPush(Flavor.parent, {
+          'kind': 'library',
+          'studentId': studentId,
+        }),
+        '/parent/library/$studentId',
+      );
+      expect(routeForPush(Flavor.parent, {'kind': 'library'}), isNull);
+      expect(routeForPush(Flavor.teacher, {'kind': 'library'}), isNull);
     });
 
     test('anything unrecognised or garbled is null, never a throw', () {

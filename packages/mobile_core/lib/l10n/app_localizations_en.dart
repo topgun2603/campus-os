@@ -7204,4 +7204,110 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get booksTitle => 'Library books';
+
+  @override
+  String get booksRowSub => 'Books out, holds, fines and returns';
+
+  @override
+  String get booksNotShared =>
+      'The school has not shared library books with this login.';
+
+  @override
+  String get booksNoneTitle => 'No library books yet';
+
+  @override
+  String get booksNoneBody =>
+      'Books borrowed from the school library show here, with the day each is due back.';
+
+  @override
+  String get booksReady => 'Ready to collect';
+
+  @override
+  String booksCollectBy(String day) {
+    return 'Collect by $day';
+  }
+
+  @override
+  String booksExpired(String day) {
+    return 'Was kept until $day';
+  }
+
+  @override
+  String get booksOut => 'Books out';
+
+  @override
+  String booksDue(String day) {
+    return 'Due back $day';
+  }
+
+  @override
+  String booksOverdueDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days overdue',
+      one: '1 day overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get booksOverdueShort => 'Overdue';
+
+  @override
+  String booksRenewed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Renewed $count times',
+      one: 'Renewed once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String booksFineLine(String amount) {
+    return 'Fine $amount';
+  }
+
+  @override
+  String get booksWaiting => 'Waiting for';
+
+  @override
+  String booksPosition(int place) {
+    return 'Number $place in the queue';
+  }
+
+  @override
+  String get booksFines => 'Fines owed';
+
+  @override
+  String booksFinesTotal(String amount) {
+    return 'Total owed $amount';
+  }
+
+  @override
+  String get booksFinesNote =>
+      'Paid at the school library desk, not in the app.';
+
+  @override
+  String get booksReturned => 'Returned';
+
+  @override
+  String booksReturnedOn(String day) {
+    return 'Returned $day';
+  }
+
+  @override
+  String get booksLost => 'Marked lost';
+
+  @override
+  String get notifEventLibrary => 'Library books';
+
+  @override
+  String get pushBannerLibrary =>
+      'A library book is due, overdue or ready to collect';
 }
