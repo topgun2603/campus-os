@@ -5974,6 +5974,8 @@ export interface Strings {
     failed: string;
     empty: string;
     emptyLead: string;
+    /** The empty state names what it looked at (S4-WEB-142): an empty campus or year is then plainly that. */
+    emptyFor: (campus: string, year: string) => string;
     refresh: string;
   };
   /** The timetable creator: the day, the curriculum, the teachers, generate and review (S4-WEB-51). */
@@ -13079,6 +13081,7 @@ const en: Strings = {
     failed: 'The timetable could not be loaded.',
     empty: 'No classes are on this campus’s timetable yet.',
     emptyLead: 'Classes are added by a person with write access, or by committing a solved week.',
+    emptyFor: (campus, year) => `${campus}, ${year} has no timetable yet. Pick another campus above, or another year at the top of the page.`,
     refresh: 'Refresh',
   },
   timetableCreator: {
@@ -20275,6 +20278,7 @@ const hi: Strings = {
     failed: 'समय-सारणी नहीं खुल सकी।',
     empty: 'इस परिसर की समय-सारणी में अभी कोई कक्षा नहीं है।',
     emptyLead: 'कक्षाएँ लिखने की अनुमति वाला व्यक्ति जोड़ता है, या हल किया हुआ सप्ताह लागू करने से आती हैं।',
+    emptyFor: (campus, year) => `${campus}, ${year}: इस परिसर और वर्ष की समय-सारणी अभी नहीं है। ऊपर दूसरा परिसर या वर्ष चुनें।`,
     refresh: 'ताज़ा करें',
   },
   timetableCreator: {
@@ -27407,6 +27411,7 @@ const ta: TamilOf<Strings> = {
     failed: 'கால அட்டவணையை ஏற்ற முடியவில்லை.',
     empty: 'இந்த வளாகத்தின் கால அட்டவணையில் இன்னும் வகுப்புகள் இல்லை.',
     emptyLead: 'எழுதும் அனுமதி உள்ள ஒருவர் வகுப்புகளைச் சேர்க்கலாம், அல்லது தீர்வு செய்யப்பட்ட வாரத்தைச் செயல்படுத்துவதன் மூலம் அவை வரும்.',
+    emptyFor: (campus, year) => `${campus}, ${year}: இந்த வளாகம் மற்றும் ஆண்டுக்கு இன்னும் கால அட்டவணை இல்லை. மேலே வேறு வளாகத்தையோ ஆண்டையோ தேர்ந்தெடுக்கவும்.`,
     refresh: 'புதுப்பி',
   },
   timetableCreator: {

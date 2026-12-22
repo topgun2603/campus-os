@@ -8743,6 +8743,17 @@
         "S4-WEB-131"
       ],
       "notes": "Owner, 2026-12-22: KR School published a 2023-24 timetable, refreshed, and the timetable page was empty. Nothing was lost - the 1,806 lessons were saved - but the header's chosen year lived only in React state, so a reload fell back to the newest year (2026-27), which has no timetable. The chosen year is now remembered in localStorage per school and person, and restored on reload when that year is still one of the school's; otherwise the newest year as before."
+    },
+    {
+      "id": "S4-WEB-142",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "The timetable page keeps its campus picker in view and remembers the campus, so an empty campus is never a dead end",
+      "deps": [
+        "S4-WEB-141"
+      ],
+      "notes": "Owner, 2026-12-22: after publishing Ooty's 2023-24 timetable, a refresh showed an empty page and only 'Create timetable', which starts the creator from its first step. The lessons were saved; the page had opened on KR School's first campus, Coimbatore, which has no timetable, and the campus picker sat inside the grid, so an empty campus hid the only way to switch. The picker now sits in the page header, the last campus chosen is remembered per school and person (the address's campus still wins), and the empty state names the campus and year it looked at."
     }
   ]
 }

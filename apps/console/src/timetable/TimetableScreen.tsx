@@ -46,6 +46,24 @@ export function useLevel(module: string): string | null | undefined {
 export const atLeast = (level: string | null | undefined, floor: 'R' | 'W'): boolean =>
   level === undefined || (level !== null && (floor === 'R' ? ['R', 'W', 'A'] : ['W', 'A']).includes(level));
 
+/* Storage that cannot throw, as in auth/session.ts: a private window simply forgets. */
+function readKept(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function keep(key: string, value: string | null): void {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    // Nothing to do: the campus is chosen again after a reload.
+  }
+}
+
 /** Which of the five states the screen is in. Offline is the banner above, not a state. */
 export function timetableStatus({
   t,
@@ -55,9 +73,12 @@ export function timetableStatus({
   offline,
   roles,
   onRetry,
+  looked,
 }: {
   t: Strings;
   grid: TimetableGrid | null;
+  /** The campus and year asked about, so an empty week says which (S4-WEB-142). */
+  looked?: { campus: string; year: string } | undefined;
   /** Whether a campus and a year are known to ask about at all. */
   scoped: boolean;
   failure: number | null;
@@ -82,7 +103,8 @@ export function timetableStatus({
   }
   if (!grid) return { kind: 'loading' };
   if (grid.entries.length === 0) {
-    return { kind: 'empty', what: t.timetable.empty, action: t.timetable.refresh, onAction: onRetry, note: t.timetable.emptyLead };
+    const what = looked?.campus && looked.year ? t.timetable.emptyFor(looked.campus, looked.year) : t.timetable.empty;
+    return { kind: 'empty', what, action: t.timetable.refresh, onAction: onRetry, note: t.timetable.emptyLead };
   }
   return { kind: 'ready' };
 }
@@ -95,7 +117,15 @@ export function TimetableScreen({ source, onCreate, campus }: { source: Timetabl
   const mayWrite = atLeast(auditLevel, 'W');
   const mayRank = atLeast(auditLevel, 'R');
 
-  const [branchId, setBranchId] = useState(() => tenant.branches.find((b) => b.id === campus)?.id ?? tenant.branch?.id ?? tenant.branches[0]?.id ?? '');
+  // The campus in the address wins; else the one last looked at here; else the
+  // header's; else the first. KR School lists Coimbatore first, so a refresh
+  // used to open an empty campus with no picker in sight (S4-WEB-142).
+  const campusKey = `campus-os:timetable-campus:${tenant.school.id}:${tenant.user.id}`;
+  const [branchId, setBranchId] = useState(() => {
+    const known = (id: string | null | undefined) => tenant.branches.find((b) => b.id === id)?.id;
+    return known(campus) ?? known(readKept(campusKey)) ?? tenant.branch?.id ?? tenant.branches[0]?.id ?? '';
+  });
+  useEffect(() => keep(campusKey, branchId || null), [campusKey, branchId]);
   const academicYear = tenant.term?.academicYear ?? '';
   const scoped = branchId !== '' && academicYear !== '';
   /** Stable between renders: the panels re-read when the scope changes, not when the screen redraws. */
@@ -154,7 +184,22 @@ export function TimetableScreen({ source, onCreate, campus }: { source: Timetabl
     };
   }, [failure, load]);
 
-  const status = timetableStatus({ t, grid, scoped, failure, offline, roles: tenant.user.roles, onRetry: load });
+  const campusName = tenant.branches.find((b) => b.id === branchId)?.name ?? '';
+  const status = timetableStatus({
+    t,
+    grid,
+    scoped,
+    failure,
+    offline,
+    roles: tenant.user.roles,
+    onRetry: load,
+    looked: { campus: campusName, year: academicYear },
+  });
+  const pickCampus = (v: string) => {
+    setBranchId(v);
+    setSectionId('');
+    setTeacherId('');
+  };
   const write = mayWrite && !offline;
 
   const entries = grid?.entries ?? [];
@@ -174,12 +219,26 @@ export function TimetableScreen({ source, onCreate, campus }: { source: Timetabl
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.timetable.title}</h1>
           <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.timetable.lead}</p>
         </div>
-        {onCreate && mayWrite ? (
-          <Button size="lg" onClick={() => onCreate(branchId)} data-action="create-timetable">
-            <Sparkles aria-hidden="true" />
-            {t.timetableCreator.open}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-end gap-3">
+          {/* Above the grid, not inside it: an empty campus must still offer the others (S4-WEB-142). */}
+          {tenant.branches.length > 1 ? (
+            <Filter label={t.timetable.campus} id="tt-campus">
+              <Select
+                id="tt-campus"
+                label={t.timetable.campus}
+                value={branchId}
+                onChange={pickCampus}
+                options={tenant.branches.map((b) => ({ value: b.id, label: b.name }))}
+              />
+            </Filter>
+          ) : null}
+          {onCreate && mayWrite ? (
+            <Button size="lg" onClick={() => onCreate(branchId)} data-action="create-timetable">
+              <Sparkles aria-hidden="true" />
+              {t.timetableCreator.open}
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       <Screen
@@ -209,21 +268,6 @@ export function TimetableScreen({ source, onCreate, campus }: { source: Timetabl
                   <CardDescription>{t.timetable.gridLead}</CardDescription>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  {tenant.branches.length > 1 ? (
-                    <Filter label={t.timetable.campus} id="tt-campus">
-                      <Select
-                        id="tt-campus"
-                        label={t.timetable.campus}
-                        value={branchId}
-                        onChange={(v) => {
-                          setBranchId(v);
-                          setSectionId('');
-                          setTeacherId('');
-                        }}
-                        options={tenant.branches.map((b) => ({ value: b.id, label: b.name }))}
-                      />
-                    </Filter>
-                  ) : null}
                   <Filter label={t.timetable.section} id="tt-section">
                     <Select
                       id="tt-section"

@@ -395,9 +395,33 @@ test('loading: the skeleton mirrors the week, the covers and the re-solve before
 test('empty: an empty campus says what belongs here and offers a refresh', async () => {
   const source = fakeSource({ grid: EMPTY });
   const { text, $, unmount } = await mount(source, { modules: WRITER });
-  assert.match(text(), new RegExp(t.timetable.empty));
+  assert.ok(text().includes(t.timetable.emptyFor('Anna Nagar Campus', '2026-27')), 'it names the campus and year it looked at (S4-WEB-142)');
   assert.equal($('[data-panel="grid"]') === null, true);
   await unmount();
+});
+
+test('an empty campus still offers the others, and the campus chosen is the one a reload opens on (S4-WEB-142)', async () => {
+  const key = 'campus-os:timetable-campus:tenant-greenwood:user-principal';
+  window.localStorage.removeItem(key);
+  const asked = [];
+  const source = fakeSource();
+  source.grid = async (scope) => {
+    asked.push(scope.branchId);
+    return scope.branchId === 'branch-north' ? GRID : EMPTY;
+  };
+  const first = await mount(source, { modules: WRITER, ctx: { branch: null } });
+  assert.ok(first.text().includes(t.timetable.emptyFor('Anna Nagar Campus', '2026-27')));
+  assert.ok(first.$('#tt-campus'), 'the campus picker is in view on an empty campus');
+  await choose(first.$('#tt-campus'), 'branch-north');
+  await settle();
+  assert.ok(first.$('[data-panel="grid"]'), 'Mogappair has a week, and it shows');
+  await first.unmount();
+
+  const reloaded = await mount(source, { modules: WRITER, ctx: { branch: null } });
+  assert.equal(asked.at(-1), 'branch-north', 'a reload opens on the campus last chosen');
+  assert.ok(reloaded.$('[data-panel="grid"]'));
+  await reloaded.unmount();
+  window.localStorage.removeItem(key);
 });
 
 test('error: says nothing was written and retry reads again', async () => {
