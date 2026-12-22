@@ -17,7 +17,7 @@ class CampusBrand {
     required this.icon,
   });
 
-  /// "Student", "Teacher" or "Parent", after "Campus OS".
+  /// "Student", "Teacher" or "Parent", after "Realtime Schools".
   final String name;
 
   /// The app's gradient, light to deep.
@@ -29,6 +29,16 @@ class CampusBrand {
 
   /// The app icon, as an asset.
   final String icon;
+
+  /// The Realtime Schools logo, in each school app's assets (S4-MOB-49).
+  static const logo = 'assets/brand/realtime_schools_logo.png';
+
+  /// The logo's own red and navy, for the name where it is set in type.
+  static const brandRed = Color(0xFFD40509);
+  static const brandNavy = Color(0xFF041D5D);
+
+  /// The product's line, the same in every language (owner, 2026-12-22).
+  static const tagline = 'Learn. Grow. Lead.';
 
   static const navy = Color(0xFF0B1B3B);
   static const blue = Color(0xFF0A66FF);
@@ -65,7 +75,7 @@ class CampusBrand {
   );
 }
 
-/// The app's icon, "Campus OS" and the app's name: the horizontal logo.
+/// The app's icon, "Realtime Schools" and the app's name: the horizontal logo.
 class CampusLogo extends StatelessWidget {
   const CampusLogo({
     super.key,
@@ -97,12 +107,14 @@ class CampusLogo extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: 'Campus ',
-                    style: TextStyle(color: ink),
+                    text: 'Realtime ',
+                    style: TextStyle(
+                      color: onDark ? Colors.white : CampusBrand.brandRed,
+                    ),
                   ),
-                  const TextSpan(
-                    text: 'OS',
-                    style: TextStyle(color: CampusBrand.blue),
+                  TextSpan(
+                    text: 'Schools',
+                    style: TextStyle(color: ink),
                   ),
                 ],
               ),
@@ -132,7 +144,7 @@ class CampusLogo extends StatelessWidget {
   }
 }
 
-/// The splash: the app's night, its icon large, Campus OS, the app's name,
+/// The splash: the app's night, its icon large, the app's name,
 /// the platform line, and the blue wave along the foot.
 class CampusSplash extends StatelessWidget {
   const CampusSplash({super.key, required this.flavor});
@@ -252,9 +264,8 @@ class CampusWave extends CustomPainter {
     canvas.drawPath(
       front,
       Paint()
-        ..shader = LinearGradient(
-          colors: [brand.to, brand.from],
-        ).createShader(Offset.zero & size),
+        ..shader = LinearGradient(colors: [brand.to, brand.from])
+            .createShader(Offset.zero & size),
     );
   }
 

@@ -1093,7 +1093,7 @@ abstract class AppLocalizations {
   /// No description provided for @campusTagline.
   ///
   /// In en, this message translates to:
-  /// **'Unified campus management platform'**
+  /// **'Learn. Grow. Lead.'**
   String get campusTagline;
 
   /// No description provided for @campusStudent1Lead.
@@ -8353,7 +8353,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnRefundReasonHelp.
   ///
   /// In en, this message translates to:
-  /// **'Only Campus OS reads this. The seller is never told.'**
+  /// **'Only Realtime Schools reads this. The seller is never told.'**
   String get learnRefundReasonHelp;
 
   /// No description provided for @learnRefundUnavailable.
@@ -8401,7 +8401,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnRefundOpenBody.
   ///
   /// In en, this message translates to:
-  /// **'Campus OS is looking at your request and will decide soon.'**
+  /// **'Realtime Schools is looking at your request and will decide soon.'**
   String get learnRefundOpenBody;
 
   /// No description provided for @learnRefunded.
@@ -8425,7 +8425,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnRefundDeclinedBody.
   ///
   /// In en, this message translates to:
-  /// **'Campus OS decided this purchase is not refunded.'**
+  /// **'Realtime Schools decided this purchase is not refunded.'**
   String get learnRefundDeclinedBody;
 
   /// No description provided for @learnRefundFailed.
@@ -8437,7 +8437,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnRefundFailedBody.
   ///
   /// In en, this message translates to:
-  /// **'The refund could not be paid out. Campus OS will contact you.'**
+  /// **'The refund could not be paid out. Realtime Schools will contact you.'**
   String get learnRefundFailedBody;
 
   /// No description provided for @learnSchoolSignIn.
@@ -8473,7 +8473,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnSchoolsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'If your child\'s school uses Campus OS, ask it for a link code.'**
+  /// **'If your child\'s school uses Realtime Schools, ask it for a link code.'**
   String get learnSchoolsEmptyBody;
 
   /// No description provided for @learnSchoolsErrorTitle.

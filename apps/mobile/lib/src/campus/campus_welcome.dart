@@ -7,7 +7,7 @@ import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/store.dart';
 import 'package:campus_os_mobile_core/campus/campus_brand.dart';
 
-/// Whether this phone has seen the welcome slides (Campus OS, 2026-11-01).
+/// Whether this phone has seen the welcome slides (owner, 2026-11-01).
 final onboardedProvider = AsyncNotifierProvider<OnboardedNotifier, bool>(
   OnboardedNotifier.new,
 );
@@ -398,7 +398,8 @@ class _Ready extends StatelessWidget {
   }
 }
 
-/// "Campus OS" over the app's name, centred.
+/// The Realtime Schools logo over its line and the app's name, centred
+/// (S4-MOB-49).
 class CampusLogoText extends StatelessWidget {
   const CampusLogoText({super.key, required this.brand});
 
@@ -408,21 +409,22 @@ class CampusLogoText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text.rich(
-          const TextSpan(
-            children: [
-              TextSpan(
-                text: 'Campus ',
-                style: TextStyle(color: CampusBrand.navy),
-              ),
-              TextSpan(
-                text: 'OS',
-                style: TextStyle(color: CampusBrand.blue),
-              ),
-            ],
-          ),
-          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+        Image.asset(
+          CampusBrand.logo,
+          height: 120,
+          semanticLabel: 'Realtime Schools',
         ),
+        const SizedBox(height: 8),
+        const Text(
+          CampusBrand.tagline,
+          style: TextStyle(
+            color: CampusBrand.brandNavy,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 3.5,
+          ),
+        ),
+        const SizedBox(height: 6),
         Text(
           brand.name.toUpperCase(),
           style: TextStyle(

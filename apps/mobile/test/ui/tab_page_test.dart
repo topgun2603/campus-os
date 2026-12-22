@@ -79,7 +79,7 @@ void main() {
         tester,
         CosTabPage(
           header: CosHomeHeader(
-            brand: 'Campus OS',
+            brand: 'Realtime Schools',
             kicker: 'Parent of',
             title: 'Kavya',
             subtitle: 'Class 6 B',
@@ -130,7 +130,7 @@ void main() {
     ) async {
       Widget page() => CosTabPage(
         header: const CosHomeHeader(
-          brand: 'Campus OS',
+          brand: 'Realtime Schools',
           title: 'Kavya',
           subtitle: 'Class 6 B',
         ),
@@ -163,7 +163,7 @@ void main() {
       await _pump(
         tester,
         CosTabPage(
-          header: const CosHomeHeader(brand: 'Campus OS', title: 'Kavya'),
+          header: const CosHomeHeader(brand: 'Realtime Schools', title: 'Kavya'),
           body: RefreshIndicator(
             onRefresh: () async {},
             child: ListView(
@@ -195,7 +195,7 @@ void main() {
             ),
           ],
           builder: (context, d) => CosTabPage(
-            header: const CosHomeHeader(brand: 'Campus OS', title: 'Kavya'),
+            header: const CosHomeHeader(brand: 'Realtime Schools', title: 'Kavya'),
             body: _body(),
           ),
         ),

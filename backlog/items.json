@@ -8675,6 +8675,18 @@
         "S4-WEB-129"
       ],
       "notes": "Owner, 2026-12-22: after adding a year two before 2026-27 (2024-25), the year between (2025-26) could not be added - the dialog offered only two years past each end of the range, so a gap inside it was unreachable. yearsToAdd now offers every missing year between the oldest and newest first, newest gap first, then the two before and the two after as before."
+    },
+    {
+      "id": "S4-MOB-49",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "The school apps wear the Realtime Schools logo and \"Learn. Grow. Lead.\" wherever Campus OS showed",
+      "deps": [
+        "S4-MOB-48",
+        "S4-WEB-136"
+      ],
+      "notes": "Owner, 2026-12-22, as S4-WEB-136 for the phones: the welcome's last page shows the Realtime Schools logo (assets/brand/realtime_schools_logo.png, rendered from docs/design/brand) over the tag line and the app's name; the horizontal logo, the splash line and the app names read Realtime Schools; the tag line replaces \"Unified campus management platform\" in English, Hindi and Tamil; every string that said Campus OS (refunds, link codes, the Razorpay checkout's merchant name) says Realtime Schools. The app icons are unchanged."
     }
   ]
 }

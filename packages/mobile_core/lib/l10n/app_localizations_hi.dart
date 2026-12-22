@@ -652,7 +652,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get onbSkip => 'छोड़ें';
 
   @override
-  String get campusTagline => 'एकीकृत कैंपस प्रबंधन मंच';
+  String get campusTagline => 'Learn. Grow. Lead.';
 
   @override
   String get campusStudent1Lead => 'कभी भी सीखें,';
@@ -5382,7 +5382,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnRefundReasonHelp =>
-      'इसे केवल Campus OS पढ़ता है। बेचने वाले को कभी नहीं बताया जाता।';
+      'इसे केवल Realtime Schools पढ़ता है। बेचने वाले को कभी नहीं बताया जाता।';
 
   @override
   String get learnRefundUnavailable =>
@@ -5412,7 +5412,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnRefundOpenBody =>
-      'Campus OS आपका अनुरोध देख रहा है और जल्द फ़ैसला करेगा।';
+      'Realtime Schools आपका अनुरोध देख रहा है और जल्द फ़ैसला करेगा।';
 
   @override
   String get learnRefunded => 'रिफ़ंड हो गया';
@@ -5425,14 +5425,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnRefundDeclinedBody =>
-      'Campus OS ने तय किया कि इस खरीद का रिफ़ंड नहीं होगा।';
+      'Realtime Schools ने तय किया कि इस खरीद का रिफ़ंड नहीं होगा।';
 
   @override
   String get learnRefundFailed => 'रिफ़ंड विफल';
 
   @override
   String get learnRefundFailedBody =>
-      'रिफ़ंड का भुगतान नहीं हो सका। Campus OS आपसे संपर्क करेगा।';
+      'रिफ़ंड का भुगतान नहीं हो सका। Realtime Schools आपसे संपर्क करेगा।';
 
   @override
   String learnSchoolSignIn(String slug) {
@@ -5454,7 +5454,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnSchoolsEmptyBody =>
-      'अगर आपके बच्चे का स्कूल Campus OS इस्तेमाल करता है, तो उससे लिंक कोड माँगें।';
+      'अगर आपके बच्चे का स्कूल Realtime Schools इस्तेमाल करता है, तो उससे लिंक कोड माँगें।';
 
   @override
   String get learnSchoolsErrorTitle => 'आपके जुड़े स्कूल लोड नहीं हो सके';

@@ -949,7 +949,7 @@ class _ShellSectionState extends State<_ShellSection> {
           context: context,
           removeTop: true,
           child: CosHomeHeader(
-            brand: 'Campus OS Parent',
+            brand: 'Realtime Schools Parent',
             kicker: l.parentOf,
             title: shown.name,
             subtitle: shown.detail,
@@ -976,7 +976,7 @@ class _ShellSectionState extends State<_ShellSection> {
           context: context,
           removeTop: true,
           child: const CosHomeHeader(
-            brand: 'Campus OS Parent',
+            brand: 'Realtime Schools Parent',
             title: '',
             loading: true,
           ),

@@ -654,7 +654,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbSkip => 'Skip';
 
   @override
-  String get campusTagline => 'Unified campus management platform';
+  String get campusTagline => 'Learn. Grow. Lead.';
 
   @override
   String get campusStudent1Lead => 'Learn anytime,';
@@ -5387,7 +5387,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnRefundReasonHelp =>
-      'Only Campus OS reads this. The seller is never told.';
+      'Only Realtime Schools reads this. The seller is never told.';
 
   @override
   String get learnRefundUnavailable =>
@@ -5417,7 +5417,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnRefundOpenBody =>
-      'Campus OS is looking at your request and will decide soon.';
+      'Realtime Schools is looking at your request and will decide soon.';
 
   @override
   String get learnRefunded => 'Refunded';
@@ -5430,14 +5430,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnRefundDeclinedBody =>
-      'Campus OS decided this purchase is not refunded.';
+      'Realtime Schools decided this purchase is not refunded.';
 
   @override
   String get learnRefundFailed => 'Refund failed';
 
   @override
   String get learnRefundFailedBody =>
-      'The refund could not be paid out. Campus OS will contact you.';
+      'The refund could not be paid out. Realtime Schools will contact you.';
 
   @override
   String learnSchoolSignIn(String slug) {
@@ -5459,7 +5459,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnSchoolsEmptyBody =>
-      'If your child\'s school uses Campus OS, ask it for a link code.';
+      'If your child\'s school uses Realtime Schools, ask it for a link code.';
 
   @override
   String get learnSchoolsErrorTitle =>

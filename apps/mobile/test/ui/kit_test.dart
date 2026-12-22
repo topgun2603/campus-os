@@ -446,7 +446,7 @@ void main() {
               ),
             ],
             builder: (context, d) => d.id == 'home'
-                ? const CosHomeHeader(brand: 'Campus OS', title: 'Kavya')
+                ? const CosHomeHeader(brand: 'Realtime Schools', title: 'Kavya')
                 : const CosPageHeader(title: 'Fees'),
           ),
         ),
