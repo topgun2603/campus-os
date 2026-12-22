@@ -106,7 +106,8 @@ test('every section can be reached: no pillar holds more tabs than a bar can sho
 test('the rail carries the product, not the school (owner, 2026-11-01)', async () => {
   const html = await render();
   const rail = html.slice(html.indexOf('<nav class="rail"'), html.indexOf('</nav>'));
-  assert.match(rail, /Campus/);
+  assert.match(rail, /Realtime Schools/);
+  assert.match(rail, /realtime-schools-mark\.svg/);
   assert.doesNotMatch(rail, /Greenwood Public School/);
 });
 

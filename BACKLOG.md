@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 462 items, 825.45 engineer-days
+Weeks 15-22 - 463 items, 825.5500000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -829,3 +829,4 @@ Weeks 15-22 - 462 items, 825.45 engineer-days
 | `S4-API-124` | API | 0.5 | What the API says to people names Realtime Schools, not Campus OS | S4-API-123, S4-WEB-136 |
 | `S4-WEB-138` | WEB | 0.5 | Subjects per class measures a class by its busiest section, so stream sections no longer read as an overfull week | S4-WEB-108 |
 | `S4-WEB-139` | WEB | 0.25 | A teacher's limits say what each box asks for, so nobody guesses what to enter | S4-WEB-51 |
+| `S4-WEB-140` | WEB | 0.1 | The shell test looks for the Realtime Schools name on the rail, not Campus | S4-WEB-136 |

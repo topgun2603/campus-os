@@ -8721,6 +8721,17 @@
         "S4-WEB-51"
       ],
       "notes": "Owner, 2026-12-22: the teacher form in the timetable creator labelled its boxes 'A week', 'A day' and 'In a row', which left open whether to enter hours, classes or periods, and whether it was a target or a cap. The boxes now read 'Most periods a week', 'Most periods a day' and 'Most periods in a row', each with one plain line under it (empty means no limit), and 'Can teach' and 'Takes classes' each say what picking does. English, Hindi and Tamil."
+    },
+    {
+      "id": "S4-WEB-140",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.1,
+      "title": "The shell test looks for the Realtime Schools name on the rail, not Campus",
+      "deps": [
+        "S4-WEB-136"
+      ],
+      "notes": "S4-WEB-136 renamed the product and changed the rail's brand to the Realtime Schools mark and name, but test/shell.test.mjs still asserted /Campus/ on the rail, so it failed on main. It now asserts the rail carries the Realtime Schools name and mark, and still not the school's own name."
     }
   ]
 }
