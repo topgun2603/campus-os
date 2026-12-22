@@ -1630,7 +1630,8 @@ function TeacherEditor({
         </p>
       ) : null}
       <div>
-        <span className="mb-1.5 block text-meta font-medium text-[var(--cos-color-text-secondary)]">{c.subjects}</span>
+        <span className="block text-meta font-medium text-[var(--cos-color-text-secondary)]">{c.subjects}</span>
+        <span className="mb-1.5 block text-meta text-muted-foreground" data-part="subjects-hint">{c.subjectsHint}</span>
         <div className="flex flex-wrap gap-1.5">
           {subjects.map((s) => {
             const on = draft.subjectIds.includes(s.id);
@@ -1653,7 +1654,8 @@ function TeacherEditor({
         </div>
       </div>
       <div>
-        <span className="mb-1.5 block text-meta font-medium text-[var(--cos-color-text-secondary)]">{c.takesClasses}</span>
+        <span className="block text-meta font-medium text-[var(--cos-color-text-secondary)]">{c.takesClasses}</span>
+        <span className="mb-1.5 block text-meta text-muted-foreground" data-part="takes-classes-hint">{c.takesClassesHint}</span>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-meta font-semibold">{draft.classIds.length === 0 ? c.allClasses : classSummary(draft.classIds, classes)}</span>
           {write ? (
@@ -1675,14 +1677,14 @@ function TeacherEditor({
           }}
         />
       </div>
-      <div className="grid grid-cols-3 gap-2">
-        <Field label={c.perWeek}>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={c.perWeek} hint={c.perWeekHint}>
           <Input type="number" min={0} max={84} placeholder={c.noCap} value={draft.week} disabled={!write} onChange={(e) => onEdit({ week: e.target.value })} data-field="per-week" />
         </Field>
-        <Field label={c.perDay}>
+        <Field label={c.perDay} hint={c.perDayHint}>
           <Input type="number" min={1} max={12} placeholder={c.noCap} value={draft.day} disabled={!write} onChange={(e) => onEdit({ day: e.target.value })} data-field="per-day" />
         </Field>
-        <Field label={c.inARow}>
+        <Field label={c.inARow} hint={c.inARowHint}>
           <Input type="number" min={1} max={12} placeholder={c.noCap} value={draft.run} disabled={!write} onChange={(e) => onEdit({ run: e.target.value })} data-field="in-a-row" />
         </Field>
       </div>

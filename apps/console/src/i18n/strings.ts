@@ -6079,6 +6079,12 @@ export interface Strings {
     perWeek: string;
     perDay: string;
     inARow: string;
+    /** One plain line under each box of a teacher's limits (S4-WEB-139). */
+    perWeekHint: string;
+    perDayHint: string;
+    inARowHint: string;
+    subjectsHint: string;
+    takesClassesHint: string;
     noCap: string;
     load: (planned: number, cap: number | null) => string;
     saveTeacher: string;
@@ -13173,9 +13179,14 @@ const en: Strings = {
     teachersTitle: 'Teachers',
     teachersLead: 'The subjects each teacher can take, and the most periods they may be given: a week, a day, and in a row without a free one. Leave a cap empty for none.',
     subjects: 'Can teach',
-    perWeek: 'A week',
-    perDay: 'A day',
-    inARow: 'In a row',
+    perWeek: 'Most periods a week',
+    perDay: 'Most periods a day',
+    inARow: 'Most periods in a row',
+    perWeekHint: 'The most periods this teacher teaches in a week. Leave empty for no limit.',
+    perDayHint: 'The most periods they teach in one day.',
+    inARowHint: 'The most periods back to back before a break.',
+    subjectsHint: 'Tap each subject this teacher can take.',
+    takesClassesHint: 'The classes they can be given. None picked means every class.',
     noCap: 'No cap',
     load: (planned, cap) => (cap === null ? `${planned} planned` : `${planned} of ${cap} planned`),
     saveTeacher: 'Save',
@@ -20363,9 +20374,14 @@ const hi: Strings = {
     teachersTitle: 'शिक्षक',
     teachersLead: 'हर शिक्षक कौन-से विषय ले सकता है, और अधिकतम कितने पीरियड: सप्ताह में, दिन में, और बिना खाली पीरियड के लगातार। खाली छोड़ें तो कोई सीमा नहीं।',
     subjects: 'पढ़ा सकते हैं',
-    perWeek: 'सप्ताह में',
-    perDay: 'दिन में',
-    inARow: 'लगातार',
+    perWeek: 'सप्ताह में अधिकतम पीरियड',
+    perDay: 'दिन में अधिकतम पीरियड',
+    inARow: 'लगातार अधिकतम पीरियड',
+    perWeekHint: 'यह शिक्षक एक सप्ताह में अधिक से अधिक कितने पीरियड पढ़ाएँ। कोई सीमा न हो तो खाली छोड़ें।',
+    perDayHint: 'एक दिन में अधिक से अधिक कितने पीरियड।',
+    inARowHint: 'बिना विराम के लगातार अधिक से अधिक कितने पीरियड।',
+    subjectsHint: 'यह शिक्षक जो विषय पढ़ा सकते हैं, उन पर टैप करें।',
+    takesClassesHint: 'जिन कक्षाओं में इन्हें पढ़ाने दिया जा सकता है। कोई न चुनें तो सभी कक्षाएँ।',
     noCap: 'कोई सीमा नहीं',
     load: (planned, cap) => (cap === null ? `${planned} योजना में` : `${cap} में से ${planned} योजना में`),
     saveTeacher: 'सहेजें',
@@ -27459,9 +27475,14 @@ const ta: TamilOf<Strings> = {
     teachersTitle: 'ஆசிரியர்கள்',
     teachersLead: 'ஒவ்வொரு ஆசிரியரும் எடுக்கக்கூடிய பாடங்கள், அவருக்குக் கொடுக்கக்கூடிய அதிகபட்ச பாடவேளைகள்: வாரத்துக்கு, நாளுக்கு, காலி பாடவேளை இல்லாமல் தொடர்ச்சியாக. வரம்பு வேண்டாமெனில் காலியாக விடவும்.',
     subjects: 'கற்பிக்கக்கூடியவை',
-    perWeek: 'வாரத்துக்கு',
-    perDay: 'நாளுக்கு',
-    inARow: 'தொடர்ச்சியாக',
+    perWeek: 'வாரத்துக்கு அதிகபட்ச பாடவேளைகள்',
+    perDay: 'நாளுக்கு அதிகபட்ச பாடவேளைகள்',
+    inARow: 'தொடர்ச்சியாக அதிகபட்ச பாடவேளைகள்',
+    perWeekHint: 'இந்த ஆசிரியர் ஒரு வாரத்தில் அதிகபட்சம் எத்தனை பாடவேளைகள் எடுக்கலாம். வரம்பு இல்லையெனில் காலியாக விடவும்.',
+    perDayHint: 'ஒரு நாளில் அதிகபட்சம் எத்தனை பாடவேளைகள்.',
+    inARowHint: 'இடைவேளை இல்லாமல் தொடர்ச்சியாக அதிகபட்சம் எத்தனை பாடவேளைகள்.',
+    subjectsHint: 'இந்த ஆசிரியர் எடுக்கக்கூடிய ஒவ்வொரு பாடத்தையும் தட்டவும்.',
+    takesClassesHint: 'இவருக்கு வழங்கக்கூடிய வகுப்புகள். எதுவும் தேர்ந்தெடுக்கவில்லை என்றால் எல்லா வகுப்புகளும்.',
     noCap: 'வரம்பு இல்லை',
     load: (planned, cap) => (cap === null ? `${planned} திட்டமிடப்பட்டது` : `${cap}-இல் ${planned} திட்டமிடப்பட்டது`),
     saveTeacher: 'சேமி',

@@ -8710,6 +8710,17 @@
         "S4-WEB-108"
       ],
       "notes": "Owner, 2026-12-22: Class 11 and 12 at KR School have Science, Commerce and Arts sections, each taking six of the class's thirteen subjects. The rail and the class panel added every subject's periods (95 of 42: too many) although no section takes more than 41. A class's week is now its busiest section's, each section counted with its own exceptions, and the panel names that section when sections differ; a class with no sections still adds up its subjects."
+    },
+    {
+      "id": "S4-WEB-139",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "A teacher's limits say what each box asks for, so nobody guesses what to enter",
+      "deps": [
+        "S4-WEB-51"
+      ],
+      "notes": "Owner, 2026-12-22: the teacher form in the timetable creator labelled its boxes 'A week', 'A day' and 'In a row', which left open whether to enter hours, classes or periods, and whether it was a target or a cap. The boxes now read 'Most periods a week', 'Most periods a day' and 'Most periods in a row', each with one plain line under it (empty means no limit), and 'Can teach' and 'Takes classes' each say what picking does. English, Hindi and Tamil."
     }
   ]
 }

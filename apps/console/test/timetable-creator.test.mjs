@@ -383,6 +383,11 @@ test('teachers: the staffing check, subjects and caps saved per teacher', async 
   assert.ok(m.q('[data-teacher="t-ops"]'), 'and are one click away');
 
   const rao = '[data-teacher="t-rao"]';
+  // Each box says what to enter: periods, as a most, empty for no limit (S4-WEB-139).
+  const card = m.q(`${rao}[data-part="teacher-editor"]`).textContent;
+  for (const words of ['Most periods a week', 'Most periods a day', 'Most periods in a row', 'Leave empty for no limit', 'back to back before a break', 'Tap each subject', 'None picked means every class']) {
+    assert.ok(card.includes(words), `the teacher card says "${words}"`);
+  }
   await click(m.q(`${rao} [data-subject="eng"]`));
   await type(m.q(`${rao} [data-field="per-week"]`), '20');
   await type(m.q(`${rao} [data-field="per-day"]`), '5');
