@@ -618,6 +618,19 @@ test('a signed capture marks the payment and credits the invoice', async () => {
   assert.equal(invoice.status, 'paid');
 });
 
+test('S4-API-136: a capture is given its receipt number, and the audit says which', async () => {
+  // Numbered by the same statement that marked it succeeded, from the campus's series.
+  const { rows } = await owner.query('SELECT receipt_no FROM payment WHERE id = $1', [id.payment]);
+  assert.match(rows[0].receipt_no, /^RCT-MAIN\/\d{4}\/00001$/);
+  const audit = await owner.query(
+    "SELECT summary, after FROM audit_event WHERE entity_id = $1 AND action = 'payment.captured'",
+    [id.payment],
+  );
+  assert.equal(audit.rows.length, 1);
+  assert.ok(audit.rows[0].summary.endsWith(`receipt ${rows[0].receipt_no}`), audit.rows[0].summary);
+  assert.equal(audit.rows[0].after.receiptNo, rows[0].receipt_no);
+});
+
 test('the same capture arriving again changes nothing', async () => {
   // Razorpay retries until it gets a 2xx. A replay must not be a second
   // anything, and the invoice must not be credited twice.
@@ -627,6 +640,9 @@ test('the same capture arriving again changes nothing', async () => {
 
   const invoice = await invoiceRow(id.invoice);
   assert.equal(Number(invoice.paid_paise), 250000);
+  // Nor a second receipt number.
+  const { rows } = await owner.query('SELECT receipt_no FROM payment WHERE id = $1', [id.payment]);
+  assert.match(rows[0].receipt_no, /\/00001$/);
 });
 
 test('a capture for the wrong amount credits nothing and is recorded', async () => {
@@ -722,6 +738,9 @@ test('reconciliation finds a capture whose webhook never arrived', async () => {
 
   assert.equal((await paymentRow(opened.body.paymentId)).status, 'succeeded');
   assert.equal(Number((await invoiceRow(invoiceId)).paid_paise), 150000);
+  // Found by reconciliation, numbered all the same.
+  const { rows } = await owner.query('SELECT receipt_no FROM payment WHERE id = $1', [opened.body.paymentId]);
+  assert.match(rows[0].receipt_no ?? '', /^RCT-MAIN\/\d{4}\/\d{5}$/);
 });
 
 test('reconciliation reports an amount mismatch rather than resolving it', async () => {

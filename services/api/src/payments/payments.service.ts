@@ -1160,15 +1160,20 @@ export class PaymentsService {
           }
         }
 
-        await client.query(
+        // A fee payment is given its receipt number by this same statement:
+        // the payment_receipt_number trigger (0316) numbers it from the
+        // campus's gapless series as it becomes succeeded.
+        const captured = await client.query<{ receipt_no: string | null }>(
           `UPDATE payment
               SET status = 'succeeded',
                   paid_at = now(),
                   method = $2,
                   provider_payload = coalesce(provider_payload, '{}'::jsonb) || $3::jsonb
-            WHERE id = $1`,
+            WHERE id = $1
+        RETURNING receipt_no`,
           [paymentId, methodOf(entity.method), JSON.stringify({ capture: entity })],
         );
+        const receiptNo = captured.rows[0]?.receipt_no ?? null;
 
         // Nothing here credits the invoice. A trigger recomputes its
         // totals from payments whose status is 'succeeded', so the line
@@ -1179,8 +1184,8 @@ export class PaymentsService {
           action: 'payment.captured',
           entityType: 'payment',
           entityId: paymentId,
-          summary: `${rupees(Number(entity.amount))} received`,
-          after: { razorpayId: entity.id, method: entity.method },
+          summary: `${rupees(Number(entity.amount))} received${receiptNo ? `, receipt ${receiptNo}` : ''}`,
+          after: { razorpayId: entity.id, method: entity.method, receiptNo },
         });
 
         /*

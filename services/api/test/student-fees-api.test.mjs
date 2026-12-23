@@ -407,7 +407,8 @@ test('a parent lists their own child’s receipts: money that arrived, and nothi
     status: 'succeeded',
     paidAt: '2026-09-20T10:15:00.000Z',
     reference: `order_${school.prefix}1`,
-    receiptNo: null,
+    // Paid online, numbered all the same (S4-API-136): the campus's series gave it one.
+    receiptNo: 'RCT-MAIN/2627/00001',
   });
 
   // At the counter: no aggregator reference, the school's own receipt number.
