@@ -55,6 +55,16 @@ type Missing = components['schemas']['UnavailablePanel'];
  * marked yet today. A dashboard with a card fewer looks finished, and one
  * with a zero is read as a fact.
  */
+/**
+ * Panels the owner has set aside for now, though the API still reports them.
+ *
+ * At-risk students is the risk model, S4-AI-03, which waits on DEC-06 (consent
+ * for children's data). The owner, 2026-12-23: take it off the dashboard and
+ * come back to it later. Remove the key here when S4-AI-03 ships; the tile
+ * then draws from the API's own Kpi again, with nothing else to change.
+ */
+export const SET_ASIDE: ReadonlySet<string> = new Set(['at_risk_students']);
+
 export function DashboardScreen({
   load = fetchSummary,
   approvals = defaultApprovals,
@@ -150,7 +160,7 @@ export function DashboardScreen({
               />
             ))}
             {/* What does not exist yet is drawn, with its reason: a dash, never a zero. */}
-            {data.unavailable.map((panel: Missing) => (
+            {data.unavailable.filter((panel: Missing) => !SET_ASIDE.has(panel.key)).map((panel: Missing) => (
               <KpiTile
                 key={panel.key}
                 label={panel.label}

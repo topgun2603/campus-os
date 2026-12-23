@@ -2330,7 +2330,8 @@
       "deps": [
         "S4-AI-01"
       ],
-      "blocked_by_decision": "DEC-06"
+      "blocked_by_decision": "DEC-06",
+      "notes": "The console dashboard hides the at-risk students tile until this ships (S4-WEB-155): remove at_risk_students from SET_ASIDE in apps/console/src/dash/DashboardScreen.tsx in the same commit."
     },
     {
       "id": "S4-AI-04",
@@ -9069,6 +9070,15 @@
         "S4-API-141"
       ],
       "notes": "Found checking S4-API-141 against the dev data, 2026-12-23. KR School numbers its children KR + the year admitted + a serial that never repeats across years (1,505 children, serials 1 to 1505 once each over 2010-2023). S4-API-141 read the last eight digits as one number and suggested KR20231472, one past the highest 2023 number read whole - a 2023 number for a child admitted in 2026, and a serial that was not the next. A number whose trailing digits are a 19xx/20xx year then a serial (run together, at least three serial digits, so ADM-2015 is still a plain serial; or with a separator, as ADM-2026-0042) now takes this year at the school; the serial is one past the highest of any year, unless the school's own numbers show it restarting each year (one serial under two years), in which case one past this year's highest, or 1. KR School's next is KR20261506. readShape and following are pure and unit-tested (test/admission-number.test.mjs); the API test proves it end to end through enrolment."
+    },
+    {
+      "id": "S4-WEB-155",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The dashboard sets the at-risk students tile aside until the risk model (S4-AI-03) ships",
+      "deps": [],
+      "notes": "Owner, 2026-12-23: the at-risk AI tile showed \"Not built yet\" on every school dashboard; hide it and take the risk model later. The API still reports the panel as unavailable; the console filters it through SET_ASIDE in DashboardScreen.tsx. Other missing panels still say why. S4-AI-03 removes the key when it ships."
     }
   ]
 }

@@ -211,14 +211,15 @@ test('staff on leave wears a calendar-off, not the people icon', async () => {
 });
 
 test('every KPI has its own face', async () => {
-  // Six real tiles and one missing, seven different icons. By position this
-  // was the same people icon on every real tile.
+  // Six real tiles, six different icons (the one missing tile, at-risk
+  // students, is set aside until S4-AI-03). By position this was the same
+  // people icon on every real tile.
   const { container, unmount } = await mount();
   const icons = [...container.querySelectorAll('article')]
     .map((a) => a.querySelector('svg')?.getAttribute('class') ?? '')
     .filter(Boolean);
-  assert.equal(icons.length, 7);
-  assert.equal(new Set(icons).size, 7);
+  assert.equal(icons.length, 6);
+  assert.equal(new Set(icons).size, 6);
   await unmount();
 });
 
@@ -383,4 +384,23 @@ test('Hindi has every recent-activity sentence', () => {
     assert.ok(hi.dash[key] && hi.dash[key] !== t.dash[key], key);
   }
   assert.ok(hi.dash.notMarkedToday('4 Sep').includes('4 Sep'));
+});
+
+test('S4-WEB-155: the at-risk tile is set aside until S4-AI-03, and the other missing panels still say why', async () => {
+  const { SET_ASIDE } = await import('../dist-test/dash/DashboardScreen.js');
+  assert.deepEqual([...SET_ASIDE], ['at_risk_students']);
+  const load = async () =>
+    summary({
+      unavailable: [
+        ...summary().unavailable,
+        { key: 'library_loans', label: 'Library loans', reason: 'no_data_yet', item: 'S9-API-99' },
+      ],
+    });
+  const { container, unmount } = await mount({ load });
+  assert.equal(tile(container, 'At-risk students'), undefined, 'the at-risk tile is not drawn');
+  assert.ok(!/S4-AI-03/.test(container.textContent));
+  const other = tile(container, 'Library loans');
+  assert.ok(other, 'another missing panel is still drawn');
+  assert.match(other.textContent, /Not built yet — S9-API-99/);
+  await unmount();
 });
