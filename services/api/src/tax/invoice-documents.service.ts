@@ -9,6 +9,8 @@ import {
   documentKind,
   paperFilename,
   renderPapers,
+  renderReceipt,
+  type ReceiptPaper,
   type InvoicePaper,
   type PaperCopies,
   type PaperLanguage,
@@ -86,6 +88,86 @@ export class InvoiceDocumentsService {
     });
     const name = `bills-${admissionNo}-${academicYear}`;
     return this.make(papers, language, format, copies, paperFilename(name, format), name);
+  }
+
+  /**
+   * A fee receipt for one payment (S4-API-133). Only money that arrived and
+   * was given a receipt number is a receipt: a failed, pending or unnumbered
+   * payment is not found. What the bill still owes counts this payment and
+   * every one before it, not those after, so a receipt reprinted next year
+   * says what it said the day it was handed over.
+   */
+  async receipt(
+    tenantId: string,
+    paymentId: string,
+    language: PaperLanguage,
+    format: 'html' | 'pdf',
+    copies: PaperCopies = 'one',
+  ): Promise<RenderedDocument> {
+    const receipt = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<ReceiptRow>(
+        `SELECT p.receipt_no, (coalesce(p.paid_at, p.created_at) AT TIME ZONE 'Asia/Kolkata')::date::text AS paid_on,
+                p.method, p.amount_paise, p.status, coalesce(p.transfer_ref, p.provider_ref) AS reference,
+                i.number AS invoice_number, i.academic_year, i.instalment_no, i.net_paise, fs.instalments,
+                i.supplier_gstin,
+                t.name AS school_name, b.name AS campus_name, b.address AS campus_address,
+                coalesce(b.board, t.board) AS board,
+                st.full_name AS pupil_name, st.admission_no, st.emergency_contact_name,
+                c.name AS class_name, sec.name AS section_name,
+                (SELECT coalesce(sum(q.amount_paise), 0) FROM payment q
+                  WHERE q.invoice_id = p.invoice_id AND q.status = 'succeeded'
+                    AND (coalesce(q.paid_at, q.created_at), q.id) <= (coalesce(p.paid_at, p.created_at), p.id))::text AS paid_so_far
+           FROM payment p
+           JOIN invoice i ON i.id = p.invoice_id
+           JOIN tenant t ON t.id = p.tenant_id
+           JOIN branch b ON b.id = i.branch_id
+           JOIN student st ON st.id = i.student_id
+           LEFT JOIN section sec ON sec.id = st.section_id
+           LEFT JOIN class c ON c.id = sec.class_id
+           LEFT JOIN fee_structure fs ON fs.id = i.structure_id
+          WHERE p.id = $1 AND p.receipt_no IS NOT NULL AND p.status IN ('succeeded', 'refunded')`,
+        [paymentId],
+      );
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No such receipt.');
+      const net = Number(row.net_paise);
+      const paper: ReceiptPaper = {
+        receiptNo: row.receipt_no,
+        paidOn: row.paid_on,
+        schoolName: row.school_name,
+        campusName: row.campus_name,
+        campusAddress: row.campus_address,
+        board: row.board,
+        supplierGstin: row.supplier_gstin,
+        pupilName: row.pupil_name,
+        admissionNo: row.admission_no,
+        className: row.class_name ? `${row.class_name}${row.section_name ? ` - ${row.section_name}` : ''}` : null,
+        receivedFrom: row.emergency_contact_name,
+        invoiceNumber: row.invoice_number,
+        academicYear: row.academic_year,
+        instalmentNo: row.instalment_no,
+        instalments: row.instalments,
+        method: row.method,
+        reference: row.reference,
+        amountPaise: Number(row.amount_paise),
+        billTotalPaise: net,
+        balanceAfterPaise: Math.max(0, net - Number(row.paid_so_far)),
+        refunded: row.status === 'refunded',
+      };
+      return paper;
+    });
+    const html = renderReceipt(receipt, language, copies);
+    const filename = paperFilename(receipt.receiptNo, format);
+    if (format === 'pdf') {
+      return this.renderer.htmlToPdf(
+        html,
+        filename,
+        'This deployment prints receipts as HTML. PDF needs the render service, which runs ' +
+          'Chromium in its own container - see S2-API-04 in the backlog. The HTML is the ' +
+          'same document and prints from any browser.',
+      );
+    }
+    return { contentType: 'text/html; charset=utf-8', body: Buffer.from(html, 'utf8'), filename };
   }
 
   /** One fee bill as the page draws it, or null for a draft or nothing. */
@@ -359,4 +441,29 @@ interface OrderRow {
   school_name: string;
   campus_name: string;
   buyer_name: string | null;
+}
+
+interface ReceiptRow {
+  receipt_no: string;
+  paid_on: string;
+  method: string;
+  amount_paise: string;
+  status: string;
+  reference: string | null;
+  invoice_number: string;
+  academic_year: string;
+  instalment_no: number;
+  net_paise: string;
+  instalments: number | null;
+  supplier_gstin: string | null;
+  school_name: string;
+  campus_name: string;
+  campus_address: string | null;
+  board: string | null;
+  pupil_name: string;
+  admission_no: string | null;
+  emergency_contact_name: string | null;
+  class_name: string | null;
+  section_name: string | null;
+  paid_so_far: string;
 }

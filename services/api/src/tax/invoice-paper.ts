@@ -609,26 +609,8 @@ function renderSheet(paper: InvoicePaper, language: PaperLanguage, copyLabel: st
   </section>`;
 }
 
-/**
- * The page, or pages: each bill once, or once for the family and once for
- * the office. A bill per sheet, so a pupil's year or a pair of copies never
- * runs one bill across a page break.
- */
-export function renderPapers(papers: InvoicePaper[], language: PaperLanguage, copies: PaperCopies = 'one', title?: string): string {
-  const b = BILL_LABELS[language];
-  const labels: (string | null)[] =
-    copies === 'both' ? [b.parentCopy, b.schoolCopy]
-    : copies === 'parent' ? [b.parentCopy]
-    : copies === 'school' ? [b.schoolCopy]
-    : [null];
-  const sheets = papers.flatMap((p) => labels.map((label) => renderSheet(p, language, label))).join('\n');
-  return `<!doctype html>
-<html lang="${language}">
-<head>
-<meta charset="utf-8">
-<title>${escapeHtml(title ?? papers[0]?.number ?? '')}</title>
-<style>
-  @page { size: A4; margin: 14mm; }
+/** The print styles every sheet shares: a fee bill and a receipt look like one school's paper. */
+const PAGE_STYLE = `  @page { size: A4; margin: 14mm; }
   body { font-family: 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Nirmala UI', Mangal, Latha, 'Segoe UI', Arial, sans-serif;
          color: #14181f; margin: 0; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .sheet { position: relative; }
@@ -658,6 +640,8 @@ export function renderPapers(papers: InvoicePaper[], language: PaperLanguage, co
   .pay { margin: 5mm 0 0; padding: 2.5mm 3mm; background: #f1f3f6; border-radius: 2mm; }
   .sign { display: flex; justify-content: flex-end; margin-top: 16mm; }
   .sign span { border-top: 1px solid #14181f; padding-top: 1.5mm; min-width: 55mm; text-align: center; font-size: 9.5pt; }
+  .said { font-size: 11.5pt; margin: 2mm 0 4mm; }
+  .receipt table th { text-align: left; font-weight: normal; color: #4a5160; width: 45%; }
   .foot { margin-top: 8mm; color: #4a5160; font-size: 9pt; }
   .stamp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
            font-size: 56pt; color: rgba(192,55,44,.25); transform: rotate(-24deg);
@@ -665,7 +649,17 @@ export function renderPapers(papers: InvoicePaper[], language: PaperLanguage, co
   .stamp.paid { color: rgba(30,130,76,.18); }
   .stamp.part { color: rgba(176,120,20,.2); }
   .stamp.late { color: rgba(192,55,44,.2); }
-</style>
+`;
+
+/** A whole document around some sheets. */
+function page(language: PaperLanguage, title: string, sheets: string): string {
+  return `<!doctype html>
+<html lang="${language}">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(title)}</title>
+<style>
+${PAGE_STYLE}</style>
 </head>
 <body>
 ${sheets}
@@ -673,7 +667,185 @@ ${sheets}
 </html>`;
 }
 
+/**
+ * The page, or pages: each bill once, or once for the family and once for
+ * the office. A bill per sheet, so a pupil's year or a pair of copies never
+ * runs one bill across a page break.
+ */
+export function renderPapers(papers: InvoicePaper[], language: PaperLanguage, copies: PaperCopies = 'one', title?: string): string {
+  const b = BILL_LABELS[language];
+  const labels: (string | null)[] =
+    copies === 'both' ? [b.parentCopy, b.schoolCopy]
+    : copies === 'parent' ? [b.parentCopy]
+    : copies === 'school' ? [b.schoolCopy]
+    : [null];
+  const sheets = papers.flatMap((p) => labels.map((label) => renderSheet(p, language, label))).join('\n');
+  return page(language, title ?? papers[0]?.number ?? '', sheets);
+}
+
 /** One bill, one copy: the page every caller had before copies existed. */
 export function renderPaper(paper: InvoicePaper, language: PaperLanguage): string {
   return renderPapers([paper], language, 'one');
+}
+
+/**
+ * A fee receipt (S4-API-133): what a family is handed for money paid. Not a
+ * tax document - the bill it was paid against is that - so it carries no tax
+ * particulars, only what came in, against which bill, and what is left.
+ */
+export interface ReceiptPaper {
+  receiptNo: string;
+  paidOn: string;
+  schoolName: string;
+  campusName: string;
+  campusAddress: string | null;
+  board: string | null;
+  supplierGstin: string | null;
+  pupilName: string;
+  admissionNo: string | null;
+  className: string | null;
+  receivedFrom: string | null;
+  invoiceNumber: string;
+  academicYear: string;
+  instalmentNo: number;
+  instalments: number | null;
+  method: string;
+  /** A cheque number, UPI or gateway reference, when there is one. */
+  reference: string | null;
+  amountPaise: number;
+  /** What the bill came to, and what it still owes with this payment counted. */
+  billTotalPaise: number;
+  balanceAfterPaise: number;
+  /** A refunded payment still prints, and says so across the page. */
+  refunded: boolean;
+}
+
+interface ReceiptLabels {
+  title: string;
+  receiptNo: string;
+  date: string;
+  pupil: string;
+  receivedFrom: string;
+  received: (amount: string) => string;
+  against: string;
+  method: string;
+  reference: string;
+  amount: string;
+  billTotal: string;
+  balanceAfter: string;
+  settled: string;
+  receivedBy: string;
+  thanks: string;
+}
+
+const RECEIPT_LABELS: Record<PaperLanguage, ReceiptLabels> = {
+  en: {
+    title: 'Fee Receipt',
+    receiptNo: 'Receipt no.',
+    date: 'Date',
+    pupil: 'Pupil',
+    receivedFrom: 'Received from',
+    received: (a) => `Received with thanks the sum of ${a}`,
+    against: 'Against bill',
+    method: 'Paid by',
+    reference: 'Reference',
+    amount: 'Amount received',
+    billTotal: 'Bill total',
+    balanceAfter: 'Still owed on this bill',
+    settled: 'This bill is now paid in full.',
+    receivedBy: 'Received by',
+    thanks: 'Please keep this receipt. A cheque is subject to realisation.',
+  },
+  ta: {
+    title: 'கட்டண ரசீது',
+    receiptNo: 'ரசீது எண்',
+    date: 'தேதி',
+    pupil: 'மாணவர்',
+    receivedFrom: 'பெறப்பட்டது',
+    received: (a) => `${a} நன்றியுடன் பெறப்பட்டது`,
+    against: 'பட்டியல் எண்',
+    method: 'செலுத்திய முறை',
+    reference: 'குறிப்பு எண்',
+    amount: 'பெற்ற தொகை',
+    billTotal: 'பட்டியல் மொத்தம்',
+    balanceAfter: 'இந்தப் பட்டியலில் மீதி',
+    settled: 'இந்தப் பட்டியல் முழுமையாகச் செலுத்தப்பட்டது.',
+    receivedBy: 'பெற்றவர்',
+    thanks: 'இந்த ரசீதை வைத்திருக்கவும். காசோலை வங்கியில் வரவான பின்பே செல்லும்.',
+  },
+  hi: {
+    title: 'शुल्क रसीद',
+    receiptNo: 'रसीद संख्या',
+    date: 'दिनांक',
+    pupil: 'विद्यार्थी',
+    receivedFrom: 'प्राप्त किया',
+    received: (a) => `${a} की राशि धन्यवाद सहित प्राप्त हुई`,
+    against: 'बिल संख्या',
+    method: 'भुगतान का तरीका',
+    reference: 'संदर्भ',
+    amount: 'प्राप्त राशि',
+    billTotal: 'बिल की कुल राशि',
+    balanceAfter: 'इस बिल पर शेष',
+    settled: 'इस बिल का पूरा भुगतान हो गया है।',
+    receivedBy: 'प्राप्तकर्ता',
+    thanks: 'कृपया यह रसीद संभाल कर रखें। चेक बैंक में जमा होने के बाद ही मान्य है।',
+  },
+};
+
+function renderReceiptSheet(r: ReceiptPaper, language: PaperLanguage, copyLabel: string | null): string {
+  const t = RECEIPT_LABELS[language];
+  const b = BILL_LABELS[language];
+  const base = LABELS[language];
+  const e = escapeHtml;
+  const money = (paise: number) => `&#8377; ${formatRupees(paise)}`;
+  const heading = [r.campusName, r.campusAddress].filter(Boolean).map((x) => e(x ?? '')).join(' · ');
+  return `<section class="sheet receipt">
+    ${r.refunded ? `<div class="stamp">${base.refundedStamp}</div>` : ''}
+    ${copyLabel ? `<div class="copy">${e(copyLabel)}</div>` : ''}
+    <h1>${e(r.schoolName)}</h1>
+    <div class="campus">${heading}${r.board ? ` · ${b.board}: ${e(r.board.toUpperCase())}` : ''}${r.supplierGstin ? ` · ${base.gstin}: ${e(r.supplierGstin)}` : ''}</div>
+    <h2>${t.title}</h2>
+    <div class="meta">
+      <dl>
+        <dt>${t.receiptNo}</dt><dd>${e(r.receiptNo)}</dd>
+        <dt>${t.date}</dt><dd>${e(formatDate(r.paidOn))}</dd>
+      </dl>
+      <dl>
+        <dt>${t.pupil}</dt><dd>${e(r.pupilName)}</dd>
+        ${r.admissionNo ? `<dt>${b.admissionNo}</dt><dd>${e(r.admissionNo)}</dd>` : ''}
+        ${r.className ? `<dt>${b.className}</dt><dd>${e(r.className)}</dd>` : ''}
+      </dl>
+      <dl>
+        ${r.receivedFrom ? `<dt>${t.receivedFrom}</dt><dd>${e(r.receivedFrom)}</dd>` : ''}
+        <dt>${t.against}</dt><dd>${e(r.invoiceNumber)}</dd>
+        <dt>${b.academicYear}</dt><dd>${e(r.academicYear)} · ${e(b.term(r.instalmentNo, r.instalments))}</dd>
+      </dl>
+    </div>
+    <p class="said">${e(t.received(rupeesInWords(r.amountPaise)))}.</p>
+    <table>
+      <tbody>
+        <tr><th>${t.method}</th><td>${e(b.methods[r.method] ?? r.method)}</td></tr>
+        ${r.reference ? `<tr><th>${t.reference}</th><td>${e(r.reference)}</td></tr>` : ''}
+        <tr><th>${t.billTotal}</th><td class="n">${money(r.billTotalPaise)}</td></tr>
+      </tbody>
+      <tfoot>
+        <tr class="total"><th>${t.amount}</th><td class="n">${money(r.amountPaise)}</td></tr>
+        <tr class="due"><th>${t.balanceAfter}</th><td class="n">${money(r.balanceAfterPaise)}</td></tr>
+      </tfoot>
+    </table>
+    ${r.balanceAfterPaise === 0 && !r.refunded ? `<p class="pay">${t.settled}</p>` : ''}
+    <div class="sign"><span>${t.receivedBy}</span></div>
+    <div class="foot">${t.thanks} ${base.footer}</div>
+  </section>`;
+}
+
+/** One receipt, once or as the parent's and the school's copies. */
+export function renderReceipt(receipt: ReceiptPaper, language: PaperLanguage, copies: PaperCopies = 'one'): string {
+  const b = BILL_LABELS[language];
+  const labels: (string | null)[] =
+    copies === 'both' ? [b.parentCopy, b.schoolCopy]
+    : copies === 'parent' ? [b.parentCopy]
+    : copies === 'school' ? [b.schoolCopy]
+    : [null];
+  return page(language, receipt.receiptNo, labels.map((l) => renderReceiptSheet(receipt, language, l)).join('\n'));
 }

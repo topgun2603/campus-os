@@ -120,6 +120,38 @@ export class InvoiceDocumentsController {
     send(response, doc);
   }
 
+  @Get('finance/payments/:paymentId/receipt')
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'R',
+    row: { kind: 'payment', from: 'params', key: 'paymentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiProduces('text/html', 'application/pdf')
+  @ApiOperation({
+    operationId: 'renderFeeReceipt',
+    summary: 'A fee receipt for one payment, printable',
+    description:
+      'What a family is handed for money paid (S4-API-133): the receipt number and date, the pupil, ' +
+      'the bill it was paid against, the amount in figures and words, how it was paid, and what the ' +
+      'bill still owed after it. Only a payment that succeeded, or was later refunded, and carries a ' +
+      'receipt number is a receipt. The reach is the payment’s, as for reading it.',
+  })
+  @ApiOkResponse({ description: 'The document.' })
+  @ApiNotImplementedResponse({ description: 'PDF rendering is not available in this deployment.' })
+  @ApiNotFoundResponse({ description: 'No such receipt: no payment, or one that failed, is pending, or has no number.' })
+  @ApiForbiddenResponse({ description: 'No read access to invoicing and payments, or the payment is out of reach.' })
+  async feeReceipt(
+    @Param('paymentId', ParseUUIDPipe) paymentId: string,
+    @Query() query: FeeBillDocumentQuery,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const { tenantId } = who(request);
+    const doc = await this.documents.receipt(tenantId, paymentId, query.lang ?? 'en', query.format ?? 'html', query.copies ?? 'one');
+    send(response, doc);
+  }
+
   @Get('learning/purchases/:id/document')
   @RequirePermission({ module: 'course_purchases', level: 'R' })
   @ApiBearerAuth('tenant-jwt')

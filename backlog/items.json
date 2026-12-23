@@ -8930,6 +8930,17 @@
       "title": "The printed fee bill says all a school's bill says, and a pupil's year of bills prints as one document",
       "deps": [],
       "notes": "Owner, 2026-12-23: 'add a print bill with all possible features for print'. The bill from GET /v1/finance/invoices/:id/document named the pupil and admission number and showed concessions as one line. It now also carries the campus address and board; the class and section, roll number and parent's name and phone; which term of how many and the academic year; each concession by its scheme; the payments received against it with receipt number, date and method, a returned cheque marked as such; the amount and the balance in words; a PAID, PART PAID or OVERDUE stamp; how and by when to pay; and an authorised signatory line. ?copies=parent|school|both prints labelled copies, both on separate pages. GET /v1/finance/students/:studentId/bills/document?academicYear= prints every bill of a pupil's year in one document, a page each, under the same reach rule as one bill."
+    },
+    {
+      "id": "S4-API-133",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A fee receipt prints for each payment received",
+      "deps": [
+        "S4-API-132"
+      ],
+      "notes": "Owner, 2026-12-23, 'add a print bill with all possible features for print'. A family is handed a receipt for money paid, not the bill again. GET /v1/finance/payments/:paymentId/receipt prints one: the school and campus, the receipt number and date, the pupil, their class and admission number, received from, the bill it was paid against and which instalment, the amount and the amount in words, how it was paid with its reference, what the bill still owes after it, and a received-by signature line. English, Tamil or Hindi, and one copy or the parent's and the school's. Only a payment that succeeded and carries a receipt number is a receipt; anything else is not found. The reach is the payment's, as for reading it."
     }
   ]
 }

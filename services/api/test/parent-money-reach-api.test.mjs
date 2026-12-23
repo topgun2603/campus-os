@@ -654,6 +654,20 @@ const PROBES = {
     assert.match(own.text, /PM-ASHA-1/);
     assertNothingForeign('their own child’s year of bills', own);
   },
+  'GET /v1/finance/payments/{paymentId}/receipt': async (as) => {
+    // Another family's receipt, and a payment that does not exist: refused at
+    // the route, with nothing of it in the answer (S4-API-133).
+    for (const id of [school.vikram.payment, randomUUID()]) {
+      const r = await call(as, 'GET', `/v1/finance/payments/${id}/receipt?copies=both`);
+      refused(`the receipt for ${id}`, r);
+      assertNothingForeign(`the receipt for ${id}`, r);
+    }
+    // Their own child's receipt prints.
+    const own = await call(as, 'GET', `/v1/finance/payments/${school.asha.payment}/receipt`);
+    assert.equal(own.status, 200, own.text);
+    assert.match(own.text, /PM-ASHA-1/);
+    assertNothingForeign('their own child’s receipt', own);
+  },
   'GET /v1/learning/purchases/{id}/document': async (as) => {
     // Another family's course invoice exists and is paid; a parent who did not
     // buy it is told it is not found, and sees none of it.

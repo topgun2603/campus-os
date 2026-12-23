@@ -708,3 +708,60 @@ test('a year with no bills is not found, a bad year is refused, and another scho
   assert.ok([403, 404].includes(rivalPupil.status), `${rivalPupil.status}`);
   assert.doesNotMatch(rivalPupil.text, /Asha Menon|FE\/2026/);
 });
+
+// ---------------------------------------------------------- S4-API-133
+
+const receiptOf = async (receiptNo) =>
+  (await owner.query('SELECT id FROM payment WHERE receipt_no = $1', [receiptNo])).rows[0].id;
+const receiptDoc = (who, id, query = '') => fetchDoc(who, `/v1/finance/payments/${id}/receipt${query}`);
+
+test('a receipt says what came in, against which bill, in words, and what the bill still owes', async () => {
+  const id = await receiptOf('RCT/2627/00007');
+  const r = await receiptDoc('accounts', id);
+  assert.equal(r.status, 200, r.text);
+  assert.match(r.headers.get('content-disposition'), /filename="RCT-2627-00007\.html"/);
+  assert.match(r.text, /<h2>Fee Receipt<\/h2>/);
+  assert.match(r.text, /RCT\/2627\/00007/);
+  assert.match(r.text, /12\/06\/2026/);
+  assert.match(r.text, /Asha Menon/);
+  assert.match(r.text, /Against bill<\/dt><dd>FE\/2026\/001/);
+  assert.match(r.text, /Received with thanks the sum of Rupees Five Thousand Only/);
+  assert.match(r.text, /Paid by<\/th><td>Cash/);
+  // Rs 14,000 owed, the returned cheque not counted, Rs 5,000 in: Rs 9,000 left.
+  assert.match(r.text, /Still owed on this bill<\/th><td class="n">&#8377; 9,000\.00/);
+  assert.match(r.text, /Received by/);
+  const both = await receiptDoc('accounts', id, '?copies=both&lang=hi');
+  assert.equal(both.text.match(/<section class="sheet receipt">/g).length, 2);
+  assert.match(both.text, /शुल्क रसीद/);
+});
+
+test('a returned cheque, a payment with no number, or no payment at all is not a receipt', async () => {
+  const returned = (await owner.query("SELECT id FROM payment WHERE invoice_id = $1 AND status = 'failed'", [school.inv.tuition])).rows[0].id;
+  assert.equal((await receiptDoc('accounts', returned)).status, 404);
+  // An id that names nothing is refused at the guard, the same answer as one out of reach.
+  assert.equal((await receiptDoc('accounts', NO_SUCH)).status, 403);
+  // Another school's principal cannot read this school's receipt.
+  const rival = await receiptDoc('rival', await receiptOf('RCT/2627/00007'));
+  assert.ok([403, 404].includes(rival.status), `${rival.status}`);
+  assert.doesNotMatch(rival.text, /Asha Menon|RCT\/2627/);
+});
+
+test('the receipt that settles a bill says so, and the balance counts no later payment', async () => {
+  // Rs 9,000 more pays FE/2026/001 off.
+  await owner.query(
+    `INSERT INTO payment (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
+                          provider, provider_ref, transfer_account_ref, receipt_no, paid_at, idempotency_key)
+     VALUES ($1, $2, $3, 900000, 'upi', 'succeeded', 'held', 'acme-pay', 'pay_ABC123', 'acc_test', 'RCT/2627/00011',
+             DATE '2026-07-02' + time '18:05', $4)`,
+    [school.tenantId, school.branchId, school.inv.tuition, randomUUID()],
+  );
+  const last = await receiptDoc('accounts', await receiptOf('RCT/2627/00011'));
+  assert.match(last.text, /Reference<\/th><td>pay_ABC123/);
+  assert.match(last.text, /Still owed on this bill<\/th><td class="n">&#8377; 0\.00/);
+  assert.match(last.text, /This bill is now paid in full\./);
+  // The earlier receipt still says Rs 9,000 was left after it.
+  const earlier = await receiptDoc('accounts', await receiptOf('RCT/2627/00007'));
+  assert.match(earlier.text, /Still owed on this bill<\/th><td class="n">&#8377; 9,000\.00/);
+  // And the bill is now stamped paid.
+  assert.match((await feeDoc('accounts', school.inv.tuition)).text, /class="stamp paid">PAID</);
+});
