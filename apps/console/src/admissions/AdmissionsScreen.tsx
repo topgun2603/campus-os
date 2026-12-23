@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Plus, Search, UserCheck, Users, X } from 'lucide-react';
+import { ArrowRight, Plus, Search, UserCheck, Users } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { Badge, Button, Input, SectionLabel, Textarea } from '../ui/index.js';
 import { GettingStarted, StageTile } from './AdmissionsParts.js';
@@ -16,6 +16,7 @@ import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { AdmissionsError, AdmissionsWriteError } from './admissions.source.js';
 import { EnrolForm, type Places, type Suggested } from './EnrolForm.js';
+import { FormDialog } from '../ui/form-dialog.js';
 import type {
   AdmissionsSource,
   AllowedMove,
@@ -395,10 +396,11 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
       </div>
 
       {/*
-        The detail sits beside the list rather than on a page of its own.
-        Moving a child along is a decision taken while looking at the queue -
-        the same argument the approvals queue makes - and a round trip through
-        a detail route loses the reader's place.
+        The detail opens over the list, in a dialog (S4-WEB-153), rather than
+        on a page of its own. Moving a child along is a decision taken while
+        looking at the queue, and a round trip through a detail route loses
+        the reader's place. It was a panel drawn below the page, which on a
+        long list opened out of sight (owner, 2026-11-12 and 2026-12-23).
       */}
       <Detail
         id={selected}
@@ -673,32 +675,47 @@ function Detail({
     };
   }, [id, source]);
 
-  if (!id) {
-    return (
-      <aside className={cn(PANEL, 'border-dashed text-muted-foreground')}>
-        {/* Not a blank column. A panel with nothing in it reads as a panel
-            that failed to load; this says what fills it. */}
-        <p className="m-0 text-body font-medium">{t.admissions.pickSomebody}</p>
-      </aside>
-    );
-  }
+  // Nobody chosen: no dialog. The list says what a click on a row does.
+  if (!id) return null;
+
+  /** The dialog: header, a body that scrolls inside, a fixed footer with Close. */
+  const shell = (title: string, reference: string | undefined, body: React.ReactNode) => (
+    <FormDialog
+      open
+      onClose={onClose}
+      name="applicant"
+      title={title}
+      description={reference ? <span className={CODE}>{reference}</span> : undefined}
+      width={820}
+      footer={
+        <>
+          <span />
+          <Button variant="outline" onClick={onClose} data-action="close">
+            {t.admissions.close}
+          </Button>
+        </>
+      }
+    >
+      <div className={PANEL} aria-label={t.admissions.detailLabel}>
+        {body}
+      </div>
+    </FormDialog>
+  );
 
   if (failure !== null) {
-    return (
-      <aside className={PANEL}>
-        <p className="m-0 text-body font-medium">{t.admissions.detailFailed}</p>
-      </aside>
-    );
+    return shell(t.admissions.detailLabel, undefined, <p className="m-0 text-body font-medium">{t.admissions.detailFailed}</p>);
   }
 
   if (!detail) {
-    return (
-      <aside className={PANEL}>
+    return shell(
+      t.admissions.detailLabel,
+      undefined,
+      <>
         <Skeleton width="60%" height={18} />
         <Skeleton width="40%" />
         <Skeleton width="80%" />
         <Skeleton width="70%" />
-      </aside>
+      </>,
     );
   }
 
@@ -735,18 +752,10 @@ function Detail({
       });
   };
 
-  return (
-    <aside className={PANEL} aria-label={t.admissions.detailLabel}>
-      <header className="flex items-start justify-between gap-[var(--cos-space-tight)]">
-        <div>
-          <h2 className="m-0 text-card-title font-bold tracking-card-title">{detail.fullName}</h2>
-          <p className={cn(CODE, 'mt-0.5 mb-0')}>{detail.reference}</p>
-        </div>
-        <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={onClose}>
-          <span className="sr-only">{t.admissions.close}</span>
-          <X aria-hidden="true" />
-        </Button>
-      </header>
+  return shell(
+    detail.fullName,
+    detail.reference,
+    <>
 
       <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-[var(--cos-space-tight)]">
         <Fact label={t.admissions.seeking} value={detail.seekingClass ?? t.admissions.noClassNamed} />
@@ -851,21 +860,12 @@ function Detail({
           onClose={() => setEnrolling(false)}
         />
       ) : null}
-    </aside>
+    </>,
   );
 }
 
-/**
- * The detail column.
- *
- * Sticky, so it stays in view while somebody scrolls a long list - the
- * decision is taken against the row they are looking at - and static again
- * under a laptop's width, where it no longer sits beside anything.
- */
-const PANEL =
-  'sticky top-[var(--cos-space-base)] flex flex-col gap-[var(--cos-space-base)] ' +
-  'rounded-card border border-border bg-card p-[var(--cos-space-loose)] ' +
-  'max-[1000px]:static';
+/** The detail's body inside the dialog: the dialog draws the card, this only spaces it. */
+const PANEL = 'flex flex-col gap-[var(--cos-space-base)]';
 
 /** A reference or a telephone number: codes, so mono, and quiet. */
 const CODE = 'font-mono text-meta font-medium text-[var(--cos-color-text-faint)]';

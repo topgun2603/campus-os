@@ -575,3 +575,13 @@ test('every language says the new words', () => {
     }
   }
 });
+
+test('S4-WEB-153: the applicant opens in a dialog, never as a panel drawn below the page', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/admissions/AdmissionsScreen.tsx', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const detail = src.slice(src.indexOf('function Detail('), src.indexOf('export function MovePanel('));
+  assert.match(detail, /<FormDialog[\s\S]*?name="applicant"/, 'the detail is a FormDialog');
+  assert.ok(!/<aside\b/.test(detail), 'no aside left on the page');
+  assert.ok(!/sticky/.test(src), 'no sticky column waiting below the list');
+  assert.match(detail, /if \(!id\) return null;/, 'nobody chosen, no dialog');
+});
