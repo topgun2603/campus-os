@@ -14,6 +14,7 @@ import { MandatesController } from './mandates.controller';
 import { MandatesService } from './mandates.service';
 import { PaymentsController, PaymentWebhookController } from './payments.controller';
 import { PaymentsService } from './payments.service';
+import { CounterPaymentsService } from './counter-payments.service';
 import { Razorpay } from './razorpay';
 import { PayoutProposalsService } from './payout-proposals.service';
 import { SettlementsController } from './settlements.controller';
@@ -30,6 +31,7 @@ import { SettlementsService } from './settlements.service';
   providers: [
     CommissionInvoicesService,
     PaymentsService,
+    CounterPaymentsService,
     MandatesService,
     SettlementsService,
     PayoutProposalsService,
@@ -41,6 +43,7 @@ import { SettlementsService } from './settlements.service';
   ],
   exports: [
     PaymentsService,
+    CounterPaymentsService,
     MandatesService,
     SettlementsService,
     PayoutProposalsService,

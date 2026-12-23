@@ -276,8 +276,12 @@ export class FinanceService {
      * gateway keeps the default escrow state, 'held', and counting it would show
      * money in escrow that nobody ever paid (S4-API-131). A refund did move, so
      * it stays.
+     *
+     * And only money that went through the aggregator. Cash, a cheque or a
+     * transfer taken at the counter (S3-API-60) was never in escrow and is
+     * never in a settlement batch: it is in collection, not here.
      */
-    const moved = `${branch ? `${branch} AND` : ' WHERE'} p.status IN ('succeeded', 'refunded')`;
+    const moved = `${branch ? `${branch} AND` : ' WHERE'} p.status IN ('succeeded', 'refunded') AND p.provider IS NOT NULL`;
 
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<SettlementRowRaw>(

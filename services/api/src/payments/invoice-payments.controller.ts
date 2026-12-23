@@ -25,6 +25,8 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { currentContext } from '../database/tenant-context';
 import { PaymentsService } from './payments.service';
 import { PayInvoice, PaymentOrder } from './payments.dto';
+import { CounterPaymentsService } from './counter-payments.service';
+import { CounterPayment, RecordCounterPayment } from './counter-payments.dto';
 
 /**
  * A family paying its own child's bill (S2-PAY-08).
@@ -68,7 +70,10 @@ import { PayInvoice, PaymentOrder } from './payments.dto';
 @ApiTags('payments')
 @Controller({ path: 'finance/invoices', version: '1' })
 export class InvoicePaymentsController {
-  constructor(private readonly payments: PaymentsService) {}
+  constructor(
+    private readonly payments: PaymentsService,
+    private readonly counter: CounterPaymentsService,
+  ) {}
 
   @Post(':invoiceId/payments')
   @RequirePermission({
@@ -120,6 +125,53 @@ export class InvoicePaymentsController {
     // context. The audit actor comes from that context, not from here.
     signedIn(request);
     return this.payments.start({ invoiceId, amountPaise: body?.amountPaise });
+  }
+
+  @Post(':invoiceId/counter-payments')
+  /*
+   * The office's pen (S3-API-60): W on invoicing_payments, which the parent
+   * preset does not hold, and the bill is a row the guard asks about, so a
+   * clerk whose grant is one campus records nothing on another's.
+   */
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'W',
+    row: { kind: 'invoice', from: 'params', key: 'invoiceId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'recordCounterPayment',
+    summary: 'Record cash, a cheque or a bank transfer taken at the school counter',
+    description:
+      'Records money handed to the office against one bill and gives it the next receipt ' +
+      'number from the campus’s series, in one transaction with its audit event. Cash, a ' +
+      'cheque (its number and bank) or a bank transfer straight to the school’s account (its ' +
+      'UTR). The money never passed through the aggregator, so it is recorded as already the ' +
+      'school’s. Up to what is left on the bill: more is refused, never trimmed. The same ' +
+      'idempotency key again answers with the payment already recorded. A cheque that ' +
+      'bounces is marked so separately, which takes the credit back. Needs W on invoicing_payments.',
+  })
+  @ApiBody({ type: RecordCounterPayment })
+  @ApiCreatedResponse({ type: CounterPayment })
+  @ApiBadRequestResponse({ description: 'A missing or malformed amount, method, cheque number, bank, UTR or key.' })
+  @ApiForbiddenResponse({
+    description:
+      'The caller may not take fees, or the bill is out of their reach - the same answer for ' +
+      'another campus’s bill, another school’s, and an id that names no bill.',
+  })
+  @ApiConflictResponse({
+    description: 'The bill is already paid in full, or the key already recorded a different payment.',
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'More than is left to pay, voided, not yet issued, or a day in the future or over a year ago.',
+  })
+  recordCounter(
+    @Param('invoiceId', ParseUUIDPipe) invoiceId: string,
+    @Body() body: RecordCounterPayment,
+    @Req() request: Request,
+  ): Promise<CounterPayment> {
+    signedIn(request);
+    return this.counter.record(invoiceId, body);
   }
 }
 

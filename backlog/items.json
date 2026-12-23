@@ -4629,9 +4629,10 @@
       "days": 2,
       "title": "Record a payment taken at the school counter: cash, cheque, a receipt number from a gapless series",
       "deps": [
-        "S3-API-59"
-      ],
-      "notes": "Found by S3-DAT-07 (the sandbox year seed), opening each module as its role. POST /v1/finance/invoices/{id}/payments is the parent paying through the aggregator. There is no route for the accounts clerk to record cash or a cheque, and payment.receipt_no is filled by nothing, so the receipts screen cannot show a counter receipt. Add POST /v1/finance/invoices/{id}/counter-payments (method cash|cheque|bank_transfer, amount, cheque number and bank, paid on) under invoicing_payments W: inserts a succeeded payment, takes the next number from a receipt series modelled on donation_receipt_series, audited in the same transaction. Over-payment refused. The seed in seed-year.ts then uses it."
+      "S3-API-59",
+      "S4-API-136"
+    ],
+      "notes": "Found by S3-DAT-07 (the sandbox year seed), opening each module as its role. POST /v1/finance/invoices/{id}/payments is the parent paying through the aggregator. There is no route for the accounts clerk to record cash or a cheque, and payment.receipt_no is filled by nothing, so the receipts screen cannot show a counter receipt. Add POST /v1/finance/invoices/{id}/counter-payments (method cash|cheque|bank_transfer, amount, cheque number and bank, paid on) under invoicing_payments W: inserts a succeeded payment, takes the next number from a receipt series modelled on donation_receipt_series, audited in the same transaction. Over-payment refused. The seed in seed-year.ts then uses it. Built 2026-12-23 after the owner asked for a complete working system: the receipt number comes from S4-API-136's per-campus series (a trigger on payment), not from this route. Cash, a cheque (six-digit number and bank) or a bank transfer straight to the school (its UTR; migration 0317 lets bank_transfer stand without an aggregator), any day from a year ago to today, a required idempotency key. Recorded settled, since counter money never passes through escrow, and the settlements summary now counts only aggregator money. A bounced cheque is S4-API-140. The seed keeps writing its own numbers, which the trigger leaves alone."
     },
     {
       "id": "S3-API-61",

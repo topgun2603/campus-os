@@ -12513,6 +12513,79 @@
         ],
         "type": "object"
       },
+      "CounterPayment": {
+        "properties": {
+          "amountPaise": {
+            "example": 770000,
+            "type": "number"
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/CounterPaymentBill"
+          },
+          "method": {
+            "enum": [
+              "cash",
+              "cheque",
+              "bank_transfer"
+            ],
+            "type": "string"
+          },
+          "paidOn": {
+            "example": "2026-07-15",
+            "type": "string"
+          },
+          "paymentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "receiptNo": {
+            "example": "RCT-OOTY/2627/00001",
+            "type": "string"
+          },
+          "replayed": {
+            "description": "True when this key had already recorded the payment and nothing new was taken.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paymentId",
+          "receiptNo",
+          "amountPaise",
+          "method",
+          "paidOn",
+          "invoice",
+          "replayed"
+        ],
+        "type": "object"
+      },
+      "CounterPaymentBill": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "number": {
+            "example": "KRO/2324/02575",
+            "type": "string"
+          },
+          "outstandingPaise": {
+            "description": "Paise still owed after this payment.",
+            "example": 778000,
+            "type": "number"
+          },
+          "status": {
+            "example": "part_paid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "outstandingPaise"
+        ],
+        "type": "object"
+      },
       "CourseAssignmentForAuthor": {
         "properties": {
           "acceptsFiles": {
@@ -42995,6 +43068,66 @@
         },
         "required": [
           "purpose",
+          "method",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "RecordCounterPayment": {
+        "properties": {
+          "amountPaise": {
+            "description": "Paise: one rupee (100) or more, up to what is left to pay on the bill.",
+            "example": 1548000,
+            "minimum": 100,
+            "type": "number"
+          },
+          "bank": {
+            "description": "For a cheque: the bank it is drawn on.",
+            "example": "State Bank of India, Ooty",
+            "maxLength": 80,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "chequeNo": {
+            "description": "For a cheque or demand draft: its six-digit number.",
+            "example": "004512",
+            "pattern": "^\\d{6}$",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Made by the screen once per payment it records. Sending the same key again - a double click, a retry after the connection dropped - answers with the payment already recorded rather than taking the money twice.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "cash",
+              "cheque",
+              "bank_transfer"
+            ],
+            "example": "cash",
+            "type": "string"
+          },
+          "note": {
+            "example": "Paid by the grandfather",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "paidOn": {
+            "description": "The day the money was handed over, in India. Omitted is today. Not in the future, and not more than a year ago.",
+            "example": "2026-07-15",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "reference": {
+            "description": "For a bank transfer: the UTR or transaction reference the family was given.",
+            "example": "SBIN226123456789",
+            "pattern": "^[A-Za-z0-9]{6,30}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountPaise",
           "method",
           "idempotencyKey"
         ],
@@ -74596,6 +74729,65 @@
         "summary": "One child’s bills, newest due first",
         "tags": [
           "finance"
+        ]
+      }
+    },
+    "/v1/finance/invoices/{invoiceId}/counter-payments": {
+      "post": {
+        "description": "Records money handed to the office against one bill and gives it the next receipt number from the campus’s series, in one transaction with its audit event. Cash, a cheque (its number and bank) or a bank transfer straight to the school’s account (its UTR). The money never passed through the aggregator, so it is recorded as already the school’s. Up to what is left on the bill: more is refused, never trimmed. The same idempotency key again answers with the payment already recorded. A cheque that bounces is marked so separately, which takes the credit back. Needs W on invoicing_payments.",
+        "operationId": "recordCounterPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoiceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCounterPayment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterPayment"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A missing or malformed amount, method, cheque number, bank, UTR or key."
+          },
+          "403": {
+            "description": "The caller may not take fees, or the bill is out of their reach - the same answer for another campus’s bill, another school’s, and an id that names no bill."
+          },
+          "409": {
+            "description": "The bill is already paid in full, or the key already recorded a different payment."
+          },
+          "422": {
+            "description": "More than is left to pay, voided, not yet issued, or a day in the future or over a year ago."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record cash, a cheque or a bank transfer taken at the school counter",
+        "tags": [
+          "payments"
         ]
       }
     },
