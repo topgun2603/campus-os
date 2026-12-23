@@ -580,8 +580,8 @@ test('every upkeep string exists in Hindi and Tamil, and a function is a functio
 test('Tamil: the upkeep buttons are in Tamil', async () => {
   const ta = stringsFor('ta').libraryUpkeep;
   const { $, unmount } = await mount(fakeSource(), { locale: 'ta' });
-  assert.equal($('[data-action="add-title"]').textContent, ta.addTitle);
-  assert.equal($('[data-action="import-catalogue"]').textContent, ta.importCatalogue);
+  assert.equal($('[data-action="add-title"] [data-part="label"]').textContent, ta.addTitle);
+  assert.equal($('[data-action="import-catalogue"] [data-part="label"]').textContent, ta.importCatalogue);
   await unmount();
 });
 

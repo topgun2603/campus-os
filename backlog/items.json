@@ -8881,6 +8881,18 @@
       "notes": "Owner, 2026-12-23: 'Create data and catalogues in the library'. `pnpm seed:library [school-slug]` fills each campus of a school (default greenwood-public) that has no library titles yet: a policy, a catalogue of English, Tamil and Hindi titles with priced copies, open loans (some due tomorrow, some overdue, one renewed, staff too), a returned history with fines due, settled and waived, a lost copy, a withdrawn copy, and holds waiting and ready. Deterministic, idempotent per campus, refused in production like the other seeds. Seeds write rows directly, as seed and seed:careers do, so they carry no audit_event."
     },
     {
+      "id": "S4-WEB-149",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "The library screen, redesigned so every option is one click from the top",
+      "deps": [
+        "S4-WEB-146",
+        "S4-WEB-147"
+      ],
+      "notes": "Owner, 2026-12-23: 'Give a modern look and easy access for all the options'. The desk was one long page: the holds queue sat below the whole loans list, issuing meant scrolling to the title, and taking a book back meant finding its loan. Now: a row of quick actions at the top (issue a book, take a book back, add a title, import, download the overdue list, reports, stock check), each opening a dialog or its tab; the figures as tinted cards that open what they count; the catalogue with a search and an on-the-shelf filter, rows with a cover tile and a shelf meter; loans and holds side by side behind one switch. Issue and take-back dialogs search by title, accession number or borrower. No API change; every existing control keeps its data hook."
+    },
+    {
       "id": "S4-WEB-147",
       "slice": 4,
       "area": "WEB",

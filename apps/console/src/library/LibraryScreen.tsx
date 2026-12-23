@@ -27,6 +27,21 @@ import { ReportsPanel } from './ReportsPanel.js';
 import { StockCheckPanel } from './StockCheckPanel.js';
 import type { LibraryReportsSource } from './library-reports.source.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.js';
+import { BarChart3, ClipboardList, Pencil, ScanLine } from 'lucide-react';
+import { saveFile } from '../careers/careers.format.js';
+import {
+  Cover,
+  Figures,
+  PanelSwitch,
+  QuickActions,
+  SearchField,
+  ShelfFilters,
+  ShelfMeter,
+  TakeBackDialog,
+  type QuickActionKey,
+  type ShelfFilter,
+  type SidePanel,
+} from './LibraryLook.js';
 
 /**
  * /library: the catalogue, issue and return and overdue fines (S4-WEB-03). The
@@ -115,13 +130,22 @@ function useInventoryLink(): boolean {
 type LibraryTab = 'desk' | 'reports' | 'stock';
 const isLibraryTab = (v: string): v is LibraryTab => v === 'desk' || v === 'reports' || v === 'stock';
 
+/** Titles in view after the on-the-shelf filter, which narrows the page already read. */
+export function shelved(titles: readonly TitleView[], filter: ShelfFilter): TitleView[] {
+  if (filter === 'all') return [...titles];
+  return titles.filter((title) => (filter === 'available' ? title.availableCount > 0 : titleStanding(title) === 'allOut'));
+}
+
 export function LibraryScreen({
   source,
   reports,
+  save = saveFile,
 }: {
   source: LibrarySource;
   /** The reports and stock check. Without it the screen is the desk alone. */
   reports?: LibraryReportsSource | undefined;
+  /** Where a downloaded file goes; a test passes its own. */
+  save?: (blob: Blob, name: string) => void;
 }) {
   const t = useStrings();
   const locale = useLanguage()?.locale ?? 'en';
@@ -144,6 +168,13 @@ export function LibraryScreen({
   const [notice, setNotice] = useState<string | null>(null);
   const [upkeep, setUpkeep] = useState<UpkeepDialog | null>(null);
   const [tab, setTab] = useState<LibraryTab>('desk');
+  /** Loans or holds beside the catalogue (S4-WEB-149). */
+  const [side, setSide] = useState<SidePanel>('loans');
+  const [shelf, setShelf] = useState<ShelfFilter>('all');
+  /** The finders the quick actions open: a book to issue, a book to take back. */
+  const [finder, setFinder] = useState<'issue' | 'take-back' | null>(null);
+  const [running, setRunning] = useState<QuickActionKey | null>(null);
+  const sideRef = useRef<HTMLDivElement | null>(null);
 
   // What the next read should ask for, without making `read` change on every keystroke.
   const asked = useRef<{ query: string; filter: LoanFilter; holds: HoldFilter }>({ query: '', filter: 'open', holds: 'active' });
@@ -256,6 +287,35 @@ export function LibraryScreen({
     void read(true);
   };
 
+  /** A figure opens what it counts: the loans filtered to it, or the holds. */
+  const showSide = (next: SidePanel, loans?: LoanFilter) => {
+    setTab('desk');
+    setSide(next);
+    if (loans && loans !== filter) changeFilter(loans);
+    sideRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  };
+
+  const quick = (key: QuickActionKey) => {
+    if (key === 'issue' || key === 'take-back') setFinder(key);
+    else if (key === 'add-title') setUpkeep({ kind: 'add' });
+    else if (key === 'import') setUpkeep({ kind: 'import' });
+    else if (key === 'reports') setTab('reports');
+    else if (key === 'stock') setTab('stock');
+    else if (key === 'overdue' && reports) {
+      setRunning('overdue');
+      reports
+        .overdueCsv()
+        .then(({ blob, fileName }) => {
+          save(blob, fileName);
+          setNotice(t.libraryLook.downloaded);
+        })
+        .catch((error: unknown) => setNotice(writeFailure(t, error) === t.library.actionFailed ? t.libraryLook.downloadFailed : writeFailure(t, error)))
+        .finally(() => setRunning(null));
+    }
+  };
+  const holdCount = snapshot ? snapshot.holds.total : 0;
+  const shown = snapshot ? shelved(snapshot.titles.items, shelf) : [];
+
   /** The desk: the counter, as it was before the tabs. */
   const deskView = (
         <Screen
@@ -282,31 +342,33 @@ export function LibraryScreen({
                 {notice}
               </p>
     
-              <Stats snapshot={snapshot} t={t} />
-    
-              <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+              <Figures snapshot={snapshot} t={t} onOpen={(target) => (target.kind === 'holds' ? showSide('holds') : showSide('loans', target.filter))} />
+
+              <div className="grid items-start gap-[var(--cos-space-base)] xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,1fr)]">
                 <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="catalogue">
-                  <div className="flex flex-wrap items-end justify-between gap-3">
-                    <CardTitle>{t.library.catalogue}</CardTitle>
-                    <div className="flex min-w-[240px] flex-col gap-1.5">
-                      <Label htmlFor="library-search">{t.library.searchLabel}</Label>
-                      <Input
-                        id="library-search"
-                        type="search"
-                        value={query}
-                        placeholder={t.library.searchPlaceholder}
-                        autoComplete="off"
-                        onChange={(e) => setQuery(e.target.value)}
-                      />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-baseline gap-2">
+                      <CardTitle>{t.library.catalogue}</CardTitle>
+                      <span className="text-meta text-muted-foreground" data-part="shown">
+                        {t.libraryLook.shown(shown.length, snapshot.titles.total)}
+                      </span>
                     </div>
+                    <ShelfFilters t={t} value={shelf} onChange={setShelf} />
                   </div>
-                  {snapshot.titles.items.length === 0 ? (
-                    <p className="m-0 text-body text-muted-foreground" data-part="no-titles">
-                      {query.trim() ? t.library.noMatches(query.trim()) : t.library.empty}
+                  <SearchField
+                    id="library-search"
+                    label={t.library.searchLabel}
+                    value={query}
+                    placeholder={t.library.searchPlaceholder}
+                    onChange={setQuery}
+                  />
+                  {shown.length === 0 ? (
+                    <p className="m-0 rounded-inner border border-dashed border-border px-3 py-6 text-center text-body text-muted-foreground" data-part="no-titles">
+                      {query.trim() ? t.library.noMatches(query.trim()) : snapshot.titles.items.length > 0 ? t.libraryLook.shelfNone : t.library.empty}
                     </p>
                   ) : (
-                    <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t.library.catalogue}>
-                      {snapshot.titles.items.map((title, index) => (
+                    <ul className="m-0 flex list-none flex-col divide-y divide-border overflow-hidden rounded-inner border border-border p-0" aria-label={t.library.catalogue}>
+                      {shown.map((title, index) => (
                         <motion.li
                           key={title.id}
                           initial={{ opacity: 0, y: 4 }}
@@ -339,8 +401,10 @@ export function LibraryScreen({
                   )}
                 </Card>
     
-                <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
-                  <Card pad="default" className="flex flex-col gap-3" data-panel="loans">
+                <div ref={sideRef} className="flex min-w-0 scroll-mt-4 flex-col gap-[var(--cos-space-base)] xl:sticky xl:top-4">
+                  <PanelSwitch t={t} value={side} loans={snapshot.loans.total} holds={holdCount} onChange={setSide} />
+                  <div hidden={side !== 'loans'} data-side="loans">
+                  <Card pad="default" className="flex max-h-[calc(100vh-10rem)] flex-col gap-3 overflow-y-auto" data-panel="loans">
                     <div>
                       <CardTitle>{t.library.loansHeading}</CardTitle>
                       <CardDescription>{t.library.finesNote}</CardDescription>
@@ -381,17 +445,20 @@ export function LibraryScreen({
                       </ul>
                     )}
                   </Card>
-    
-                  <HoldsPanel
-                    holds={snapshot.holds}
-                    filter={holdFilter}
-                    onFilter={changeHoldFilter}
-                    t={t}
-                    locale={locale}
-                    write={write}
-                    source={source}
-                    onChanged={changed}
-                  />
+                  </div>
+
+                  <div hidden={side !== 'holds'} data-side="holds">
+                    <HoldsPanel
+                      holds={snapshot.holds}
+                      filter={holdFilter}
+                      onFilter={changeHoldFilter}
+                      t={t}
+                      locale={locale}
+                      write={write}
+                      source={source}
+                      onChanged={changed}
+                    />
+                  </div>
     
                   {inventoryLink ? (
                     <p className="m-0 text-body" data-part="inventory-moved">
@@ -414,25 +481,30 @@ export function LibraryScreen({
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.library.title}</h1>
           <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.library.lead}</p>
         </div>
-        {/* In the header, not the catalogue card: an empty library is where a first title or an import starts. */}
-        {write && snapshot && tab === 'desk' ? (
-          <div className="flex flex-wrap gap-2" data-part="upkeep-actions">
-            <Button onClick={() => setUpkeep({ kind: 'add' })} data-action="add-title">
-              {t.libraryUpkeep.addTitle}
-            </Button>
-            <Button variant="secondary" onClick={() => setUpkeep({ kind: 'import' })} data-action="import-catalogue">
-              {t.libraryUpkeep.importCatalogue}
-            </Button>
-          </div>
-        ) : null}
       </header>
+
+      {/*
+        Every option one click from the top (S4-WEB-149). The catalogue's own
+        actions wait for the first read, as the header buttons did: an empty
+        library is still where a first title or an import starts.
+      */}
+      <QuickActions t={t} write={write && snapshot !== null} reports={reports !== undefined} busy={running} onAction={quick} />
 
       {reports ? (
         <Tabs value={tab} onValueChange={(next) => (isLibraryTab(next) ? setTab(next) : undefined)}>
           <TabsList aria-label={t.library.title}>
-            <TabsTrigger value="desk">{t.libraryReports.tabs.desk}</TabsTrigger>
-            <TabsTrigger value="reports">{t.libraryReports.tabs.reports}</TabsTrigger>
-            <TabsTrigger value="stock">{t.libraryReports.tabs.stock}</TabsTrigger>
+            <TabsTrigger value="desk">
+              <ClipboardList aria-hidden="true" className="mr-1.5 inline size-4 align-[-3px]" />
+              {t.libraryReports.tabs.desk}
+            </TabsTrigger>
+            <TabsTrigger value="reports">
+              <BarChart3 aria-hidden="true" className="mr-1.5 inline size-4 align-[-3px]" />
+              {t.libraryReports.tabs.reports}
+            </TabsTrigger>
+            <TabsTrigger value="stock">
+              <ScanLine aria-hidden="true" className="mr-1.5 inline size-4 align-[-3px]" />
+              {t.libraryReports.tabs.stock}
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="desk">{deskView}</TabsContent>
           <TabsContent value="reports">
@@ -455,7 +527,146 @@ export function LibraryScreen({
           changed(message);
         }}
       />
+      <FindBookDialog
+        open={write && finder === 'issue'}
+        t={t}
+        source={source}
+        onClose={() => setFinder(null)}
+        onIssued={(loan) => {
+          setFinder(null);
+          changed(t.library.issued(loan.borrower.name, loan.dueOn));
+        }}
+        onHeld={(hold) => {
+          setFinder(null);
+          changed(t.libraryHolds.held(hold.borrower.name, hold.position ?? 1));
+        }}
+      />
+      <TakeBackDialog
+        open={write && finder === 'take-back'}
+        t={t}
+        source={source}
+        write={write}
+        onClose={() => setFinder(null)}
+        onReturned={(loan) => changed(t.library.returnedDone(loan.title))}
+      />
     </div>
+  );
+}
+
+/**
+ * Issue a book from the top of the screen (S4-WEB-149): find the title by its
+ * name, author or an accession number, then the same counter a row opens - a
+ * copy and a borrower, or a place in the queue when every copy is out.
+ */
+function FindBookDialog({
+  open,
+  t,
+  source,
+  onClose,
+  onIssued,
+  onHeld,
+}: {
+  open: boolean;
+  t: Strings;
+  source: LibrarySource;
+  onClose: () => void;
+  onIssued: (loan: LoanView) => void;
+  onHeld: (hold: HoldView) => void;
+}) {
+  const l = t.libraryLook;
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState<TitleView[] | null>(null);
+  const [picked, setPicked] = useState<{ title: TitleView; mode: CounterMode } | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    setQ('');
+    setFound(null);
+    setPicked(null);
+  }, [open]);
+  useEffect(() => {
+    if (!open || picked || q.trim().length < 2) {
+      setFound(null);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      source
+        .titles(q.trim())
+        .then((page) => {
+          if (mounted.current) setFound(page.items);
+        })
+        .catch(() => {
+          if (mounted.current) setFound([]);
+        });
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [open, q, picked, source]);
+
+  return (
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      name="find-book"
+      width={680}
+      title={picked ? (picked.mode === 'hold' ? t.libraryHolds.placeHold : t.library.issue) : l.findBook}
+      description={picked ? (picked.mode === 'hold' ? t.libraryHolds.holdLead(picked.title.title) : t.library.issueTitle(picked.title.title)) : l.findBookLead}
+    >
+      {picked ? (
+        <div className="flex flex-col gap-3">
+          <button type="button" className="self-start text-meta font-semibold text-primary underline" onClick={() => setPicked(null)} data-action="find-back">
+            ‹ {l.back}
+          </button>
+          <IssuePanel mode={picked.mode} title={picked.title} t={t} source={source} onClose={onClose} onIssued={onIssued} onHeld={onHeld} />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3" data-part="find-book">
+          <SearchField id="find-book-search" label={l.findBookLabel} value={q} placeholder={l.findBookPlaceholder} onChange={setQ} autoFocus />
+          {q.trim().length < 2 ? (
+            <p className="m-0 text-meta text-muted-foreground">{l.typeToFind}</p>
+          ) : found === null ? (
+            <p className="m-0 text-meta text-muted-foreground">{t.library.searchingPupils}</p>
+          ) : found.length === 0 ? (
+            <p className="m-0 text-body text-muted-foreground" data-part="find-none">
+              {l.noBooks(q.trim())}
+            </p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {found.map((title) => {
+                const standing = titleStanding(title);
+                const lend = shelfCopy(title) !== null;
+                return (
+                  <li key={title.id} data-find={title.id} className="flex items-center gap-3 rounded-inner border border-border bg-card p-3">
+                    <Cover title={title} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-body font-semibold">{title.title}</span>
+                      <span className="block truncate text-meta text-muted-foreground">
+                        {[title.author, t.library.copies(title.availableCount, title.copyCount)].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                    <Badge tone={STANDING_TONE[standing]}>{t.library.standing[standing]}</Badge>
+                    {lend ? (
+                      <Button size="sm" onClick={() => setPicked({ title, mode: 'issue' })} data-action="find-issue">
+                        {l.choose}
+                      </Button>
+                    ) : standing === 'allOut' ? (
+                      <Button size="sm" variant="secondary" onClick={() => setPicked({ title, mode: 'hold' })} data-action="find-hold">
+                        {l.hold}
+                      </Button>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </FormDialog>
   );
 }
 
@@ -484,33 +695,6 @@ function LibrarySkeleton() {
           <Skeleton height={48} />
         </Card>
       </div>
-    </div>
-  );
-}
-
-function Stats({ snapshot, t }: { snapshot: LibrarySnapshot; t: Strings }) {
-  const o = snapshot.overview;
-  const cells: { key: string; label: string; value: string; tone?: 'danger' }[] = [
-    { key: 'titles', label: t.library.stats.titles, value: o.titles.toLocaleString('en-IN') },
-    { key: 'on-loan', label: t.library.stats.onLoan, value: o.onLoan.toLocaleString('en-IN') },
-    { key: 'overdue', label: t.library.stats.overdue, value: o.overdue.toLocaleString('en-IN'), ...(o.overdue > 0 ? { tone: 'danger' as const } : {}) },
-    { key: 'accruing', label: t.library.stats.accruing, value: paise(o.accruingFinesPaise) },
-    { key: 'owed', label: t.library.stats.owed, value: paise(o.owedFinesPaise) },
-    { key: 'holds-ready', label: t.libraryHolds.stat, value: (o.holdsReady ?? 0).toLocaleString('en-IN') },
-  ];
-  return (
-    <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6" data-part="stats">
-      {cells.map((c) => (
-        <Card key={c.key} pad="default" className="flex flex-col gap-1" data-stat={c.key}>
-          <span className="text-meta text-muted-foreground">{c.label}</span>
-          <span
-            className={c.tone === 'danger' ? 'text-page-title font-extrabold text-destructive' : 'text-page-title font-extrabold'}
-            data-part="value"
-          >
-            {c.value}
-          </span>
-        </Card>
-      ))}
     </div>
   );
 }
@@ -551,47 +735,55 @@ function TitleRow({
   // Every copy out or set aside: the counter offers a place in the queue instead.
   const canHold = write && standing === 'allOut';
   return (
-    <div className="rounded-inner border border-border bg-card p-3" data-part="title" data-standing={standing}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1">
-          <p className="m-0 text-row-title font-semibold" data-part="name">
+    <div className="bg-card px-3 py-2.5 hover:bg-muted/40" data-part="title" data-standing={standing}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Cover title={title} />
+        <div className="min-w-[180px] flex-1">
+          <p className="m-0 text-body font-bold leading-snug" data-part="name">
             {title.title}
           </p>
-          <p className="m-0 text-meta text-muted-foreground">
-            {[title.author, title.subject].filter(Boolean).join(' · ')}
+          <p className="m-0 truncate text-meta text-muted-foreground">
+            {[title.author, title.subject, title.language].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <span className="text-meta text-muted-foreground" data-part="copies">
-          {t.library.copies(title.availableCount, title.copyCount)}
-        </span>
-        <Badge tone={STANDING_TONE[standing]} data-part="standing">
-          {t.library.standing[standing]}
-        </Badge>
-        {title.waitingHolds > 0 ? (
-          <Badge tone="pending" data-part="waiting">
-            {t.libraryHolds.waiting(title.waitingHolds)}
-          </Badge>
-        ) : null}
-        {canIssue && !open ? (
-          <Button size="sm" variant="secondary" onClick={() => onOpen('issue')} data-action="issue-open">
-            {t.library.issue}
-          </Button>
-        ) : null}
-        {canHold && !open ? (
-          <Button size="sm" variant="secondary" onClick={() => onOpen('hold')} data-action="hold-open">
-            {t.libraryHolds.placeHold}
-          </Button>
-        ) : null}
-        {write ? (
-          <span className="flex gap-1" role="group" aria-label={t.libraryUpkeep.rowActions(title.title)}>
-            <Button size="sm" variant="ghost" onClick={onEdit} data-action="edit-title">
-              {t.libraryUpkeep.edit}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={onCopies} data-action="copies">
-              {t.libraryUpkeep.copiesAction(title.copies.length)}
-            </Button>
+        <span className="flex flex-col items-end gap-1">
+          <span className="text-meta tabular-nums text-muted-foreground" data-part="copies">
+            {t.library.copies(title.availableCount, title.copyCount)}
           </span>
-        ) : null}
+          <ShelfMeter available={title.availableCount} total={title.copyCount} />
+        </span>
+        <span className="flex flex-wrap items-center gap-1.5">
+          <Badge tone={STANDING_TONE[standing]} data-part="standing">
+            {t.library.standing[standing]}
+          </Badge>
+          {title.waitingHolds > 0 ? (
+            <Badge tone="pending" data-part="waiting">
+              {t.libraryHolds.waiting(title.waitingHolds)}
+            </Badge>
+          ) : null}
+        </span>
+        <span className="ml-auto flex items-center gap-1">
+          {canIssue && !open ? (
+            <Button size="sm" onClick={() => onOpen('issue')} data-action="issue-open">
+              {t.library.issue}
+            </Button>
+          ) : null}
+          {canHold && !open ? (
+            <Button size="sm" variant="secondary" onClick={() => onOpen('hold')} data-action="hold-open">
+              {t.libraryHolds.placeHold}
+            </Button>
+          ) : null}
+          {write ? (
+            <span className="flex gap-0.5" role="group" aria-label={t.libraryUpkeep.rowActions(title.title)}>
+              <Button size="sm" variant="ghost" onClick={onEdit} data-action="edit-title" aria-label={t.libraryUpkeep.edit} title={t.libraryUpkeep.edit}>
+                <Pencil aria-hidden="true" />
+              </Button>
+              <Button size="sm" variant="ghost" onClick={onCopies} data-action="copies">
+                {t.libraryUpkeep.copiesAction(title.copies.length)}
+              </Button>
+            </span>
+          ) : null}
+        </span>
       </div>
       <FormDialog
         open={open === 'issue' && write}
