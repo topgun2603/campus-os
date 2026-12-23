@@ -9079,6 +9079,15 @@
       "title": "The dashboard sets the at-risk students tile aside until the risk model (S4-AI-03) ships",
       "deps": [],
       "notes": "Owner, 2026-12-23: the at-risk AI tile showed \"Not built yet\" on every school dashboard; hide it and take the risk model later. The API still reports the panel as unavailable; the console filters it through SET_ASIDE in DashboardScreen.tsx. Other missing panels still say why. S4-AI-03 removes the key when it ships."
+    },
+    {
+      "id": "S4-WEB-156",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Admissions: View all clears the stage and the search, and shows only while the list is narrowed",
+      "deps": [],
+      "notes": "Owner, 2026-12-23: \"view all button is not doing anything\". It only cleared the stage, so with no stage chosen it did nothing, and it left a search in place. It now clears both and is drawn only while one of them narrows the list. There is no separate full-list page to send it to."
     }
   ]
 }

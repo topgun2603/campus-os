@@ -339,13 +339,22 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
                 </p>
               </span>
             </span>
-            {total > 0 ? (
+            {/*
+              "View all" undoes what narrows the list: a stage tile or the
+              search. With neither set the list already is all of them, and a
+              button that changes nothing reads as broken (S4-WEB-156).
+            */}
+            {stage !== null || text !== '' ? (
               <Button
                 variant="secondary"
                 size="sm"
+                data-action="view-all"
                 onClick={() => {
                   setStage(null);
+                  setText('');
+                  setQ('');
                   setPage(1);
+                  setSelected(null);
                 }}
               >
                 {t.admissions.viewAll}

@@ -585,3 +585,15 @@ test('S4-WEB-153: the applicant opens in a dialog, never as a panel drawn below 
   assert.ok(!/sticky/.test(src), 'no sticky column waiting below the list');
   assert.match(detail, /if \(!id\) return null;/, 'nobody chosen, no dialog');
 });
+
+test('S4-WEB-156: View all shows only while the list is narrowed, and clears the stage and the search', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/admissions/AdmissionsScreen.tsx', import.meta.url), 'utf8').replace(/\{?\/\*[\s\S]*?\*\/\}?/g, '');
+  const at = src.indexOf('data-action="view-all"');
+  assert.ok(at > 0, 'the button is there');
+  const around = src.slice(src.lastIndexOf('?', at) - 40, src.indexOf('</Button>', at));
+  assert.match(around, /stage !== null \|\| text !== ''/, 'drawn only when a stage or a search narrows the list');
+  for (const reset of ['setStage(null)', "setText('')", "setQ('')", 'setPage(1)']) {
+    assert.ok(around.includes(reset), `View all calls ${reset}`);
+  }
+});
