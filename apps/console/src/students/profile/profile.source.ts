@@ -34,6 +34,9 @@ export type LoanView = components['schemas']['LoanView'];
 export type ChildTimetable = components['schemas']['ChildTimetable'];
 export type AuditEntry = components['schemas']['AuditEntry'];
 export type { StudentRecord, PupilConsent, CertificateSummary };
+import { printPath, type PrintDoc, type PrintOptions } from './print-doc.js';
+export { PRINT_COPIES, PRINT_LANGUAGES, printPath } from './print-doc.js';
+export type { PrintDoc, PrintOptions } from './print-doc.js';
 
 export interface ProfileSource {
   student(id: string): Promise<StudentRecord>;
@@ -66,7 +69,14 @@ export interface ProfileSource {
   /** One week, inclusive; ISO days. */
   timetable(id: string, from: string, to: string): Promise<ChildTimetable>;
   history(id: string): Promise<AuditEntry[]>;
+  /**
+   * A printable page as HTML (S4-WEB-148): one bill, every bill of a pupil's
+   * year, or one receipt. Throws ProfileError with the status, 0 when the
+   * request never reached the server.
+   */
+  printable(doc: PrintDoc, options: PrintOptions): Promise<string>;
 }
+
 
 /** 0 is "never reached the server"; 403 refused; 404 nobody by that id within reach. */
 export class ProfileError extends Error {
@@ -243,5 +253,16 @@ export function apiProfileSource(
             >,
         )
       ).items,
+    // Fetched by hand: the page is text/html and the generated client reads JSON.
+    async printable(doc, options) {
+      let response: Response;
+      try {
+        response = await reuse.fetch(printPath(doc, options));
+      } catch {
+        throw new ProfileError(0);
+      }
+      if (!response.ok) throw new ProfileError(response.status);
+      return response.text();
+    },
   };
 }

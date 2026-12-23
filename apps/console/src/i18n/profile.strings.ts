@@ -96,6 +96,30 @@ export interface ProfileStrings {
     mandates: string;
     noInvoices: string;
     noReceipts: string;
+    /** Printing a bill, a year of bills or a receipt (S4-WEB-148). */
+    print: {
+      print: string;
+      printBill: (number: string) => string;
+      printAll: string;
+      printAllTitle: (year: string) => string;
+      printReceipt: (number: string) => string;
+      billTitle: (number: string) => string;
+      receiptTitle: (number: string) => string;
+      lead: string;
+      language: string;
+      languages: Record<'en' | 'ta' | 'hi', string>;
+      copies: string;
+      copyOptions: Record<'one' | 'parent' | 'school' | 'both', string>;
+      preview: string;
+      download: string;
+      printNow: string;
+      cancel: string;
+      retry: string;
+      offline: string;
+      refused: string;
+      missing: string;
+      failed: string;
+    };
     noInProgress: string;
     noMandates: string;
     due: (day: string) => string;
@@ -347,6 +371,29 @@ export const profileEn: ProfileStrings = {
     mandates: 'Autopay mandates',
     noInvoices: 'No bills have been raised for this student.',
     noReceipts: 'No payments have been received.',
+    print: {
+      print: 'Print',
+      printBill: (n) => `Print bill ${n}`,
+      printAll: 'Print all bills',
+      printAllTitle: (y) => `All bills, ${y}`,
+      printReceipt: (n) => `Print receipt ${n}`,
+      billTitle: (n) => `Bill ${n}`,
+      receiptTitle: (n) => `Receipt ${n}`,
+      lead: 'This is the page that prints. Choose the language and the copies, then print or download it.',
+      language: 'Language',
+      languages: { en: 'English', ta: 'தமிழ்', hi: 'हिन्दी' },
+      copies: 'Copies',
+      copyOptions: { one: 'One copy', parent: 'Parent’s copy', school: 'School copy', both: 'Both copies' },
+      preview: 'Print preview',
+      download: 'Download',
+      printNow: 'Print',
+      cancel: 'Close',
+      retry: 'Try again',
+      offline: 'You are offline. The page needs the server; try again when you are back online.',
+      refused: 'You are not allowed to print this.',
+      missing: 'There is nothing to print here any more. It may have been removed.',
+      failed: 'The page could not be prepared. Try again.',
+    },
     noInProgress: 'No payment is in progress.',
     noMandates: 'No autopay mandate is set up.',
     due: (d) => `Due ${d}`,
@@ -635,6 +682,29 @@ export const profileHi: ProfileStrings = {
     mandates: 'ऑटोपे मैंडेट',
     noInvoices: 'इस विद्यार्थी के लिए कोई बिल नहीं बना।',
     noReceipts: 'कोई भुगतान प्राप्त नहीं हुआ।',
+    print: {
+      print: 'प्रिंट',
+      printBill: (n) => `बिल ${n} प्रिंट करें`,
+      printAll: 'सभी बिल प्रिंट करें',
+      printAllTitle: (y) => `सभी बिल, ${y}`,
+      printReceipt: (n) => `रसीद ${n} प्रिंट करें`,
+      billTitle: (n) => `बिल ${n}`,
+      receiptTitle: (n) => `रसीद ${n}`,
+      lead: 'यही पृष्ठ प्रिंट होगा। भाषा और प्रतियाँ चुनें, फिर प्रिंट या डाउनलोड करें।',
+      language: 'भाषा',
+      languages: { en: 'English', ta: 'தமிழ்', hi: 'हिन्दी' },
+      copies: 'प्रतियाँ',
+      copyOptions: { one: 'एक प्रति', parent: 'अभिभावक की प्रति', school: 'विद्यालय की प्रति', both: 'दोनों प्रतियाँ' },
+      preview: 'प्रिंट पूर्वावलोकन',
+      download: 'डाउनलोड',
+      printNow: 'प्रिंट',
+      cancel: 'बंद करें',
+      retry: 'फिर से कोशिश करें',
+      offline: 'आप ऑफ़लाइन हैं। पृष्ठ के लिए सर्वर चाहिए; ऑनलाइन होने पर फिर से कोशिश करें।',
+      refused: 'आपको इसे प्रिंट करने की अनुमति नहीं है।',
+      missing: 'यहाँ प्रिंट करने के लिए अब कुछ नहीं है। शायद इसे हटा दिया गया है।',
+      failed: 'पृष्ठ तैयार नहीं हो सका। फिर से कोशिश करें।',
+    },
     noInProgress: 'कोई भुगतान चल नहीं रहा।',
     noMandates: 'कोई ऑटोपे मैंडेट नहीं है।',
     due: (d) => `देय ${d}`,
@@ -923,6 +993,29 @@ export const profileTa: TamilOf<ProfileStrings> = {
     mandates: 'தானியங்கு கட்டண ஆணைகள்',
     noInvoices: 'இந்த மாணவருக்கு எந்த பில்லும் உருவாக்கப்படவில்லை.',
     noReceipts: 'எந்தக் கட்டணமும் பெறப்படவில்லை.',
+    print: {
+      print: 'அச்சிடு',
+      printBill: (n) => `பட்டியல் ${n} அச்சிடு`,
+      printAll: 'அனைத்துப் பட்டியல்களையும் அச்சிடு',
+      printAllTitle: (y) => `அனைத்துப் பட்டியல்கள், ${y}`,
+      printReceipt: (n) => `ரசீது ${n} அச்சிடு`,
+      billTitle: (n) => `பட்டியல் ${n}`,
+      receiptTitle: (n) => `ரசீது ${n}`,
+      lead: 'அச்சாகும் பக்கம் இதுவே. மொழியையும் நகல்களையும் தேர்ந்தெடுத்து அச்சிடவும் அல்லது பதிவிறக்கவும்.',
+      language: 'மொழி',
+      languages: { en: 'English', ta: 'தமிழ்', hi: 'இந்தி' },
+      copies: 'நகல்கள்',
+      copyOptions: { one: 'ஒரு நகல்', parent: 'பெற்றோர் நகல்', school: 'பள்ளி நகல்', both: 'இரண்டு நகல்களும்' },
+      preview: 'அச்சு முன்னோட்டம்',
+      download: 'பதிவிறக்கு',
+      printNow: 'அச்சிடு',
+      cancel: 'மூடு',
+      retry: 'மீண்டும் முயற்சி செய்',
+      offline: 'நீங்கள் இணைப்பில் இல்லை. பக்கத்திற்கு சேவையகம் தேவை; இணைப்பு வந்ததும் மீண்டும் முயற்சிக்கவும்.',
+      refused: 'இதை அச்சிட உங்களுக்கு அனுமதி இல்லை.',
+      missing: 'இங்கே அச்சிட இனி எதுவும் இல்லை. அது நீக்கப்பட்டிருக்கலாம்.',
+      failed: 'பக்கத்தைத் தயாரிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+    },
     noInProgress: 'எந்தக் கட்டணமும் நடைபெறவில்லை.',
     noMandates: 'தானியங்கு கட்டண ஆணை எதுவும் அமைக்கப்படவில்லை.',
     due: (d) => `நிலுவை தேதி ${d}`,

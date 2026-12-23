@@ -8941,6 +8941,18 @@
         "S4-API-132"
       ],
       "notes": "Owner, 2026-12-23, 'add a print bill with all possible features for print'. A family is handed a receipt for money paid, not the bill again. GET /v1/finance/payments/:paymentId/receipt prints one: the school and campus, the receipt number and date, the pupil, their class and admission number, received from, the bill it was paid against and which instalment, the amount and the amount in words, how it was paid with its reference, what the bill still owes after it, and a received-by signature line. English, Tamil or Hindi, and one copy or the parent's and the school's. Only a payment that succeeded and carries a receipt number is a receipt; anything else is not found. The reach is the payment's, as for reading it."
+    },
+    {
+      "id": "S4-WEB-148",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.75,
+      "title": "Print a bill, a pupil's year of bills, or a receipt from the pupil's Fees tab",
+      "deps": [
+        "S4-API-132",
+        "S4-API-133"
+      ],
+      "notes": "Owner, 2026-12-23: 'add a print bill with all possible features for print'. The pupil's Fees tab listed bills and receipts with no way to print either, though the API rendered a bill. Each bill and each receipt now has a Print button, and the Bills part a Print all bills for the year. Each opens one dialog: a preview of the very page that prints, the language (English, Tamil, Hindi, starting from the console's), one copy or the parent's, the school's or both, and Print and Download. The preview is a frame that runs no script. Loading, offline and refused each say so, with a retry."
     }
   ]
 }

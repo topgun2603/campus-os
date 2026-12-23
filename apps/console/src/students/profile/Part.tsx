@@ -86,6 +86,7 @@ export function Part<T>({
   isEmpty,
   empty,
   rows = 3,
+  action,
   children,
 }: {
   /** `data-part`, for a test and for a reader of the DOM. */
@@ -98,6 +99,8 @@ export function Part<T>({
   empty: string;
   /** How many lines the skeleton draws, so nothing shifts when data lands. */
   rows?: number;
+  /** Something to do with the whole part, beside its title; shown once it has loaded something. */
+  action?: (value: T) => ReactNode;
   children: (value: T) => ReactNode;
 }) {
   const t = useStrings();
@@ -106,7 +109,10 @@ export function Part<T>({
 
   return (
     <Card className="flex flex-col gap-3" data-part={id} data-state={shown} aria-busy={state.kind === 'loading'}>
-      <h2 className="m-0 text-card-title font-bold">{title}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="m-0 text-card-title font-bold">{title}</h2>
+        {action && shown === 'ready' && state.kind === 'ready' ? action(state.value) : null}
+      </div>
       {state.kind === 'loading' ? (
         <div className="flex flex-col gap-2" aria-label={t.profile.part.loading}>
           {Array.from({ length: rows }, (_, i) => (

@@ -1,4 +1,6 @@
-import { Badge } from '../../ui/index.js';
+import { Printer } from 'lucide-react';
+import { useState } from 'react';
+import { Badge, Button } from '../../ui/index.js';
 import { useLanguage, useStrings } from '../../i18n/context.js';
 import type { Strings } from '../../i18n/strings.js';
 import { rupees } from '../../money.js';
@@ -9,7 +11,8 @@ import type { StudentSource } from '../students.source.js';
 import { ItemsHeld } from '../../inventory/ItemsHeld.js';
 import type { KitSource } from '../../inventory/kits.source.js';
 import { Line, Part, Row, Rows, useDay } from './Part.js';
-import type { ExamResult, ProfileSource, StudentRecord } from './profile.source.js';
+import type { ExamResult, PrintDoc, ProfileSource, StudentRecord } from './profile.source.js';
+import { PrintDialog } from './PrintDialog.js';
 
 export { AwardsTab, awardsByYear } from './Awards.js';
 
@@ -181,8 +184,10 @@ export function FeesTab({ studentId, source }: TabProps) {
   const t = useStrings();
   const day = useDay();
   const c = t.profile.fees;
+  const [printing, setPrinting] = useState<PrintDoc | null>(null);
   return (
     <div className="grid grid-cols-1 gap-[var(--cos-space-base)] xl:grid-cols-2">
+      <PrintDialog doc={printing} source={source} onClose={() => setPrinting(null)} />
       <Part
         id="invoices"
         title={c.invoices}
@@ -190,6 +195,21 @@ export function FeesTab({ studentId, source }: TabProps) {
         load={() => source.invoices(studentId)}
         isEmpty={(l) => l.length === 0}
         empty={c.noInvoices}
+        action={(list) => {
+          // The newest year the pupil was billed in; a pupil's year prints as one document.
+          const year = list.map((i) => i.academicYear).sort().at(-1);
+          return year ? (
+            <Button
+              size="sm"
+              variant="outline"
+              data-action="print-all-bills"
+              onClick={() => setPrinting({ kind: 'year', studentId, academicYear: year, label: year })}
+            >
+              <Printer aria-hidden="true" />
+              {c.print.printAll}
+            </Button>
+          ) : null;
+        }}
       >
         {(list) => (
           <Rows>
@@ -205,6 +225,16 @@ export function FeesTab({ studentId, source }: TabProps) {
                       <span className="text-body font-semibold tabular-nums">{c.owed(inv.owed.display)}</span>
                     ) : null}
                     <Badge tone={invoiceTone(inv.status)}>{c.invoiceStatus[inv.status]}</Badge>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={c.print.printBill(inv.number)}
+                      title={c.print.printBill(inv.number)}
+                      data-action="print-bill"
+                      onClick={() => setPrinting({ kind: 'bill', invoiceId: inv.id, label: inv.number })}
+                    >
+                      <Printer aria-hidden="true" />
+                    </Button>
                   </>
                 }
               />
@@ -227,7 +257,23 @@ export function FeesTab({ studentId, source }: TabProps) {
                 key={r.id}
                 main={`${r.amount.display} · ${c.method[r.method] ?? r.method}`}
                 sub={[r.receiptNo, r.invoiceNumber, r.invoiceTitle, day(r.paidAt)].filter(Boolean).join(' · ')}
-                end={<Badge tone={r.status === 'refunded' ? 'skipped' : 'paid'}>{c.receiptStatus[r.status]}</Badge>}
+                end={
+                  <>
+                    <Badge tone={r.status === 'refunded' ? 'skipped' : 'paid'}>{c.receiptStatus[r.status]}</Badge>
+                    {r.receiptNo ? (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={c.print.printReceipt(r.receiptNo)}
+                        title={c.print.printReceipt(r.receiptNo)}
+                        data-action="print-receipt"
+                        onClick={() => setPrinting({ kind: 'receipt', paymentId: r.id, label: r.receiptNo ?? '' })}
+                      >
+                        <Printer aria-hidden="true" />
+                      </Button>
+                    ) : null}
+                  </>
+                }
               />
             ))}
           </Rows>

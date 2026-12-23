@@ -209,6 +209,13 @@ function fakeSource({ fail = {}, hang = new Set(), data = {} } = {}) {
       return structuredClone(answers[method]);
     };
   }
+  // S4-WEB-148: the printable page, as a little document naming what was asked.
+  calls.printable = [];
+  source.printable = async (doc, options) => {
+    calls.printable.push({ doc, options });
+    if (fail.printable !== undefined) throw new ProfileError(fail.printable);
+    return `<!doctype html><html><body><h2 data-printed="${doc.kind}">${doc.label} ${options.lang} ${options.copies}</h2></body></html>`;
+  };
   return { source, calls, fail };
 }
 
@@ -465,9 +472,162 @@ test('Hindi: the profile is in Hindi and every key has both', async () => {
 });
 
 test('the profile files carry no role names and no hand-rolled transitions', () => {
-  for (const file of ['StudentProfileScreen.tsx', 'ProfileTabs.tsx', 'Part.tsx', 'profile.source.ts', 'Awards.tsx']) {
+  for (const file of ['StudentProfileScreen.tsx', 'ProfileTabs.tsx', 'Part.tsx', 'profile.source.ts', 'Awards.tsx', 'PrintDialog.tsx']) {
     const src = readFileSync(join(HERE, '..', 'src', 'students', 'profile', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/role\s*===|roles\.(includes|some)|\.roles\[|'(teacher|principal|accountant|parent|admin)'/.test(src), file);
     assert.ok(!/transition-|animate-|@keyframes/.test(src), file);
   }
+});
+
+// ------------------------------------------------------------------ printing (S4-WEB-148)
+
+const doc$ = (sel) => window.document.querySelector(sel);
+const printDialog = () => doc$('[data-dialog="print"]');
+const frameHtml = () => doc$('[data-dialog="print"] iframe')?.getAttribute('srcdoc') ?? '';
+const RECEIPTS = [
+  { id: 'pay-1', receiptNo: 'RCT/2627/00012', amount: money(300000), method: 'cash', status: 'succeeded', invoiceNumber: 'INV-1', invoiceTitle: 'Term 1 tuition', paidAt: '2026-06-10T10:30:00+05:30' },
+  { id: 'pay-2', receiptNo: null, amount: money(100000), method: 'upi', status: 'succeeded', invoiceNumber: 'INV-1', invoiceTitle: 'Term 1 tuition', paidAt: '2026-06-11T10:30:00+05:30' },
+];
+const closePrint = async () => {
+  await click(doc$('[data-action="print-close"]'));
+  await settle();
+};
+
+test('every bill has Print, which opens the preview of the very page that prints', async () => {
+  const fake = fakeSource();
+  const m = await mount(fake, { tab: 'fees' });
+  const buttons = m.$$('[data-part="invoices"] [data-action="print-bill"]');
+  assert.equal(buttons.length, 2);
+  assert.equal(buttons[0].getAttribute('aria-label'), 'Print bill INV-1');
+  assert.equal(printDialog(), null);
+  await click(buttons[0]);
+  await settle();
+  assert.ok(printDialog(), 'the print dialog opens over the page');
+  assert.match(printDialog().textContent, /Bill INV-1/);
+  assert.deepEqual(fake.calls.printable.at(-1), { doc: { kind: 'bill', invoiceId: 'inv-1', label: 'INV-1' }, options: { lang: 'en', copies: 'one' } });
+  // A frame that runs nothing: same origin and modals, so this page can call its print; no scripts.
+  const frame = doc$('[data-dialog="print"] iframe');
+  assert.equal(frame.getAttribute('sandbox'), 'allow-same-origin allow-modals');
+  assert.match(frameHtml(), /INV-1 en one/);
+  await closePrint();
+  assert.equal(printDialog(), null);
+  await m.unmount();
+});
+
+test('language and copies re-read the page; Print prints the frame and Download saves it', async () => {
+  const fake = fakeSource();
+  const m = await mount(fake, { tab: 'fees' });
+  await click(m.$('[data-action="print-bill"]'));
+  await settle();
+  await click(doc$('[data-print-lang="ta"]'));
+  await settle();
+  assert.match(frameHtml(), /INV-1 ta one/);
+  await click(doc$('[data-print-copies="both"]'));
+  await settle();
+  assert.match(frameHtml(), /INV-1 ta both/);
+  assert.equal(doc$('[data-print-copies="both"]').getAttribute('aria-pressed'), 'true');
+
+  let printed = 0;
+  // The frame's own window prints; stand one in that counts.
+  Object.defineProperty(doc$('[data-dialog="print"] iframe'), 'contentWindow', {
+    configurable: true,
+    value: { focus: () => undefined, print: () => { printed += 1; } },
+  });
+  await click(doc$('[data-action="print-now"]'));
+  assert.equal(printed, 1);
+
+  const saved = [];
+  const createObjectURL = globalThis.URL.createObjectURL;
+  const revokeObjectURL = globalThis.URL.revokeObjectURL;
+  globalThis.URL.createObjectURL = (blob) => {
+    saved.push(blob);
+    return 'blob:print';
+  };
+  globalThis.URL.revokeObjectURL = () => undefined;
+  const anchorClick = window.HTMLAnchorElement.prototype.click;
+  let downloadName = null;
+  window.HTMLAnchorElement.prototype.click = function () {
+    downloadName = this.download;
+  };
+  try {
+    await click(doc$('[data-action="print-download"]'));
+  } finally {
+    globalThis.URL.createObjectURL = createObjectURL;
+    globalThis.URL.revokeObjectURL = revokeObjectURL;
+    window.HTMLAnchorElement.prototype.click = anchorClick;
+  }
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].type, 'text/html;charset=utf-8');
+  assert.equal(downloadName, 'INV-1-both.html');
+  await closePrint();
+  await m.unmount();
+});
+
+test('Print all bills prints the pupil’s newest year as one document', async () => {
+  const fake = fakeSource({ data: { invoices: [invoice(), invoice({ id: 'inv-9', number: 'INV-9', academicYear: '2025-26' })] } });
+  const m = await mount(fake, { tab: 'fees' });
+  await click(m.$('[data-part="invoices"] [data-action="print-all-bills"]'));
+  await settle();
+  assert.deepEqual(fake.calls.printable.at(-1).doc, { kind: 'year', studentId: 's-1', academicYear: '2026-27', label: '2026-27' });
+  assert.match(printDialog().textContent, /All bills, 2026-27/);
+  await closePrint();
+  await m.unmount();
+  // No bills, no Print all.
+  const none = await mount(fakeSource({ data: { invoices: [] } }), { tab: 'fees' });
+  assert.equal(none.$('[data-action="print-all-bills"]'), null);
+  await none.unmount();
+});
+
+test('a receipt with a number prints; one without has no Print', async () => {
+  const fake = fakeSource({ data: { receipts: RECEIPTS } });
+  const m = await mount(fake, { tab: 'fees' });
+  const buttons = m.$$('[data-part="receipts"] [data-action="print-receipt"]');
+  assert.equal(buttons.length, 1);
+  assert.equal(buttons[0].getAttribute('aria-label'), 'Print receipt RCT/2627/00012');
+  await click(buttons[0]);
+  await settle();
+  assert.deepEqual(fake.calls.printable.at(-1).doc, { kind: 'receipt', paymentId: 'pay-1', label: 'RCT/2627/00012' });
+  assert.match(printDialog().textContent, /Receipt RCT\/2627\/00012/);
+  await closePrint();
+  await m.unmount();
+});
+
+test('offline says so with Try again; a refusal says so with no retry, and Print waits for a page', async () => {
+  const fake = fakeSource({ fail: { printable: 0 } });
+  const m = await mount(fake, { tab: 'fees' });
+  await click(m.$('[data-action="print-bill"]'));
+  await settle();
+  assert.equal(doc$('[data-part="print-preview"]').getAttribute('data-state'), 'failed');
+  assert.match(doc$('[data-part="print-preview"]').textContent, /You are offline/);
+  assert.equal(doc$('[data-action="print-now"]').disabled, true);
+  assert.equal(doc$('[data-action="print-download"]').disabled, true);
+  const asked = fake.calls.printable.length;
+  fake.fail.printable = undefined;
+  await click(doc$('[data-action="print-retry"]'));
+  await settle();
+  assert.equal(fake.calls.printable.length, asked + 1);
+  assert.equal(doc$('[data-part="print-preview"]').getAttribute('data-state'), 'ready');
+  assert.equal(doc$('[data-action="print-now"]').disabled, false);
+  await closePrint();
+  await m.unmount();
+
+  const refused = await mount(fakeSource({ fail: { printable: 403 } }), { tab: 'fees' });
+  await click(refused.$('[data-action="print-bill"]'));
+  await settle();
+  assert.match(doc$('[data-part="print-preview"]').textContent, /not allowed to print this/);
+  assert.equal(doc$('[data-action="print-retry"]'), null);
+  await closePrint();
+  await refused.unmount();
+});
+
+test('in Hindi the page starts in Hindi and the dialog speaks it', async () => {
+  const fake = fakeSource();
+  const m = await mount(fake, { tab: 'fees', locale: 'hi' });
+  await click(m.$('[data-action="print-bill"]'));
+  await settle();
+  assert.equal(fake.calls.printable.at(-1).options.lang, 'hi');
+  assert.match(printDialog().textContent, /बिल INV-1/);
+  assert.match(printDialog().textContent, /दोनों प्रतियाँ/);
+  await closePrint();
+  await m.unmount();
 });
