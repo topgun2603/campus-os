@@ -9011,6 +9011,19 @@
         "S3-API-60"
       ],
       "notes": "Owner, 2026-12-23, 'fill the missing gaps, we need a complete working system'. A counter cheque is a receipt subject to realisation, and nothing could take it back when the bank returned it. POST /v1/finance/payments/{paymentId}/bounce, under invoicing_payments W with the payment as the guarded row, with the bank's reason and the day it came back (not before it was handed in, not in the future). The payment becomes failed, so the bill owes the amount again (the recompute trigger); its receipt number is kept and the bill's printed history shows it struck through as returned. Only a counter cheque that is still counted: cash, online money (the aggregator's to reverse) and an already returned or refunded one are refused. Audited in the same transaction. A cheque re-presented and cleared is a new counter payment with a new receipt."
+    },
+    {
+      "id": "S4-WEB-150",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Record a counter payment and mark a bounced cheque from the pupil's Fees tab",
+      "deps": [
+        "S3-API-60",
+        "S4-API-140",
+        "S4-WEB-148"
+      ],
+      "notes": "Owner, 2026-12-23, 'fill the missing gaps, we need a complete working system'. The office could see bills and print receipts but not take money. On the pupil's Fees tab each bill still owed has Record payment, for anyone holding W or A on invoicing_payments: a dialog (header, scrolling body, fixed footer) starting at what is owed, with Cash, Cheque or Bank transfer; a cheque asks for its six-digit number and bank, a transfer for its UTR, and the date received defaults to today. Checked before sending (at least one rupee, no more than is owed), then the API's own sentence for a refusal, offline and no-permission said plainly, and one idempotency key per opening so a retry records it once. On success it shows the receipt number and what is still owed, reads the bills and receipts again, and offers Print receipt into the S4-WEB-148 print dialog. Each counter cheque receipt has Mark bounced: the bank's reason and the date returned, then the bill owes it again. English, Hindi and Tamil."
     }
   ]
 }

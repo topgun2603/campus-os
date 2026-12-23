@@ -54,7 +54,8 @@ Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () 
 const { act, createElement: h, useState } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { StudentProfileScreen } = await import('../dist-test/students/profile/StudentProfileScreen.js');
-const { ProfileError } = await import('../dist-test/students/profile/profile.source.js');
+const { ProfileError, FeeWriteError } = await import('../dist-test/students/profile/profile.source.js');
+const { toPaise } = await import('../dist-test/students/profile/CounterPaymentDialog.js');
 const { awardsByYear, byExam, examPercent, weekOf, isTab } = await import('../dist-test/students/profile/ProfileTabs.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
@@ -215,6 +216,27 @@ function fakeSource({ fail = {}, hang = new Set(), data = {} } = {}) {
     calls.printable.push({ doc, options });
     if (fail.printable !== undefined) throw new ProfileError(fail.printable);
     return `<!doctype html><html><body><h2 data-printed="${doc.kind}">${doc.label} ${options.lang} ${options.copies}</h2></body></html>`;
+  };
+  // S4-WEB-150: money at the counter, and a cheque taken back.
+  calls.recorded = [];
+  source.recordCounterPayment = async (invoiceId, body) => {
+    calls.recorded.push({ invoiceId, body });
+    if (fail.record !== undefined) throw new FeeWriteError(fail.record, fail.recordSaid ?? '');
+    return {
+      paymentId: `pay-new-${calls.recorded.length}`,
+      receiptNo: 'RCT-MAIN/2627/00031',
+      amountPaise: body.amountPaise,
+      method: body.method,
+      paidOn: body.paidOn,
+      invoice: { id: invoiceId, number: 'INV-1', status: 'part_paid', outstandingPaise: 1200000 - body.amountPaise },
+      replayed: false,
+    };
+  };
+  calls.bounced = [];
+  source.bounceCheque = async (paymentId, body) => {
+    calls.bounced.push({ paymentId, body });
+    if (fail.bounce !== undefined) throw new FeeWriteError(fail.bounce, '');
+    return { paymentId, receiptNo: 'RCT-MAIN/2627/00020', returnedOn: body.returnedOn, invoice: { id: 'inv-1', number: 'INV-1', status: 'part_paid', outstandingPaise: 1500000 } };
   };
   return { source, calls, fail };
 }
@@ -472,7 +494,7 @@ test('Hindi: the profile is in Hindi and every key has both', async () => {
 });
 
 test('the profile files carry no role names and no hand-rolled transitions', () => {
-  for (const file of ['StudentProfileScreen.tsx', 'ProfileTabs.tsx', 'Part.tsx', 'profile.source.ts', 'Awards.tsx', 'PrintDialog.tsx']) {
+  for (const file of ['StudentProfileScreen.tsx', 'ProfileTabs.tsx', 'Part.tsx', 'profile.source.ts', 'Awards.tsx', 'PrintDialog.tsx', 'CounterPaymentDialog.tsx']) {
     const src = readFileSync(join(HERE, '..', 'src', 'students', 'profile', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/role\s*===|roles\.(includes|some)|\.roles\[|'(teacher|principal|accountant|parent|admin)'/.test(src), file);
     assert.ok(!/transition-|animate-|@keyframes/.test(src), file);
@@ -629,5 +651,165 @@ test('in Hindi the page starts in Hindi and the dialog speaks it', async () => {
   assert.match(printDialog().textContent, /बिल INV-1/);
   assert.match(printDialog().textContent, /दोनों प्रतियाँ/);
   await closePrint();
+  await m.unmount();
+});
+
+// ------------------------------------------------------------------ the counter (S4-WEB-150)
+
+const typeIn = async (el, v) => {
+  const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement : window.HTMLInputElement;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, v);
+    el.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+};
+const recordDialog = () => doc$('[data-dialog="record-payment"]');
+const inRecord = (sel) => doc$(`[data-dialog="record-payment"] ${sel}`);
+const CHEQUES = [
+  { id: 'pay-c', receiptNo: 'RCT-MAIN/2627/00020', amount: money(300000), method: 'cheque', status: 'succeeded', invoiceNumber: 'INV-1', invoiceTitle: 'Term 1 tuition', paidAt: '2026-06-10T10:30:00+05:30' },
+  { id: 'pay-k', receiptNo: 'RCT-MAIN/2627/00021', amount: money(100000), method: 'cash', status: 'succeeded', invoiceNumber: 'INV-1', invoiceTitle: 'Term 1 tuition', paidAt: '2026-06-11T10:30:00+05:30' },
+];
+
+test('rupees typed are paise sent: commas, a point, and nonsense', () => {
+  assert.equal(toPaise('12,000'), 1200000);
+  assert.equal(toPaise('7700.5'), 770050);
+  assert.equal(toPaise('₹ 99.99'), 9999);
+  assert.equal(toPaise('12.345'), null);
+  assert.equal(toPaise('twelve'), null);
+  assert.equal(toPaise(''), null);
+});
+
+test('a bill still owed has Record payment, a paid one has not, and a reader sees neither', async () => {
+  const m = await mount(fakeSource(), { tab: 'fees' });
+  const buttons = m.$$('[data-part="invoices"] [data-action="record-payment"]');
+  assert.equal(buttons.length, 1, 'only the bill that still owes');
+  assert.equal(buttons[0].closest('[data-invoice]').getAttribute('data-invoice'), 'inv-1');
+  await m.unmount();
+
+  const reader = await mount(fakeSource(), { tab: 'fees', modules: [{ key: 'invoicing_payments', level: 'R' }] });
+  assert.equal(reader.$$('[data-action="record-payment"]').length, 0);
+  await reader.unmount();
+  const writer = await mount(fakeSource(), { tab: 'fees', modules: [{ key: 'invoicing_payments', level: 'W' }] });
+  assert.equal(writer.$$('[data-action="record-payment"]').length, 1);
+  await writer.unmount();
+});
+
+test('cash: the dialog starts at what is owed, records it, reads the bills again, and prints the new receipt', async () => {
+  const fake = fakeSource();
+  const m = await mount(fake, { tab: 'fees' });
+  const readsBefore = fake.calls.invoices;
+  await click(m.$('[data-action="record-payment"]'));
+  await settle();
+  assert.ok(recordDialog(), 'a dialog, not the page growing');
+  assert.match(recordDialog().textContent, /Still owed on this bill: ₹12,000/);
+  assert.equal(inRecord('[data-field="amount"]').value, '12000');
+  await typeIn(inRecord('[data-field="amount"]'), '7,700');
+  await click(inRecord('[data-action="save"]'));
+  await settle();
+
+  assert.equal(fake.calls.recorded.length, 1);
+  const sent = fake.calls.recorded[0];
+  assert.equal(sent.invoiceId, 'inv-1');
+  assert.equal(sent.body.amountPaise, 770000);
+  assert.equal(sent.body.method, 'cash');
+  assert.match(sent.body.idempotencyKey, /^[0-9a-f-]{36}$/);
+  assert.equal(sent.body.chequeNo, undefined);
+  assert.match(recordDialog().textContent, /Recorded as receipt RCT-MAIN\/2627\/00031\. Still owed on the bill: ₹4,300/);
+  assert.equal(fake.calls.invoices, readsBefore + 1, 'the bills are read again');
+
+  await click(inRecord('[data-action="print-new-receipt"]'));
+  await settle();
+  assert.equal(recordDialog(), null);
+  assert.deepEqual(fake.calls.printable.at(-1).doc, { kind: 'receipt', paymentId: 'pay-new-1', label: 'RCT-MAIN/2627/00031' });
+  await closePrint();
+  await m.unmount();
+});
+
+test('a cheque asks for its number and bank, a transfer for its UTR, and too much is stopped before sending', async () => {
+  const fake = fakeSource();
+  const m = await mount(fake, { tab: 'fees' });
+  await click(m.$('[data-action="record-payment"]'));
+  await settle();
+
+  await typeIn(inRecord('[data-field="amount"]'), '12001');
+  await click(inRecord('[data-action="save"]'));
+  await settle();
+  assert.match(inRecord('[data-state="invalid"]').textContent, /more than the ₹12,000 still owed/);
+
+  await typeIn(inRecord('[data-field="amount"]'), '3000');
+  await click(inRecord('[data-method="cheque"]'));
+  await settle();
+  assert.match(inRecord('[data-state="invalid"]').textContent, /six-digit cheque number and the bank/);
+  await typeIn(inRecord('[data-field="chequeNo"]'), '004512');
+  await typeIn(inRecord('[data-field="bank"]'), 'Canara Bank, Ooty');
+
+  await click(inRecord('[data-method="bank_transfer"]'));
+  await settle();
+  assert.match(inRecord('[data-state="invalid"]').textContent, /transfer reference/);
+  assert.equal(fake.calls.recorded.length, 0, 'nothing sent while the form is wrong');
+
+  await click(inRecord('[data-method="cheque"]'));
+  await settle();
+  await click(inRecord('[data-action="save"]'));
+  await settle();
+  assert.equal(fake.calls.recorded.length, 1);
+  assert.deepEqual(
+    { ...fake.calls.recorded[0].body, idempotencyKey: 'k', paidOn: 'd' },
+    { amountPaise: 300000, method: 'cheque', chequeNo: '004512', bank: 'Canara Bank, Ooty', idempotencyKey: 'k', paidOn: 'd' },
+  );
+  await m.unmount();
+});
+
+test('a refusal shows the API’s sentence; offline says so; trying again sends the same key', async () => {
+  const fake = fakeSource({ fail: { record: 422, recordSaid: 'That invoice was voided and cannot be paid.' } });
+  const m = await mount(fake, { tab: 'fees' });
+  await click(m.$('[data-action="record-payment"]'));
+  await settle();
+  await click(inRecord('[data-action="save"]'));
+  await settle();
+  assert.match(inRecord('[data-state="refused"]').textContent, /not recorded\. That invoice was voided and cannot be paid\./);
+
+  fake.fail.record = 0;
+  await click(inRecord('[data-action="save"]'));
+  await settle();
+  assert.match(inRecord('[data-state="refused"]').textContent, /You are offline\. Nothing was recorded/);
+
+  fake.fail.record = undefined;
+  await click(inRecord('[data-action="save"]'));
+  await settle();
+  assert.equal(fake.calls.recorded.length, 3);
+  assert.equal(new Set(fake.calls.recorded.map((c) => c.body.idempotencyKey)).size, 1, 'one payment, one key');
+  assert.ok(inRecord('[data-state="recorded"]'));
+  await m.unmount();
+});
+
+test('a counter cheque can be marked bounced, with the bank’s reason; cash cannot', async () => {
+  const fake = fakeSource({ data: { receipts: CHEQUES } });
+  const m = await mount(fake, { tab: 'fees' });
+  const buttons = m.$$('[data-part="receipts"] [data-action="bounce-cheque"]');
+  assert.equal(buttons.length, 1, 'only the cheque');
+  assert.equal(buttons[0].getAttribute('aria-label'), 'Cheque returned by the bank: RCT-MAIN/2627/00020');
+  const reads = fake.calls.receipts;
+  await click(buttons[0]);
+  await settle();
+  const inBounce = (sel) => doc$(`[data-dialog="bounce-cheque"] ${sel}`);
+  assert.ok(doc$('[data-dialog="bounce-cheque"]'));
+  assert.equal(inBounce('[data-field="returnedOn"]').getAttribute('min'), '2026-06-10');
+  await click(inBounce('[data-action="save"]'));
+  await settle();
+  assert.match(inBounce('[data-state="invalid"]').textContent, /Say why the bank returned it/);
+  assert.equal(fake.calls.bounced.length, 0);
+
+  await typeIn(inBounce('[data-field="reason"]'), 'Insufficient funds');
+  await click(inBounce('[data-action="save"]'));
+  await settle();
+  assert.equal(fake.calls.bounced.length, 1);
+  assert.equal(fake.calls.bounced[0].paymentId, 'pay-c');
+  assert.equal(fake.calls.bounced[0].body.reason, 'Insufficient funds');
+  assert.match(inBounce('[data-state="bounced"]').textContent, /The bill now owes ₹15,000/);
+  assert.equal(fake.calls.receipts, reads + 1, 'the receipts are read again');
+  await click(inBounce('[data-action="close"]'));
+  await settle();
+  assert.equal(doc$('[data-dialog="bounce-cheque"]'), null);
   await m.unmount();
 });

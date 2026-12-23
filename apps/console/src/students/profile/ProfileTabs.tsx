@@ -1,4 +1,4 @@
-import { Printer } from 'lucide-react';
+import { Banknote, Printer, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { Badge, Button } from '../../ui/index.js';
 import { useLanguage, useStrings } from '../../i18n/context.js';
@@ -13,6 +13,9 @@ import type { KitSource } from '../../inventory/kits.source.js';
 import { Line, Part, Row, Rows, useDay } from './Part.js';
 import type { ExamResult, PrintDoc, ProfileSource, StudentRecord } from './profile.source.js';
 import { PrintDialog } from './PrintDialog.js';
+import { BounceDialog, RecordPaymentDialog } from './CounterPaymentDialog.js';
+import type { BounceTarget, CounterBill } from './CounterPaymentDialog.js';
+import { useModules } from '../../shell/modules-context.js';
 
 export { AwardsTab, awardsByYear } from './Awards.js';
 
@@ -185,13 +188,34 @@ export function FeesTab({ studentId, source }: TabProps) {
   const day = useDay();
   const c = t.profile.fees;
   const [printing, setPrinting] = useState<PrintDoc | null>(null);
+  const [taking, setTaking] = useState<CounterBill | null>(null);
+  const [returning, setReturning] = useState<BounceTarget | null>(null);
+  // Bumped after money is recorded or taken back, so the bills and receipts read again.
+  const [version, setVersion] = useState(0);
+  const mayTake = useMayTakeFees();
   return (
     <div className="grid grid-cols-1 gap-[var(--cos-space-base)] xl:grid-cols-2">
       <PrintDialog doc={printing} source={source} onClose={() => setPrinting(null)} />
+      <RecordPaymentDialog
+        bill={taking}
+        source={source}
+        onClose={() => setTaking(null)}
+        onRecorded={() => setVersion((v) => v + 1)}
+        onPrint={(paymentId, receiptNo) => {
+          setTaking(null);
+          setPrinting({ kind: 'receipt', paymentId, label: receiptNo });
+        }}
+      />
+      <BounceDialog
+        target={returning}
+        source={source}
+        onClose={() => setReturning(null)}
+        onBounced={() => setVersion((v) => v + 1)}
+      />
       <Part
         id="invoices"
         title={c.invoices}
-        readKey="invoices"
+        readKey={`invoices@${version}`}
         load={() => source.invoices(studentId)}
         isEmpty={(l) => l.length === 0}
         empty={c.noInvoices}
@@ -225,6 +249,18 @@ export function FeesTab({ studentId, source }: TabProps) {
                       <span className="text-body font-semibold tabular-nums">{c.owed(inv.owed.display)}</span>
                     ) : null}
                     <Badge tone={invoiceTone(inv.status)}>{c.invoiceStatus[inv.status]}</Badge>
+                    {mayTake && inv.owed.paise > 0 && inv.status !== 'void' ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        data-action="record-payment"
+                        title={c.counter.recordFor(inv.number)}
+                        onClick={() => setTaking({ id: inv.id, number: inv.number, owedPaise: inv.owed.paise })}
+                      >
+                        <Banknote aria-hidden="true" />
+                        {c.counter.record}
+                      </Button>
+                    ) : null}
                     <Button
                       size="icon"
                       variant="ghost"
@@ -245,7 +281,7 @@ export function FeesTab({ studentId, source }: TabProps) {
       <Part
         id="receipts"
         title={c.receipts}
-        readKey="receipts"
+        readKey={`receipts@${version}`}
         load={() => source.receipts(studentId)}
         isEmpty={(l) => l.length === 0}
         empty={c.noReceipts}
@@ -260,6 +296,20 @@ export function FeesTab({ studentId, source }: TabProps) {
                 end={
                   <>
                     <Badge tone={r.status === 'refunded' ? 'skipped' : 'paid'}>{c.receiptStatus[r.status]}</Badge>
+                    {mayTake && r.method === 'cheque' && r.status === 'succeeded' && r.receiptNo ? (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={c.counter.bounceFor(r.receiptNo)}
+                        title={c.counter.bounce}
+                        data-action="bounce-cheque"
+                        onClick={() =>
+                          setReturning({ paymentId: r.id, receiptNo: r.receiptNo ?? '', paidOn: indiaDay(r.paidAt) })
+                        }
+                      >
+                        <Undo2 aria-hidden="true" />
+                      </Button>
+                    ) : null}
                     {r.receiptNo ? (
                       <Button
                         size="icon"
@@ -323,6 +373,24 @@ export function FeesTab({ studentId, source }: TabProps) {
       </Part>
     </div>
   );
+}
+
+/**
+ * Whether the person may take fees at the counter: W or A on invoicing_payments,
+ * the cell the API checks. Without a modules context everything shows, as the
+ * other screens do; the API refuses what the person may not do.
+ */
+function useMayTakeFees(): boolean {
+  const modules = useModules();
+  if (!modules) return true;
+  const level = modules.modules.find((m) => m.key === 'invoicing_payments')?.level ?? null;
+  return level === 'W' || level === 'A';
+}
+
+/** The day in India an instant fell on, 'YYYY-MM-DD'. */
+function indiaDay(at: string | null | undefined): string {
+  const when = at ? new Date(at) : new Date();
+  return new Date(when.getTime() + 330 * 60_000).toISOString().slice(0, 10);
 }
 
 // ----------------------------------------------------------------- academics

@@ -20,6 +20,10 @@ export type StudentInvoice = components['schemas']['StudentInvoice'];
 export type StudentReceipt = components['schemas']['StudentReceipt'];
 export type StudentPaymentInProgress = components['schemas']['StudentPaymentInProgress'];
 export type Mandate = components['schemas']['Mandate'];
+export type RecordCounterPayment = components['schemas']['RecordCounterPayment'];
+export type CounterPayment = components['schemas']['CounterPayment'];
+export type BounceCheque = components['schemas']['BounceCheque'];
+export type BouncedCheque = components['schemas']['BouncedCheque'];
 export type ExamResult = components['schemas']['ExamResult'];
 export type ExamComparison = components['schemas']['ExamComparison'];
 export type HomeworkForStudent = components['schemas']['HomeworkForStudent'];
@@ -75,6 +79,10 @@ export interface ProfileSource {
    * request never reached the server.
    */
   printable(doc: PrintDoc, options: PrintOptions): Promise<string>;
+  /** Money taken at the counter against one bill (S3-API-60); throws FeeWriteError with the API's sentence. */
+  recordCounterPayment(invoiceId: string, body: RecordCounterPayment): Promise<CounterPayment>;
+  /** A counter cheque the bank returned unpaid (S4-API-140). */
+  bounceCheque(paymentId: string, body: BounceCheque): Promise<BouncedCheque>;
 }
 
 
@@ -105,6 +113,17 @@ export function statusOf(error: unknown): number {
  * dated in the future."), and empty when it did not - the dialog then says
  * something general rather than inventing a reason. 0 is never reached it.
  */
+/** A fee write the API refused, with its status (0 when it never arrived) and its own sentence. */
+export class FeeWriteError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'FeeWriteError';
+  }
+}
+
 export class AwardWriteError extends Error {
   constructor(
     readonly status: number,
@@ -253,6 +272,32 @@ export function apiProfileSource(
             >,
         )
       ).items,
+    async recordCounterPayment(invoiceId, body) {
+      try {
+        return await write(
+          () =>
+            client.POST('/v1/finance/invoices/{invoiceId}/counter-payments', {
+              params: { path: { invoiceId } },
+              body,
+            }) as Promise<Written<CounterPayment>>,
+        );
+      } catch (e) {
+        throw e instanceof AwardWriteError ? new FeeWriteError(e.status, e.message) : e;
+      }
+    },
+    async bounceCheque(paymentId, body) {
+      try {
+        return await write(
+          () =>
+            client.POST('/v1/finance/payments/{paymentId}/bounce', {
+              params: { path: { paymentId } },
+              body,
+            }) as Promise<Written<BouncedCheque>>,
+        );
+      } catch (e) {
+        throw e instanceof AwardWriteError ? new FeeWriteError(e.status, e.message) : e;
+      }
+    },
     // Fetched by hand: the page is text/html and the generated client reads JSON.
     async printable(doc, options) {
       let response: Response;

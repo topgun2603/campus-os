@@ -96,6 +96,45 @@ export interface ProfileStrings {
     mandates: string;
     noInvoices: string;
     noReceipts: string;
+    /** Money taken at the counter, and a cheque the bank returned (S4-WEB-150). */
+    counter: {
+      record: string;
+      recordFor: (number: string) => string;
+      lead: string;
+      owedNow: (amount: string) => string;
+      amount: string;
+      amountHint: string;
+      method: string;
+      methods: Record<'cash' | 'cheque' | 'bank_transfer', string>;
+      paidOn: string;
+      chequeNo: string;
+      chequeNoHint: string;
+      bank: string;
+      utr: string;
+      utrHint: string;
+      note: string;
+      save: string;
+      saving: string;
+      cancel: string;
+      done: (receipt: string, owed: string) => string;
+      printReceipt: string;
+      close: string;
+      tooMuch: (amount: string) => string;
+      badAmount: string;
+      needCheque: string;
+      needUtr: string;
+      offline: string;
+      refused: string;
+      failed: string;
+      bounce: string;
+      bounceFor: (receipt: string) => string;
+      bounceLead: string;
+      reason: string;
+      returnedOn: string;
+      bounceSave: string;
+      bounced: (owed: string) => string;
+      needReason: string;
+    };
     /** Printing a bill, a year of bills or a receipt (S4-WEB-148). */
     print: {
       print: string;
@@ -371,6 +410,44 @@ export const profileEn: ProfileStrings = {
     mandates: 'Autopay mandates',
     noInvoices: 'No bills have been raised for this student.',
     noReceipts: 'No payments have been received.',
+    counter: {
+      record: 'Record payment',
+      recordFor: (number) => `Record a payment on ${number}`,
+      lead: 'Money handed to the office: cash, a cheque, or a bank transfer straight to the school. It is credited to this bill now and given the next receipt number.',
+      owedNow: (amount) => `Still owed on this bill: ${amount}`,
+      amount: 'Amount received (₹)',
+      amountHint: 'In rupees, up to what is still owed. Paise after a point, if any.',
+      method: 'How it was paid',
+      methods: { cash: 'Cash', cheque: 'Cheque', bank_transfer: 'Bank transfer' },
+      paidOn: 'Date received',
+      chequeNo: 'Cheque number',
+      chequeNoHint: 'The six digits printed at the foot of the cheque.',
+      bank: 'Bank the cheque is drawn on',
+      utr: 'Transfer reference (UTR)',
+      utrHint: 'From the family’s bank message: 6 to 30 letters and digits.',
+      note: 'Note (optional)',
+      save: 'Record payment',
+      saving: 'Recording…',
+      cancel: 'Cancel',
+      done: (receipt, owed) => `Recorded as receipt ${receipt}. Still owed on the bill: ${owed}.`,
+      printReceipt: 'Print receipt',
+      close: 'Close',
+      tooMuch: (amount) => `That is more than the ${amount} still owed.`,
+      badAmount: 'Enter an amount of at least ₹1.',
+      needCheque: 'Enter the six-digit cheque number and the bank.',
+      needUtr: 'Enter the transfer reference: 6 to 30 letters and digits.',
+      offline: 'You are offline. Nothing was recorded; try again once connected.',
+      refused: 'You may not take fees for this pupil.',
+      failed: 'The payment was not recorded.',
+      bounce: 'Mark bounced',
+      bounceFor: (receipt) => `Cheque returned by the bank: ${receipt}`,
+      bounceLead: 'The bill will owe this cheque’s amount again. The receipt stays in the register, marked returned. If the cheque is presented again and clears, record it as a new payment.',
+      reason: 'Reason on the bank’s return memo',
+      returnedOn: 'Date returned',
+      bounceSave: 'Mark bounced',
+      bounced: (owed) => `Marked returned. The bill now owes ${owed}.`,
+      needReason: 'Say why the bank returned it.',
+    },
     print: {
       print: 'Print',
       printBill: (n) => `Print bill ${n}`,
@@ -682,6 +759,44 @@ export const profileHi: ProfileStrings = {
     mandates: 'ऑटोपे मैंडेट',
     noInvoices: 'इस विद्यार्थी के लिए कोई बिल नहीं बना।',
     noReceipts: 'कोई भुगतान प्राप्त नहीं हुआ।',
+    counter: {
+      record: 'भुगतान दर्ज करें',
+      recordFor: (number) => `${number} पर भुगतान दर्ज करें`,
+      lead: 'कार्यालय में दिया गया पैसा: नकद, चेक, या सीधे स्कूल के खाते में बैंक ट्रांसफ़र। यह अभी इस बिल में जमा होगा और इसे अगली रसीद संख्या मिलेगी।',
+      owedNow: (amount) => `इस बिल पर अभी बाकी: ${amount}`,
+      amount: 'प्राप्त राशि (₹)',
+      amountHint: 'रुपयों में, बाकी राशि तक। पैसे हों तो दशमलव के बाद।',
+      method: 'भुगतान कैसे हुआ',
+      methods: { cash: 'नकद', cheque: 'चेक', bank_transfer: 'बैंक ट्रांसफ़र' },
+      paidOn: 'प्राप्ति की तारीख',
+      chequeNo: 'चेक संख्या',
+      chequeNoHint: 'चेक के नीचे छपे छह अंक।',
+      bank: 'चेक किस बैंक का है',
+      utr: 'ट्रांसफ़र संदर्भ (UTR)',
+      utrHint: 'परिवार के बैंक संदेश से: 6 से 30 अक्षर और अंक।',
+      note: 'टिप्पणी (वैकल्पिक)',
+      save: 'भुगतान दर्ज करें',
+      saving: 'दर्ज हो रहा है…',
+      cancel: 'रद्द करें',
+      done: (receipt, owed) => `रसीद ${receipt} के रूप में दर्ज हुआ। बिल पर अभी बाकी: ${owed}।`,
+      printReceipt: 'रसीद प्रिंट करें',
+      close: 'बंद करें',
+      tooMuch: (amount) => `यह बाकी ${amount} से अधिक है।`,
+      badAmount: 'कम से कम ₹1 की राशि लिखें।',
+      needCheque: 'छह अंकों की चेक संख्या और बैंक लिखें।',
+      needUtr: 'ट्रांसफ़र संदर्भ लिखें: 6 से 30 अक्षर और अंक।',
+      offline: 'आप ऑफ़लाइन हैं। कुछ दर्ज नहीं हुआ; जुड़ने पर फिर से कोशिश करें।',
+      refused: 'आप इस विद्यार्थी की फ़ीस नहीं ले सकते।',
+      failed: 'भुगतान दर्ज नहीं हुआ।',
+      bounce: 'बाउंस दर्ज करें',
+      bounceFor: (receipt) => `बैंक से लौटा चेक: ${receipt}`,
+      bounceLead: 'बिल पर इस चेक की राशि फिर से बाकी हो जाएगी। रसीद रजिस्टर में रहेगी, लौटाई गई के रूप में। चेक दोबारा जमा होकर पास हो, तो उसे नए भुगतान के रूप में दर्ज करें।',
+      reason: 'बैंक के वापसी पर्चे पर लिखा कारण',
+      returnedOn: 'लौटने की तारीख',
+      bounceSave: 'बाउंस दर्ज करें',
+      bounced: (owed) => `लौटाया गया दर्ज हुआ। बिल पर अब बाकी: ${owed}।`,
+      needReason: 'बताएँ कि बैंक ने इसे क्यों लौटाया।',
+    },
     print: {
       print: 'प्रिंट',
       printBill: (n) => `बिल ${n} प्रिंट करें`,
@@ -993,6 +1108,44 @@ export const profileTa: TamilOf<ProfileStrings> = {
     mandates: 'தானியங்கு கட்டண ஆணைகள்',
     noInvoices: 'இந்த மாணவருக்கு எந்த பில்லும் உருவாக்கப்படவில்லை.',
     noReceipts: 'எந்தக் கட்டணமும் பெறப்படவில்லை.',
+    counter: {
+      record: 'கட்டணம் பதிவு',
+      recordFor: (number) => `${number} இல் கட்டணம் பதிவு செய்க`,
+      lead: 'அலுவலகத்தில் கொடுத்த பணம்: ரொக்கம், காசோலை, அல்லது பள்ளி கணக்கிற்கு நேரடி வங்கிப் பரிமாற்றம். இது இப்போதே இந்த பில்லில் வரவு வைக்கப்பட்டு அடுத்த ரசீது எண் பெறும்.',
+      owedNow: (amount) => `இந்த பில்லில் இன்னும் நிலுவை: ${amount}`,
+      amount: 'பெற்ற தொகை (₹)',
+      amountHint: 'ரூபாயில், நிலுவைத் தொகை வரை. பைசா இருந்தால் புள்ளிக்குப் பின்.',
+      method: 'எப்படி செலுத்தப்பட்டது',
+      methods: { cash: 'ரொக்கம்', cheque: 'காசோலை', bank_transfer: 'வங்கிப் பரிமாற்றம்' },
+      paidOn: 'பெற்ற தேதி',
+      chequeNo: 'காசோலை எண்',
+      chequeNoHint: 'காசோலையின் அடியில் அச்சிட்ட ஆறு இலக்கங்கள்.',
+      bank: 'காசோலை எந்த வங்கியுடையது',
+      utr: 'பரிமாற்றக் குறிப்பு (UTR)',
+      utrHint: 'குடும்பத்தின் வங்கிச் செய்தியிலிருந்து: 6 முதல் 30 எழுத்துகள், எண்கள்.',
+      note: 'குறிப்பு (விருப்பம்)',
+      save: 'கட்டணம் பதிவு',
+      saving: 'பதிவாகிறது…',
+      cancel: 'ரத்து',
+      done: (receipt, owed) => `ரசீது ${receipt} ஆகப் பதிவானது. பில்லில் இன்னும் நிலுவை: ${owed}.`,
+      printReceipt: 'ரசீது அச்சிடு',
+      close: 'மூடு',
+      tooMuch: (amount) => `இது நிலுவையான ${amount} ஐ விட அதிகம்.`,
+      badAmount: 'குறைந்தது ₹1 தொகையை உள்ளிடுக.',
+      needCheque: 'ஆறு இலக்க காசோலை எண்ணையும் வங்கியையும் உள்ளிடுக.',
+      needUtr: 'பரிமாற்றக் குறிப்பை உள்ளிடுக: 6 முதல் 30 எழுத்துகள், எண்கள்.',
+      offline: 'நீங்கள் இணைப்பில் இல்லை. எதுவும் பதிவாகவில்லை; இணைந்ததும் மீண்டும் முயலுங்கள்.',
+      refused: 'இந்த மாணவருக்கு நீங்கள் கட்டணம் பெற இயலாது.',
+      failed: 'கட்டணம் பதிவாகவில்லை.',
+      bounce: 'திரும்பியதாகக் குறி',
+      bounceFor: (receipt) => `வங்கி திருப்பிய காசோலை: ${receipt}`,
+      bounceLead: 'இந்தக் காசோலையின் தொகை மீண்டும் பில்லில் நிலுவையாகும். ரசீது பதிவேட்டில் திரும்பியது எனக் குறிக்கப்பட்டு இருக்கும். காசோலை மீண்டும் செலுத்தி வரவானால், புதிய கட்டணமாகப் பதிவு செய்க.',
+      reason: 'வங்கியின் திருப்பு குறிப்பில் உள்ள காரணம்',
+      returnedOn: 'திரும்பிய தேதி',
+      bounceSave: 'திரும்பியதாகக் குறி',
+      bounced: (owed) => `திரும்பியதாகக் குறிக்கப்பட்டது. பில்லில் இப்போது நிலுவை: ${owed}.`,
+      needReason: 'வங்கி ஏன் திருப்பியது என்று கூறுக.',
+    },
     print: {
       print: 'அச்சிடு',
       printBill: (n) => `பட்டியல் ${n} அச்சிடு`,
