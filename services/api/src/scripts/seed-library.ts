@@ -78,6 +78,77 @@ export const CATALOGUE: Book[] = [
   { title: 'Chhota Bheem aur Jaadui Kitaab', author: 'Rajiv Chilaka', subject: 'Fiction', language: 'Hindi', price: 99, copies: 2 },
 ];
 
+/** The racks a campus's library stands on (S4-API-135), and which books go where. */
+export const RACKS = [
+  { code: 'A1', name: 'Fiction, English', shelves: 6 },
+  { code: 'B1', name: 'Biography and history', shelves: 5 },
+  { code: 'C1', name: 'Science and mathematics', shelves: 5 },
+  { code: 'G1', name: 'General knowledge and social science', shelves: 4 },
+  { code: 'R1', name: 'Reference', shelves: 4 },
+  { code: 'T1', name: 'Tamil literature', shelves: 5 },
+  { code: 'H1', name: 'Hindi literature', shelves: 4 },
+] as const;
+
+export function rackFor(subject: string | null, language: string | null): string {
+  if (language === 'Tamil') return 'T1';
+  if (language === 'Hindi') return 'H1';
+  if (subject === 'Fiction') return 'A1';
+  if (subject === 'Biography' || subject === 'History') return 'B1';
+  if (subject === 'Science' || subject === 'Mathematics') return 'C1';
+  if (subject === 'Reference') return 'R1';
+  return 'G1';
+}
+
+/** Copies a campus has just bought and not yet shelved: the newest few. */
+const NEW_ARRIVALS = 3;
+/** How many books stand on one shelf before the next one down. */
+const PER_SHELF = 8;
+
+/**
+ * Puts the racks up at a campus that has none, and the seed's own copies on
+ * them. A copy a librarian added is never moved: only titles the seed wrote
+ * are placed, so a campus seeded before racks existed gets them too.
+ */
+async function seedRacks(client: PoolClient, tenantId: string, branchId: string): Promise<{ racks: number; shelved: number }> {
+  const has = await client.query('SELECT 1 FROM library_rack WHERE tenant_id = $1 AND branch_id = $2 LIMIT 1', [tenantId, branchId]);
+  if (has.rows.length > 0) return { racks: 0, shelved: 0 };
+  const racks = await client.query<{ id: string; code: string; shelves: number }>(
+    `INSERT INTO library_rack (tenant_id, branch_id, code, name, shelves)
+     SELECT $1, $2, r.code, r.name, r.shelves FROM unnest($3::text[], $4::text[], $5::int[]) AS r(code, name, shelves)
+     RETURNING id, code, shelves`,
+    [tenantId, branchId, RACKS.map((r) => r.code), RACKS.map((r) => r.name), RACKS.map((r) => r.shelves)],
+  );
+  const byCode = new Map(racks.rows.map((r) => [r.code, r]));
+  const copies = await client.query<{ id: string; subject: string | null; language: string | null }>(
+    `SELECT c.id, t.subject, t.language FROM library_copy c
+       JOIN library_title t ON t.tenant_id = c.tenant_id AND t.id = c.title_id
+      WHERE c.tenant_id = $1 AND c.branch_id = $2 AND c.rack_id IS NULL AND t.created_by_label = $3
+      ORDER BY c.accession_no`,
+    [tenantId, branchId, LABEL],
+  );
+  const placing = copies.rows.slice(0, Math.max(0, copies.rows.length - NEW_ARRIVALS));
+  const filled = new Map<string, number>();
+  const ids: string[] = [];
+  const rackIds: string[] = [];
+  const shelves: number[] = [];
+  for (const copy of placing) {
+    const rack = byCode.get(rackFor(copy.subject, copy.language))!;
+    const n = filled.get(rack.code) ?? 0;
+    filled.set(rack.code, n + 1);
+    ids.push(copy.id);
+    rackIds.push(rack.id);
+    shelves.push((Math.floor(n / PER_SHELF) % rack.shelves) + 1);
+  }
+  if (ids.length) {
+    await client.query(
+      `UPDATE library_copy c SET rack_id = p.rack_id, shelf = p.shelf
+         FROM unnest($1::uuid[], $2::uuid[], $3::int[]) AS p(id, rack_id, shelf) WHERE c.id = p.id`,
+      [ids, rackIds, shelves],
+    );
+  }
+  return { racks: racks.rows.length, shelved: ids.length };
+}
+
 /** The title whose every copy is out, so its queue has someone waiting. */
 const QUEUED_TITLE = 'Wings of Fire';
 
@@ -152,6 +223,8 @@ export interface CampusResult {
   overdue: number;
   returned: number;
   holds: number;
+  racks: number;
+  shelved: number;
 }
 
 // --------------------------------------------------------------- one campus
@@ -162,12 +235,12 @@ async function seedCampus(
   branch: { id: string; code: string; name: string },
   today: string,
 ): Promise<CampusResult> {
-  const empty = { campus: branch.name, titles: 0, copies: 0, open: 0, overdue: 0, returned: 0, holds: 0 };
+  const empty = { campus: branch.name, titles: 0, copies: 0, open: 0, overdue: 0, returned: 0, holds: 0, racks: 0, shelved: 0 };
   const has = await client.query('SELECT 1 FROM library_title WHERE tenant_id = $1 AND branch_id = $2 LIMIT 1', [
     tenantId,
     branch.id,
   ]);
-  if (has.rows.length > 0) return { ...empty, skipped: true };
+  if (has.rows.length > 0) return { ...empty, skipped: true, ...(await seedRacks(client, tenantId, branch.id)) };
 
   const rand = generator(`library:${tenantId}:${branch.code}`);
   const int = (lo: number, hi: number) => lo + Math.floor(rand() * (hi - lo + 1));
@@ -459,7 +532,7 @@ async function seedCampus(
       [ids, status, status === 'withdrawn' ? 'Water damaged: the spine has split' : null],
     );
   }
-  return result;
+  return { ...result, ...(await seedRacks(client, tenantId, branch.id)) };
 }
 
 // -------------------------------------------------------------- the school
@@ -491,8 +564,8 @@ async function main(): Promise<void> {
     await client.query('COMMIT');
     const lines = results.map((r) =>
       r.skipped
-        ? `  ${r.campus}: already has a library, left alone`
-        : `  ${r.campus}: ${r.titles} titles, ${r.copies} copies, ${r.open} out (${r.overdue} overdue), ${r.returned} returned, ${r.holds} holds`,
+        ? `  ${r.campus}: already has a library, left alone${r.racks ? `; put up ${r.racks} racks and shelved ${r.shelved} of its copies` : ''}`
+        : `  ${r.campus}: ${r.titles} titles, ${r.copies} copies on ${r.racks} racks, ${r.open} out (${r.overdue} overdue), ${r.returned} returned, ${r.holds} holds`,
     );
     process.stdout.write(`\n  Library demo for ${slug}:\n${lines.join('\n')}\n\n`);
   } catch (error) {

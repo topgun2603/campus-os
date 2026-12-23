@@ -50,6 +50,8 @@ interface CopyRow {
   title_id: string;
   title: string;
   status: string;
+  rack_code: string | null;
+  shelf: number | null;
 }
 
 /**
@@ -493,9 +495,10 @@ async function checkById(client: PoolClient, checkId: string, lock = false): Pro
 
 async function copyAt(client: PoolClient, branchId: string, accessionNo: string): Promise<CopyRow | undefined> {
   const { rows } = await client.query<CopyRow>(
-    `SELECT c.id AS copy_id, c.accession_no, t.id AS title_id, t.title, c.status
+    `SELECT c.id AS copy_id, c.accession_no, t.id AS title_id, t.title, c.status, rk.code AS rack_code, c.shelf
        FROM library_copy c
        JOIN library_title t ON t.tenant_id = c.tenant_id AND t.id = c.title_id
+       LEFT JOIN library_rack rk ON rk.tenant_id = c.tenant_id AND rk.id = c.rack_id
       WHERE c.branch_id = $1 AND lower(c.accession_no) = lower($2)
       LIMIT 1`,
     [branchId, accessionNo],
@@ -510,11 +513,13 @@ const MISSING_WHERE = `c.branch_id = $1 AND c.status IN ('available', 'on_hold')
 async function missingCopies(client: PoolClient, check: CheckRow, limit: number | null): Promise<CopyRow[]> {
   if (limit === 0) return [];
   const { rows } = await client.query<CopyRow>(
-    `SELECT c.id AS copy_id, c.accession_no, t.id AS title_id, t.title, c.status
+    `SELECT c.id AS copy_id, c.accession_no, t.id AS title_id, t.title, c.status, rk.code AS rack_code, c.shelf
        FROM library_copy c
        JOIN library_title t ON t.tenant_id = c.tenant_id AND t.id = c.title_id
+       LEFT JOIN library_rack rk ON rk.tenant_id = c.tenant_id AND rk.id = c.rack_id
       WHERE ${MISSING_WHERE}
-      ORDER BY c.accession_no
+      -- Rack by rack and shelf by shelf, so the list is walked in one pass round the room.
+      ORDER BY rk.code NULLS LAST, c.shelf NULLS LAST, c.accession_no
       ${limit === null ? '' : `LIMIT ${Number(limit)}`}`,
     [check.branch_id, check.id],
   );
@@ -536,6 +541,8 @@ function copyOf(row: CopyRow): StockCopy {
     titleId: row.title_id,
     title: row.title,
     status: row.status,
+    rackCode: row.rack_code ?? null,
+    shelf: row.shelf ?? null,
   };
 }
 

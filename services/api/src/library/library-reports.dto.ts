@@ -97,6 +97,9 @@ export class StockCopy {
   @ApiProperty({ format: 'uuid' }) titleId!: string;
   @ApiProperty() title!: string;
   @ApiProperty({ enum: ['available', 'on_loan', 'on_hold', 'lost', 'withdrawn'] }) status!: string;
+  @ApiProperty({ type: String, nullable: true, example: 'A3', description: 'Where it should stand (S4-API-135). Null when on no rack.' })
+  rackCode!: string | null;
+  @ApiProperty({ type: Number, nullable: true, example: 2 }) shelf!: number | null;
 }
 
 export class StockCheckView {

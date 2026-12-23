@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 483 items, 844.3000000000001 engineer-days
+Weeks 15-22 - 484 items, 845.8000000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -844,6 +844,7 @@ Weeks 15-22 - 483 items, 844.3000000000001 engineer-days
 | `S4-API-130` | API | 2 | Library reports and a stock check: circulation, most borrowed, overdue export, and finding missing copies | S4-API-01 |
 | `S4-API-134` | API | 0.5 | A library demo seed: a catalogue, copies, loans, fines and holds for every campus of a school | S4-API-128, S4-API-130 |
 | `S4-WEB-149` | WEB | 1 | The library screen, redesigned so every option is one click from the top | S4-WEB-146, S4-WEB-147 |
+| `S4-API-135` | API | 1.5 | Library racks: each campus's racks and shelves, and where every copy stands | S4-API-127, S4-API-130 |
 | `S4-WEB-147` | WEB | 1.5 | Library reports and stock check in the console | S4-API-130, S4-WEB-03 |
 | `S4-WEB-144` | WEB | 0.25 | The people dialogs scroll their body instead of squeezing the reach picker | - |
 | `S4-API-131` | API | 0.25 | The settlements summary counts only money that moved: a bounced or pending payment is not in escrow | - |

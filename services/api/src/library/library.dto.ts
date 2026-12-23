@@ -69,6 +69,16 @@ export class TitleSearchQuery extends LibraryCampusQuery {
   @Transform(({ value }) => value === true || value === 'true')
   availableOnly?: boolean;
 
+  @ApiPropertyOptional({ format: 'uuid', description: 'Only titles with a copy on this rack (S4-API-135).' })
+  @IsOptional()
+  @IsUUID()
+  rackId?: string;
+
+  @ApiPropertyOptional({ description: 'Only titles with a copy in circulation that is on no rack yet.' })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  unshelved?: boolean;
+
   @ApiPropertyOptional({ example: 1, default: 1 })
   @IsOptional()
   @Transform(toNumber)
@@ -168,6 +178,12 @@ export class CopyView {
     description: 'Why a withdrawn copy left circulation. Null on the shelf or out on loan.',
   })
   statusNote!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid', description: 'The rack it is put back on. Null when not shelved yet.' })
+  rackId!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: 'A3', description: 'The rack’s code, as painted on it.' })
+  rackCode!: string | null;
+  @ApiProperty({ type: Number, nullable: true, example: 2, description: 'The shelf on that rack, counted from the top. Null when not recorded.' })
+  shelf!: number | null;
 }
 
 export class TitleView {
@@ -263,6 +279,10 @@ export class LoanView {
   fineState!: FineState;
   @ApiProperty({ example: 0, description: 'How many times the loan has been renewed.' }) renewals!: number;
   @ApiProperty({ type: String, nullable: true, description: 'The reason a fine was waived.' }) fineNote!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: 'A3', description: 'The rack the copy goes back on (S4-API-135). Null when not shelved.' })
+  rackCode!: string | null;
+  @ApiProperty({ type: Number, nullable: true, example: 2, description: 'Its shelf on that rack, counted from the top.' })
+  shelf!: number | null;
 }
 
 export class LoanPage {
@@ -304,6 +324,18 @@ export class NewCopy {
   @Min(0)
   @Max(100000000)
   pricePaise?: number;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'The rack it goes on, at the title’s campus (S4-API-135).' })
+  @IsOptional()
+  @IsUUID()
+  rackId?: string;
+
+  @ApiPropertyOptional({ example: 2, description: 'Its shelf on that rack, counted from the top. Needs rackId.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  shelf?: number;
 }
 
 export class CreateTitle {
@@ -549,6 +581,17 @@ export class ImportCatalogueRow {
   @Min(0)
   @Max(100000000)
   pricePaise?: number;
+  @ApiPropertyOptional({ example: 'A3', description: 'The code of a rack at the campus; a code it has no rack for refuses the row.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  rack?: string;
+  @ApiPropertyOptional({ example: 2, description: 'The shelf on that rack. Needs rack.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  shelf?: number;
 }
 
 export class ImportCatalogue {
@@ -717,4 +760,93 @@ export class CancelHold {
   @MinLength(3)
   @MaxLength(300)
   reason!: string;
+}
+
+// ------------------------------------------------------------ racks (S4-API-135)
+
+const RACK_CODE = /^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,19}$/;
+const RACK_CODE_MESSAGE = 'code is letters, digits, spaces and . _ / - only, up to 20 characters';
+
+export class RackView {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) branchId!: string;
+  @ApiProperty({ example: 'A3' }) code!: string;
+  @ApiProperty({ type: String, nullable: true, example: 'Fiction, English' }) name!: string | null;
+  @ApiProperty({ example: 5, description: 'How many shelves, counted from the top.' }) shelves!: number;
+  @ApiProperty({ description: 'No longer in use. A retired rack holds no copies and takes none.' }) retired!: boolean;
+  @ApiProperty({ example: 120, description: 'Copies in circulation placed on it.' }) copies!: number;
+  @ApiProperty({ example: 96, description: 'Of those, on the shelf now.' }) available!: number;
+}
+
+export class RackList {
+  @ApiProperty({ type: [RackView] }) items!: RackView[];
+  @ApiProperty({ example: 14, description: 'Copies in circulation at these campuses on no rack yet.' }) unshelved!: number;
+}
+
+export class RackQuery extends LibraryCampusQuery {
+  @ApiPropertyOptional({ description: 'Include retired racks.' })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  retired?: boolean;
+}
+
+export class CreateRack {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() branchId!: string;
+  @ApiProperty({ example: 'A3' }) @IsString() @Matches(RACK_CODE, { message: RACK_CODE_MESSAGE }) code!: string;
+  @ApiPropertyOptional({ example: 'Fiction, English' }) @IsOptional() @IsString() @MaxLength(80) name?: string;
+  @ApiPropertyOptional({ example: 5, description: 'How many shelves; 5 when not given.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  shelves?: number;
+}
+
+export class UpdateRack {
+  @ApiPropertyOptional({ example: 'A4' }) @IsOptional() @IsString() @Matches(RACK_CODE, { message: RACK_CODE_MESSAGE }) code?: string;
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Null or blank clears it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  name?: string | null;
+  @ApiPropertyOptional({ example: 6, description: 'Fewer shelves than a copy stands on is refused.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  shelves?: number;
+  @ApiPropertyOptional({ description: 'Retire it, or bring it back. Retiring a rack that holds copies is refused.' })
+  @IsOptional()
+  @IsBoolean()
+  retired?: boolean;
+}
+
+export class RackParams {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() rackId!: string;
+}
+
+export class ShelveCopies {
+  @ApiProperty({ type: [String], format: 'uuid', description: 'The copies to move, all at the rack’s campus.' })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @IsUUID('all', { each: true })
+  copyIds!: string[];
+
+  @ApiProperty({ type: String, nullable: true, format: 'uuid', description: 'The rack; null takes them off any rack.' })
+  @IsOptional()
+  @IsUUID()
+  rackId!: string | null;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, example: 2, description: 'The shelf on it, counted from the top.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  shelf?: number | null;
+}
+
+export class ShelveResult {
+  @ApiProperty({ example: 3, description: 'Copies whose place changed. Those already there are not counted.' }) moved!: number;
+  @ApiProperty({ type: [TitleView], description: 'The titles of the copies, as they now read.' }) titles!: TitleView[];
 }

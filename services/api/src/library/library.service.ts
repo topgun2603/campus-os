@@ -34,13 +34,20 @@ import type {
   LoanView,
   NewCopy,
   PlaceHold,
+  CreateRack,
+  RackList,
+  RackQuery,
+  RackView,
   ReturnLoan,
   SetLibraryPolicy,
+  ShelveCopies,
+  ShelveResult,
   StaffBorrowerList,
   StaffBorrowerQuery,
   TitlePage,
   TitleSearchQuery,
   TitleView,
+  UpdateRack,
   UpdateTitle,
 } from './library.dto';
 
@@ -67,6 +74,18 @@ interface CopyRow {
   status: CopyView['status'];
   price_paise: number | null;
   status_note?: string | null;
+  rack_id?: string | null;
+  rack_code?: string | null;
+  shelf?: number | null;
+}
+
+interface RackRow {
+  id: string;
+  branch_id: string;
+  code: string;
+  name: string | null;
+  shelves: number;
+  retired_at: Date | null;
 }
 
 interface TitleRow {
@@ -100,6 +119,8 @@ interface LoanRow {
   fine_state: FineState;
   fine_note: string | null;
   renewals: number;
+  rack_code: string | null;
+  shelf: number | null;
 }
 
 const LOAN_SELECT = `
@@ -111,9 +132,11 @@ const LOAN_SELECT = `
          to_char(l.issued_on, 'YYYY-MM-DD') AS issued_on,
          to_char(l.due_on, 'YYYY-MM-DD') AS due_on,
          to_char(l.returned_on, 'YYYY-MM-DD') AS returned_on,
-         l.outcome, l.fine_per_day_paise, l.fine_paise, l.fine_state, l.fine_note, l.renewals
+         l.outcome, l.fine_per_day_paise, l.fine_paise, l.fine_state, l.fine_note, l.renewals,
+         rk.code AS rack_code, c.shelf
     FROM library_loan l
     JOIN library_copy c ON c.tenant_id = l.tenant_id AND c.id = l.copy_id
+    LEFT JOIN library_rack rk ON rk.tenant_id = c.tenant_id AND rk.id = c.rack_id
     JOIN library_title t ON t.tenant_id = c.tenant_id AND t.id = c.title_id
     LEFT JOIN student st ON st.tenant_id = l.tenant_id AND st.id = l.student_id
     LEFT JOIN section sec ON sec.tenant_id = st.tenant_id AND sec.id = st.section_id
@@ -290,7 +313,12 @@ export class LibraryService {
              OR EXISTS (SELECT 1 FROM library_copy cc
                          WHERE cc.tenant_id = t.tenant_id AND cc.title_id = t.id AND cc.accession_no ILIKE $4))
         AND (NOT $6::boolean OR EXISTS (SELECT 1 FROM library_copy ca
-                         WHERE ca.tenant_id = t.tenant_id AND ca.title_id = t.id AND ca.status = 'available'))`;
+                         WHERE ca.tenant_id = t.tenant_id AND ca.title_id = t.id AND ca.status = 'available'))
+        AND ($7::uuid IS NULL OR EXISTS (SELECT 1 FROM library_copy cr
+                         WHERE cr.tenant_id = t.tenant_id AND cr.title_id = t.id AND cr.rack_id = $7::uuid))
+        AND (NOT $8::boolean OR EXISTS (SELECT 1 FROM library_copy cu
+                         WHERE cu.tenant_id = t.tenant_id AND cu.title_id = t.id AND cu.rack_id IS NULL
+                           AND cu.status IN ('available', 'on_loan', 'on_hold')))`;
       const args = [
         reach.everyone,
         reach.branchIds,
@@ -298,6 +326,8 @@ export class LibraryService {
         like,
         stripped,
         query.availableOnly === true,
+        query.rackId ?? null,
+        query.unshelved === true,
       ];
       const { rows: total } = await client.query<{ n: string }>(
         `SELECT count(*) AS n FROM library_title t WHERE ${where}`,
@@ -306,7 +336,7 @@ export class LibraryService {
       const { rows } = await client.query<TitleRow>(
         `SELECT t.id, t.branch_id, t.title, t.author, t.isbn, t.subject, t.language
            FROM library_title t WHERE ${where}
-          ORDER BY lower(t.title), t.id LIMIT $7 OFFSET $8`,
+          ORDER BY lower(t.title), t.id LIMIT $9 OFFSET $10`,
         [...args, pageSize, (page - 1) * pageSize],
       );
       const items = await this.titlesWithCopies(client, rows);
@@ -653,15 +683,18 @@ export class LibraryService {
       }
       const copies = plan.copies.map((c) => ({ ...c, titleId: c.titleId ?? (c.group?.id as string) }));
       await client.query(
-        `INSERT INTO library_copy (tenant_id, branch_id, title_id, accession_no, price_paise)
-         SELECT $1, $2, c.title_id, c.accession_no, c.price_paise
-           FROM unnest($3::uuid[], $4::text[], $5::int[]) AS c(title_id, accession_no, price_paise)`,
+        `INSERT INTO library_copy (tenant_id, branch_id, title_id, accession_no, price_paise, rack_id, shelf)
+         SELECT $1, $2, c.title_id, c.accession_no, c.price_paise, c.rack_id, c.shelf
+           FROM unnest($3::uuid[], $4::text[], $5::int[], $6::uuid[], $7::int[])
+                AS c(title_id, accession_no, price_paise, rack_id, shelf)`,
         [
           tenantId,
           body.branchId,
           copies.map((c) => c.titleId),
           copies.map((c) => c.accessionNo),
           copies.map((c) => c.pricePaise),
+          copies.map((c) => c.rackId),
+          copies.map((c) => c.shelf),
         ],
       );
       // Copies added to titles already held may be what somebody is waiting for.
@@ -688,6 +721,233 @@ export class LibraryService {
     // A copy back on the shelf may have been set aside for a hold: say so now.
     void this.notifications.libraryHoldsReady(tenantId);
     return done;
+  }
+
+  // --------------------------------------------------- racks (S4-API-135)
+
+  /** The racks at the campuses reached, each with how many copies stand on it, and how many stand on none. */
+  async listRacks(tenantId: string, userId: string, query: RackQuery): Promise<RackList> {
+    const reach = await this.reachOf(tenantId, userId);
+    return this.db.withTenant(tenantId, async (client) => {
+      const args = [reach.everyone, reach.branchIds, query.branchId ?? null];
+      const { rows } = await client.query<RackRow & { copies: string; available: string }>(
+        `SELECT r.id, r.branch_id, r.code, r.name, r.shelves, r.retired_at,
+                count(c.id) FILTER (WHERE c.status IN ('available', 'on_loan', 'on_hold')) AS copies,
+                count(c.id) FILTER (WHERE c.status = 'available') AS available
+           FROM library_rack r
+           LEFT JOIN library_copy c ON c.tenant_id = r.tenant_id AND c.rack_id = r.id
+          WHERE ${CAMPUS('r')} AND ($4::boolean OR r.retired_at IS NULL)
+          GROUP BY r.id`,
+        [...args, query.retired === true],
+      );
+      const { rows: loose } = await client.query<{ n: string }>(
+        `SELECT count(*) AS n FROM library_copy c
+          WHERE ${CAMPUS('c')} AND c.rack_id IS NULL AND c.status IN ('available', 'on_loan', 'on_hold')`,
+        args,
+      );
+      const items = rows
+        .map((r) => rackOf(r, Number(r.copies), Number(r.available)))
+        // A2 before A10: racks are read the way they are painted.
+        .sort((a, b) => a.branchId.localeCompare(b.branchId) || a.code.localeCompare(b.code, 'en', { numeric: true, sensitivity: 'base' }));
+      return { items, unshelved: Number(loose[0]?.n ?? 0) };
+    });
+  }
+
+  async createRack(tenantId: string, userId: string, body: CreateRack): Promise<RackView> {
+    await this.mayWriteAt(tenantId, userId, body.branchId);
+    const code = body.code.trim();
+    const name = clean(body.name);
+    const shelves = body.shelves ?? 5;
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const { rows } = await client.query<RackRow>(
+          `INSERT INTO library_rack (tenant_id, branch_id, code, name, shelves)
+           VALUES ($1, $2, $3, $4, $5)
+           RETURNING id, branch_id, code, name, shelves, retired_at`,
+          [tenantId, body.branchId, code, name, shelves],
+        );
+        const row = rows[0] as RackRow;
+        audit({
+          action: 'library.rack_added',
+          entityType: 'library_rack',
+          entityId: row.id,
+          branchId: row.branch_id,
+          summary: `Rack ${row.code}${row.name ? ` (${row.name})` : ''} was put up, with ${row.shelves} shelves`,
+          after: { code: row.code, name: row.name, shelves: row.shelves },
+        });
+        return rackOf(row, 0, 0);
+      });
+    } catch (error) {
+      if (isUniqueViolation(error, 'library_rack_code_at_campus')) {
+        throw new ConflictException(`There is already a rack ${code} at this campus.`);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Renames, resizes, retires or brings back a rack. A field left out is kept.
+   * Retiring one that still holds copies is refused, as is cutting it to fewer
+   * shelves than a copy stands on: the books move first.
+   */
+  async updateRack(tenantId: string, userId: string, rackId: string, body: UpdateRack): Promise<RackView> {
+    const current = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<RackRow>(
+        'SELECT id, branch_id, code, name, shelves, retired_at FROM library_rack WHERE id = $1',
+        [rackId],
+      );
+      return rows[0];
+    });
+    if (!current) throw new NotFoundException('No such rack at this school.');
+    await this.mayWriteAt(tenantId, userId, current.branch_id);
+
+    const next = {
+      code: body.code === undefined ? current.code : body.code.trim(),
+      name: body.name === undefined ? current.name : clean(body.name ?? undefined),
+      shelves: body.shelves ?? current.shelves,
+      retired: body.retired ?? current.retired_at !== null,
+    };
+    const was = { code: current.code, name: current.name, shelves: current.shelves, retired: current.retired_at !== null };
+    const changed = (['code', 'name', 'shelves', 'retired'] as const).filter((f) => next[f] !== was[f]);
+    const counted = async (client: PoolClient, row: RackRow) => {
+      const { rows } = await client.query<{ copies: string; available: string }>(
+        `SELECT count(*) FILTER (WHERE status IN ('available', 'on_loan', 'on_hold')) AS copies,
+                count(*) FILTER (WHERE status = 'available') AS available
+           FROM library_copy WHERE rack_id = $1`,
+        [row.id],
+      );
+      return rackOf(row, Number(rows[0]?.copies ?? 0), Number(rows[0]?.available ?? 0));
+    };
+    if (!changed.length) return this.db.withTenant(tenantId, (client) => counted(client, current));
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        await client.query('SELECT 1 FROM library_rack WHERE id = $1 FOR UPDATE', [rackId]);
+        if (next.retired && !was.retired) {
+          const { rows } = await client.query<{ n: string }>(
+            `SELECT count(*) AS n FROM library_copy WHERE rack_id = $1 AND status IN ('available', 'on_loan', 'on_hold')`,
+            [rackId],
+          );
+          const n = Number(rows[0]?.n ?? 0);
+          if (n > 0) throw new ConflictException(`Rack ${current.code} still holds ${n} ${n === 1 ? 'copy' : 'copies'}: move them first.`);
+        }
+        const { rows } = await client.query<RackRow>(
+          `UPDATE library_rack
+              SET code = $2, name = $3, shelves = $4,
+                  retired_at = CASE WHEN $5::boolean THEN coalesce(retired_at, now()) ELSE NULL END
+            WHERE id = $1
+            RETURNING id, branch_id, code, name, shelves, retired_at`,
+          [rackId, next.code, next.name, next.shelves, next.retired],
+        );
+        const row = rows[0] as RackRow;
+        audit({
+          action: next.retired && !was.retired ? 'library.rack_retired' : 'library.rack_changed',
+          entityType: 'library_rack',
+          entityId: row.id,
+          branchId: row.branch_id,
+          summary:
+            next.retired && !was.retired
+              ? `Rack ${row.code} was retired`
+              : `Rack ${row.code} was changed: ${changed.join(', ')}`,
+          before: Object.fromEntries(changed.map((f) => [f, was[f]])),
+          after: Object.fromEntries(changed.map((f) => [f, next[f]])),
+        });
+        return counted(client, row);
+      });
+    } catch (error) {
+      if (isUniqueViolation(error, 'library_rack_code_at_campus')) {
+        throw new ConflictException(`There is already a rack ${next.code} at this campus.`);
+      }
+      if (checkViolation(error, 'library_rack_keeps_its_shelves')) {
+        throw new ConflictException(`Copies stand on a shelf of rack ${current.code} above ${next.shelves}: move them first.`);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Puts copies on a rack and shelf, or takes them off any rack. Copies that
+   * already stand there are left alone; the rest move in one audited change.
+   */
+  async shelveCopies(tenantId: string, userId: string, body: ShelveCopies): Promise<ShelveResult> {
+    const rackId = body.rackId ?? null;
+    const shelf = body.shelf ?? null;
+    if (!rackId && shelf !== null) throw new BadRequestException('A shelf needs a rack.');
+    const ids = [...new Set(body.copyIds)];
+    const found = await this.db.withTenant(tenantId, async (client) => {
+      const { rows: copies } = await client.query<CopyRow>(
+        'SELECT id, branch_id, title_id, accession_no, status, price_paise, rack_id, shelf FROM library_copy WHERE id = ANY($1::uuid[])',
+        [ids],
+      );
+      const rack = rackId
+        ? (
+            await client.query<RackRow>('SELECT id, branch_id, code, name, shelves, retired_at FROM library_rack WHERE id = $1', [
+              rackId,
+            ])
+          ).rows[0]
+        : undefined;
+      return { copies, rack };
+    });
+    if (found.copies.length !== ids.length) throw new NotFoundException('No such copy at this school.');
+    if (rackId && !found.rack) throw new NotFoundException('No such rack at this school.');
+    const rack = found.rack;
+    for (const branchId of new Set(found.copies.map((c) => c.branch_id))) await this.mayWriteAt(tenantId, userId, branchId);
+    if (rack) {
+      const away = found.copies.find((c) => c.branch_id !== rack.branch_id);
+      if (away) throw new BadRequestException(`Copy ${away.accession_no} is at another campus from rack ${rack.code}.`);
+      if (rack.retired_at) throw new ConflictException(`Rack ${rack.code} is retired: choose another.`);
+      if (shelf !== null && shelf > rack.shelves) {
+        throw new BadRequestException(`Rack ${rack.code} has ${rack.shelves} shelves, not ${shelf}.`);
+      }
+    }
+
+    const titlesOf = async (client: PoolClient) => {
+      const { rows } = await client.query<TitleRow>(
+        `SELECT id, branch_id, title, author, isbn, subject, language FROM library_title
+          WHERE id = ANY($1::uuid[]) ORDER BY lower(title), id`,
+        [[...new Set(found.copies.map((c) => c.title_id))]],
+      );
+      return this.titlesWithCopies(client, rows);
+    };
+    const moving = found.copies.filter((c) => (c.rack_id ?? null) !== rackId || (c.shelf ?? null) !== shelf);
+    if (!moving.length) return { moved: 0, titles: await this.db.withTenant(tenantId, titlesOf) };
+
+    return this.db.mutate(async (client, audit) => {
+      const { rows: locked } = await client.query<CopyRow>(
+        'SELECT id, branch_id, accession_no, rack_id, shelf FROM library_copy WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE',
+        [moving.map((c) => c.id)],
+      );
+      await client.query('UPDATE library_copy SET rack_id = $2, shelf = $3 WHERE id = ANY($1::uuid[])', [
+        locked.map((c) => c.id),
+        rackId,
+        shelf,
+      ]);
+      const where = rack ? `rack ${rack.code}${shelf !== null ? `, shelf ${shelf}` : ''}` : null;
+      const first = locked[0] as CopyRow;
+      audit({
+        action: 'library.copies_shelved',
+        entityType: rack ? 'library_rack' : 'library_copy',
+        entityId: rack ? rack.id : first.id,
+        branchId: rack ? rack.branch_id : first.branch_id,
+        summary: where
+          ? `${locked.length === 1 ? `Copy ${first.accession_no} was` : `${locked.length} copies were`} put on ${where}`
+          : locked.length === 1
+            ? `Copy ${first.accession_no} was taken off its rack`
+            : `${locked.length} copies were taken off their racks`,
+        before: { places: Object.fromEntries(locked.map((c) => [c.accession_no, { rackId: c.rack_id ?? null, shelf: c.shelf ?? null }])) },
+        after: { accessionNos: locked.map((c) => c.accession_no), rackId, rackCode: rack?.code ?? null, shelf },
+      });
+      return { moved: locked.length, titles: await titlesOf(client) };
+    });
+  }
+
+  /** A campus's racks by id, retired ones too, for placing a copy and checking a shelf. */
+  private async racksAt(client: PoolClient, branchId: string): Promise<Map<string, RackRow>> {
+    const { rows } = await client.query<RackRow>(
+      'SELECT id, branch_id, code, name, shelves, retired_at FROM library_rack WHERE branch_id = $1',
+      [branchId],
+    );
+    return new Map(rows.map((r) => [r.id, r]));
   }
 
   // ---------------------------------------------------- issue and return
@@ -1349,7 +1609,7 @@ export class LibraryService {
   ): Promise<TitleView> {
     const found = await this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<CopyRow>(
-        'SELECT id, branch_id, title_id, accession_no, status, price_paise, status_note FROM library_copy WHERE id = $1',
+        'SELECT id, branch_id, title_id, accession_no, status, price_paise, status_note, rack_id, shelf FROM library_copy WHERE id = $1',
         [copyId],
       );
       return rows[0];
@@ -1368,7 +1628,7 @@ export class LibraryService {
 
     return this.db.mutate(async (client, audit) => {
       const { rows } = await client.query<CopyRow>(
-        `SELECT id, branch_id, title_id, accession_no, status, price_paise, status_note
+        `SELECT id, branch_id, title_id, accession_no, status, price_paise, status_note, rack_id, shelf
            FROM library_copy WHERE id = $1 FOR UPDATE`,
         [copyId],
       );
@@ -1405,11 +1665,19 @@ export class LibraryService {
       [wanted],
     );
     const inUse = new Set(taken.map((t) => t.accession_no));
+    const racks = await this.racksAt(client, branchId);
+    const rackByCode = new Map([...racks.values()].filter((r) => !r.retired_at).map((r) => [r.code.toLowerCase(), r]));
 
     const seen = new Set<string>();
     const newTitles = new Map<string, NewTitle>();
-    const copies: { titleId: string | null; group: NewTitle | null; accessionNo: string; pricePaise: number | null }[] =
-      [];
+    const copies: {
+      titleId: string | null;
+      group: NewTitle | null;
+      accessionNo: string;
+      pricePaise: number | null;
+      rackId: string | null;
+      shelf: number | null;
+    }[] = [];
     const outcomes: ImportCatalogueOutcome[] = input.map((raw, i) => {
       const accessionNo = raw.accessionNo.trim();
       const title = raw.title.trim();
@@ -1439,11 +1707,20 @@ export class LibraryService {
       if (seen.has(key)) return refuse(`Accession number ${accessionNo} is on an earlier row.`);
       seen.add(key);
       if (inUse.has(key)) return refuse(`Accession number ${accessionNo} is already in use at this school.`);
+      const rackCode = clean(raw.rack);
+      const rack = rackCode ? rackByCode.get(rackCode.toLowerCase()) : undefined;
+      if (rackCode && !rack) return refuse(`There is no rack ${rackCode} at this campus: add it first.`);
+      if (raw.shelf !== undefined && !rack) return refuse('A shelf needs a rack.');
+      if (rack && raw.shelf !== undefined && raw.shelf > rack.shelves) {
+        return refuse(`Rack ${rack.code} has ${rack.shelves} shelves, not ${raw.shelf}.`);
+      }
+      const rackId = rack?.id ?? null;
+      const shelf = rack ? (raw.shelf ?? null) : null;
 
       const existing = (isbn && byIsbn.get(isbnKey(isbn))) || (!isbn && byName.get(nameKey(title, author))) || null;
       const pricePaise = raw.pricePaise ?? null;
       if (existing) {
-        copies.push({ titleId: existing, group: null, accessionNo, pricePaise });
+        copies.push({ titleId: existing, group: null, accessionNo, pricePaise, rackId, shelf });
         return { row: i + 1, accessionNo, title, action: 'add_copy', titleId: existing, reason: null };
       }
       const groupKey = isbn ? `isbn:${isbnKey(isbn)}` : `name:${nameKey(title, author)}`;
@@ -1453,7 +1730,7 @@ export class LibraryService {
         group = { title, author, isbn, subject, language };
         newTitles.set(groupKey, group);
       }
-      copies.push({ titleId: null, group, accessionNo, pricePaise });
+      copies.push({ titleId: null, group, accessionNo, pricePaise, rackId, shelf });
       return { row: i + 1, accessionNo, title, action: first ? 'new_title' : 'add_copy', titleId: null, reason: null };
     });
 
@@ -1497,11 +1774,13 @@ export class LibraryService {
     title: TitleRow,
     copies: readonly NewCopy[],
   ): Promise<void> {
+    const racks = await this.racksAt(client, title.branch_id);
     for (const copy of copies) {
+      const place = placeOn(racks, copy.rackId ?? null, copy.shelf ?? null, copy.accessionNo);
       await client.query(
-        `INSERT INTO library_copy (tenant_id, branch_id, title_id, accession_no, price_paise)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [tenantId, title.branch_id, title.id, copy.accessionNo, copy.pricePaise ?? null],
+        `INSERT INTO library_copy (tenant_id, branch_id, title_id, accession_no, price_paise, rack_id, shelf)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [tenantId, title.branch_id, title.id, copy.accessionNo, copy.pricePaise ?? null, place.rackId, place.shelf],
       );
     }
   }
@@ -1509,8 +1788,11 @@ export class LibraryService {
   private async titlesWithCopies(client: PoolClient, titles: readonly TitleRow[]): Promise<TitleView[]> {
     if (!titles.length) return [];
     const { rows } = await client.query<CopyRow>(
-      `SELECT id, branch_id, title_id, accession_no, status, price_paise, status_note
-         FROM library_copy WHERE title_id = ANY($1::uuid[]) ORDER BY accession_no`,
+      `SELECT c.id, c.branch_id, c.title_id, c.accession_no, c.status, c.price_paise, c.status_note,
+              c.rack_id, rk.code AS rack_code, c.shelf
+         FROM library_copy c
+         LEFT JOIN library_rack rk ON rk.tenant_id = c.tenant_id AND rk.id = c.rack_id
+        WHERE c.title_id = ANY($1::uuid[]) ORDER BY c.accession_no`,
       [titles.map((t) => t.id)],
     );
     const { rows: queues } = await client.query<{ title_id: string; n: string }>(
@@ -1528,6 +1810,9 @@ export class LibraryService {
           status: c.status,
           pricePaise: c.price_paise,
           statusNote: c.status_note ?? null,
+          rackId: c.rack_id ?? null,
+          rackCode: c.rack_code ?? null,
+          shelf: c.shelf ?? null,
         }));
       const live = copies.filter((c) => (LIVE as readonly string[]).includes(c.status));
       return {
@@ -1642,6 +1927,8 @@ function loanOf(row: LoanRow, today: string): LoanView {
     fineState: row.fine_state,
     fineNote: row.fine_note,
     renewals: row.renewals,
+    rackCode: row.rack_code ?? null,
+    shelf: row.shelf ?? null,
   };
 }
 
@@ -1727,6 +2014,42 @@ function pick(p: LibraryPolicy) {
   };
 }
 
+function rackOf(row: RackRow, copies: number, available: number): RackView {
+  return {
+    id: row.id,
+    branchId: row.branch_id,
+    code: row.code,
+    name: row.name,
+    shelves: row.shelves,
+    retired: row.retired_at !== null,
+    copies,
+    available,
+  };
+}
+
+/**
+ * Where a new copy goes: on a live rack of its campus, on a shelf the rack has.
+ * Nothing asked, nowhere: a copy may be catalogued before it is shelved.
+ */
+function placeOn(
+  racks: ReadonlyMap<string, RackRow>,
+  rackId: string | null,
+  shelf: number | null,
+  accessionNo: string,
+): { rackId: string | null; shelf: number | null } {
+  if (!rackId) {
+    if (shelf !== null) throw new BadRequestException(`Copy ${accessionNo}: a shelf needs a rack.`);
+    return { rackId: null, shelf: null };
+  }
+  const rack = racks.get(rackId);
+  if (!rack) throw new BadRequestException(`Copy ${accessionNo}: that rack is not at this campus.`);
+  if (rack.retired_at) throw new ConflictException(`Rack ${rack.code} is retired: choose another.`);
+  if (shelf !== null && shelf > rack.shelves) {
+    throw new BadRequestException(`Rack ${rack.code} has ${rack.shelves} shelves, not ${shelf}.`);
+  }
+  return { rackId, shelf };
+}
+
 function isUniqueViolation(error: unknown, constraint: string): boolean {
   const e = error as { code?: string; constraint?: string } | undefined;
   return e?.code === '23505' && e.constraint === constraint;
@@ -1737,4 +2060,9 @@ function actorLabel(): string {
   const label = context?.actorLabel ?? context?.userId;
   if (!label) throw new ForbiddenException('Not permitted.');
   return label;
+}
+
+function checkViolation(error: unknown, constraint: string): boolean {
+  const e = error as { code?: string; constraint?: string } | undefined;
+  return e?.code === '23514' && e.constraint === constraint;
 }

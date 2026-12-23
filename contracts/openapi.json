@@ -12414,6 +12414,24 @@
             "nullable": true,
             "type": "number"
           },
+          "rackCode": {
+            "description": "The rack’s code, as painted on it.",
+            "example": "A3",
+            "nullable": true,
+            "type": "string"
+          },
+          "rackId": {
+            "description": "The rack it is put back on. Null when not shelved yet.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "shelf": {
+            "description": "The shelf on that rack, counted from the top. Null when not recorded.",
+            "example": 2,
+            "nullable": true,
+            "type": "number"
+          },
           "status": {
             "description": "available: on the shelf. on_loan: out. on_hold: set aside behind the counter for a ready hold. lost and withdrawn: out of circulation.",
             "enum": [
@@ -12437,7 +12455,10 @@
           "accessionNo",
           "status",
           "pricePaise",
-          "statusNote"
+          "statusNote",
+          "rackId",
+          "rackCode",
+          "shelf"
         ],
         "type": "object"
       },
@@ -15615,6 +15636,35 @@
           "products",
           "modules",
           "students"
+        ],
+        "type": "object"
+      },
+      "CreateRack": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "code": {
+            "example": "A3",
+            "type": "string"
+          },
+          "name": {
+            "example": "Fiction, English",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "shelves": {
+            "description": "How many shelves; 5 when not given.",
+            "example": 5,
+            "maximum": 30,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "branchId",
+          "code"
         ],
         "type": "object"
       },
@@ -25100,6 +25150,19 @@
             "minimum": 0,
             "type": "number"
           },
+          "rack": {
+            "description": "The code of a rack at the campus; a code it has no rack for refuses the row.",
+            "example": "A3",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "shelf": {
+            "description": "The shelf on that rack. Needs rack.",
+            "example": 2,
+            "maximum": 30,
+            "minimum": 1,
+            "type": "number"
+          },
           "subject": {
             "example": "Biography",
             "maxLength": 200,
@@ -29336,6 +29399,12 @@
             "nullable": true,
             "type": "string"
           },
+          "rackCode": {
+            "description": "The rack the copy goes back on (S4-API-135). Null when not shelved.",
+            "example": "A3",
+            "nullable": true,
+            "type": "string"
+          },
           "renewals": {
             "description": "How many times the loan has been renewed.",
             "example": 0,
@@ -29345,6 +29414,12 @@
             "example": "2026-10-30",
             "nullable": true,
             "type": "string"
+          },
+          "shelf": {
+            "description": "Its shelf on that rack, counted from the top.",
+            "example": 2,
+            "nullable": true,
+            "type": "number"
           },
           "title": {
             "example": "Wings of Fire",
@@ -29371,7 +29446,9 @@
           "finePaise",
           "fineState",
           "renewals",
-          "fineNote"
+          "fineNote",
+          "rackCode",
+          "shelf"
         ],
         "type": "object"
       },
@@ -33731,6 +33808,18 @@
             "example": 35000,
             "maximum": 100000000,
             "minimum": 0,
+            "type": "number"
+          },
+          "rackId": {
+            "description": "The rack it goes on, at the title’s campus (S4-API-135).",
+            "format": "uuid",
+            "type": "string"
+          },
+          "shelf": {
+            "description": "Its shelf on that rack, counted from the top. Needs rackId.",
+            "example": 2,
+            "maximum": 30,
+            "minimum": 1,
             "type": "number"
           }
         },
@@ -41591,6 +41680,77 @@
         "required": [
           "items",
           "gstBasisPoints"
+        ],
+        "type": "object"
+      },
+      "RackList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RackView"
+            },
+            "type": "array"
+          },
+          "unshelved": {
+            "description": "Copies in circulation at these campuses on no rack yet.",
+            "example": 14,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "unshelved"
+        ],
+        "type": "object"
+      },
+      "RackView": {
+        "properties": {
+          "available": {
+            "description": "Of those, on the shelf now.",
+            "example": 96,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "code": {
+            "example": "A3",
+            "type": "string"
+          },
+          "copies": {
+            "description": "Copies in circulation placed on it.",
+            "example": 120,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Fiction, English",
+            "nullable": true,
+            "type": "string"
+          },
+          "retired": {
+            "description": "No longer in use. A retired rack holds no copies and takes none.",
+            "type": "boolean"
+          },
+          "shelves": {
+            "description": "How many shelves, counted from the top.",
+            "example": 5,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "code",
+          "name",
+          "shelves",
+          "retired",
+          "copies",
+          "available"
         ],
         "type": "object"
       },
@@ -49625,6 +49785,60 @@
         ],
         "type": "object"
       },
+      "ShelveCopies": {
+        "properties": {
+          "copyIds": {
+            "description": "The copies to move, all at the rack’s campus.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          },
+          "rackId": {
+            "description": "The rack; null takes them off any rack.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "shelf": {
+            "description": "The shelf on it, counted from the top.",
+            "example": 2,
+            "maximum": 30,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "copyIds",
+          "rackId"
+        ],
+        "type": "object"
+      },
+      "ShelveResult": {
+        "properties": {
+          "moved": {
+            "description": "Copies whose place changed. Those already there are not counted.",
+            "example": 3,
+            "type": "number"
+          },
+          "titles": {
+            "description": "The titles of the copies, as they now read.",
+            "items": {
+              "$ref": "#/components/schemas/TitleView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "moved",
+          "titles"
+        ],
+        "type": "object"
+      },
       "ShipTo": {
         "properties": {
           "address": {
@@ -51816,6 +52030,17 @@
             "format": "uuid",
             "type": "string"
           },
+          "rackCode": {
+            "description": "Where it should stand (S4-API-135). Null when on no rack.",
+            "example": "A3",
+            "nullable": true,
+            "type": "string"
+          },
+          "shelf": {
+            "example": 2,
+            "nullable": true,
+            "type": "number"
+          },
           "status": {
             "enum": [
               "available",
@@ -51839,7 +52064,9 @@
           "accessionNo",
           "titleId",
           "title",
-          "status"
+          "status",
+          "rackCode",
+          "shelf"
         ],
         "type": "object"
       },
@@ -56566,6 +56793,32 @@
             "maximum": 1000000,
             "minimum": 1,
             "nullable": true,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateRack": {
+        "properties": {
+          "code": {
+            "example": "A4",
+            "type": "string"
+          },
+          "name": {
+            "description": "Null or blank clears it.",
+            "maxLength": 80,
+            "nullable": true,
+            "type": "string"
+          },
+          "retired": {
+            "description": "Retire it, or bring it back. Retiring a rack that holds copies is refused.",
+            "type": "boolean"
+          },
+          "shelves": {
+            "description": "Fewer shelves than a copy stands on is refused.",
+            "example": 6,
+            "maximum": 30,
+            "minimum": 1,
             "type": "number"
           }
         },
@@ -81358,6 +81611,56 @@
         ]
       }
     },
+    "/v1/library/copies/location": {
+      "put": {
+        "description": "Up to 200 copies, all at the rack’s campus. Copies already there are left alone; the rest move in one audited change. Answers the copies’ titles as they now read.",
+        "operationId": "shelveLibraryCopies",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShelveCopies"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelveResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A shelf without a rack, a shelf the rack does not have, or a copy at another campus."
+          },
+          "403": {
+            "description": "No write access, or a copy at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such copy or rack at this school."
+          },
+          "409": {
+            "description": "The rack is retired."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put copies on a rack and shelf, or take them off any rack",
+        "tags": [
+          "library"
+        ]
+      }
+    },
     "/v1/library/copies/{copyId}": {
       "patch": {
         "description": "Caps the overdue fine of a loan still out, and is charged when one is closed as lost. A closed loan keeps the fine it was given. Audited. Answers the copy’s title.",
@@ -82269,6 +82572,153 @@
         ]
       }
     },
+    "/v1/library/racks": {
+      "get": {
+        "description": "In the order they are painted (A2 before A10). Also counts the copies in circulation that are on no rack yet. Retired racks only when asked for.",
+        "operationId": "listLibraryRacks",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Include retired racks.",
+            "in": "query",
+            "name": "retired",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RackList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The racks at the campuses reached, and how many copies stand on each",
+        "tags": [
+          "library"
+        ]
+      },
+      "post": {
+        "description": "A code unique at the campus, in any case, an optional name and how many shelves (5 when not given). Audited.",
+        "operationId": "createLibraryRack",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RackView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach."
+          },
+          "409": {
+            "description": "The campus already has a rack with that code."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put up a rack at a campus",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/racks/{rackId}": {
+      "patch": {
+        "description": "A field left out is kept. Retiring a rack that still holds copies is refused, and so is cutting it to fewer shelves than a copy stands on: the books move first. Audited.",
+        "operationId": "updateLibraryRack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rackId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RackView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or the rack is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such rack at this school."
+          },
+          "409": {
+            "description": "The new code is taken, or copies stand where the change would leave no place."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Rename, resize, retire or bring back a rack",
+        "tags": [
+          "library"
+        ]
+      }
+    },
     "/v1/library/reports": {
       "get": {
         "description": "Loans issued and returned, lost and late; the ten titles borrowed most; pupils’ borrowing by class; and the fines fixed on loans closed in the range - charged, settled, waived and still owed. Overdue now is as of today, whatever the range.",
@@ -82641,6 +83091,25 @@
             "description": "Only titles with at least one copy on the shelf.",
             "in": "query",
             "name": "availableOnly",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only titles with a copy on this rack (S4-API-135).",
+            "in": "query",
+            "name": "rackId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only titles with a copy in circulation that is on no rack yet.",
+            "in": "query",
+            "name": "unshelved",
             "required": false,
             "schema": {
               "type": "boolean"

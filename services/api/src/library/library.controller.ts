@@ -20,6 +20,7 @@ import {
   CancelHold,
   CopyParams,
   CopyReason,
+  CreateRack,
   CreateTitle,
   HoldListQuery,
   HoldPage,
@@ -37,15 +38,22 @@ import {
   LoanView,
   PlaceHold,
   PolicyQuery,
+  RackList,
+  RackParams,
+  RackQuery,
+  RackView,
   RepriceCopy,
   StaffBorrowerList,
   StaffBorrowerQuery,
   ReturnLoan,
   SetLibraryPolicy,
+  ShelveCopies,
+  ShelveResult,
   TitlePage,
   TitleParams,
   TitleSearchQuery,
   TitleView,
+  UpdateRack,
   UpdateTitle,
   WaiveFine,
 } from './library.dto';
@@ -194,6 +202,75 @@ export class LibraryController {
   reinstate(@Param() params: CopyParams, @Body() body: CopyReason, @Req() request: Request): Promise<TitleView> {
     const { tenantId, userId } = caller(request);
     return this.library.reinstateCopy(tenantId, userId, params.copyId, body.reason);
+  }
+
+  // ------------------------------------------------- racks (S4-API-135)
+
+  @Get('racks')
+  @RequirePermission({ module: 'library', level: 'R' })
+  @ApiOperation({
+    operationId: 'listLibraryRacks',
+    summary: 'The racks at the campuses reached, and how many copies stand on each',
+    description:
+      'In the order they are painted (A2 before A10). Also counts the copies in circulation that are on no ' +
+      'rack yet. Retired racks only when asked for.',
+  })
+  @ApiOkResponse({ type: RackList })
+  racks(@Query() query: RackQuery, @Req() request: Request): Promise<RackList> {
+    const { tenantId, userId } = caller(request);
+    return this.library.listRacks(tenantId, userId, query);
+  }
+
+  @Post('racks')
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'createLibraryRack',
+    summary: 'Put up a rack at a campus',
+    description: 'A code unique at the campus, in any case, an optional name and how many shelves (5 when not given). Audited.',
+  })
+  @ApiCreatedResponse({ type: RackView })
+  @ApiConflictResponse({ description: 'The campus already has a rack with that code.' })
+  @ApiForbiddenResponse({ description: 'No write access, or a campus the caller does not reach.' })
+  createRack(@Body() body: CreateRack, @Req() request: Request): Promise<RackView> {
+    const { tenantId, userId } = caller(request);
+    return this.library.createRack(tenantId, userId, body);
+  }
+
+  @Patch('racks/:rackId')
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'updateLibraryRack',
+    summary: 'Rename, resize, retire or bring back a rack',
+    description:
+      'A field left out is kept. Retiring a rack that still holds copies is refused, and so is cutting it to ' +
+      'fewer shelves than a copy stands on: the books move first. Audited.',
+  })
+  @ApiOkResponse({ type: RackView })
+  @ApiConflictResponse({ description: 'The new code is taken, or copies stand where the change would leave no place.' })
+  @ApiForbiddenResponse({ description: 'No write access, or the rack is at a campus the caller does not reach.' })
+  @ApiNotFoundResponse({ description: 'No such rack at this school.' })
+  updateRack(@Param() params: RackParams, @Body() body: UpdateRack, @Req() request: Request): Promise<RackView> {
+    const { tenantId, userId } = caller(request);
+    return this.library.updateRack(tenantId, userId, params.rackId, body);
+  }
+
+  @Put('copies/location')
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'shelveLibraryCopies',
+    summary: 'Put copies on a rack and shelf, or take them off any rack',
+    description:
+      'Up to 200 copies, all at the rack’s campus. Copies already there are left alone; the rest move in one ' +
+      'audited change. Answers the copies’ titles as they now read.',
+  })
+  @ApiOkResponse({ type: ShelveResult })
+  @ApiBadRequestResponse({ description: 'A shelf without a rack, a shelf the rack does not have, or a copy at another campus.' })
+  @ApiConflictResponse({ description: 'The rack is retired.' })
+  @ApiForbiddenResponse({ description: 'No write access, or a copy at a campus the caller does not reach.' })
+  @ApiNotFoundResponse({ description: 'No such copy or rack at this school.' })
+  shelve(@Body() body: ShelveCopies, @Req() request: Request): Promise<ShelveResult> {
+    const { tenantId, userId } = caller(request);
+    return this.library.shelveCopies(tenantId, userId, body);
   }
 
   @Post('import')

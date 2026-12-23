@@ -8893,6 +8893,18 @@
       "notes": "Owner, 2026-12-23: 'Give a modern look and easy access for all the options'. The desk was one long page: the holds queue sat below the whole loans list, issuing meant scrolling to the title, and taking a book back meant finding its loan. Now: a row of quick actions at the top (issue a book, take a book back, add a title, import, download the overdue list, reports, stock check), each opening a dialog or its tab; the figures as tinted cards that open what they count; the catalogue with a search and an on-the-shelf filter, rows with a cover tile and a shelf meter; loans and holds side by side behind one switch. Issue and take-back dialogs search by title, accession number or borrower. No API change; every existing control keeps its data hook."
     },
     {
+      "id": "S4-API-135",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Library racks: each campus's racks and shelves, and where every copy stands",
+      "deps": [
+        "S4-API-127",
+        "S4-API-130"
+      ],
+      "notes": "Owner, 2026-12-23: 'We should keep track the books where in the rack of the library'. A library_rack per campus (code unique at the campus, a name, how many shelves, retired rather than deleted); library_copy gets rack_id and shelf, with a composite foreign key so a copy stands only on a rack of its own campus and a trigger so a shelf exists on its rack. Location is on the copy, not the title: copies of one book can stand apart. GET/POST/PATCH /v1/library/racks (R reads, W keeps; retiring a rack that holds copies is refused); PUT /v1/library/copies/location moves up to 200 copies at once; copies, loans and stock-check copies carry rackCode and shelf; titles filter by rackId or unshelved; add-copies and the catalogue import take a rack code and shelf (an unknown code is a refused row). Every change audited. The demo seed puts its racks up and its copies on them."
+    },
+    {
       "id": "S4-WEB-147",
       "slice": 4,
       "area": "WEB",

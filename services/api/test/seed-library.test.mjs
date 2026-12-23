@@ -153,6 +153,38 @@ test('every copy says what its loans and holds say', async () => {
   assert.deepEqual(states.rows.map((r) => r.state), ['cancelled', 'fulfilled', 'ready', 'waiting']);
 });
 
+test('each campus gets its racks, its books stand on them by subject and language, and a few new arrivals wait to be shelved', async () => {
+  const racks = await db.query(
+    `SELECT b.code AS campus, count(r.id) AS racks FROM branch b JOIN library_rack r ON r.branch_id = b.id
+      WHERE b.tenant_id = ${GREENWOOD} GROUP BY b.code ORDER BY b.code`,
+  );
+  assert.deepEqual(racks.rows.map((r) => Number(r.racks)), [7, 7]);
+  const unshelved = await count(`SELECT count(*) c FROM library_copy WHERE tenant_id = ${GREENWOOD} AND rack_id IS NULL`);
+  assert.equal(unshelved, 6, 'three new arrivals a campus');
+  const wrong = await count(
+    `SELECT count(*) c FROM library_copy c JOIN library_title t ON t.id = c.title_id JOIN library_rack r ON r.id = c.rack_id
+      WHERE c.tenant_id = ${GREENWOOD}
+        AND ((t.language = 'Tamil' AND r.code <> 'T1') OR (t.language = 'Hindi' AND r.code <> 'H1')
+             OR (t.language = 'English' AND t.subject = 'Fiction' AND r.code <> 'A1')
+             OR c.shelf > r.shelves OR c.shelf IS NULL)`,
+  );
+  assert.equal(wrong, 0, 'every shelved copy is on the rack for its kind, on a shelf it has');
+});
+
+test('a campus seeded before racks gets them, and only the seed’s own books are placed', async () => {
+  const north = await one(`SELECT id FROM branch WHERE tenant_id = ${GREENWOOD} AND code = 'NORTH'`);
+  const mine = await one(
+    `INSERT INTO library_title (tenant_id, branch_id, title, created_by_label) VALUES (${GREENWOOD}, $1, 'A librarian''s book', 'Librarian') RETURNING id`,
+    [north.id],
+  );
+  await db.query(`INSERT INTO library_copy (tenant_id, branch_id, title_id, accession_no) VALUES (${GREENWOOD}, $1, $2, 'LIB-1')`, [north.id, mine.id]);
+  await db.query(`UPDATE library_copy SET rack_id = NULL, shelf = NULL WHERE branch_id = $1`, [north.id]);
+  await db.query(`DELETE FROM library_rack WHERE branch_id = $1`, [north.id]);
+  const { stdout } = await exec(LIBRARY);
+  assert.match(stdout, /Mogappair Campus: already has a library, left alone; put up 7 racks and shelved \d+ of its copies/);
+  assert.equal((await one("SELECT rack_id FROM library_copy WHERE accession_no = 'LIB-1'")).rack_id, null, 'a librarian’s copy is never moved');
+});
+
 test('running it again leaves a campus that has a library alone', async () => {
   const before = await count(`SELECT count(*) c FROM library_copy WHERE tenant_id = ${GREENWOOD}`);
   const { stdout } = await exec(LIBRARY, ['greenwood-public']);
