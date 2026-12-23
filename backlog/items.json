@@ -9088,6 +9088,15 @@
       "title": "Admissions: View all clears the stage and the search, and shows only while the list is narrowed",
       "deps": [],
       "notes": "Owner, 2026-12-23: \"view all button is not doing anything\". It only cleared the stage, so with no stage chosen it did nothing, and it left a search in place. It now clears both and is drawn only while one of them narrows the list. There is no separate full-list page to send it to."
+    },
+    {
+      "id": "S4-WEB-157",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The student profile sets the AI reading card aside until the owner takes up the AI features",
+      "deps": [],
+      "notes": "Owner, 2026-12-23: hide the AI reading card on the student profile, as with the at-risk tile (S4-WEB-155). It only said the Claude add-on was off. AI_READING_SHOWN in apps/console/src/app/routes.tsx is false, so the profile draws nothing in its place; set it true to bring the card back. The teacher nav entry AI readings to review (S4-WEB-96) is left as it is."
     }
   ]
 }

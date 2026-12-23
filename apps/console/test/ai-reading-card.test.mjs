@@ -253,9 +253,10 @@ test('Hindi: the card is in Hindi, and every key has both', async () => {
   }
 });
 
-test('the profile route fills the ai-reading slot with the card', () => {
+test('S4-WEB-157: the profile route fills the ai-reading slot only while the card is switched on, and it is off', () => {
   const routes = readFileSync(join(HERE, '..', 'src', 'app', 'routes.tsx'), 'utf8');
-  assert.match(routes, /aiReading=\{<AiReadingCard studentId=\{studentId\} source=\{aiReadingSource\} \/>\}/);
+  assert.match(routes, /AI_READING_SHOWN \? <AiReadingCard studentId=\{studentId\} source=\{aiReadingSource\} \/> : undefined/);
+  assert.match(routes, /export const AI_READING_SHOWN: boolean = false;/, 'set aside until the owner brings it back');
 });
 
 test('the card carries no role names and no hand-rolled transitions', () => {

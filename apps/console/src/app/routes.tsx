@@ -425,7 +425,9 @@ function StudentProfile() {
       kits={inlineKitSource}
       lookups={inlineSettingsSource}
       tab={tab ?? 'overview'}
-      aiReading={<AiReadingCard studentId={studentId} source={aiReadingSource} />}
+      aiReading={
+        AI_READING_SHOWN ? <AiReadingCard studentId={studentId} source={aiReadingSource} /> : undefined
+      }
       onTab={(next) =>
         void navigate({
           to: '/students/$studentId',
@@ -503,6 +505,13 @@ const profileSource = apiProfileSource(api, {
   fetch: (path, init) => authedFetch(path, init),
 });
 
+/**
+ * The AI reading under the profile's header (S4-AI-11) is set aside for now
+ * (S4-WEB-157): the owner is taking the AI features later, and until then the
+ * card only said the add-on was off. Set this to true to bring it back; the
+ * profile draws nothing in its place while it is false.
+ */
+export const AI_READING_SHOWN: boolean = false;
 /** The AI reading under the profile's header (S4-AI-11). */
 const aiReadingSource = apiAiReadingSource(api);
 /** AI readings to review (S4-WEB-96): exams_grading W approves, edits or drops a draft before a family sees it. */
