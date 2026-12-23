@@ -290,12 +290,13 @@ test('the dashboard: a school that holds the module still says who may not see i
   assert.equal(reasons.fees_collected, 'no_permission');
   assert.equal(reasons.attendance_today, 'no_permission');
   assert.equal(reasons.staff_on_leave, 'no_permission');
+  assert.equal(reasons.teachers_today, 'no_permission');
   assert.equal(reasons.at_risk_students, 'no_permission');
 
   const head = await get('dash/summary', token.desk);
   assert.deepEqual(
     head.body.kpis.map((k) => k.key).sort(),
-    ['fees_collected', 'registers_unmarked', 'staff_on_leave', 'students_enrolled'],
+    ['fees_collected', 'registers_unmarked', 'staff_on_leave', 'students_enrolled', 'teachers_today'],
   );
 });
 

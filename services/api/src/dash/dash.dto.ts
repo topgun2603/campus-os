@@ -59,6 +59,32 @@ export class Kpi {
       'two fewer at-risk students is good news wearing a minus.',
   })
   deltaTone?: 'good' | 'bad' | 'neutral' | null;
+
+  @ApiPropertyOptional({
+    type: () => [KpiPart],
+    description:
+      'The figures the value is one of, when one number is not the whole answer: teachers ' +
+      'today are available or on leave, and a principal needs both. The part marked ' +
+      'highlight is the one the value repeats. Absent on a KPI that is a single number.',
+  })
+  parts?: KpiPart[];
+}
+
+export class KpiPart {
+  @ApiProperty({ example: 'available' })
+  key!: string;
+
+  @ApiProperty({ example: 'Available' })
+  label!: string;
+
+  @ApiProperty({ example: '38' })
+  value!: string;
+
+  @ApiProperty({
+    example: true,
+    description: 'The figure this KPI is about, drawn to be seen first.',
+  })
+  highlight!: boolean;
 }
 
 export class AttendancePoint {

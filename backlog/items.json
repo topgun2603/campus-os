@@ -8965,6 +8965,18 @@
         "S4-API-133"
       ],
       "notes": "Owner, 2026-12-23: 'add a print bill with all possible features for print'. The pupil's Fees tab listed bills and receipts with no way to print either, though the API rendered a bill. Each bill and each receipt now has a Print button, and the Bills part a Print all bills for the year. Each opens one dialog: a preview of the very page that prints, the language (English, Tamil, Hindi, starting from the console's), one copy or the parent's, the school's or both, and Print and Download. The preview is a frame that runs no script. Loading, offline and refused each say so, with a retry."
+    },
+    {
+      "id": "S4-API-137",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "The dashboard counts teachers available today and teachers on leave",
+      "deps": [
+        "S1-API-27",
+        "S2-DAT-04"
+      ],
+      "notes": "Owner, 2026-12-23: 'For the principal dashboard, we should show how many teachers are available today and leave also. Available should be highlighted.' The dashboard had Staff on leave today, counting every member of staff together: a principal planning the day's cover needs the teachers. GET /v1/dash/summary gains a teachers_today KPI: the value is teachers available today, with parts [available, on_leave] so the console can draw both and highlight the first. A teacher is staff whose category is teaching (any case), as the appraisal cycle reads it; on leave is the same rule as the staff tile, approved leave covering today; available is the rest, less anyone suspended; somebody who has left is not counted. Same gate (staff_hr_payroll R), same staff reach and branch filter as staff_on_leave, which stays. Its note says which kind of empty: no teachers on the register yet, or none in your reach. Kpi.parts is optional and absent on every other KPI. Tests: counts, a day the leave does not cover, campus filter, reach, another school never counted, no permission, a school with no teachers."
     }
   ]
 }

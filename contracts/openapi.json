@@ -27810,6 +27810,13 @@
             "example": "1,735 of 1,842 present",
             "type": "string"
           },
+          "parts": {
+            "description": "The figures the value is one of, when one number is not the whole answer: teachers today are available or on leave, and a principal needs both. The part marked highlight is the one the value repeats. Absent on a KPI that is a single number.",
+            "items": {
+              "$ref": "#/components/schemas/KpiPart"
+            },
+            "type": "array"
+          },
           "value": {
             "example": "94.2%",
             "type": "string"
@@ -27820,6 +27827,34 @@
           "label",
           "value",
           "note"
+        ],
+        "type": "object"
+      },
+      "KpiPart": {
+        "properties": {
+          "highlight": {
+            "description": "The figure this KPI is about, drawn to be seen first.",
+            "example": true,
+            "type": "boolean"
+          },
+          "key": {
+            "example": "available",
+            "type": "string"
+          },
+          "label": {
+            "example": "Available",
+            "type": "string"
+          },
+          "value": {
+            "example": "38",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "highlight"
         ],
         "type": "object"
       },

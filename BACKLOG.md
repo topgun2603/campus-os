@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 484 items, 845.8000000000001 engineer-days
+Weeks 15-22 - 485 items, 846.3000000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -851,3 +851,4 @@ Weeks 15-22 - 484 items, 845.8000000000001 engineer-days
 | `S4-API-132` | API | 0.75 | The printed fee bill says all a school's bill says, and a pupil's year of bills prints as one document | - |
 | `S4-API-133` | API | 0.5 | A fee receipt prints for each payment received | S4-API-132 |
 | `S4-WEB-148` | WEB | 0.75 | Print a bill, a pupil's year of bills, or a receipt from the pupil's Fees tab | S4-API-132, S4-API-133 |
+| `S4-API-137` | API | 0.5 | The dashboard counts teachers available today and teachers on leave | S1-API-27, S2-DAT-04 |

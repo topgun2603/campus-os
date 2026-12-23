@@ -307,21 +307,23 @@ async function buildSchool() {
   // ------------------------------------------------------------------ staff
 
   let employees = 0;
-  const staff = async (branch, status = 'active') => {
+  const staff = async (branch, status = 'active', category = 'teaching') => {
     employees += 1;
     const { rows } = await owner.query(
-      `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on, status, left_on)
-       VALUES ($1, $2, $3, $4, '2020-06-01', $5, $6) RETURNING id`,
-      [tenantId, branch, `EMP-${employees}`, `Staff ${employees}`, status, status === 'left' ? '2026-08-31' : null],
+      `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on, status, left_on, category)
+       VALUES ($1, $2, $3, $4, '2020-06-01', $5, $6, $7) RETURNING id`,
+      [tenantId, branch, `EMP-${employees}`, `Staff ${employees}`, status, status === 'left' ? '2026-08-31' : null, category],
     );
     return rows[0].id;
   };
+  // Teachers: m1, m2 (written the way the school typed it), n1, and the
+  // suspended one on the north campus. m3 runs the office; the leaver taught.
   const m1 = await staff(branchId);
-  const m2 = await staff(branchId);
-  const m3 = await staff(branchId);
+  const m2 = await staff(branchId, 'active', 'Teaching');
+  const m3 = await staff(branchId, 'active', 'support');
   const gone = await staff(branchId, 'left');
   const n1 = await staff(northId);
-  await staff(northId);
+  await staff(northId, 'suspended');
 
   const { rows: types } = await owner.query(
     "INSERT INTO leave_type (tenant_id, key, name) VALUES ($1, 'casual', 'Casual') RETURNING id",
@@ -449,8 +451,8 @@ async function buildOtherSchool() {
     [tenantId, branchId, i[0].id, `${TODAY}T10:00:00+05:30`],
   );
   const { rows: st } = await owner.query(
-    `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on)
-     VALUES ($1, $2, 'O-EMP-1', 'Other staff', '2020-06-01') RETURNING id`,
+    `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on, category)
+     VALUES ($1, $2, 'O-EMP-1', 'Other staff', '2020-06-01', 'teaching') RETURNING id`,
     [tenantId, branchId],
   );
   const { rows: lt } = await owner.query(
@@ -788,6 +790,89 @@ test('without staff_hr_payroll, staff on leave is not yours to see', async () =>
     const { body } = await summary(who);
     assert.equal(kpi(body, 'staff_on_leave'), undefined, who);
     assert.equal(missing(body, 'staff_on_leave').reason, 'no_permission', who);
+  }
+});
+
+// ---------------------------------------------------------------- teachers
+
+const parts = (k) => Object.fromEntries(k.parts.map((p) => [p.key, p]));
+
+test('teachers today: available is highlighted, on leave beside it', async () => {
+  // Four teachers: m1 and n1 on approved leave today, m2 in, and the north
+  // campus's suspended teacher in neither part. m3 is not a teacher, and the
+  // leaver is nobody's teacher any more.
+  const { body } = await summary('principal');
+  const t = kpi(body, 'teachers_today');
+  assert.ok(t, 'teachers today was not drawn');
+  assert.equal(t.value, '1');
+  assert.equal(t.note, 'of 4 teachers');
+  const p = parts(t);
+  assert.deepEqual(p.available, { key: 'available', label: 'Available', value: '1', highlight: true });
+  assert.deepEqual(p.on_leave, { key: 'on_leave', label: 'On leave', value: '2', highlight: false });
+  assert.equal(missing(body, 'teachers_today'), undefined);
+  // The staff tile still counts everybody, and no other tile grew parts.
+  assert.equal(kpi(body, 'staff_on_leave').value, '2');
+  for (const other of body.kpis.filter((k) => k.key !== 'teachers_today')) {
+    assert.equal(other.parts, undefined, other.key);
+  }
+});
+
+test('teachers on leave are the leave that covers today, and only teachers', async () => {
+  // The 8th: m1 is still away, n1 is back, and m3's leave has begun - but m3
+  // runs the office, so the staff tile counts them and this one does not.
+  const { body } = await on('2026-09-08', () => summary('principal'));
+  assert.equal(kpi(body, 'staff_on_leave').value, '2');
+  const p = parts(kpi(body, 'teachers_today'));
+  assert.equal(p.on_leave.value, '1');
+  assert.equal(p.available.value, '2');
+
+  const later = await on('2026-09-11', () => summary('principal'));
+  const q = parts(kpi(later.body, 'teachers_today'));
+  assert.equal(q.on_leave.value, '0');
+  assert.equal(q.available.value, '3');
+});
+
+test('teachers today is filtered to the campus asked for', async () => {
+  const main = kpi((await summary('principal', `?branchId=${school.branchId}`)).body, 'teachers_today');
+  assert.equal(main.note, 'of 2 teachers');
+  assert.equal(parts(main).available.value, '1');
+  assert.equal(parts(main).on_leave.value, '1');
+
+  // North: one away and one suspended, so nobody is available - a true zero.
+  const north = kpi((await summary('principal', `?branchId=${school.northId}`)).body, 'teachers_today');
+  assert.equal(north.note, 'of 2 teachers');
+  assert.equal(parts(north).available.value, '0');
+  assert.equal(parts(north).on_leave.value, '1');
+});
+
+test('teachers today is the staff this person reaches', async () => {
+  const own = kpi((await summary('hrNorth')).body, 'teachers_today');
+  assert.equal(own.note, 'of 2 teachers');
+  assert.equal(parts(own).on_leave.value, '1');
+
+  const asked = kpi((await summary('hrNorth', `?branchId=${school.branchId}`)).body, 'teachers_today');
+  assert.equal(asked.value, '0');
+  assert.equal(asked.note, 'No teachers on the register you reach');
+});
+
+test('another school’s teachers are not this school’s', async () => {
+  // Other School has a teacher on approved leave today.
+  const t = kpi((await summary('principal')).body, 'teachers_today');
+  assert.equal(t.note, 'of 4 teachers');
+  assert.equal(parts(t).on_leave.value, '2');
+});
+
+test('a school with no teachers on the register says so plainly', async () => {
+  const t = kpi((await summary('newHead')).body, 'teachers_today');
+  assert.equal(t.value, '0');
+  assert.equal(t.note, 'No teachers on the register yet');
+});
+
+test('without staff_hr_payroll, teachers today is not yours to see', async () => {
+  for (const who of ['teacherA', 'accounts', 'teacherB']) {
+    const { body } = await summary(who);
+    assert.equal(kpi(body, 'teachers_today'), undefined, who);
+    assert.equal(missing(body, 'teachers_today').reason, 'no_permission', who);
   }
 });
 

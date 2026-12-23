@@ -59,6 +59,13 @@ interface LeaveRow {
   school_staff: string;
 }
 
+interface TeachersRow {
+  on_leave: string;
+  available: string;
+  teachers: string;
+  school_teachers: string;
+}
+
 type Filter = { sql: string; params: unknown[] };
 
 @Injectable()
@@ -215,14 +222,16 @@ export class DashService {
 
     if (staffAccess) {
       const reach = await this.scope.staffScope(tenantId, userId);
-      kpis.push(await this.staffOnLeave(tenantId, reach, query.branchId, today));
+      const [teachers, leave] = await Promise.all([
+        this.teachersToday(tenantId, reach, query.branchId, today),
+        this.staffOnLeave(tenantId, reach, query.branchId, today),
+      ]);
+      kpis.push(teachers, leave);
     } else if (held.holds('staff_hr_payroll')) {
-      unavailable.push({
-        key: 'staff_on_leave',
-        label: 'Staff on leave',
-        reason: 'no_permission',
-        item: null,
-      });
+      unavailable.push(
+        { key: 'teachers_today', label: 'Teachers available today', reason: 'no_permission', item: null },
+        { key: 'staff_on_leave', label: 'Staff on leave', reason: 'no_permission', item: null },
+      );
     }
 
     for (const panel of PLANNED) {
@@ -460,6 +469,85 @@ export class DashService {
       delta: null,
       // Leave is neither good news nor bad; it is who needs covering.
       deltaTone: null,
+    };
+  }
+
+  /**
+   * Teachers in today, and teachers on leave today, of the staff this person
+   * reaches (S4-API-137).
+   *
+   * The staff tile counts the cook with the chemistry teacher; a principal
+   * arranging the day's cover needs the teachers. A teacher is staff whose
+   * category is teaching, in any case, as the appraisal cycle reads it - a
+   * blank category is not assumed to be one, because counting the gardener as
+   * an available teacher is the wrong way to be wrong.
+   *
+   * On leave is the staff tile's rule exactly - approved leave covering today
+   * - so the two tiles never disagree about the same person. Available is
+   * everyone else, less anyone suspended: they are not on leave and not in
+   * a classroom either, so they are in the total and in neither part.
+   */
+  private async teachersToday(
+    tenantId: string,
+    reach: StaffScope,
+    branchId: string | undefined,
+    today: string,
+  ): Promise<Kpi> {
+    const params: unknown[] = [];
+    const p = (v: unknown) => {
+      params.push(v);
+      return `$${params.length}`;
+    };
+    const day = p(today);
+    const clauses = [`s.status <> 'left'`, `lower(s.category) = 'teaching'`];
+    if (!reach.everyone) clauses.push(`s.branch_id = ANY(${p(reach.branchIds)}::uuid[])`);
+    if (branchId) clauses.push(`s.branch_id = ${p(branchId)}`);
+
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<TeachersRow>(
+        `SELECT count(*) FILTER (WHERE l.on_leave) AS on_leave,
+                count(*) FILTER (WHERE NOT l.on_leave AND s.status <> 'suspended') AS available,
+                count(*) AS teachers,
+                (SELECT count(*) FROM staff a
+                  WHERE a.status <> 'left' AND lower(a.category) = 'teaching') AS school_teachers
+           FROM staff s
+          CROSS JOIN LATERAL (
+            SELECT EXISTS (
+              SELECT 1 FROM leave_request r
+               WHERE r.staff_id = s.id
+                 AND r.status = 'approved'
+                 AND ${day}::date BETWEEN r.starts_on AND r.ends_on
+            ) AS on_leave
+          ) l
+          WHERE ${clauses.join(' AND ')}`,
+        params,
+      );
+      return rows[0];
+    });
+
+    const onLeave = Number(row?.on_leave ?? 0);
+    const available = Number(row?.available ?? 0);
+    const teachers = Number(row?.teachers ?? 0);
+    const schoolTeachers = Number(row?.school_teachers ?? 0);
+    return {
+      key: 'teachers_today',
+      label: 'Teachers available today',
+      value: fmt(available),
+      // The same two empties as the staff tile, said about teachers: a school
+      // whose register has nobody marked teaching is told so, not that the
+      // reader's reach is narrow.
+      note:
+        teachers > 0
+          ? `of ${fmt(teachers)} teachers`
+          : schoolTeachers === 0
+            ? 'No teachers on the register yet'
+            : 'No teachers on the register you reach',
+      delta: null,
+      deltaTone: null,
+      parts: [
+        { key: 'available', label: 'Available', value: fmt(available), highlight: true },
+        { key: 'on_leave', label: 'On leave', value: fmt(onLeave), highlight: false },
+      ],
     };
   }
 }
