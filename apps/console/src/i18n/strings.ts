@@ -1638,6 +1638,11 @@ export interface Strings {
     enrolNotAllowed: string;
     admissionNo: string;
     admissionNoHint: string;
+    /** The hint while the field holds the school's next number. S4-WEB-153. */
+    admissionNoSuggested: string;
+    /** Placeholder for an empty field: the server will give the next number. */
+    admissionNoAuto: string;
+    admissionNoLoading: string;
     placeIn: string;
     placeInHint: string;
     appliedForHint: (klass: string) => string;
@@ -7859,7 +7864,10 @@ const en: Strings = {
     enrolNotAllowed:
       'Your role cannot enrol this child there: the section, or this application’s campus, is outside what it covers. Choose one of your own sections, or ask somebody who covers the whole campus.',
     admissionNo: 'Admission number',
-    admissionNoHint: 'Your school’s own number. It has to be one nobody else has.',
+    admissionNoHint: 'Your school’s own number. It has to be one nobody else has. Leave it empty to take the next in your series.',
+    admissionNoSuggested: 'The next number in your school’s series. Change it if this child needs a different one.',
+    admissionNoAuto: 'Given automatically',
+    admissionNoLoading: 'Finding the next number…',
     placeIn: 'Place in',
     placeInHint: 'Optional — a child can be enrolled before anyone decides where they sit.',
     appliedForHint: (klass) => `They applied for ${klass}.`,
@@ -15064,7 +15072,10 @@ const hi: Strings = {
     enrolNotAllowed:
       'आपकी भूमिका इस बच्चे का प्रवेश वहाँ नहीं कर सकती: वह अनुभाग, या इस आवेदन का परिसर, उसके दायरे से बाहर है। अपना कोई अनुभाग चुनें, या पूरे परिसर वाले किसी व्यक्ति से कहें।',
     admissionNo: 'प्रवेश संख्या',
-    admissionNoHint: 'आपके विद्यालय की अपनी संख्या। यह किसी और की न हो।',
+    admissionNoHint: 'आपके विद्यालय की अपनी संख्या। यह किसी और की न हो। खाली छोड़ें तो क्रम की अगली संख्या मिलेगी।',
+    admissionNoSuggested: 'आपके विद्यालय के क्रम की अगली संख्या। इस बच्चे के लिए अलग संख्या चाहिए तो बदल दें।',
+    admissionNoAuto: 'अपने आप दी जाएगी',
+    admissionNoLoading: 'अगली संख्या ढूँढ़ी जा रही है…',
     placeIn: 'कहाँ रखें',
     placeInHint: 'वैकल्पिक — कहाँ बैठेंगे यह तय होने से पहले भी प्रवेश हो सकता है।',
     appliedForHint: (klass) => `उन्होंने ${klass} के लिए आवेदन किया था।`,
@@ -22239,7 +22250,10 @@ const ta: TamilOf<Strings> = {
     enrolNotAllowed:
       'உங்கள் பங்கால் இந்தக் குழந்தையை அங்கு சேர்க்க முடியாது: அந்தப் பிரிவு, அல்லது இந்த விண்ணப்பத்தின் வளாகம், அதன் வரம்புக்கு வெளியே உள்ளது. உங்கள் சொந்தப் பிரிவுகளில் ஒன்றைத் தேர்ந்தெடுக்கவும், அல்லது முழு வளாகத்திற்கும் பொறுப்பானவரிடம் கேட்கவும்.',
     admissionNo: 'சேர்க்கை எண்',
-    admissionNoHint: 'உங்கள் பள்ளியின் சொந்த எண். இது வேறு யாருக்கும் இல்லாததாக இருக்க வேண்டும்.',
+    admissionNoHint: 'உங்கள் பள்ளியின் சொந்த எண். இது வேறு யாருக்கும் இல்லாததாக இருக்க வேண்டும். காலியாக விட்டால் வரிசையின் அடுத்த எண் வழங்கப்படும்.',
+    admissionNoSuggested: 'உங்கள் பள்ளி வரிசையின் அடுத்த எண். இந்தக் குழந்தைக்கு வேறு எண் தேவையெனில் மாற்றவும்.',
+    admissionNoAuto: 'தானாக வழங்கப்படும்',
+    admissionNoLoading: 'அடுத்த எண் தேடப்படுகிறது…',
     placeIn: 'எங்கு சேர்ப்பது',
     placeInHint: 'விருப்பத்தேர்வு — குழந்தை எங்கு அமரும் என்று முடிவு செய்வதற்கு முன்பே சேர்க்கலாம்.',
     appliedForHint: (klass) => `அவர் ${klass}-க்கு விண்ணப்பித்தார்.`,

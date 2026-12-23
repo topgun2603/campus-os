@@ -15,7 +15,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { AdmissionsError, AdmissionsWriteError } from './admissions.source.js';
-import { EnrolForm, type Places } from './EnrolForm.js';
+import { EnrolForm, type Places, type Suggested } from './EnrolForm.js';
 import type {
   AdmissionsSource,
   AllowedMove,
@@ -627,6 +627,26 @@ function Detail({
     };
   }, [campus, source]);
 
+  // The next number in the school's series, asked each time the form opens:
+  // another registrar may have enrolled somebody since the last time.
+  const [suggested, setSuggested] = useState<Suggested>({ kind: 'loading' });
+  useEffect(() => {
+    if (!enrolling) return;
+    let live = true;
+    setSuggested({ kind: 'loading' });
+    source
+      .nextAdmissionNo()
+      .then((admissionNo) => {
+        if (live) setSuggested({ kind: 'ready', admissionNo });
+      })
+      .catch(() => {
+        if (live) setSuggested({ kind: 'failed' });
+      });
+    return () => {
+      live = false;
+    };
+  }, [enrolling, source]);
+
   useEffect(() => {
     if (!id) {
       setDetail(null);
@@ -801,6 +821,7 @@ function Detail({
           name={detail.fullName}
           seekingClass={detail.seekingClass}
           places={places}
+          suggested={suggested}
           busy={enrolBusy}
           error={enrolError}
           onEnrol={(body) => {

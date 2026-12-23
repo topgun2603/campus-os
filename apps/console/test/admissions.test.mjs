@@ -515,3 +515,63 @@ test('while it asks, and if asking fails, the form says that instead', () => {
   assert.ok(place({ kind: 'loading' }).includes(t.admissions.placeLoading));
   assert.ok(place({ kind: 'failed' }).includes(t.admissions.placeFailed));
 });
+
+// ------------------------------------------- the next admission number (S4-WEB-153)
+
+const { AdmissionNoField, enrolBody } = await import('../dist-test/admissions/EnrolForm.js');
+
+const numberField = (suggested, value) =>
+  renderToStaticMarkup(
+    h(LanguageProvider, { locale: 'en', setLocale: noop }, h(AdmissionNoField, { suggested, value, onChange: noop })),
+  );
+
+test('the source asks the school for its next number', async () => {
+  const asked = [];
+  const client = {
+    GET: (path) => {
+      asked.push(path);
+      return Promise.resolve({ data: { admissionNo: 'KRS/0103' }, response: { ok: true, status: 200 } });
+    },
+  };
+  assert.equal(await apiAdmissionsSource(client).nextAdmissionNo(), 'KRS/0103');
+  assert.deepEqual(asked, ['/v1/admissions/next-admission-number']);
+
+  const refused = { GET: () => Promise.resolve({ data: undefined, response: { ok: false, status: 403 } }) };
+  await assert.rejects(apiAdmissionsSource(refused).nextAdmissionNo(), (e) => e instanceof AdmissionsError && e.status === 403);
+});
+
+test('the number field opens on the suggestion and says it is the next in the series', () => {
+  const html = numberField({ kind: 'ready', admissionNo: 'KRS/0103' }, 'KRS/0103');
+  assert.match(html, /value="KRS\/0103"/);
+  assert.match(html, new RegExp(t.admissions.admissionNoSuggested.slice(0, 30)));
+  // Never required: an empty field is "the next one", not a mistake.
+  assert.doesNotMatch(html, /required/);
+});
+
+test('a changed number gets the plain hint, and an empty one says it will be given', () => {
+  assert.match(numberField({ kind: 'ready', admissionNo: 'KRS/0103' }, 'OLD-7'), new RegExp(t.admissions.admissionNoHint.slice(0, 30)));
+  assert.match(numberField({ kind: 'failed' }, ''), new RegExp(`placeholder="${t.admissions.admissionNoAuto}"`));
+  assert.match(numberField({ kind: 'loading' }, ''), new RegExp(`placeholder="${t.admissions.admissionNoLoading}"`));
+});
+
+test('left as suggested, or cleared, the number is the server’s to give', () => {
+  const ready = { kind: 'ready', admissionNo: 'KRS/0103' };
+  // So a registrar beaten to 0103 by a colleague gets 0104, not a refusal.
+  assert.deepEqual(enrolBody('KRS/0103', ready, 's-a'), { sectionId: 's-a' });
+  assert.deepEqual(enrolBody(' KRS/0103 ', ready, ''), {});
+  assert.deepEqual(enrolBody('', ready, ''), {});
+  assert.deepEqual(enrolBody('   ', { kind: 'failed' }, 's-a'), { sectionId: 's-a' });
+  // Typed is typed.
+  assert.deepEqual(enrolBody(' OLD-7 ', ready, 's-a'), { admissionNo: 'OLD-7', sectionId: 's-a' });
+  assert.deepEqual(enrolBody('KRS/0103', { kind: 'loading' }, ''), { admissionNo: 'KRS/0103' });
+});
+
+test('every language says the new words', () => {
+  for (const locale of ['hi', 'ta']) {
+    const other = stringsFor(locale).admissions;
+    for (const key of ['admissionNoSuggested', 'admissionNoAuto', 'admissionNoLoading']) {
+      assert.ok(other[key], `${locale} ${key}`);
+      assert.notEqual(other[key], t.admissions[key], `${locale} ${key}`);
+    }
+  }
+});

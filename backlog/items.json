@@ -9035,6 +9035,18 @@
         "S2-API-10"
       ],
       "notes": "Owner, 2026-12-23, screenshot of Enrol this child: 'here the admission number should be auto'. POST /v1/admissions/:id/enrol required the number, on the reasoning that schools number their own way. They do, so the number is not invented in a format of ours: it continues the school's own. The pattern is the admission number of the child created most recently, read as a prefix and a trailing run of digits; the next is one past the highest number with that prefix across the whole school (admission numbers are unique per school), at the same width. A school with nobody on the roll, or whose latest number has no trailing digits, starts at ADM-<year at the school>-0001. GET /v1/admissions/next-admission-number shows it (student_records W, the enrol permission); admissionNo on the enrol body is now optional, and omitted it is assigned inside the enrolment under a per-school advisory lock, so two registrars enrolling at once get two numbers. A typed number is used as before; blank is still refused. Audited as before (student.created carries the number). Tests: pattern continued past an out-of-order higher number and across campuses, another school's numbers ignored, reader 403, auto-enrol takes it and audits it, two at once get two numbers, a typed number wins, no-digits fallback."
+    },
+    {
+      "id": "S4-WEB-153",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "The enrol dialog fills in the next admission number, and the registrar may change it",
+      "deps": [
+        "S4-API-141",
+        "S2-WEB-13"
+      ],
+      "notes": "Owner, 2026-12-23, screenshot of Enrol this child: 'here the admission number should be auto'. The field was empty and required, so Enrol stayed disabled until somebody typed a number. The dialog now asks GET /v1/admissions/next-admission-number each time it opens and fills the field with it, with a hint saying it is the next in the school's series. The field is no longer required. Left as suggested, or cleared, the enrolment sends no number and the server assigns the next one in the same transaction, so a registrar beaten to it by a colleague gets the number after instead of a refusal. A typed number is sent as typed. While the suggestion loads, or if it fails, the placeholder says the number will be given. English, Hindi and Tamil. Tests: the source call and its refusal, the field prefilled, hints and placeholders, which bodies omit the number, every language."
     }
   ]
 }

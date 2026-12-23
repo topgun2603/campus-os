@@ -51,7 +51,12 @@ export interface AdmissionsSource {
    * enrolled application to name the student it created, so the two have to
    * happen in one transaction or neither does.
    */
-  enrol(id: string, body: { admissionNo: string; sectionId?: string }): Promise<ApplicantDetail>;
+  enrol(id: string, body: { admissionNo?: string; sectionId?: string }): Promise<ApplicantDetail>;
+  /**
+   * The number an enrolment that names none would take now, in the school's
+   * own pattern (S4-API-141). A suggestion shown in the form, not a hold.
+   */
+  nextAdmissionNo(): Promise<string>;
   /**
    * The sections at one campus the caller may place a child in, as "Grade 6 A".
    *
@@ -123,6 +128,12 @@ export function apiAdmissionsSource(client: ApiClient): AdmissionsSource {
         throw new AdmissionsWriteError(response.status, message);
       }
       return data;
+    },
+
+    async nextAdmissionNo() {
+      const { data, response } = await client.GET('/v1/admissions/next-admission-number', {});
+      if (!response.ok || !data) throw new AdmissionsError(response.status);
+      return data.admissionNo;
     },
 
     async enrol(id, body) {
