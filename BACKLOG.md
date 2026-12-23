@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 492 items, 849.5500000000001 engineer-days
+Weeks 15-22 - 493 items, 849.8000000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -859,3 +859,4 @@ Weeks 15-22 - 492 items, 849.5500000000001 engineer-days
 | `S4-API-141` | API | 0.5 | Enrolling a child gives them the next admission number in the school's own pattern | S2-API-10 |
 | `S4-WEB-153` | WEB | 0.25 | The enrol dialog fills in the next admission number, and the registrar may change it | S4-API-141, S2-WEB-13 |
 | `S4-WEB-154` | WEB | 0.25 | An applicant's detail opens in a dialog, not as a panel below the admissions list | S4-WEB-153 |
+| `S4-API-142` | API | 0.25 | The next admission number reads a year in the school's numbers: this year, and the serial as the school runs it | S4-API-141 |

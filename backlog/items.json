@@ -9058,6 +9058,17 @@
         "S4-WEB-153"
       ],
       "notes": "Owner, 2026-12-23, a screenshot of the applicant panel drawn under the list: 'this should comes in a modal'. The standing rule (2026-11-12) is that what a button opens is a dialog, because a panel below the page is out of sight on a long list. Clicking an applicant now opens the FormDialog layout of the other console dialogs - the name and reference in the header, a body that scrolls inside with the facts, the link to the roll, the moves, the enrolment and the history, and Close in a fixed footer - and loading and a failed read are drawn inside the same dialog. Nobody chosen draws nothing, rather than an empty column. The enrol form keeps its own dialog over it."
+    },
+    {
+      "id": "S4-API-142",
+      "slice": 4,
+      "area": "API",
+      "days": 0.25,
+      "title": "The next admission number reads a year in the school's numbers: this year, and the serial as the school runs it",
+      "deps": [
+        "S4-API-141"
+      ],
+      "notes": "Found checking S4-API-141 against the dev data, 2026-12-23. KR School numbers its children KR + the year admitted + a serial that never repeats across years (1,505 children, serials 1 to 1505 once each over 2010-2023). S4-API-141 read the last eight digits as one number and suggested KR20231472, one past the highest 2023 number read whole - a 2023 number for a child admitted in 2026, and a serial that was not the next. A number whose trailing digits are a 19xx/20xx year then a serial (run together, at least three serial digits, so ADM-2015 is still a plain serial; or with a separator, as ADM-2026-0042) now takes this year at the school; the serial is one past the highest of any year, unless the school's own numbers show it restarting each year (one serial under two years), in which case one past this year's highest, or 1. KR School's next is KR20261506. readShape and following are pure and unit-tested (test/admission-number.test.mjs); the API test proves it end to end through enrolment."
     }
   ]
 }

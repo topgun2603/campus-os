@@ -1422,6 +1422,22 @@ test('a number the registrar types is still the one used', async () => {
   assert.equal(body.admissionNo, 'KRS/0500');
 });
 
+test('a year in the number is this year, and the serial runs on as the school’s does', async () => {
+  // S4-API-142: KR School's shape - KR, the year admitted, a serial that never
+  // repeats. The latest child is a 2021 admission; a child enrolled today is
+  // this year's, and takes the serial after the school's highest.
+  await onRoll(id.tenant, id.branch, 'GW20230120', '2100-01-01T00:00:00Z');
+  await onRoll(id.tenant, id.east, 'GW20210117', '2100-01-02T00:00:00Z');
+  const year = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(new Date());
+  const { body } = await get('admissions/next-admission-number', 'registrar');
+  assert.equal(body.admissionNo, `GW${year}0121`);
+
+  const fresh = await accepted('ADM-SEED-YEAR', 'Year Number');
+  const enrolled = await post(`admissions/${fresh}/enrol`, 'registrar', { sectionId: id.section });
+  assert.equal(enrolled.status, 201, JSON.stringify(enrolled.body));
+  assert.equal(enrolled.body.admissionNo, `GW${year}0121`);
+});
+
 test('a school whose latest number has no digits to count on starts a series', async () => {
   // Nothing to continue: ADM-<the year at the school>-0001.
   await onRoll(id.tenant, id.branch, 'LEGACY-A', '2101-01-01T00:00:00Z');
