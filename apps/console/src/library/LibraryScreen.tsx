@@ -23,6 +23,10 @@ import type {
   TitleView,
 } from './library.source.js';
 import { HoldsPanel } from './HoldsPanel.js';
+import { ReportsPanel } from './ReportsPanel.js';
+import { StockCheckPanel } from './StockCheckPanel.js';
+import type { LibraryReportsSource } from './library-reports.source.js';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.js';
 
 /**
  * /library: the catalogue, issue and return and overdue fines (S4-WEB-03). The
@@ -107,7 +111,18 @@ function useInventoryLink(): boolean {
   return !modules || modules.modules.some((m) => m.key === 'inventory');
 }
 
-export function LibraryScreen({ source }: { source: LibrarySource }) {
+/** The screen's three tabs (S4-WEB-147): the counter, the reports, the stock check. */
+type LibraryTab = 'desk' | 'reports' | 'stock';
+const isLibraryTab = (v: string): v is LibraryTab => v === 'desk' || v === 'reports' || v === 'stock';
+
+export function LibraryScreen({
+  source,
+  reports,
+}: {
+  source: LibrarySource;
+  /** The reports and stock check. Without it the screen is the desk alone. */
+  reports?: LibraryReportsSource | undefined;
+}) {
   const t = useStrings();
   const locale = useLanguage()?.locale ?? 'en';
   const { user } = useTenant();
@@ -128,6 +143,7 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
   const [holdFilter, setHoldFilter] = useState<HoldFilter>('active');
   const [notice, setNotice] = useState<string | null>(null);
   const [upkeep, setUpkeep] = useState<UpkeepDialog | null>(null);
+  const [tab, setTab] = useState<LibraryTab>('desk');
 
   // What the next read should ask for, without making `read` change on every keystroke.
   const asked = useRef<{ query: string; filter: LoanFilter; holds: HoldFilter }>({ query: '', filter: 'open', holds: 'active' });
@@ -240,6 +256,157 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
     void read(true);
   };
 
+  /** The desk: the counter, as it was before the tabs. */
+  const deskView = (
+        <Screen
+          status={status}
+          {...(offline && snapshot && loadedAt ? { offline: { since: loadedAt } } : {})}
+          skeleton={<LibrarySkeleton />}
+        >
+          {snapshot ? (
+            <div className="flex flex-col gap-[var(--cos-space-base)]">
+              {!mayWrite ? (
+                <p
+                  className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                  data-part="read-only"
+                >
+                  {t.library.readOnly}
+                </p>
+              ) : offline ? (
+                <p className="m-0 text-body text-muted-foreground" data-part="offline-write">
+                  {t.library.offlineWrite}
+                </p>
+              ) : null}
+    
+              <p className="m-0 min-h-[1.25rem] text-body text-muted-foreground" role="status" aria-live="polite" data-part="notice">
+                {notice}
+              </p>
+    
+              <Stats snapshot={snapshot} t={t} />
+    
+              <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+                <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="catalogue">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <CardTitle>{t.library.catalogue}</CardTitle>
+                    <div className="flex min-w-[240px] flex-col gap-1.5">
+                      <Label htmlFor="library-search">{t.library.searchLabel}</Label>
+                      <Input
+                        id="library-search"
+                        type="search"
+                        value={query}
+                        placeholder={t.library.searchPlaceholder}
+                        autoComplete="off"
+                        onChange={(e) => setQuery(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  {snapshot.titles.items.length === 0 ? (
+                    <p className="m-0 text-body text-muted-foreground" data-part="no-titles">
+                      {query.trim() ? t.library.noMatches(query.trim()) : t.library.empty}
+                    </p>
+                  ) : (
+                    <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t.library.catalogue}>
+                      {snapshot.titles.items.map((title, index) => (
+                        <motion.li
+                          key={title.id}
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.18, delay: Math.min(index, 8) * 0.02, ease }}
+                          data-title={title.id}
+                        >
+                          <TitleRow
+                            title={title}
+                            t={t}
+                            write={write}
+                            open={counter?.titleId === title.id ? counter.mode : null}
+                            source={source}
+                            onOpen={(mode) => setCounter({ titleId: title.id, mode })}
+                            onEdit={() => setUpkeep({ kind: 'edit', title })}
+                            onCopies={() => setUpkeep({ kind: 'copies', title })}
+                            onClose={() => setCounter(null)}
+                            onIssued={(loan) => {
+                              setCounter(null);
+                              changed(t.library.issued(loan.borrower.name, loan.dueOn));
+                            }}
+                            onHeld={(hold) => {
+                              setCounter(null);
+                              changed(t.libraryHolds.held(hold.borrower.name, hold.position ?? 1));
+                            }}
+                          />
+                        </motion.li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+    
+                <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
+                  <Card pad="default" className="flex flex-col gap-3" data-panel="loans">
+                    <div>
+                      <CardTitle>{t.library.loansHeading}</CardTitle>
+                      <CardDescription>{t.library.finesNote}</CardDescription>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.library.loansHeading}>
+                      {(['open', 'overdue', 'owed', 'returned', 'all'] as const).map((f) => (
+                        <Button
+                          key={f}
+                          size="sm"
+                          variant={filter === f ? 'default' : 'secondary'}
+                          aria-pressed={filter === f}
+                          data-filter={f}
+                          onClick={() => changeFilter(f)}
+                        >
+                          {t.library.filters[f]}
+                        </Button>
+                      ))}
+                    </div>
+                    {snapshot.loans.items.length === 0 ? (
+                      <p className="m-0 text-body text-muted-foreground" data-part="no-loans">
+                        {filter === 'all' ? t.library.noLoans : t.library.filteredLoans}
+                      </p>
+                    ) : (
+                      <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t.library.loansHeading}>
+                        {snapshot.loans.items.map((loan) => (
+                          <li key={loan.id} data-loan={loan.id}>
+                            <LoanRow
+                              loan={loan}
+                              t={t}
+                              locale={locale}
+                              write={write}
+                              waive={mayWaive && !offline}
+                              source={source}
+                              onChanged={changed}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Card>
+    
+                  <HoldsPanel
+                    holds={snapshot.holds}
+                    filter={holdFilter}
+                    onFilter={changeHoldFilter}
+                    t={t}
+                    locale={locale}
+                    write={write}
+                    source={source}
+                    onChanged={changed}
+                  />
+    
+                  {inventoryLink ? (
+                    <p className="m-0 text-body" data-part="inventory-moved">
+                      <GoLink to="/inventory" className="underline" data-action="open-inventory">
+                        {t.library.movedToInventory}
+                      </GoLink>
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </Screen>
+  );
+
   return (
     <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="library">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -248,7 +415,7 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
           <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.library.lead}</p>
         </div>
         {/* In the header, not the catalogue card: an empty library is where a first title or an import starts. */}
-        {write && snapshot ? (
+        {write && snapshot && tab === 'desk' ? (
           <div className="flex flex-wrap gap-2" data-part="upkeep-actions">
             <Button onClick={() => setUpkeep({ kind: 'add' })} data-action="add-title">
               {t.libraryUpkeep.addTitle}
@@ -260,153 +427,24 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
         ) : null}
       </header>
 
-      <Screen
-        status={status}
-        {...(offline && snapshot && loadedAt ? { offline: { since: loadedAt } } : {})}
-        skeleton={<LibrarySkeleton />}
-      >
-        {snapshot ? (
-          <div className="flex flex-col gap-[var(--cos-space-base)]">
-            {!mayWrite ? (
-              <p
-                className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
-                data-part="read-only"
-              >
-                {t.library.readOnly}
-              </p>
-            ) : offline ? (
-              <p className="m-0 text-body text-muted-foreground" data-part="offline-write">
-                {t.library.offlineWrite}
-              </p>
-            ) : null}
-
-            <p className="m-0 min-h-[1.25rem] text-body text-muted-foreground" role="status" aria-live="polite" data-part="notice">
-              {notice}
-            </p>
-
-            <Stats snapshot={snapshot} t={t} />
-
-            <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
-              <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="catalogue">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                  <CardTitle>{t.library.catalogue}</CardTitle>
-                  <div className="flex min-w-[240px] flex-col gap-1.5">
-                    <Label htmlFor="library-search">{t.library.searchLabel}</Label>
-                    <Input
-                      id="library-search"
-                      type="search"
-                      value={query}
-                      placeholder={t.library.searchPlaceholder}
-                      autoComplete="off"
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                  </div>
-                </div>
-                {snapshot.titles.items.length === 0 ? (
-                  <p className="m-0 text-body text-muted-foreground" data-part="no-titles">
-                    {query.trim() ? t.library.noMatches(query.trim()) : t.library.empty}
-                  </p>
-                ) : (
-                  <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t.library.catalogue}>
-                    {snapshot.titles.items.map((title, index) => (
-                      <motion.li
-                        key={title.id}
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.18, delay: Math.min(index, 8) * 0.02, ease }}
-                        data-title={title.id}
-                      >
-                        <TitleRow
-                          title={title}
-                          t={t}
-                          write={write}
-                          open={counter?.titleId === title.id ? counter.mode : null}
-                          source={source}
-                          onOpen={(mode) => setCounter({ titleId: title.id, mode })}
-                          onEdit={() => setUpkeep({ kind: 'edit', title })}
-                          onCopies={() => setUpkeep({ kind: 'copies', title })}
-                          onClose={() => setCounter(null)}
-                          onIssued={(loan) => {
-                            setCounter(null);
-                            changed(t.library.issued(loan.borrower.name, loan.dueOn));
-                          }}
-                          onHeld={(hold) => {
-                            setCounter(null);
-                            changed(t.libraryHolds.held(hold.borrower.name, hold.position ?? 1));
-                          }}
-                        />
-                      </motion.li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-
-              <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
-                <Card pad="default" className="flex flex-col gap-3" data-panel="loans">
-                  <div>
-                    <CardTitle>{t.library.loansHeading}</CardTitle>
-                    <CardDescription>{t.library.finesNote}</CardDescription>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.library.loansHeading}>
-                    {(['open', 'overdue', 'owed', 'returned', 'all'] as const).map((f) => (
-                      <Button
-                        key={f}
-                        size="sm"
-                        variant={filter === f ? 'default' : 'secondary'}
-                        aria-pressed={filter === f}
-                        data-filter={f}
-                        onClick={() => changeFilter(f)}
-                      >
-                        {t.library.filters[f]}
-                      </Button>
-                    ))}
-                  </div>
-                  {snapshot.loans.items.length === 0 ? (
-                    <p className="m-0 text-body text-muted-foreground" data-part="no-loans">
-                      {filter === 'all' ? t.library.noLoans : t.library.filteredLoans}
-                    </p>
-                  ) : (
-                    <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t.library.loansHeading}>
-                      {snapshot.loans.items.map((loan) => (
-                        <li key={loan.id} data-loan={loan.id}>
-                          <LoanRow
-                            loan={loan}
-                            t={t}
-                            locale={locale}
-                            write={write}
-                            waive={mayWaive && !offline}
-                            source={source}
-                            onChanged={changed}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Card>
-
-                <HoldsPanel
-                  holds={snapshot.holds}
-                  filter={holdFilter}
-                  onFilter={changeHoldFilter}
-                  t={t}
-                  locale={locale}
-                  write={write}
-                  source={source}
-                  onChanged={changed}
-                />
-
-                {inventoryLink ? (
-                  <p className="m-0 text-body" data-part="inventory-moved">
-                    <GoLink to="/inventory" className="underline" data-action="open-inventory">
-                      {t.library.movedToInventory}
-                    </GoLink>
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </Screen>
+      {reports ? (
+        <Tabs value={tab} onValueChange={(next) => (isLibraryTab(next) ? setTab(next) : undefined)}>
+          <TabsList aria-label={t.library.title}>
+            <TabsTrigger value="desk">{t.libraryReports.tabs.desk}</TabsTrigger>
+            <TabsTrigger value="reports">{t.libraryReports.tabs.reports}</TabsTrigger>
+            <TabsTrigger value="stock">{t.libraryReports.tabs.stock}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="desk">{deskView}</TabsContent>
+          <TabsContent value="reports">
+            <ReportsPanel source={reports} t={t} />
+          </TabsContent>
+          <TabsContent value="stock">
+            <StockCheckPanel source={reports} t={t} locale={locale} write={write} />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        deskView
+      )}
       <LibraryUpkeep
         dialog={write ? upkeep : null}
         t={t}

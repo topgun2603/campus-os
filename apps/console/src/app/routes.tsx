@@ -74,6 +74,7 @@ import { EventsScreen } from '../events/EventsScreen.js';
 import { apiEventsSource } from '../events/events.source.js';
 import { LibraryScreen } from '../library/LibraryScreen.js';
 import { apiLibrarySource } from '../library/library.source.js';
+import { apiLibraryReportsSource } from '../library/library-reports.source.js';
 import { InventoryScreen } from '../inventory/InventoryScreen.js';
 import { apiInventorySource } from '../inventory/inventory.source.js';
 import { apiKitSource } from '../inventory/kits.source.js';
@@ -319,6 +320,7 @@ const inlineSchoolSupportSource = apiSchoolSupportSource(api);
 const inlineAdoptionSource = apiAdoptionSource(api);
 const inlineGstSource = apiGstSource(api);
 const inlineLibrarySource = apiLibrarySource(api);
+const inlineLibraryReportsSource = apiLibraryReportsSource(api);
 const inlineInventorySource = apiInventorySource(api);
 const inlineKitSource = apiKitSource(api);
 
@@ -664,7 +666,7 @@ const libraryRoute = createRoute({
   path: '/library',
   component: () => (
     <Gated path="/library">
-      <LibraryScreen source={inlineLibrarySource} />
+      <LibraryScreen source={inlineLibrarySource} reports={inlineLibraryReportsSource} />
     </Gated>
   ),
 });

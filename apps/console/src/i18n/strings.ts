@@ -516,6 +516,7 @@ import { promoteEn, promoteHi, promoteTa, type PromoteStrings } from './promote.
 import { kitsEn, kitsHi, kitsTa, type KitStrings } from './kits.strings.js';
 import { libraryUpkeepEn, libraryUpkeepHi, libraryUpkeepTa, type LibraryUpkeepStrings } from './library-upkeep.strings.js';
 import { libraryHoldsEn, libraryHoldsHi, libraryHoldsTa, type LibraryHoldStrings } from './library-holds.strings.js';
+import { libraryReportsEn, libraryReportsHi, libraryReportsTa, type LibraryReportStrings } from './library-reports.strings.js';
 import { plannerEn, plannerHi, plannerTa, type PlannerStrings } from './exam-planner.strings.js';
 import { markEntryEn, markEntryHi, markEntryTa, type MarkEntryStrings } from './mark-entry.strings.js';
 import { assessmentSchemesEn, assessmentSchemesHi, assessmentSchemesTa, type AssessmentSchemeStrings } from './assessment-schemes.strings.js';
@@ -575,6 +576,7 @@ export interface Strings {
   kits: KitStrings;
   libraryUpkeep: LibraryUpkeepStrings;
   libraryHolds: LibraryHoldStrings;
+  libraryReports: LibraryReportStrings;
   examPlanner: PlannerStrings;
   markEntry: MarkEntryStrings;
   assessmentSchemes: AssessmentSchemeStrings;
@@ -6686,6 +6688,7 @@ const en: Strings = {
   kits: kitsEn,
   libraryUpkeep: libraryUpkeepEn,
   libraryHolds: libraryHoldsEn,
+  libraryReports: libraryReportsEn,
   examPlanner: plannerEn,
   markEntry: markEntryEn,
   assessmentSchemes: assessmentSchemesEn,
@@ -13843,6 +13846,7 @@ const hi: Strings = {
   kits: kitsHi,
   libraryUpkeep: libraryUpkeepHi,
   libraryHolds: libraryHoldsHi,
+  libraryReports: libraryReportsHi,
   examPlanner: plannerHi,
   markEntry: markEntryHi,
   assessmentSchemes: assessmentSchemesHi,
@@ -21053,6 +21057,7 @@ const ta: TamilOf<Strings> = {
   kits: kitsTa,
   libraryUpkeep: libraryUpkeepTa,
   libraryHolds: libraryHoldsTa,
+  libraryReports: libraryReportsTa,
   examPlanner: plannerTa,
   markEntry: markEntryTa,
   assessmentSchemes: assessmentSchemesTa,
