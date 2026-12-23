@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 497 items, 852.3000000000001 engineer-days
+Weeks 15-22 - 498 items, 852.8000000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -864,3 +864,4 @@ Weeks 15-22 - 497 items, 852.3000000000001 engineer-days
 | `S4-WEB-156` | WEB | 0.5 | Admissions: View all clears the stage and the search, and shows only while the list is narrowed | - |
 | `S4-WEB-157` | WEB | 0.5 | The student profile sets the AI reading card aside until the owner takes up the AI features | - |
 | `S4-API-143` | API | 1 | A payslip prints: one person's, or a whole run's, in English, Tamil or Hindi, with the employee's and office copies | S4-API-96 |
+| `S4-WEB-158` | WEB | 0.5 | Payroll run: Print on every payslip and Print all payslips, in a print dialog with language and copies | S4-API-143, S4-WEB-97 |

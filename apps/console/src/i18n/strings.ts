@@ -1280,6 +1280,28 @@ export interface Strings {
     totals: (gross: string, deductions: string, net: string) => string;
     approveRun: string;
     markPaid: string;
+    /** Printing payslips (S4-WEB-158), from S4-API-143's page. */
+    payslipPrint: {
+      printOne: string;
+      printOneFor: (name: string) => string;
+      printAll: string;
+      oneTitle: (name: string) => string;
+      allTitle: (month: string) => string;
+      lead: string;
+      language: string;
+      languages: { en: string; ta: string; hi: string };
+      copies: string;
+      copyOptions: { one: string; employee: string; office: string; both: string };
+      preview: string;
+      printNow: string;
+      download: string;
+      cancel: string;
+      retry: string;
+      offline: string;
+      refused: string;
+      missing: string;
+      failed: string;
+    };
     cancelRun: string;
     runSealed: string;
     sealedExplained: string;
@@ -7491,6 +7513,27 @@ const en: Strings = {
     totals: (gross, deductions, net) => `${gross} gross · ${deductions} deducted · ${net} net`,
     approveRun: 'Approve the run',
     markPaid: 'Mark it paid',
+    payslipPrint: {
+      printOne: 'Print',
+      printOneFor: (name) => `Print ${name}'s payslip`,
+      printAll: 'Print all payslips',
+      oneTitle: (name) => `Payslip · ${name}`,
+      allTitle: (month) => `All payslips · ${month}`,
+      lead: 'This is the page that prints. Choose the language and the copies, then print or download it.',
+      language: 'Language',
+      languages: { en: 'English', ta: 'Tamil', hi: 'Hindi' },
+      copies: 'Copies',
+      copyOptions: { one: 'One copy', employee: 'Employee copy', office: 'Office copy', both: 'Employee and office' },
+      preview: 'Payslip preview',
+      printNow: 'Print',
+      download: 'Download',
+      cancel: 'Close',
+      retry: 'Try again',
+      offline: 'The payslip could not be fetched. Check the connection and try again.',
+      refused: 'Your role cannot read this payroll run.',
+      missing: 'There is no payslip to print here any more.',
+      failed: 'The payslip could not be made. Try again.',
+    },
     cancelRun: 'Cancel the run',
     runSealed: 'This run was paid while you were looking at it, and a paid run cannot be changed.',
     sealedExplained: 'A paid run is sealed and cannot be edited, un-paid or deleted.',
@@ -14700,6 +14743,27 @@ const hi: Strings = {
     totals: (gross, deductions, net) => `${gross} सकल · ${deductions} कटौती · ${net} शुद्ध`,
     approveRun: 'चक्र स्वीकृत करें',
     markPaid: 'भुगतान दर्ज करें',
+    payslipPrint: {
+      printOne: 'प्रिंट करें',
+      printOneFor: (name) => `${name} की वेतन पर्ची प्रिंट करें`,
+      printAll: 'सभी वेतन पर्चियाँ प्रिंट करें',
+      oneTitle: (name) => `वेतन पर्ची · ${name}`,
+      allTitle: (month) => `सभी वेतन पर्चियाँ · ${month}`,
+      lead: 'यही पन्ना प्रिंट होगा। भाषा और प्रतियाँ चुनें, फिर प्रिंट या डाउनलोड करें।',
+      language: 'भाषा',
+      languages: { en: 'अंग्रेज़ी', ta: 'तमिल', hi: 'हिंदी' },
+      copies: 'प्रतियाँ',
+      copyOptions: { one: 'एक प्रति', employee: 'कर्मचारी प्रति', office: 'कार्यालय प्रति', both: 'कर्मचारी और कार्यालय' },
+      preview: 'वेतन पर्ची का पूर्वावलोकन',
+      printNow: 'प्रिंट करें',
+      download: 'डाउनलोड करें',
+      cancel: 'बंद करें',
+      retry: 'फिर से कोशिश करें',
+      offline: 'वेतन पर्ची नहीं मिल सकी। कनेक्शन जाँचें और फिर से कोशिश करें।',
+      refused: 'आपकी भूमिका यह पेरोल नहीं पढ़ सकती।',
+      missing: 'यहाँ अब प्रिंट करने के लिए कोई वेतन पर्ची नहीं है।',
+      failed: 'वेतन पर्ची नहीं बन सकी। फिर से कोशिश करें।',
+    },
     cancelRun: 'चक्र रद्द करें',
     runSealed: 'आपके देखते-देखते इस चक्र का भुगतान हो गया, और भुगतान हो चुका चक्र बदला नहीं जा सकता।',
     sealedExplained: 'भुगतान हो चुका चक्र सील है — न बदला जा सकता है, न पलटा, न मिटाया।',
@@ -21886,6 +21950,27 @@ const ta: TamilOf<Strings> = {
     totals: (gross, deductions, net) => `${gross} மொத்தம் · ${deductions} பிடித்தம் · ${net} நிகரம்`,
     approveRun: 'சுழற்சியை அங்கீகரி',
     markPaid: 'செலுத்தப்பட்டதாகக் குறி',
+    payslipPrint: {
+      printOne: 'அச்சிடு',
+      printOneFor: (name) => `${name} ஊதியச் சீட்டை அச்சிடு`,
+      printAll: 'எல்லா ஊதியச் சீட்டுகளையும் அச்சிடு',
+      oneTitle: (name) => `ஊதியச் சீட்டு · ${name}`,
+      allTitle: (month) => `எல்லா ஊதியச் சீட்டுகள் · ${month}`,
+      lead: 'அச்சாகும் பக்கம் இதுவே. மொழியையும் நகல்களையும் தேர்ந்தெடுத்து, அச்சிடுங்கள் அல்லது பதிவிறக்குங்கள்.',
+      language: 'மொழி',
+      languages: { en: 'ஆங்கிலம்', ta: 'தமிழ்', hi: 'இந்தி' },
+      copies: 'நகல்கள்',
+      copyOptions: { one: 'ஒரு நகல்', employee: 'பணியாளர் நகல்', office: 'அலுவலக நகல்', both: 'பணியாளர் மற்றும் அலுவலகம்' },
+      preview: 'ஊதியச் சீட்டு முன்னோட்டம்',
+      printNow: 'அச்சிடு',
+      download: 'பதிவிறக்கு',
+      cancel: 'மூடு',
+      retry: 'மீண்டும் முயலவும்',
+      offline: 'ஊதியச் சீட்டைப் பெற முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.',
+      refused: 'உங்கள் பங்கினால் இந்த ஊதியச் சுழற்சியைப் படிக்க முடியாது.',
+      missing: 'இங்கே அச்சிட ஊதியச் சீட்டு இனி இல்லை.',
+      failed: 'ஊதியச் சீட்டை உருவாக்க முடியவில்லை. மீண்டும் முயலவும்.',
+    },
     cancelRun: 'சுழற்சியை ரத்துசெய்',
     runSealed: 'நீங்கள் பார்த்துக்கொண்டிருக்கும்போதே இந்தச் சுழற்சி செலுத்தப்பட்டது; செலுத்தப்பட்ட சுழற்சியை மாற்ற முடியாது.',
     sealedExplained: 'செலுத்தப்பட்ட சுழற்சி முத்திரையிடப்பட்டது — அதைத் திருத்தவோ, செலுத்தாததாக்கவோ, நீக்கவோ முடியாது.',

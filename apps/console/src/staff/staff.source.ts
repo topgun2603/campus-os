@@ -1,5 +1,6 @@
 import type { ApiClient, components, paths } from '@campus-os/api-client';
 import { authedFetch } from '../auth/session.js';
+import { payslipPrintPath, type PayslipPrintOptions, type PayslipPrintTarget } from './payslip-print.js';
 
 /**
  * Staff, payroll and leave, from the API.
@@ -154,6 +155,8 @@ export interface StaffSource {
   removeSalary(staffId: string, lineId: string): Promise<SalaryLine[]>;
   /** Everyone on the run's campus roll, from what they are paid; who has no salary comes back named. */
   draftRun(runId: string): Promise<DraftedPayroll>;
+  /** A printable payslip page, or a whole run's (S4-WEB-158): the API's HTML, to show and print. */
+  printPayslips(target: PayslipPrintTarget, options: PayslipPrintOptions): Promise<string>;
   leaveTypes(): Promise<LeaveType[]>;
   /** Their app login: the phone they sign in to the teacher app with (S3-API-13). */
   login(id: string): Promise<StaffLogin>;
@@ -266,6 +269,17 @@ export function apiStaffSource(client: ApiClient): StaffSource {
       });
       if (!r.response.ok || !r.data) throw await refusal(r);
       return r.data;
+    },
+
+    async printPayslips(target, options) {
+      let res: Response;
+      try {
+        res = await authedFetch(payslipPrintPath(target, options));
+      } catch {
+        throw new StaffError(0);
+      }
+      if (!res.ok) throw new StaffError(res.status);
+      return res.text();
     },
 
     async documentFile(id, documentId) {

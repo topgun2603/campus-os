@@ -9108,6 +9108,18 @@
         "S4-API-96"
       ],
       "notes": "Owner, 2026-12-23: \"yes do the printable payslip\" - there was no payslip document anywhere. GET /v1/staff/payroll/{id}/payslips/{payslipId}/document and GET /v1/staff/payroll/{id}/document, R on staff_hr_payroll with the run's campus in reach, private no-store. One A4 sheet per person: school, campus and address; the employee's number, designation, department, category, joining date, PAN, UAN and masked Aadhaar where recorded; days in the month, loss-of-pay days and paid days; earnings and deductions line by line with statutory ones marked; gross, deductions and net from the database, never added up; net in words; employee and signatory lines. A draft or cancelled run is stamped. ?lang=en|ta|hi, ?copies=one|employee|office|both, ?format=pdf answers 501 as bills do (S2-API-04). Shares the bill's page style (PAGE_STYLE). No bank details: the staff record holds none."
+    },
+    {
+      "id": "S4-WEB-158",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Payroll run: Print on every payslip and Print all payslips, in a print dialog with language and copies",
+      "deps": [
+        "S4-API-143",
+        "S4-WEB-97"
+      ],
+      "notes": "Owner, 2026-12-23: \"yes do the printable payslip\". Each row of a run's payslips gets Print; the run gets Print all payslips once anybody is on it. Both open PayslipPrintDialog: the API's page in a sandboxed frame (same origin and modals, no scripts), English, Tamil or Hindi, one copy or the employee's and office's, Print and Download. Offered on every run, sealed or not, since printing is reading; a draft prints stamped. 403, 404, offline and failure each say their own thing."
     }
   ]
 }

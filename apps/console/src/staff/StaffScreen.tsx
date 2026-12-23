@@ -10,6 +10,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Printer,
   Smartphone,
   Trash2,
   Upload,
@@ -62,6 +63,8 @@ import { useModules } from '../shell/modules-context.js';
 import { SalaryComponents } from './SalaryComponents.js';
 import { ImportStaff } from './ImportStaff.js';
 import { DraftEveryone } from './PayrollDraft.js';
+import { PayslipPrintDialog } from './PayslipPrintDialog.js';
+import type { PayslipPrintTarget } from './payslip-print.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { rupees } from '../money.js';
@@ -1153,6 +1156,7 @@ function RunDetail({
   const [run, setRun] = useState<PayrollRunDetail | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [refused, setRefused] = useState<number | null>(null);
+  const [printing, setPrinting] = useState<PayslipPrintTarget | null>(null);
 
   const load = useCallback(() => {
     setFailure(null);
@@ -1196,7 +1200,32 @@ function RunDetail({
 
   return (
     <div className="hr-run-body">
-      <PayslipTable slips={run.slips} t={t} />
+      {/*
+        Printing is reading, so it is offered on every run, sealed or not:
+        a paid run's payslips are the ones most often asked for again. A
+        draft prints stamped as one, for checking on paper (S4-WEB-158).
+      */}
+      {run.slips.length > 0 ? (
+        <div className="flex justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            data-action="print-run"
+            onClick={() => setPrinting({ kind: 'run', runId: run.id, label: monthOf(run.period) })}
+          >
+            <Printer aria-hidden="true" />
+            {t.hr.payslipPrint.printAll}
+          </Button>
+        </div>
+      ) : null}
+
+      <PayslipTable
+        slips={run.slips}
+        t={t}
+        onPrint={(slip) => setPrinting({ kind: 'one', runId: run.id, payslipId: slip.id, label: slip.staffName })}
+      />
+
+      <PayslipPrintDialog target={printing} source={source} onClose={() => setPrinting(null)} />
 
       <div className="hr-run-totals cos-type-meta">
         {t.hr.totals(rupees(run.grossPaise), rupees(run.deductionPaise), rupees(run.netPaise))}
@@ -1438,7 +1467,16 @@ export function AddToRun({
  * component adds anything up - a console that totalled the lines itself
  * would eventually disagree with the payslip somebody was handed.
  */
-export function PayslipTable({ slips, t }: { slips: Payslip[]; t: Strings }) {
+export function PayslipTable({
+  slips,
+  t,
+  onPrint,
+}: {
+  slips: Payslip[];
+  t: Strings;
+  /** Each row's Print button (S4-WEB-158); no column without it. */
+  onPrint?: (slip: Payslip) => void;
+}) {
   if (slips.length === 0) {
     return <p className="hr-empty-run cos-type-body">{t.hr.nobodyOnRun}</p>;
   }
@@ -1452,6 +1490,7 @@ export function PayslipTable({ slips, t }: { slips: Payslip[]; t: Strings }) {
           <th scope="col">{t.hr.colGross}</th>
           <th scope="col">{t.hr.colDeductions}</th>
           <th scope="col">{t.hr.colNet}</th>
+          {onPrint ? <th scope="col"><span className="sr-only">{t.hr.payslipPrint.printOne}</span></th> : null}
         </tr>
       </thead>
       <tbody>
@@ -1466,6 +1505,20 @@ export function PayslipTable({ slips, t }: { slips: Payslip[]; t: Strings }) {
             <td>{rupees(slip.grossPaise)}</td>
             <td>{rupees(slip.deductionPaise)}</td>
             <td className="hr-net">{rupees(slip.netPaise)}</td>
+            {onPrint ? (
+              <td>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-action="print-payslip"
+                  aria-label={t.hr.payslipPrint.printOneFor(slip.staffName)}
+                  onClick={() => onPrint(slip)}
+                >
+                  <Printer aria-hidden="true" />
+                  {t.hr.payslipPrint.printOne}
+                </Button>
+              </td>
+            ) : null}
           </tr>
         ))}
       </tbody>
