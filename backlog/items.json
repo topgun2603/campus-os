@@ -9097,6 +9097,17 @@
       "title": "The student profile sets the AI reading card aside until the owner takes up the AI features",
       "deps": [],
       "notes": "Owner, 2026-12-23: hide the AI reading card on the student profile, as with the at-risk tile (S4-WEB-155). It only said the Claude add-on was off. AI_READING_SHOWN in apps/console/src/app/routes.tsx is false, so the profile draws nothing in its place; set it true to bring the card back. The teacher nav entry AI readings to review (S4-WEB-96) is left as it is."
+    },
+    {
+      "id": "S4-API-143",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A payslip prints: one person's, or a whole run's, in English, Tamil or Hindi, with the employee's and office copies",
+      "deps": [
+        "S4-API-96"
+      ],
+      "notes": "Owner, 2026-12-23: \"yes do the printable payslip\" - there was no payslip document anywhere. GET /v1/staff/payroll/{id}/payslips/{payslipId}/document and GET /v1/staff/payroll/{id}/document, R on staff_hr_payroll with the run's campus in reach, private no-store. One A4 sheet per person: school, campus and address; the employee's number, designation, department, category, joining date, PAN, UAN and masked Aadhaar where recorded; days in the month, loss-of-pay days and paid days; earnings and deductions line by line with statutory ones marked; gross, deductions and net from the database, never added up; net in words; employee and signatory lines. A draft or cancelled run is stamped. ?lang=en|ta|hi, ?copies=one|employee|office|both, ?format=pdf answers 501 as bills do (S2-API-04). Shares the bill's page style (PAGE_STYLE). No bank details: the staff record holds none."
     }
   ]
 }

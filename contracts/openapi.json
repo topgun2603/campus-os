@@ -100976,6 +100976,90 @@
         ]
       }
     },
+    "/v1/staff/payroll/{id}/document": {
+      "get": {
+        "description": "Earnings and deductions line by line, statutory deductions marked, gross, deductions, net pay and net pay in words, with the days in the month, loss-of-pay days and paid days. A draft or cancelled run prints with a stamp saying so. English by default, Tamil with ?lang=ta, Hindi with ?lang=hi; ?copies= adds the employee and office copies. HTML by default; PDF answers 501 in this deployment.",
+        "operationId": "renderPayrollRunPayslips",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The language of the labels.",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "ta",
+                "hi"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "PDF needs a browser, which this image does not ship - it answers 501 with a sentence rather than pretending. The HTML is the same document and prints.",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "html",
+              "enum": [
+                "html",
+                "pdf"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "one: a single unlabelled copy. employee or office: one copy, labelled. both: the employee's copy and the office copy, each on its own page.",
+            "in": "query",
+            "name": "copies",
+            "required": false,
+            "schema": {
+              "default": "one",
+              "enum": [
+                "one",
+                "employee",
+                "office",
+                "both"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document."
+          },
+          "403": {
+            "description": "No read access to staff and payroll, or the run is on a campus this role does not cover - the same answer for another school’s run and an id that names nothing."
+          },
+          "404": {
+            "description": "Nobody is on the run yet."
+          },
+          "501": {
+            "description": "PDF rendering is not available in this deployment."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every payslip on a run, printable, one person to a page",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
     "/v1/staff/payroll/{id}/draft": {
       "post": {
         "description": "One payslip per person on the campus roll, filled from the salary standing on the first of the month, in one transaction. People already on the run are left as they are, so asking twice adds only who is missing. Nobody is drafted at zero: people with no salary come back in `skipped`, and lines on a retired component in `omitted`.",
@@ -101070,6 +101154,98 @@
           }
         ],
         "summary": "Put somebody on a run",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/payroll/{id}/payslips/{payslipId}/document": {
+      "get": {
+        "description": "The same sheet as the whole run prints, for one payslip. A payslip id from another run is not found here, so the run in the path is the one whose reach was checked.",
+        "operationId": "renderPayslip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "payslipId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The language of the labels.",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "ta",
+                "hi"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "PDF needs a browser, which this image does not ship - it answers 501 with a sentence rather than pretending. The HTML is the same document and prints.",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "html",
+              "enum": [
+                "html",
+                "pdf"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "one: a single unlabelled copy. employee or office: one copy, labelled. both: the employee's copy and the office copy, each on its own page.",
+            "in": "query",
+            "name": "copies",
+            "required": false,
+            "schema": {
+              "default": "one",
+              "enum": [
+                "one",
+                "employee",
+                "office",
+                "both"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document."
+          },
+          "403": {
+            "description": "No read access to staff and payroll, or the run is on a campus this role does not cover - the same answer for another school’s run and an id that names nothing."
+          },
+          "404": {
+            "description": "No such payslip on this run."
+          },
+          "501": {
+            "description": "PDF rendering is not available in this deployment."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One person’s payslip on a run, printable",
         "tags": [
           "staff"
         ]

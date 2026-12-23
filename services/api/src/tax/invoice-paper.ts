@@ -609,8 +609,8 @@ function renderSheet(paper: InvoicePaper, language: PaperLanguage, copyLabel: st
   </section>`;
 }
 
-/** The print styles every sheet shares: a fee bill and a receipt look like one school's paper. */
-const PAGE_STYLE = `  @page { size: A4; margin: 14mm; }
+/** The print styles every sheet shares: a fee bill, a receipt and a payslip (S4-API-143) look like one school's paper. */
+export const PAGE_STYLE = `  @page { size: A4; margin: 14mm; }
   body { font-family: 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Nirmala UI', Mangal, Latha, 'Segoe UI', Arial, sans-serif;
          color: #14181f; margin: 0; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .sheet { position: relative; }
