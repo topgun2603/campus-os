@@ -20207,7 +20207,7 @@
       "EnrolApplicant": {
         "properties": {
           "admissionNo": {
-            "description": "The school’s own number for this child. Unique across the school.",
+            "description": "The school’s own number for this child. Unique across the school. Omitted, the next number in the school’s own pattern is assigned inside the enrolment, so two registrars enrolling at once are never handed the same one - GET /v1/admissions/next-admission-number shows what it would be.",
             "example": "ADM-2026-0042",
             "maxLength": 40,
             "minLength": 1,
@@ -20219,9 +20219,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "admissionNo"
-        ],
         "type": "object"
       },
       "EnrolInCourse": {
@@ -33986,6 +33983,19 @@
         },
         "required": [
           "accessionNo"
+        ],
+        "type": "object"
+      },
+      "NextAdmissionNumber": {
+        "properties": {
+          "admissionNo": {
+            "description": "The number the next enrolment would take if none is given: one past the school’s highest with the prefix of its latest, at the same width. A suggestion, not a reservation - an enrolment that omits the number takes whatever is next by then.",
+            "example": "ADM-2026-0043",
+            "type": "string"
+          }
+        },
+        "required": [
+          "admissionNo"
         ],
         "type": "object"
       },
@@ -60684,6 +60694,34 @@
         ]
       }
     },
+    "/v1/admissions/next-admission-number": {
+      "get": {
+        "description": "The school’s own pattern, continued: one past its highest number with the prefix of the latest, at the same width; ADM-<year>-0001 for a school with nobody on the roll yet. A suggestion, not a reservation.",
+        "operationId": "nextAdmissionNumber",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextAdmissionNumber"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The admission number the next enrolment would take",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
     "/v1/admissions/pipeline": {
       "get": {
         "description": "Every stage is returned, including the empty ones. An empty Waitlisted tells a registrar something, and a board that silently loses its empty columns changes shape as people move through it.",
@@ -60805,7 +60843,7 @@
     },
     "/v1/admissions/{id}/enrol": {
       "post": {
-        "description": "The last step of admissions, and the one that was missing: 0013 requires an enrolled application to name the student it created, so no stage move on its own could ever reach `enrolled`. This creates the student and moves the application in one transaction - a student created without the application moving, or the reverse, is a state somebody has to reconcile by hand. It needs the school’s own admission number, which is the one thing the application does not already hold and the one thing nobody can invent for a school.",
+        "description": "The last step of admissions, and the one that was missing: 0013 requires an enrolled application to name the student it created, so no stage move on its own could ever reach `enrolled`. This creates the student and moves the application in one transaction - a student created without the application moving, or the reverse, is a state somebody has to reconcile by hand. The admission number is the school’s own; omitted, it is the next in the school’s own pattern, assigned inside this transaction.",
         "operationId": "enrolApplicant",
         "parameters": [
           {

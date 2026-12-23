@@ -1334,3 +1334,98 @@ test('a campus registrar files at their own campus, and a school-wide one at any
   );
   assert.equal(anywhere.status, 201, JSON.stringify(anywhere.body));
 });
+
+// ------------------------------------------- the next admission number (S4-API-141)
+//
+// Last in the file on purpose: these set the school's latest number, which is
+// the pattern every later suggestion follows. The students are dated in the
+// future so they stay "the latest" whatever the tests above created.
+
+const onRoll = (tenantId, branchId, admissionNo, createdAt) =>
+  owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, created_at)
+     VALUES ($1, $2, $3, $3, $4)`,
+    [tenantId, branchId, admissionNo, createdAt],
+  );
+
+test('the next number continues the school’s own pattern, past its highest', async () => {
+  // The latest child is KRS/0098, but KRS/0102 came in earlier (an import),
+  // so 0099 would collide in four numbers' time. Another campus's numbers
+  // count: admission numbers are unique across the school.
+  await onRoll(id.tenant, id.branch, 'KRS/0098', '2099-01-02T00:00:00Z');
+  await onRoll(id.tenant, id.east, 'KRS/0102', '2099-01-01T00:00:00Z');
+  await onRoll(id.tenant, id.branch, 'KRS/9', '2099-01-01T00:00:00Z');
+  const { status, body } = await get('admissions/next-admission-number', 'registrar');
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual(body, { admissionNo: 'KRS/0103' });
+});
+
+test('another school’s numbers are not this school’s pattern', async () => {
+  const other = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('numbering-other', 'Numbering Other') RETURNING id",
+  );
+  const branch = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [other.rows[0].id],
+  );
+  await onRoll(other.rows[0].id, branch.rows[0].id, 'KRS/5000', '2100-01-01T00:00:00Z');
+  await onRoll(other.rows[0].id, branch.rows[0].id, 'ZZZ-1', '2100-01-02T00:00:00Z');
+  const { body } = await get('admissions/next-admission-number', 'registrar');
+  assert.equal(body.admissionNo, 'KRS/0103');
+});
+
+test('asking for the next number is the enrol permission: a reader cannot', async () => {
+  const reader = await get('admissions/next-admission-number', 'reader');
+  assert.equal(reader.status, 403);
+  const nobody = await get('admissions/next-admission-number');
+  assert.equal(nobody.status, 401);
+});
+
+test('enrolling with no number takes the next one, and audits it', async () => {
+  const fresh = await accepted('ADM-SEED-AUTO', 'Auto Number');
+  const { status, body } = await post(`admissions/${fresh}/enrol`, 'registrar', {
+    sectionId: id.section,
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.admissionNo, 'KRS/0103');
+  const audit = await owner.query(
+    "SELECT count(*)::int AS n FROM audit_event WHERE action = 'student.created' AND after->>'admissionNo' = 'KRS/0103'",
+  );
+  assert.equal(audit.rows[0].n, 1);
+  // And the suggestion has moved on past it.
+  const next = await get('admissions/next-admission-number', 'registrar');
+  assert.equal(next.body.admissionNo, 'KRS/0104');
+});
+
+test('two enrolments at once are never handed the same number', async () => {
+  const a = await accepted('ADM-SEED-RACE-A', 'Race A');
+  const b = await accepted('ADM-SEED-RACE-B', 'Race B');
+  const [first, second] = await Promise.all([
+    post(`admissions/${a}/enrol`, 'registrar', { sectionId: id.section }),
+    post(`admissions/${b}/enrol`, 'registrar', { sectionId: id.section }),
+  ]);
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  assert.equal(second.status, 201, JSON.stringify(second.body));
+  assert.deepEqual(
+    [first.body.admissionNo, second.body.admissionNo].sort(),
+    ['KRS/0104', 'KRS/0105'],
+  );
+});
+
+test('a number the registrar types is still the one used', async () => {
+  const fresh = await accepted('ADM-SEED-TYPED', 'Typed Number');
+  const { status, body } = await post(`admissions/${fresh}/enrol`, 'registrar', {
+    admissionNo: '  KRS/0500 ',
+    sectionId: id.section,
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.admissionNo, 'KRS/0500');
+});
+
+test('a school whose latest number has no digits to count on starts a series', async () => {
+  // Nothing to continue: ADM-<the year at the school>-0001.
+  await onRoll(id.tenant, id.branch, 'LEGACY-A', '2101-01-01T00:00:00Z');
+  const year = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(new Date());
+  const { body } = await get('admissions/next-admission-number', 'registrar');
+  assert.equal(body.admissionNo, `ADM-${year}-0001`);
+});

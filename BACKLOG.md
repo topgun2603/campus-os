@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 489 items, 848.5500000000001 engineer-days
+Weeks 15-22 - 490 items, 849.0500000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -856,3 +856,4 @@ Weeks 15-22 - 489 items, 848.5500000000001 engineer-days
 | `S4-API-136` | API | 0.5 | Every fee payment that goes through gets a receipt number, online or at the counter | S4-API-133 |
 | `S4-API-140` | API | 0.5 | A cheque the bank returns is marked bounced: the bill owes it again and the receipt stays in the register | S3-API-60 |
 | `S4-WEB-150` | WEB | 1 | Record a counter payment and mark a bounced cheque from the pupil's Fees tab | S3-API-60, S4-API-140, S4-WEB-148 |
+| `S4-API-141` | API | 0.5 | Enrolling a child gives them the next admission number in the school's own pattern | S2-API-10 |

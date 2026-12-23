@@ -37,6 +37,7 @@ import {
   EnquiryIntake,
   EnrolApplicant,
   Pipeline,
+  NextAdmissionNumber,
   PipelinePage,
   PipelineQuery,
   StageMove,
@@ -86,6 +87,30 @@ export class AdmissionsController {
   list(@Query() query: PipelineQuery, @Req() request: Request): Promise<PipelinePage> {
     const { tenantId, userId } = who(request);
     return this.admissions.list(tenantId, userId, query);
+  }
+
+  @Get('next-admission-number')
+  /*
+   * Declared before :id, which would otherwise take this path as an id.
+   *
+   * The enrol permission, because it is only ever asked on the way to
+   * enrolling. School-wide rather than by campus: admission numbers are
+   * unique across the school, so the next free one is the school's.
+   */
+  @RequirePermission({ module: 'student_records', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'nextAdmissionNumber',
+    summary: 'The admission number the next enrolment would take',
+    description:
+      'The school’s own pattern, continued: one past its highest number with the prefix ' +
+      'of the latest, at the same width; ADM-<year>-0001 for a school with nobody on the ' +
+      'roll yet. A suggestion, not a reservation.',
+  })
+  @ApiOkResponse({ type: NextAdmissionNumber })
+  nextAdmissionNumber(@Req() request: Request): Promise<NextAdmissionNumber> {
+    const { tenantId } = who(request);
+    return this.admissions.nextAdmissionNumber(tenantId);
   }
 
   @Get(':id')
@@ -148,9 +173,9 @@ export class AdmissionsController {
       'enrolled application to name the student it created, so no stage move on its own ' +
       'could ever reach `enrolled`. This creates the student and moves the application ' +
       'in one transaction - a student created without the application moving, or the ' +
-      'reverse, is a state somebody has to reconcile by hand. It needs the school’s own ' +
-      'admission number, which is the one thing the application does not already hold ' +
-      'and the one thing nobody can invent for a school.',
+      'reverse, is a state somebody has to reconcile by hand. The admission number is the ' +
+      'school’s own; omitted, it is the next in the school’s own pattern, assigned inside ' +
+      'this transaction.',
   })
   @ApiOkResponse({ type: ApplicantDetail })
   @ApiConflictResponse({

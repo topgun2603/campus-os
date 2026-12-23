@@ -8,6 +8,7 @@ import {
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
+import { lockAdmissionNumbers, nextAdmissionNo } from './admission-number';
 import type {
   Applicant,
   ApplicantDetail,
@@ -296,6 +297,17 @@ export class AdmissionsService {
    * are states somebody has to reconcile by hand later, and neither is
    * visible until somebody goes looking.
    */
+  /**
+   * What an enrolment that names no number would be given now (S4-API-141).
+   * Shown in the enrol dialog so the registrar sees it, and can type the
+   * school's own instead.
+   */
+  async nextAdmissionNumber(tenantId: string): Promise<{ admissionNo: string }> {
+    return this.db.withTenant(tenantId, async (client) => ({
+      admissionNo: await nextAdmissionNo(client),
+    }));
+  }
+
   async enrol(
     tenantId: string,
     userId: string,
@@ -303,9 +315,10 @@ export class AdmissionsService {
     actorLabel: string | undefined,
     body: EnrolApplicant,
   ): Promise<ApplicantDetail> {
-    const admissionNo = body.admissionNo.trim();
-    if (!admissionNo) {
-      throw new UnprocessableEntityException('An admission number is required.');
+    // Omitted means "the next one"; given, it has to say something.
+    const given = body.admissionNo?.trim();
+    if (body.admissionNo !== undefined && !given) {
+      throw new UnprocessableEntityException('An admission number cannot be blank.');
     }
 
     // Read before the transaction: it is the caller's live grants, not
@@ -404,6 +417,17 @@ export class AdmissionsService {
             'That section is not at the campus this application belongs to.',
           );
         }
+      }
+
+      /*
+       * The next number, taken under a per-school lock held to the end of the
+       * transaction, so the student insert below is the one that uses it
+       * before anybody else can be told it is free.
+       */
+      let admissionNo = given;
+      if (!admissionNo) {
+        await lockAdmissionNumbers(client);
+        admissionNo = await nextAdmissionNo(client);
       }
 
       let created: { id: string } | undefined;

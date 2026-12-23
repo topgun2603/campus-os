@@ -4629,9 +4629,9 @@
       "days": 2,
       "title": "Record a payment taken at the school counter: cash, cheque, a receipt number from a gapless series",
       "deps": [
-      "S3-API-59",
-      "S4-API-136"
-    ],
+        "S3-API-59",
+        "S4-API-136"
+      ],
       "notes": "Found by S3-DAT-07 (the sandbox year seed), opening each module as its role. POST /v1/finance/invoices/{id}/payments is the parent paying through the aggregator. There is no route for the accounts clerk to record cash or a cheque, and payment.receipt_no is filled by nothing, so the receipts screen cannot show a counter receipt. Add POST /v1/finance/invoices/{id}/counter-payments (method cash|cheque|bank_transfer, amount, cheque number and bank, paid on) under invoicing_payments W: inserts a succeeded payment, takes the next number from a receipt series modelled on donation_receipt_series, audited in the same transaction. Over-payment refused. The seed in seed-year.ts then uses it. Built 2026-12-23 after the owner asked for a complete working system: the receipt number comes from S4-API-136's per-campus series (a trigger on payment), not from this route. Cash, a cheque (six-digit number and bank) or a bank transfer straight to the school (its UTR; migration 0317 lets bank_transfer stand without an aggregator), any day from a year ago to today, a required idempotency key. Recorded settled, since counter money never passes through escrow, and the settlements summary now counts only aggregator money. A bounced cheque is S4-API-140. The seed keeps writing its own numbers, which the trigger leaves alone."
     },
     {
@@ -9024,6 +9024,17 @@
         "S4-WEB-148"
       ],
       "notes": "Owner, 2026-12-23, 'fill the missing gaps, we need a complete working system'. The office could see bills and print receipts but not take money. On the pupil's Fees tab each bill still owed has Record payment, for anyone holding W or A on invoicing_payments: a dialog (header, scrolling body, fixed footer) starting at what is owed, with Cash, Cheque or Bank transfer; a cheque asks for its six-digit number and bank, a transfer for its UTR, and the date received defaults to today. Checked before sending (at least one rupee, no more than is owed), then the API's own sentence for a refusal, offline and no-permission said plainly, and one idempotency key per opening so a retry records it once. On success it shows the receipt number and what is still owed, reads the bills and receipts again, and offers Print receipt into the S4-WEB-148 print dialog. Each counter cheque receipt has Mark bounced: the bank's reason and the date returned, then the bill owes it again. English, Hindi and Tamil."
+    },
+    {
+      "id": "S4-API-141",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Enrolling a child gives them the next admission number in the school's own pattern",
+      "deps": [
+        "S2-API-10"
+      ],
+      "notes": "Owner, 2026-12-23, screenshot of Enrol this child: 'here the admission number should be auto'. POST /v1/admissions/:id/enrol required the number, on the reasoning that schools number their own way. They do, so the number is not invented in a format of ours: it continues the school's own. The pattern is the admission number of the child created most recently, read as a prefix and a trailing run of digits; the next is one past the highest number with that prefix across the whole school (admission numbers are unique per school), at the same width. A school with nobody on the roll, or whose latest number has no trailing digits, starts at ADM-<year at the school>-0001. GET /v1/admissions/next-admission-number shows it (student_records W, the enrol permission); admissionNo on the enrol body is now optional, and omitted it is assigned inside the enrolment under a per-school advisory lock, so two registrars enrolling at once get two numbers. A typed number is used as before; blank is still refused. Audited as before (student.created carries the number). Tests: pattern continued past an out-of-order higher number and across campuses, another school's numbers ignored, reader 403, auto-enrol takes it and audits it, two at once get two numbers, a typed number wins, no-digits fallback."
     }
   ]
 }

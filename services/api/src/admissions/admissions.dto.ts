@@ -195,18 +195,23 @@ export class AllowedMove {
  *
  * Its own body rather than a field on the stage move, because it needs the one
  * thing no other move does: the number the school will write on everything.
- * There is no sensible way to invent one - schools number their own way, and
- * a number we made up would be wrong on the first certificate printed.
+ * Schools number their own way, so a number is never invented in a format of
+ * ours: omitted, it is the next in the school's own pattern (S4-API-141).
  */
 export class EnrolApplicant {
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'ADM-2026-0042',
-    description: 'The school’s own number for this child. Unique across the school.',
+    description:
+      'The school’s own number for this child. Unique across the school. Omitted, the ' +
+      'next number in the school’s own pattern is assigned inside the enrolment, so two ' +
+      'registrars enrolling at once are never handed the same one - GET ' +
+      '/v1/admissions/next-admission-number shows what it would be.',
   })
+  @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(40)
-  admissionNo!: string;
+  admissionNo?: string;
 
   @ApiPropertyOptional({
     format: 'uuid',
@@ -218,6 +223,17 @@ export class EnrolApplicant {
   @IsOptional()
   @IsUUID()
   sectionId?: string;
+}
+
+export class NextAdmissionNumber {
+  @ApiProperty({
+    example: 'ADM-2026-0043',
+    description:
+      'The number the next enrolment would take if none is given: one past the school’s ' +
+      'highest with the prefix of its latest, at the same width. A suggestion, not a ' +
+      'reservation - an enrolment that omits the number takes whatever is next by then.',
+  })
+  admissionNo!: string;
 }
 
 export class ApplicantDetail extends Applicant {
