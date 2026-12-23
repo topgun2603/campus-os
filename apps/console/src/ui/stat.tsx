@@ -25,12 +25,19 @@ const TINTS: Record<StatTint, string> = {
   success: 'bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)]',
 };
 
+/**
+ * One of the figures a tile's value is part of: teachers today are available
+ * or on leave. The highlighted one is the number the tile is about.
+ */
+export type StatPart = { key: string; label: string; value: string; highlight: boolean };
+
 export function StatTile({
   label,
   value,
   note,
   delta,
   deltaTone,
+  parts,
   icon,
   tint,
   muted = false,
@@ -50,6 +57,12 @@ export function StatTile({
    * the one red pill, neutral is grey, and anything else is good news.
    */
   deltaTone?: string | null | undefined;
+  /**
+   * The figures beside the value, as pills under the label. The highlighted
+   * part is filled and ringed in the success colour, and the value wears that
+   * colour too, so a principal's eye lands on "available" before "on leave".
+   */
+  parts?: readonly StatPart[] | null | undefined;
   /** One link under the note: the next thing to do about this number. */
   action?: ReactNode;
   icon: ReactNode;
@@ -95,6 +108,7 @@ export function StatTile({
             className={cn(
               'block text-metric font-extrabold tracking-metric',
               muted && 'text-[var(--cos-color-text-disabled)]',
+              !muted && parts?.some((p) => p.highlight) && 'text-[var(--cos-pill-paid-ink)]',
             )}
           >
             {value}
@@ -102,6 +116,28 @@ export function StatTile({
           <span className="mt-1.5 block text-row-title font-bold tracking-row-title">{label}</span>
           {note ? (
             <span className="mt-0.5 block text-meta text-muted-foreground">{note}</span>
+          ) : null}
+          {parts?.length ? (
+            <span className="mt-2 flex flex-wrap gap-1.5">
+              {parts.map((part) => (
+                <span
+                  key={part.key}
+                  data-part={part.key}
+                  data-highlight={part.highlight ? 'true' : undefined}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-pill px-2.5 py-0.5 text-meta',
+                    part.highlight
+                      ? 'bg-[var(--cos-pill-paid-bg)] font-bold text-[var(--cos-pill-paid-ink)] shadow-[inset_0_0_0_1px_currentColor]'
+                      : 'bg-muted font-semibold text-muted-foreground',
+                  )}
+                >
+                  {part.highlight ? (
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                  ) : null}
+                  <span className="tabular-nums">{part.value}</span> {part.label}
+                </span>
+              ))}
+            </span>
           ) : null}
           {action ? <span className="mt-1.5 block text-meta">{action}</span> : null}
         </span>

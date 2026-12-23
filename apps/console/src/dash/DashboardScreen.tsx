@@ -13,6 +13,7 @@ import {
   Megaphone,
   SlidersHorizontal,
   TriangleAlert,
+  UserCheck,
   UserPlus,
   Users,
   Zap,
@@ -143,6 +144,7 @@ export function DashboardScreen({
                 note={k.note}
                 delta={k.delta}
                 deltaTone={k.deltaTone}
+                parts={k.parts}
                 icon={lookOf(k.key).icon}
                 tint={lookOf(k.key).tint}
               />
@@ -262,6 +264,8 @@ export const KPI_LOOK: Record<string, { icon: React.ReactElement; tint: StatTint
   registers_unmarked: { icon: <ClipboardList className="size-5" />, tint: 'operations' },
   fees_collected: { icon: <IndianRupee className="size-5" />, tint: 'finance' },
   staff_on_leave: { icon: <CalendarOff className="size-5" />, tint: 'exams' },
+  // Green, because the number it leads with is who is in (S4-WEB-152).
+  teachers_today: { icon: <UserCheck className="size-5" />, tint: 'success' },
   at_risk_students: { icon: <TriangleAlert className="size-5" />, tint: 'danger' },
 };
 

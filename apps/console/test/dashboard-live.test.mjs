@@ -73,6 +73,18 @@ const summary = (over = {}) => ({
       delta: '+174.5% vs Aug',
       deltaTone: 'good',
     },
+    {
+      key: 'teachers_today',
+      label: 'Teachers available today',
+      value: '38',
+      note: 'of 42 teachers',
+      delta: null,
+      deltaTone: null,
+      parts: [
+        { key: 'available', label: 'Available', value: '38', highlight: true },
+        { key: 'on_leave', label: 'On leave', value: '4', highlight: false },
+      ],
+    },
     { key: 'staff_on_leave', label: 'Staff on leave today', value: '2', note: 'of 5 staff', delta: null, deltaTone: null },
   ],
   attendance: [
@@ -128,6 +140,54 @@ const panel = (container) =>
 
 // --------------------------------------------------------------- the tiles
 
+test('teachers today: available is highlighted, and on leave stands beside it', async () => {
+  const { container, unmount } = await mount();
+  const teachers = tile(container, 'Teachers available today');
+  assert.ok(teachers, 'no teachers tile');
+  assert.match(teachers.textContent, /of 42 teachers/);
+  assert.ok(teachers.querySelector('svg.lucide-user-check'), 'teachers should carry the user-check icon');
+  assert.match(teachers.innerHTML, /--cos-pill-paid-bg/);
+
+  const available = teachers.querySelector('[data-part="available"]');
+  const away = teachers.querySelector('[data-part="on_leave"]');
+  assert.equal(available?.textContent, '38 Available');
+  assert.equal(away?.textContent, '4 On leave');
+  // Highlighted: marked, filled and ringed in the success colour, and the
+  // value itself in that colour. On leave is quiet.
+  assert.equal(available.dataset.highlight, 'true');
+  assert.match(available.className, /--cos-pill-paid-ink/);
+  assert.match(available.className, /font-bold/);
+  assert.equal(away.dataset.highlight, undefined);
+  assert.doesNotMatch(away.className, /--cos-pill-paid/);
+  const value = [...teachers.querySelectorAll('span')].find((el) => el.textContent === '38' && el.className.includes('text-metric'));
+  assert.match(value?.className ?? '', /--cos-pill-paid-ink/);
+  await unmount();
+});
+
+test('a tile without parts draws no pills and keeps its plain value', async () => {
+  const { container, unmount } = await mount();
+  const leave = tile(container, 'Staff on leave today');
+  assert.equal(leave.querySelector('[data-part]'), null);
+  const value = [...leave.querySelectorAll('span')].find((el) => el.className.includes('text-metric'));
+  assert.doesNotMatch(value.className, /--cos-pill-paid-ink/);
+  await unmount();
+});
+
+test('teachers today, not yours to see, is a dash with no pills', async () => {
+  const { container, unmount } = await mount({
+    load: async () =>
+      summary({
+        kpis: [],
+        unavailable: [{ key: 'teachers_today', label: 'Teachers available today', reason: 'no_permission', item: null }],
+      }),
+  });
+  const teachers = tile(container, 'Teachers available today');
+  assert.ok(teachers, 'the refused tile was dropped');
+  assert.match(teachers.textContent, /–/);
+  assert.equal(teachers.querySelector('[data-part]'), null);
+  await unmount();
+});
+
 test('fees collected wears the rupee in the finance tint, not the students’ people icon', async () => {
   const { container, unmount } = await mount();
   const fees = tile(container, 'Fees collected today');
@@ -151,14 +211,14 @@ test('staff on leave wears a calendar-off, not the people icon', async () => {
 });
 
 test('every KPI has its own face', async () => {
-  // Five real tiles and one missing, six different icons. By position this
+  // Six real tiles and one missing, seven different icons. By position this
   // was the same people icon on every real tile.
   const { container, unmount } = await mount();
   const icons = [...container.querySelectorAll('article')]
     .map((a) => a.querySelector('svg')?.getAttribute('class') ?? '')
     .filter(Boolean);
-  assert.equal(icons.length, 6);
-  assert.equal(new Set(icons).size, 6);
+  assert.equal(icons.length, 7);
+  assert.equal(new Set(icons).size, 7);
   await unmount();
 });
 
