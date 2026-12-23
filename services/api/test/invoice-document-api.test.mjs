@@ -627,3 +627,84 @@ test('an order not yet invoiced has no document', async () => {
   assert.equal((await courseDoc('ashaMum', pending)).status, 404);
   assert.equal((await courseDoc('principal', pending)).status, 404);
 });
+
+// ---------------------------------------------------------- S4-API-132
+
+test('amounts in words read the Indian way, in lakh and crore', () => {
+  assert.equal(paper.rupeesInWords(5370000), 'Rupees Fifty-Three Thousand Seven Hundred Only');
+  assert.equal(paper.rupeesInWords(14000050), 'Rupees One Lakh Forty Thousand and Fifty Paise Only');
+  assert.equal(paper.rupeesInWords(1234567800), 'Rupees One Crore Twenty-Three Lakh Forty-Five Thousand Six Hundred Seventy-Eight Only');
+  assert.equal(paper.rupeesInWords(0), 'Rupees Zero Only');
+  assert.throws(() => paper.rupeesInWords(-1), RangeError);
+});
+
+test('a fee bill carries the class, the term, each concession, the payments and the words', async () => {
+  // A cheque the bank returned and the cash that replaced it, against FE/2026/001
+  // (Rs 15,000 less Rs 1,000 concession, so Rs 14,000 owed).
+  for (const [method, status, amount, receipt, day] of [
+    ['cheque', 'failed', 500000, null, '2026-06-05'],
+    ['cash', 'succeeded', 500000, 'RCT/2627/00007', '2026-06-12'],
+  ]) {
+    await owner.query(
+      `INSERT INTO payment (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
+                            receipt_no, paid_at, idempotency_key)
+       VALUES ($1, $2, $3, $4, $5, $6, 'held', $7, $8::date + time '10:30', $9)`,
+      [school.tenantId, school.branchId, school.inv.tuition, amount, method, status, receipt, day, randomUUID()],
+    );
+  }
+  const r = await feeDoc('accounts', school.inv.tuition);
+  assert.equal(r.status, 200, r.text);
+  assert.match(r.text, /Admission no\.<\/dt><dd>ADM-0001/);
+  assert.match(r.text, /Class<\/dt><dd>[^<]+ - A</);
+  assert.match(r.text, /2026-27 · Instalment 1/);
+  assert.match(r.text, /Concessions given/);
+  assert.match(r.text, /Sibling<\/td><td class="n">- &#8377; 1,000\.00/);
+  assert.match(r.text, /Payments received/);
+  assert.match(r.text, /RCT\/2627\/00007/);
+  assert.match(r.text, /class="returned"[\s\S]*Returned by the bank, not counted/);
+  assert.match(r.text, /Amount in words<\/dt><dd>Rupees Fourteen Thousand Only/);
+  assert.match(r.text, /Balance due in words<\/dt><dd>Rupees Nine Thousand Only/);
+  assert.match(r.text, /Balance due<\/th><td class="n">&#8377; 9,000\.00/);
+  // Due on 30 June 2026 and not paid off: overdue now, and told how to pay.
+  assert.match(r.text, /class="stamp late">OVERDUE</);
+  assert.match(r.text, /Please pay by 30\/06\/2026\./);
+  assert.match(r.text, /Authorised signatory/);
+  // One unlabelled copy unless asked.
+  assert.doesNotMatch(r.text, /class="copy"/);
+});
+
+test('copies print labelled, each on its own sheet, and the labels follow the language', async () => {
+  const both = await feeDoc('accounts', school.inv.tuition, '?copies=both');
+  assert.equal(both.status, 200, both.text);
+  assert.equal(both.text.match(/<section class="sheet">/g).length, 2);
+  assert.match(both.text, /class="copy">Parent’s copy</);
+  assert.match(both.text, /class="copy">School copy</);
+  const ta = await feeDoc('accounts', school.inv.tuition, '?copies=school&lang=ta');
+  assert.match(ta.text, /class="copy">பள்ளி நகல்</);
+  assert.equal(ta.text.match(/<section class="sheet">/g).length, 1);
+  assert.equal((await feeDoc('accounts', school.inv.tuition, '?copies=three')).status, 400);
+});
+
+test('a pupil’s year of bills prints in one document, a sheet a bill, drafts left out', async () => {
+  const r = await fetchDoc('accounts', `/v1/finance/students/${school.students.asha}/bills/document?academicYear=${YEAR}`);
+  assert.equal(r.status, 200, r.text);
+  assert.match(r.headers.get('content-disposition'), /filename="bills-ADM-0001-2026-27\.html"/);
+  for (const number of ['FE/2026/001', 'TX/2026/002', 'TX/2026/003', 'OLD-7', 'FE/2026/004']) assert.match(r.text, new RegExp(number));
+  assert.doesNotMatch(r.text, /DRAFT-1/);
+  assert.doesNotMatch(r.text, /FE\/2026\/005/, 'another pupil’s bill is not in it');
+  assert.equal(r.text.match(/<section class="sheet">/g).length, 5);
+  // The void one still says so.
+  assert.match(r.text, /class="stamp">VOID</);
+  // Copies double the sheets.
+  const both = await fetchDoc('accounts', `/v1/finance/students/${school.students.asha}/bills/document?academicYear=${YEAR}&copies=both`);
+  assert.equal(both.text.match(/<section class="sheet">/g).length, 10);
+});
+
+test('a year with no bills is not found, a bad year is refused, and another school’s pupil is out of reach', async () => {
+  assert.equal((await fetchDoc('accounts', `/v1/finance/students/${school.students.asha}/bills/document?academicYear=2019-20`)).status, 404);
+  assert.equal((await fetchDoc('accounts', `/v1/finance/students/${school.students.asha}/bills/document?academicYear=last`)).status, 400);
+  assert.equal((await fetchDoc('accounts', `/v1/finance/students/${school.students.asha}/bills/document`)).status, 400);
+  const rivalPupil = await fetchDoc('rival', `/v1/finance/students/${school.students.asha}/bills/document?academicYear=${YEAR}`);
+  assert.ok([403, 404].includes(rivalPupil.status), `${rivalPupil.status}`);
+  assert.doesNotMatch(rivalPupil.text, /Asha Menon|FE\/2026/);
+});

@@ -67,7 +67,41 @@ export interface InvoicePaper {
   paidPaise: number;
   /** void and refunded documents still print, and say so across the page. */
   stamp: 'void' | 'refunded' | null;
+
+  /*
+   * What a school's own fee bill carries besides the tax particulars
+   * (S4-API-132). All optional: a course purchase has none of them and
+   * prints exactly as it did.
+   */
+  /** The campus's address and board, under its name. */
+  campusAddress?: string | null;
+  board?: string | null;
+  /** Which instalment of how many, in which academic year. */
+  term?: { instalmentNo: number; of: number | null; academicYear: string } | null;
+  /** The pupil, beyond the name and admission number. */
+  pupil?: { className: string | null; rollNo: string | null; guardian: string | null; phone: string | null } | null;
+  /** What the fees came to before any concession. */
+  grossPaise?: number;
+  /** Each concession given on the bill, by its scheme. */
+  concessions?: { label: string; amountPaise: number }[];
+  /** Money received against the bill, oldest first; a returned cheque says so. */
+  payments?: PaperPayment[];
+  /** Paid, part paid, or overdue: printed as a stamp. Issued and void say nothing here. */
+  standing?: 'paid' | 'part_paid' | 'overdue' | null;
 }
+
+export interface PaperPayment {
+  paidOn: string;
+  receiptNo: string | null;
+  method: string;
+  amountPaise: number;
+  /** A cheque the bank returned: listed, struck through, and not counted. */
+  returned: boolean;
+}
+
+/** One copy with no label, or labelled copies for the family and the office. */
+export const PAPER_COPIES = ['one', 'parent', 'school', 'both'] as const;
+export type PaperCopies = (typeof PAPER_COPIES)[number];
 
 export interface TaxSplit {
   cgstPaise: number;
@@ -249,18 +283,183 @@ export function paperFilename(number: string, extension: 'html' | 'pdf'): string
 }
 
 /**
- * The page.
+ * The labels a school's fee bill needs beyond the tax particulars
+ * (S4-API-132), kept apart from LABELS so a course purchase's page is
+ * untouched by them.
+ */
+interface BillLabels {
+  academicYear: string;
+  term: (n: number, of: number | null) => string;
+  className: string;
+  admissionNo: string;
+  rollNo: string;
+  guardian: string;
+  phone: string;
+  board: string;
+  feesBeforeConcession: string;
+  concessionsTitle: string;
+  paymentsTitle: string;
+  receiptNo: string;
+  method: string;
+  amount: string;
+  returned: string;
+  noPayments: string;
+  inWords: string;
+  balanceInWords: string;
+  payBy: (date: string) => string;
+  howToPay: string;
+  signatory: string;
+  parentCopy: string;
+  schoolCopy: string;
+  paidStamp: string;
+  partPaidStamp: string;
+  overdueStamp: string;
+  methods: Record<string, string>;
+}
+
+const BILL_LABELS: Record<PaperLanguage, BillLabels> = {
+  en: {
+    academicYear: 'Academic year',
+    term: (n, of) => (of ? `Instalment ${n} of ${of}` : `Instalment ${n}`),
+    className: 'Class',
+    admissionNo: 'Admission no.',
+    rollNo: 'Roll no.',
+    guardian: 'Parent / guardian',
+    phone: 'Phone',
+    board: 'Board',
+    feesBeforeConcession: 'Fees',
+    concessionsTitle: 'Concessions given',
+    paymentsTitle: 'Payments received',
+    receiptNo: 'Receipt no.',
+    method: 'Paid by',
+    amount: 'Amount',
+    returned: 'Returned by the bank, not counted',
+    noPayments: 'Nothing has been paid against this bill yet.',
+    inWords: 'Amount in words',
+    balanceInWords: 'Balance due in words',
+    payBy: (d) => `Please pay by ${d}.`,
+    howToPay: 'Pay in the parent app, or at the school office by cash or cheque. Quote the bill number on a cheque.',
+    signatory: 'Authorised signatory',
+    parentCopy: 'Parent’s copy',
+    schoolCopy: 'School copy',
+    paidStamp: 'PAID',
+    partPaidStamp: 'PART PAID',
+    overdueStamp: 'OVERDUE',
+    methods: { upi: 'UPI', card: 'Card', netbanking: 'Net banking', cash: 'Cash', cheque: 'Cheque', bank_transfer: 'Bank transfer' },
+  },
+  ta: {
+    academicYear: 'கல்வியாண்டு',
+    term: (n, of) => (of ? `தவணை ${n} / ${of}` : `தவணை ${n}`),
+    className: 'வகுப்பு',
+    admissionNo: 'சேர்க்கை எண்',
+    rollNo: 'வரிசை எண்',
+    guardian: 'பெற்றோர் / பாதுகாவலர்',
+    phone: 'தொலைபேசி',
+    board: 'வாரியம்',
+    feesBeforeConcession: 'கட்டணம்',
+    concessionsTitle: 'வழங்கப்பட்ட சலுகைகள்',
+    paymentsTitle: 'பெறப்பட்ட தொகைகள்',
+    receiptNo: 'ரசீது எண்',
+    method: 'செலுத்திய முறை',
+    amount: 'தொகை',
+    returned: 'வங்கியால் திருப்பி அனுப்பப்பட்டது, கணக்கில் இல்லை',
+    noPayments: 'இந்தப் பட்டியலுக்கு இதுவரை எதுவும் செலுத்தப்படவில்லை.',
+    inWords: 'தொகை எழுத்தில்',
+    balanceInWords: 'மீதித் தொகை எழுத்தில்',
+    payBy: (d) => `${d} க்குள் செலுத்தவும்.`,
+    howToPay: 'பெற்றோர் செயலியில் செலுத்தலாம், அல்லது பள்ளி அலுவலகத்தில் ரொக்கம் அல்லது காசோலையாக. காசோலையில் பட்டியல் எண்ணைக் குறிப்பிடவும்.',
+    signatory: 'அங்கீகரிக்கப்பட்ட கையொப்பம்',
+    parentCopy: 'பெற்றோர் நகல்',
+    schoolCopy: 'பள்ளி நகல்',
+    paidStamp: 'செலுத்தப்பட்டது',
+    partPaidStamp: 'பகுதி செலுத்தப்பட்டது',
+    overdueStamp: 'தாமதம்',
+    methods: { upi: 'UPI', card: 'அட்டை', netbanking: 'இணைய வங்கி', cash: 'ரொக்கம்', cheque: 'காசோலை', bank_transfer: 'வங்கிப் பரிமாற்றம்' },
+  },
+  hi: {
+    academicYear: 'शैक्षणिक वर्ष',
+    term: (n, of) => (of ? `किस्त ${n} / ${of}` : `किस्त ${n}`),
+    className: 'कक्षा',
+    admissionNo: 'प्रवेश संख्या',
+    rollNo: 'अनुक्रमांक',
+    guardian: 'माता-पिता / अभिभावक',
+    phone: 'फ़ोन',
+    board: 'बोर्ड',
+    feesBeforeConcession: 'शुल्क',
+    concessionsTitle: 'दी गई रियायतें',
+    paymentsTitle: 'प्राप्त भुगतान',
+    receiptNo: 'रसीद संख्या',
+    method: 'भुगतान का तरीका',
+    amount: 'राशि',
+    returned: 'बैंक द्वारा लौटाया गया, गिना नहीं गया',
+    noPayments: 'इस बिल पर अभी तक कोई भुगतान नहीं हुआ है।',
+    inWords: 'राशि शब्दों में',
+    balanceInWords: 'शेष राशि शब्दों में',
+    payBy: (d) => `कृपया ${d} तक भुगतान करें।`,
+    howToPay: 'अभिभावक ऐप में भुगतान करें, या विद्यालय कार्यालय में नकद या चेक से। चेक पर बिल संख्या लिखें।',
+    signatory: 'अधिकृत हस्ताक्षरकर्ता',
+    parentCopy: 'अभिभावक की प्रति',
+    schoolCopy: 'विद्यालय की प्रति',
+    paidStamp: 'भुगतान हुआ',
+    partPaidStamp: 'आंशिक भुगतान',
+    overdueStamp: 'अतिदेय',
+    methods: { upi: 'UPI', card: 'कार्ड', netbanking: 'नेट बैंकिंग', cash: 'नकद', cheque: 'चेक', bank_transfer: 'बैंक ट्रांसफ़र' },
+  },
+};
+
+const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
+  'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+function belowHundred(n: number): string {
+  if (n < 20) return ONES[n] ?? '';
+  const ten = TENS[Math.floor(n / 10)] ?? '';
+  return n % 10 ? `${ten}-${ONES[n % 10] ?? ''}` : ten;
+}
+
+function belowThousand(n: number): string {
+  const hundreds = Math.floor(n / 100);
+  const rest = n % 100;
+  return [hundreds ? `${ONES[hundreds] ?? ''} Hundred` : '', rest ? belowHundred(rest) : ''].filter(Boolean).join(' ');
+}
+
+/**
+ * An amount in words, the Indian way: crore, lakh, thousand.
+ *
+ * In English whatever the page's language, because that is how a cheque is
+ * written and what a bank reads. 5370050 paise is "Rupees Fifty-Three
+ * Thousand Seven Hundred and Fifty Paise Only".
+ */
+export function rupeesInWords(paise: number): string {
+  if (!Number.isSafeInteger(paise) || paise < 0) throw new RangeError('An amount in words needs whole, non-negative paise.');
+  let rupees = Math.floor(paise / 100);
+  const rest = paise % 100;
+  const parts: string[] = [];
+  for (const [size, name] of [[10000000, 'Crore'], [100000, 'Lakh'], [1000, 'Thousand']] as const) {
+    const n = Math.floor(rupees / size);
+    if (n) parts.push(`${n >= 1000 ? rupeesInWords(n * 100).replace(/^Rupees | Only$/g, '') : belowThousand(n)} ${name}`);
+    rupees %= size;
+  }
+  if (rupees) parts.push(belowThousand(rupees));
+  const words = parts.length ? parts.join(' ') : 'Zero';
+  return `Rupees ${words}${rest ? ` and ${belowHundred(rest)} Paise` : ''} Only`;
+}
+
+/**
+ * One copy of one bill: a sheet of A4.
  *
  * Inline styles and no external anything: it is printed by a browser that may
  * have no network, and the Tamil and Devanagari fall back through the fonts a
  * school's office machine is likely to have.
  */
-export function renderPaper(paper: InvoicePaper, language: PaperLanguage): string {
+function renderSheet(paper: InvoicePaper, language: PaperLanguage, copyLabel: string | null): string {
   const t = LABELS[language];
+  const b = BILL_LABELS[language];
   const taxed = paper.kind === 'tax_invoice';
   const split = taxed && paper.taxPaise > 0 ? splitTax(paper.taxPaise, paper.interState) : null;
   const e = escapeHtml;
   const money = (paise: number) => `&#8377; ${formatRupees(paise)}`;
+  const fees = paper.grossPaise !== undefined;
 
   const lines = paper.lines
     .map(
@@ -274,6 +473,9 @@ export function renderPaper(paper: InvoicePaper, language: PaperLanguage): strin
     .join('');
 
   const rows: string[] = [];
+  if (fees && paper.concessionPaise > 0) {
+    rows.push(`<tr><th colspan="3">${b.feesBeforeConcession}</th><td class="n">${money(paper.grossPaise ?? 0)}</td></tr>`);
+  }
   if (paper.concessionPaise > 0) {
     rows.push(`<tr><th colspan="3">${t.concession}</th><td class="n">- ${money(paper.concessionPaise)}</td></tr>`);
   }
@@ -289,51 +491,85 @@ export function renderPaper(paper: InvoicePaper, language: PaperLanguage): strin
     }
   }
   rows.push(`<tr class="total"><th colspan="3">${t.total}</th><td class="n">${money(paper.totalPaise)}</td></tr>`);
-  if (paper.paidPaise > 0) {
-    rows.push(`<tr><th colspan="3">${t.paid}</th><td class="n">${money(paper.paidPaise)}</td></tr>`);
-    const owed = paper.stamp ? 0 : Math.max(0, paper.totalPaise - paper.paidPaise);
-    rows.push(`<tr><th colspan="3">${t.balance}</th><td class="n">${money(owed)}</td></tr>`);
+  const owed = paper.stamp ? 0 : Math.max(0, paper.totalPaise - paper.paidPaise);
+  if (paper.paidPaise > 0 || fees) {
+    if (paper.paidPaise > 0) rows.push(`<tr><th colspan="3">${t.paid}</th><td class="n">${money(paper.paidPaise)}</td></tr>`);
+    if (paper.paidPaise > 0 || owed > 0) rows.push(`<tr class="due"><th colspan="3">${t.balance}</th><td class="n">${money(owed)}</td></tr>`);
   }
 
   const state = gstStateName(paper.placeOfSupply);
-  const stamp = paper.stamp
-    ? `<div class="stamp">${paper.stamp === 'void' ? t.voidStamp : t.refundedStamp}</div>`
+  const stampWords =
+    paper.stamp === 'void' ? t.voidStamp
+    : paper.stamp === 'refunded' ? t.refundedStamp
+    : null;
+  const standingWords =
+    paper.standing === 'paid' ? b.paidStamp
+    : paper.standing === 'part_paid' ? b.partPaidStamp
+    : paper.standing === 'overdue' ? b.overdueStamp
+    : null;
+  const stamp = stampWords
+    ? `<div class="stamp">${stampWords}</div>`
+    : standingWords
+      ? `<div class="stamp ${paper.standing === 'paid' ? 'paid' : paper.standing === 'part_paid' ? 'part' : 'late'}">${standingWords}</div>`
+      : '';
+
+  const pupil = paper.pupil;
+  const pupilRows = pupil
+    ? [
+        paper.billedToDetail ? `<dt>${b.admissionNo}</dt><dd>${e(paper.billedToDetail)}</dd>` : '',
+        pupil.className ? `<dt>${b.className}</dt><dd>${e(pupil.className)}</dd>` : '',
+        pupil.rollNo ? `<dt>${b.rollNo}</dt><dd>${e(pupil.rollNo)}</dd>` : '',
+        pupil.guardian ? `<dt>${b.guardian}</dt><dd>${e(pupil.guardian)}</dd>` : '',
+        pupil.phone ? `<dt>${b.phone}</dt><dd>${e(pupil.phone)}</dd>` : '',
+      ].join('')
+    : paper.billedToDetail
+      ? `<dd>${e(paper.billedToDetail)}</dd>`
+      : '';
+
+  const concessions = paper.concessions?.length
+    ? `<h3>${b.concessionsTitle}</h3>
+    <table class="small"><tbody>${paper.concessions
+      .map((c) => `<tr><td>${e(c.label)}</td><td class="n">- ${money(c.amountPaise)}</td></tr>`)
+      .join('')}</tbody></table>`
     : '';
 
-  return `<!doctype html>
-<html lang="${language}">
-<head>
-<meta charset="utf-8">
-<title>${e(paper.number)}</title>
-<style>
-  @page { size: A4; margin: 16mm; }
-  body { font-family: 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Nirmala UI', Mangal, Latha, 'Segoe UI', Arial, sans-serif;
-         color: #14181f; margin: 0; font-size: 10.5pt; }
-  .sheet { position: relative; }
-  h1 { font-size: 17pt; margin: 0; }
-  .campus { color: #4a5160; margin-bottom: 4mm; }
-  h2 { font-size: 13pt; margin: 4mm 0 1mm; letter-spacing: .06em; text-transform: uppercase; }
-  .note { color: #4a5160; margin-bottom: 4mm; }
-  .meta { display: flex; justify-content: space-between; gap: 8mm; margin-bottom: 5mm; }
-  .meta dl { margin: 0; } .meta dt { color: #4a5160; font-size: 9pt; }
-  .meta dd { margin: 0 0 2mm; font-weight: 600; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 2mm 1.5mm; text-align: left; border-bottom: 1px solid #d5d9e0; }
-  thead th { background: #f1f3f6; font-size: 9pt; }
-  td.n, thead th.n { text-align: right; white-space: nowrap; }
-  tfoot th { text-align: right; font-weight: normal; color: #4a5160; }
-  tfoot .total th, tfoot .total td { font-weight: 700; color: #14181f; border-top: 2px solid #14181f; }
-  .foot { margin-top: 10mm; color: #4a5160; font-size: 9pt; }
-  .stamp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-           font-size: 56pt; color: rgba(192,55,44,.25); transform: rotate(-24deg);
-           letter-spacing: .1em; pointer-events: none; }
-</style>
-</head>
-<body>
-  <div class="sheet">
+  const payments = paper.payments
+    ? `<h3>${b.paymentsTitle}</h3>
+    ${
+      paper.payments.length
+        ? `<table class="small"><thead><tr><th>${t.date}</th><th>${b.receiptNo}</th><th>${b.method}</th><th class="n">${b.amount}</th></tr></thead><tbody>${paper.payments
+            .map(
+              (p) => `<tr${p.returned ? ' class="returned"' : ''}>
+          <td>${e(formatDate(p.paidOn))}</td>
+          <td>${e(p.receiptNo ?? '')}${p.returned ? `<div class="why">${b.returned}</div>` : ''}</td>
+          <td>${e(b.methods[p.method] ?? p.method)}</td>
+          <td class="n">${money(p.amountPaise)}</td>
+        </tr>`,
+            )
+            .join('')}</tbody></table>`
+        : `<p class="note">${b.noPayments}</p>`
+    }`
+    : '';
+
+  const words = fees
+    ? `<dl class="words">
+      <dt>${b.inWords}</dt><dd>${e(rupeesInWords(paper.totalPaise))}</dd>
+      ${owed > 0 && paper.paidPaise > 0 ? `<dt>${b.balanceInWords}</dt><dd>${e(rupeesInWords(owed))}</dd>` : ''}
+    </dl>`
+    : '';
+
+  const howToPay =
+    fees && owed > 0 && !paper.stamp
+      ? `<p class="pay">${paper.dueOn ? `<strong>${e(b.payBy(formatDate(paper.dueOn)))}</strong> ` : ''}${b.howToPay}</p>`
+      : '';
+
+  const heading = [paper.campusName, paper.campusAddress].filter(Boolean).map((x) => e(x ?? '')).join(' · ');
+
+  return `<section class="sheet">
     ${stamp}
+    ${copyLabel ? `<div class="copy">${e(copyLabel)}</div>` : ''}
     <h1>${e(paper.schoolName)}</h1>
-    <div class="campus">${e(paper.campusName)}</div>
+    <div class="campus">${heading}${paper.board ? ` · ${b.board}: ${e(paper.board.toUpperCase())}` : ''}</div>
     <h2>${taxed ? t.taxInvoice : t.billOfSupply}</h2>
     ${taxed ? '' : `<div class="note">${t.billOfSupplyNote}</div>`}
     <div class="meta">
@@ -341,6 +577,7 @@ export function renderPaper(paper: InvoicePaper, language: PaperLanguage): strin
         <dt>${t.invoiceNo}</dt><dd>${e(paper.number)}</dd>
         <dt>${t.date}</dt><dd>${e(formatDate(paper.issuedOn))}</dd>
         ${paper.dueOn ? `<dt>${t.dueDate}</dt><dd>${e(formatDate(paper.dueOn))}</dd>` : ''}
+        ${paper.term ? `<dt>${b.academicYear}</dt><dd>${e(paper.term.academicYear)} · ${e(b.term(paper.term.instalmentNo, paper.term.of))}</dd>` : ''}
       </dl>
       <dl>
         <dt>${t.supplier}</dt><dd>${e(paper.schoolName)}</dd>
@@ -353,7 +590,7 @@ export function renderPaper(paper: InvoicePaper, language: PaperLanguage): strin
       </dl>
       <dl>
         <dt>${t.billedTo}</dt><dd>${e(paper.billedTo)}</dd>
-        ${paper.billedToDetail ? `<dd>${e(paper.billedToDetail)}</dd>` : ''}
+        ${pupilRows}
       </dl>
     </div>
     <table>
@@ -363,8 +600,80 @@ export function renderPaper(paper: InvoicePaper, language: PaperLanguage): strin
       <tbody>${lines}</tbody>
       <tfoot>${rows.join('')}</tfoot>
     </table>
+    ${words}
+    ${concessions}
+    ${payments}
+    ${howToPay}
+    ${fees ? `<div class="sign"><span>${b.signatory}</span></div>` : ''}
     <div class="foot">${t.footer}</div>
-  </div>
+  </section>`;
+}
+
+/**
+ * The page, or pages: each bill once, or once for the family and once for
+ * the office. A bill per sheet, so a pupil's year or a pair of copies never
+ * runs one bill across a page break.
+ */
+export function renderPapers(papers: InvoicePaper[], language: PaperLanguage, copies: PaperCopies = 'one', title?: string): string {
+  const b = BILL_LABELS[language];
+  const labels: (string | null)[] =
+    copies === 'both' ? [b.parentCopy, b.schoolCopy]
+    : copies === 'parent' ? [b.parentCopy]
+    : copies === 'school' ? [b.schoolCopy]
+    : [null];
+  const sheets = papers.flatMap((p) => labels.map((label) => renderSheet(p, language, label))).join('\n');
+  return `<!doctype html>
+<html lang="${language}">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(title ?? papers[0]?.number ?? '')}</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  body { font-family: 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Nirmala UI', Mangal, Latha, 'Segoe UI', Arial, sans-serif;
+         color: #14181f; margin: 0; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet { position: relative; }
+  .sheet + .sheet { break-before: page; page-break-before: always; }
+  @media screen { .sheet { max-width: 182mm; margin: 0 auto; padding: 12mm 0; } .sheet + .sheet { border-top: 1px dashed #b5bcc8; } }
+  h1 { font-size: 17pt; margin: 0; }
+  .campus { color: #4a5160; margin-bottom: 4mm; }
+  h2 { font-size: 13pt; margin: 4mm 0 1mm; letter-spacing: .06em; text-transform: uppercase; }
+  h3 { font-size: 10.5pt; margin: 5mm 0 1.5mm; }
+  .note { color: #4a5160; margin-bottom: 4mm; }
+  .copy { position: absolute; top: 0; right: 0; border: 1px solid #14181f; border-radius: 3mm; padding: 1mm 3mm; font-size: 9pt; font-weight: 600; }
+  .meta { display: flex; justify-content: space-between; gap: 8mm; margin-bottom: 5mm; }
+  .meta dl { margin: 0; } .meta dt { color: #4a5160; font-size: 9pt; }
+  .meta dd { margin: 0 0 2mm; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  tr { break-inside: avoid; }
+  th, td { padding: 2mm 1.5mm; text-align: left; border-bottom: 1px solid #d5d9e0; vertical-align: top; }
+  thead th { background: #f1f3f6; font-size: 9pt; }
+  td.n, thead th.n { text-align: right; white-space: nowrap; }
+  tfoot th { text-align: right; font-weight: normal; color: #4a5160; }
+  tfoot .total th, tfoot .total td { font-weight: 700; color: #14181f; border-top: 2px solid #14181f; }
+  tfoot .due th, tfoot .due td { font-weight: 700; color: #14181f; }
+  table.small th, table.small td { padding: 1.2mm 1.5mm; font-size: 9.5pt; }
+  tr.returned td { color: #8a909c; text-decoration: line-through; }
+  tr.returned .why { text-decoration: none; display: inline-block; font-size: 8.5pt; color: #c0372c; }
+  .words { margin: 3mm 0 0; } .words dt { color: #4a5160; font-size: 9pt; } .words dd { margin: 0 0 1.5mm; font-weight: 600; }
+  .pay { margin: 5mm 0 0; padding: 2.5mm 3mm; background: #f1f3f6; border-radius: 2mm; }
+  .sign { display: flex; justify-content: flex-end; margin-top: 16mm; }
+  .sign span { border-top: 1px solid #14181f; padding-top: 1.5mm; min-width: 55mm; text-align: center; font-size: 9.5pt; }
+  .foot { margin-top: 8mm; color: #4a5160; font-size: 9pt; }
+  .stamp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+           font-size: 56pt; color: rgba(192,55,44,.25); transform: rotate(-24deg);
+           letter-spacing: .1em; pointer-events: none; }
+  .stamp.paid { color: rgba(30,130,76,.18); }
+  .stamp.part { color: rgba(176,120,20,.2); }
+  .stamp.late { color: rgba(192,55,44,.2); }
+</style>
+</head>
+<body>
+${sheets}
 </body>
 </html>`;
+}
+
+/** One bill, one copy: the page every caller had before copies existed. */
+export function renderPaper(paper: InvoicePaper, language: PaperLanguage): string {
+  return renderPapers([paper], language, 'one');
 }

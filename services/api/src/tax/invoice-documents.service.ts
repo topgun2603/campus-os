@@ -2,13 +2,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CertificateRenderer } from '../certificates/certificate-renderer';
 import type { RenderedDocument } from '../certificates/certificate-renderer';
 import { PermissionService } from '../authz/permission.service';
+import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { isInterState } from './gstin';
 import {
   documentKind,
   paperFilename,
-  renderPaper,
+  renderPapers,
   type InvoicePaper,
+  type PaperCopies,
   type PaperLanguage,
 } from './invoice-paper';
 
@@ -43,67 +45,166 @@ export class InvoiceDocumentsService {
     invoiceId: string,
     language: PaperLanguage,
     format: 'html' | 'pdf',
+    copies: PaperCopies = 'one',
   ): Promise<RenderedDocument> {
     const paper = await this.db.withTenant(tenantId, async (client) => {
-      const { rows } = await client.query<FeeRow>(
-        `SELECT i.number, i.issued_on::text AS issued_on, i.due_on::text AS due_on,
-                i.status, i.concession_paise, i.net_paise, i.paid_paise, i.tax_paise,
-                i.supplier_gstin, i.place_of_supply, s.supply,
-                t.name AS school_name, b.name AS campus_name,
-                st.full_name AS student_name, st.admission_no
-           FROM invoice i
-           JOIN tenant t ON t.id = i.tenant_id
-           JOIN branch b ON b.id = i.branch_id
-           JOIN student st ON st.id = i.student_id
-           LEFT JOIN invoice_series s ON s.id = i.series_id
-          WHERE i.id = $1 AND i.status <> 'draft'`,
-        [invoiceId],
-      );
-      const row = rows[0];
-      if (!row) throw new NotFoundException('No such invoice.');
-
-      const lines = await client.query<{ description: string; amount_paise: string }>(
-        `SELECT l.description, l.amount_paise
-           FROM invoice_line l
-           JOIN fee_head h ON h.id = l.fee_head_id
-          WHERE l.invoice_id = $1
-          ORDER BY h.ordinal, h.name, l.description`,
-        [invoiceId],
-      );
-
-      const tax = Number(row.tax_paise);
-      const kind = documentKind(row.supply, tax);
-      const taxed = kind === 'tax_invoice';
-      const paper: InvoicePaper = {
-        kind,
-        number: row.number,
-        issuedOn: row.issued_on,
-        dueOn: row.due_on,
-        schoolName: row.school_name,
-        campusName: row.campus_name,
-        supplierGstin: row.supplier_gstin,
-        placeOfSupply: taxed ? row.place_of_supply : null,
-        billedTo: row.student_name,
-        billedToDetail: row.admission_no,
-        lines: lines.rows.map((l) => ({
-          description: l.description,
-          hsnSac: null,
-          quantity: 1,
-          amountPaise: Number(l.amount_paise),
-        })),
-        concessionPaise: Number(row.concession_paise),
-        // The bill is owed at `net`, so tax charged on it is inside it.
-        // Nothing writes a tax figure on a fee bill yet; ADR-0012 asks the CA.
-        taxPaise: taxed ? tax : 0,
-        gstRateBp: null,
-        interState: taxed ? isInterState(row.supplier_gstin, row.place_of_supply) : null,
-        totalPaise: Number(row.net_paise),
-        paidPaise: Number(row.paid_paise),
-        stamp: row.status === 'void' ? 'void' : null,
-      };
-      return paper;
+      const one = await this.feePaper(client, invoiceId);
+      if (!one) throw new NotFoundException('No such invoice.');
+      return one;
     });
-    return this.make(paper, language, format);
+    return this.make([paper], language, format, copies, paperFilename(paper.number, format));
+  }
+
+  /**
+   * Every bill of one pupil's academic year, a page each, oldest instalment
+   * first (S4-API-132): what an office prints to hand a family their year.
+   * The reach is the pupil's, checked by the route as for one bill.
+   */
+  async studentBills(
+    tenantId: string,
+    studentId: string,
+    academicYear: string,
+    language: PaperLanguage,
+    format: 'html' | 'pdf',
+    copies: PaperCopies = 'one',
+  ): Promise<RenderedDocument> {
+    const { papers, admissionNo } = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ id: string; admission_no: string }>(
+        `SELECT i.id, st.admission_no
+           FROM invoice i JOIN student st ON st.id = i.student_id
+          WHERE i.student_id = $1 AND i.academic_year = $2 AND i.status <> 'draft'
+          ORDER BY i.instalment_no, i.issued_on, i.number`,
+        [studentId, academicYear],
+      );
+      if (!rows.length) throw new NotFoundException('This pupil has no bills in that academic year.');
+      const out: InvoicePaper[] = [];
+      for (const r of rows) {
+        const p = await this.feePaper(client, r.id);
+        if (p) out.push(p);
+      }
+      return { papers: out, admissionNo: rows[0]?.admission_no ?? 'pupil' };
+    });
+    const name = `bills-${admissionNo}-${academicYear}`;
+    return this.make(papers, language, format, copies, paperFilename(name, format), name);
+  }
+
+  /** One fee bill as the page draws it, or null for a draft or nothing. */
+  private async feePaper(client: PoolClient, invoiceId: string): Promise<InvoicePaper | null> {
+    const { rows } = await client.query<FeeRow>(
+      `SELECT i.number, i.issued_on::text AS issued_on, i.due_on::text AS due_on,
+              i.status, i.gross_paise, i.concession_paise, i.net_paise, i.paid_paise, i.tax_paise,
+              i.supplier_gstin, i.place_of_supply, s.supply,
+              i.academic_year, i.instalment_no, fs.instalments,
+              t.name AS school_name, b.name AS campus_name, b.address AS campus_address,
+              coalesce(b.board, t.board) AS board,
+              st.full_name AS student_name, st.admission_no, st.roll_number,
+              st.emergency_contact_name, st.emergency_contact_phone,
+              c.name AS class_name, sec.name AS section_name,
+              i.due_on < (now() AT TIME ZONE 'Asia/Kolkata')::date AS past_due
+         FROM invoice i
+         JOIN tenant t ON t.id = i.tenant_id
+         JOIN branch b ON b.id = i.branch_id
+         JOIN student st ON st.id = i.student_id
+         LEFT JOIN section sec ON sec.id = st.section_id
+         LEFT JOIN class c ON c.id = sec.class_id
+         LEFT JOIN fee_structure fs ON fs.id = i.structure_id
+         LEFT JOIN invoice_series s ON s.id = i.series_id
+        WHERE i.id = $1 AND i.status <> 'draft'`,
+      [invoiceId],
+    );
+    const row = rows[0];
+    if (!row) return null;
+
+    const lines = await client.query<{ description: string; amount_paise: string }>(
+      `SELECT l.description, l.amount_paise
+         FROM invoice_line l
+         JOIN fee_head h ON h.id = l.fee_head_id
+        WHERE l.invoice_id = $1
+        ORDER BY h.ordinal, h.name, l.description`,
+      [invoiceId],
+    );
+    // Each concession by the scheme it came from; one granted by hand is named by its kind.
+    const concessions = await client.query<{ label: string; amount_paise: string }>(
+      `SELECT coalesce(cs.name, initcap(replace(ic.kind, '_', ' '))) AS label, sum(ic.amount_paise)::text AS amount_paise
+         FROM invoice_concession ic
+         LEFT JOIN fee_concession_scheme cs ON cs.id = ic.scheme_id
+        WHERE ic.invoice_id = $1
+        GROUP BY 1 ORDER BY 1`,
+      [invoiceId],
+    );
+    /*
+     * What came in. A returned cheque is listed, struck through, so the paper
+     * a family holds explains the gap; a failed card or UPI attempt never
+     * left their account and is not listed, and a pending one has not landed.
+     */
+    const payments = await client.query<{ paid_on: string; receipt_no: string | null; method: string; amount_paise: string; status: string }>(
+      `SELECT (coalesce(p.paid_at, p.created_at) AT TIME ZONE 'Asia/Kolkata')::date::text AS paid_on,
+              p.receipt_no, p.method, p.amount_paise, p.status
+         FROM payment p
+        WHERE p.invoice_id = $1
+          AND (p.status = 'succeeded' OR (p.status = 'failed' AND p.method = 'cheque'))
+        ORDER BY coalesce(p.paid_at, p.created_at), p.receipt_no`,
+      [invoiceId],
+    );
+
+    const tax = Number(row.tax_paise);
+    const kind = documentKind(row.supply, tax);
+    const taxed = kind === 'tax_invoice';
+    const net = Number(row.net_paise);
+    const paid = Number(row.paid_paise);
+    const owed = Math.max(0, net - paid);
+    const standing: InvoicePaper['standing'] =
+      row.status === 'void' ? null
+      : owed === 0 ? 'paid'
+      : row.past_due ? 'overdue'
+      : paid > 0 ? 'part_paid'
+      : null;
+    return {
+      kind,
+      number: row.number,
+      issuedOn: row.issued_on,
+      dueOn: row.due_on,
+      schoolName: row.school_name,
+      campusName: row.campus_name,
+      supplierGstin: row.supplier_gstin,
+      placeOfSupply: taxed ? row.place_of_supply : null,
+      billedTo: row.student_name,
+      billedToDetail: row.admission_no,
+      lines: lines.rows.map((l) => ({
+        description: l.description,
+        hsnSac: null,
+        quantity: 1,
+        amountPaise: Number(l.amount_paise),
+      })),
+      concessionPaise: Number(row.concession_paise),
+      // The bill is owed at `net`, so tax charged on it is inside it.
+      // Nothing writes a tax figure on a fee bill yet; ADR-0012 asks the CA.
+      taxPaise: taxed ? tax : 0,
+      gstRateBp: null,
+      interState: taxed ? isInterState(row.supplier_gstin, row.place_of_supply) : null,
+      totalPaise: net,
+      paidPaise: paid,
+      stamp: row.status === 'void' ? 'void' : null,
+      campusAddress: row.campus_address,
+      board: row.board,
+      term: { instalmentNo: row.instalment_no, of: row.instalments, academicYear: row.academic_year },
+      pupil: {
+        className: row.class_name ? `${row.class_name}${row.section_name ? ` - ${row.section_name}` : ''}` : null,
+        rollNo: row.roll_number,
+        guardian: row.emergency_contact_name,
+        phone: row.emergency_contact_phone,
+      },
+      grossPaise: Number(row.gross_paise),
+      concessions: concessions.rows.map((c) => ({ label: c.label, amountPaise: Number(c.amount_paise) })),
+      payments: payments.rows.map((p) => ({
+        paidOn: p.paid_on,
+        receiptNo: p.receipt_no,
+        method: p.method,
+        amountPaise: Number(p.amount_paise),
+        returned: p.status === 'failed',
+      })),
+      standing,
+    };
   }
 
   /**
@@ -181,19 +282,22 @@ export class InvoiceDocumentsService {
       };
       return paper;
     });
-    return this.make(paper, language, format);
+    return this.make([paper], language, format, 'one', paperFilename(paper.number, format));
   }
 
   private make(
-    paper: InvoicePaper,
+    papers: InvoicePaper[],
     language: PaperLanguage,
     format: 'html' | 'pdf',
+    copies: PaperCopies,
+    filename: string,
+    title?: string,
   ): Promise<RenderedDocument> {
-    const html = renderPaper(paper, language);
+    const html = renderPapers(papers, language, copies, title);
     if (format === 'pdf') {
       return this.renderer.htmlToPdf(
         html,
-        paperFilename(paper.number, 'pdf'),
+        filename,
         'This deployment prints invoices as HTML. PDF needs the render service, which runs ' +
           'Chromium in its own container - see S2-API-04 in the backlog. The HTML is the ' +
           'same document and prints from any browser.',
@@ -202,9 +306,10 @@ export class InvoiceDocumentsService {
     return Promise.resolve({
       contentType: 'text/html; charset=utf-8',
       body: Buffer.from(html, 'utf8'),
-      filename: paperFilename(paper.number, 'html'),
+      filename,
     });
   }
+
 }
 
 interface FeeRow {
@@ -223,6 +328,18 @@ interface FeeRow {
   campus_name: string;
   student_name: string;
   admission_no: string;
+  gross_paise: string;
+  academic_year: string;
+  instalment_no: number;
+  instalments: number | null;
+  campus_address: string | null;
+  board: string | null;
+  roll_number: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  class_name: string | null;
+  section_name: string | null;
+  past_due: boolean;
 }
 
 interface OrderRow {

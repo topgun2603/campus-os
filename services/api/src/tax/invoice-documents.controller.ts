@@ -23,7 +23,7 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { RequirePermission } from '../authz/permission.decorator';
 import { currentContext } from '../database/tenant-context';
 import { InvoiceDocumentsService } from './invoice-documents.service';
-import { InvoiceDocumentQuery } from './invoice-documents.dto';
+import { FeeBillDocumentQuery, InvoiceDocumentQuery, StudentBillsDocumentQuery } from './invoice-documents.dto';
 
 /**
  * The printable invoice (S2-PAY-09), served to the school and the payer and
@@ -67,7 +67,7 @@ export class InvoiceDocumentsController {
   })
   async feeInvoice(
     @Param('invoiceId', ParseUUIDPipe) invoiceId: string,
-    @Query() query: InvoiceDocumentQuery,
+    @Query() query: FeeBillDocumentQuery,
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
@@ -77,6 +77,45 @@ export class InvoiceDocumentsController {
       invoiceId,
       query.lang ?? 'en',
       query.format ?? 'html',
+      query.copies ?? 'one',
+    );
+    send(response, doc);
+  }
+
+  @Get('finance/students/:studentId/bills/document')
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'R',
+    row: { kind: 'student', from: 'params', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiProduces('text/html', 'application/pdf')
+  @ApiOperation({
+    operationId: 'renderStudentBills',
+    summary: 'Every bill of one pupil’s academic year, printable, a page each',
+    description:
+      'The same page as one bill, for each of the pupil’s bills in the year, oldest instalment ' +
+      'first (S4-API-132). The reach is the pupil’s: a guardian their own children, staff the ' +
+      'children they reach. Drafts are left out; a year with no bills is not found.',
+  })
+  @ApiOkResponse({ description: 'The document.' })
+  @ApiNotImplementedResponse({ description: 'PDF rendering is not available in this deployment.' })
+  @ApiNotFoundResponse({ description: 'No bills for this pupil in that academic year.' })
+  @ApiForbiddenResponse({ description: 'No read access to invoicing and payments, or the pupil is out of reach.' })
+  async studentBills(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: StudentBillsDocumentQuery,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const { tenantId } = who(request);
+    const doc = await this.documents.studentBills(
+      tenantId,
+      studentId,
+      query.academicYear,
+      query.lang ?? 'en',
+      query.format ?? 'html',
+      query.copies ?? 'one',
     );
     send(response, doc);
   }

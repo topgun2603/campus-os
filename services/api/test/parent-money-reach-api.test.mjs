@@ -640,6 +640,20 @@ const PROBES = {
     assert.match(own.text, /PM-ASHA-1/);
     assertNothingForeign('their own child’s bill document', own);
   },
+  'GET /v1/finance/students/{studentId}/bills/document': async (as) => {
+    // Another family's child's year of bills, and a pupil who does not exist:
+    // refused at the route, with nothing of it in the answer (S4-API-132).
+    for (const id of [school.students.vikram, randomUUID()]) {
+      const r = await call(as, 'GET', `/v1/finance/students/${id}/bills/document?academicYear=${YEAR}&copies=both`);
+      refused(`the year of bills for ${id}`, r);
+      assertNothingForeign(`the year of bills for ${id}`, r);
+    }
+    // Their own child's year prints, and is theirs alone.
+    const own = await call(as, 'GET', `/v1/finance/students/${school.students.asha}/bills/document?academicYear=${YEAR}`);
+    assert.equal(own.status, 200, own.text);
+    assert.match(own.text, /PM-ASHA-1/);
+    assertNothingForeign('their own child’s year of bills', own);
+  },
   'GET /v1/learning/purchases/{id}/document': async (as) => {
     // Another family's course invoice exists and is paid; a parent who did not
     // buy it is told it is not found, and sees none of it.

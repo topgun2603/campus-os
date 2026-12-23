@@ -8921,6 +8921,15 @@
       "title": "The settlements summary counts only money that moved: a bounced or pending payment is not in escrow",
       "deps": [],
       "notes": "Owner, 2026-12-22, after a year of KR School's fees was recorded with 19 bounced cheques: Finance, Settlements showed their Rs 3,29,190 as 'in escrow'. GET /v1/finance/settlements grouped every payment row by escrow_state, and a failed or pending payment keeps the default 'held'. It now counts only payments that succeeded or were refunded; the provider list is unchanged."
+    },
+    {
+      "id": "S4-API-132",
+      "slice": 4,
+      "area": "API",
+      "days": 0.75,
+      "title": "The printed fee bill says all a school's bill says, and a pupil's year of bills prints as one document",
+      "deps": [],
+      "notes": "Owner, 2026-12-23: 'add a print bill with all possible features for print'. The bill from GET /v1/finance/invoices/:id/document named the pupil and admission number and showed concessions as one line. It now also carries the campus address and board; the class and section, roll number and parent's name and phone; which term of how many and the academic year; each concession by its scheme; the payments received against it with receipt number, date and method, a returned cheque marked as such; the amount and the balance in words; a PAID, PART PAID or OVERDUE stamp; how and by when to pay; and an authorised signatory line. ?copies=parent|school|both prints labelled copies, both on separate pages. GET /v1/finance/students/:studentId/bills/document?academicYear= prints every bill of a pupil's year in one document, a page each, under the same reach rule as one bill."
     }
   ]
 }

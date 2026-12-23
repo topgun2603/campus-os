@@ -74352,6 +74352,22 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "one: a single unlabelled copy. parent or school: one copy, labelled. both: the parent's copy and the school copy, each on its own page.",
+            "in": "query",
+            "name": "copies",
+            "required": false,
+            "schema": {
+              "default": "one",
+              "enum": [
+                "one",
+                "parent",
+                "school",
+                "both"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -74691,6 +74707,100 @@
           }
         ],
         "summary": "Where the money is, in the escrow sense",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/v1/finance/students/{studentId}/bills/document": {
+      "get": {
+        "description": "The same page as one bill, for each of the pupil’s bills in the year, oldest instalment first (S4-API-132). The reach is the pupil’s: a guardian their own children, staff the children they reach. Drafts are left out; a year with no bills is not found.",
+        "operationId": "renderStudentBills",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The language of the labels.",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "ta",
+                "hi"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "PDF needs a browser, which this image does not ship - it answers 501 with a sentence rather than pretending. The HTML is the same document and prints.",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "html",
+              "enum": [
+                "html",
+                "pdf"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "one: a single unlabelled copy. parent or school: one copy, labelled. both: the parent's copy and the school copy, each on its own page.",
+            "in": "query",
+            "name": "copies",
+            "required": false,
+            "schema": {
+              "default": "one",
+              "enum": [
+                "one",
+                "parent",
+                "school",
+                "both"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academicYear",
+            "required": true,
+            "schema": {
+              "example": "2023-24",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document."
+          },
+          "403": {
+            "description": "No read access to invoicing and payments, or the pupil is out of reach."
+          },
+          "404": {
+            "description": "No bills for this pupil in that academic year."
+          },
+          "501": {
+            "description": "PDF rendering is not available in this deployment."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every bill of one pupil’s academic year, printable, a page each",
         "tags": [
           "finance"
         ]
