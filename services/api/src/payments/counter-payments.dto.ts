@@ -117,3 +117,34 @@ export class CounterPayment {
   @ApiProperty({ description: 'True when this key had already recorded the payment and nothing new was taken.' })
   replayed!: boolean;
 }
+
+/** A cheque the bank returned unpaid (S4-API-140). */
+export class BounceCheque {
+  @ApiProperty({ example: 'Insufficient funds', maxLength: 200, description: 'What the bank wrote on the return memo.' })
+  @IsString()
+  @Matches(/\S/, { message: 'Say why the bank returned the cheque.' })
+  @MaxLength(200)
+  reason!: string;
+
+  @ApiPropertyOptional({
+    example: '2026-07-20',
+    description: 'The day the bank returned it, in India. Omitted is today. Not before the cheque was received, not in the future.',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'The date is written YYYY-MM-DD.' })
+  returnedOn?: string;
+}
+
+export class BouncedCheque {
+  @ApiProperty({ format: 'uuid' })
+  paymentId!: string;
+
+  @ApiProperty({ example: 'RCT-OOTY/2627/00001', description: 'Kept: the receipt stays in the register, marked returned.' })
+  receiptNo!: string;
+
+  @ApiProperty({ example: '2026-07-20' })
+  returnedOn!: string;
+
+  @ApiProperty({ type: CounterPaymentBill, description: 'The bill, owing the cheque\u2019s amount again.' })
+  invoice!: CounterPaymentBill;
+}

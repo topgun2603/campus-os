@@ -15,6 +15,7 @@ import { MandatesService } from './mandates.service';
 import { PaymentsController, PaymentWebhookController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { CounterPaymentsService } from './counter-payments.service';
+import { CounterPaymentsController } from './counter-payments.controller';
 import { Razorpay } from './razorpay';
 import { PayoutProposalsService } from './payout-proposals.service';
 import { SettlementsController } from './settlements.controller';
@@ -74,6 +75,7 @@ export class PaymentsModule {}
     PaymentsController,
     PaymentWebhookController,
     InvoicePaymentsController,
+    CounterPaymentsController,
     MandatesController,
     SettlementsController,
     CommissionInvoicesController,

@@ -5774,6 +5774,59 @@
         ],
         "type": "object"
       },
+      "BounceCheque": {
+        "properties": {
+          "reason": {
+            "description": "What the bank wrote on the return memo.",
+            "example": "Insufficient funds",
+            "maxLength": 200,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "returnedOn": {
+            "description": "The day the bank returned it, in India. Omitted is today. Not before the cheque was received, not in the future.",
+            "example": "2026-07-20",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "BouncedCheque": {
+        "properties": {
+          "invoice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CounterPaymentBill"
+              }
+            ],
+            "description": "The bill, owing the cheque’s amount again."
+          },
+          "paymentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "receiptNo": {
+            "description": "Kept: the receipt stays in the register, marked returned.",
+            "example": "RCT-OOTY/2627/00001",
+            "type": "string"
+          },
+          "returnedOn": {
+            "example": "2026-07-20",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paymentId",
+          "receiptNo",
+          "returnedOn",
+          "invoice"
+        ],
+        "type": "object"
+      },
       "BranchBenchmark": {
         "properties": {
           "attendance": {
@@ -75081,6 +75134,65 @@
         "summary": "Payments started against one child’s bills that have not finished",
         "tags": [
           "finance"
+        ]
+      }
+    },
+    "/v1/finance/payments/{paymentId}/bounce": {
+      "post": {
+        "description": "The payment becomes failed, so the bill owes the cheque’s amount again, in one transaction with its audit event. The receipt number is kept and the printed history shows the cheque struck through. Only a counter cheque that is still counted can be returned; a cheque re-presented and cleared is recorded again as a new counter payment. Needs W on invoicing_payments.",
+        "operationId": "bounceCheque",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paymentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BounceCheque"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BouncedCheque"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No reason, or a malformed date."
+          },
+          "403": {
+            "description": "The caller may not take fees, or the payment is out of their reach - the same answer for another campus’s, another school’s, and an id that names no payment."
+          },
+          "409": {
+            "description": "The cheque is already marked returned."
+          },
+          "422": {
+            "description": "Not a counter cheque, already refunded, or a return date before it was handed in or in the future."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Mark a cheque taken at the counter as returned unpaid by the bank",
+        "tags": [
+          "payments"
         ]
       }
     },

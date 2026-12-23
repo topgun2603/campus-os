@@ -7,7 +7,7 @@ import {
 import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
 import { owedOn } from './owed';
-import type { CounterMethod, CounterPayment, RecordCounterPayment } from './counter-payments.dto';
+import type { BounceCheque, BouncedCheque, CounterMethod, CounterPayment, RecordCounterPayment } from './counter-payments.dto';
 
 const METHOD_WORDS: Record<CounterMethod, string> = {
   cash: 'cash',
@@ -179,6 +179,89 @@ export class CounterPaymentsService {
           outstandingPaise: after?.outstandingPaise ?? 0,
         },
         replayed: false,
+      };
+    });
+  }
+
+  /**
+   * A cheque the bank returned unpaid (S4-API-140).
+   *
+   * The payment becomes failed, so the bill's totals (a trigger) owe its amount
+   * again; the receipt number stays on it, so the register has no hole and the
+   * printed history shows it struck through. Only a cheque taken at the
+   * counter can bounce: online money is the aggregator's to reverse, and cash
+   * does not come back. A cheque re-presented and cleared is recorded again as
+   * a new counter payment, with a new receipt.
+   */
+  async bounce(paymentId: string, body: BounceCheque): Promise<BouncedCheque> {
+    const today = todayInIndia();
+    const returnedOn = body.returnedOn ?? today;
+    if (Number.isNaN(Date.parse(`${returnedOn}T00:00:00Z`)) || new Date(`${returnedOn}T00:00:00Z`).toISOString().slice(0, 10) !== returnedOn) {
+      throw new UnprocessableEntityException('That date does not exist.');
+    }
+    if (returnedOn > today) {
+      throw new UnprocessableEntityException('A cheque cannot be returned on a day that has not come yet.');
+    }
+
+    return this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{
+        id: string; invoice_id: string | null; method: string; status: string; provider: string | null;
+        amount_paise: string; receipt_no: string | null; paid_on: string;
+      }>(
+        `SELECT id, invoice_id, method, status, provider, amount_paise, receipt_no,
+                (paid_at AT TIME ZONE 'Asia/Kolkata')::date::text AS paid_on
+           FROM payment WHERE id = $1 FOR UPDATE`,
+        [paymentId],
+      );
+      const payment = rows[0];
+      if (!payment || !payment.invoice_id) throw new NotFoundException('No such payment.');
+      if (payment.method !== 'cheque' || payment.provider !== null) {
+        throw new UnprocessableEntityException('Only a cheque taken at the counter can be marked returned by the bank.');
+      }
+      if (payment.status === 'failed') {
+        throw new ConflictException('That cheque is already marked returned.');
+      }
+      if (payment.status !== 'succeeded') {
+        throw new UnprocessableEntityException('That cheque was refunded, so there is nothing to take back.');
+      }
+      if (returnedOn < payment.paid_on) {
+        throw new UnprocessableEntityException('A cheque cannot come back before it was handed in.');
+      }
+
+      // The bill first, locked, so a payment against it at the same moment waits.
+      const before = await owedOn(client, payment.invoice_id);
+      await client.query(
+        `UPDATE payment
+            SET status = 'failed',
+                escrow_state = 'held',
+                settled_at = NULL,
+                provider_payload = jsonb_set(coalesce(provider_payload, '{}'::jsonb), '{bounce}',
+                                             jsonb_build_object('reason', $2::text, 'returnedOn', $3::text))
+          WHERE id = $1`,
+        [paymentId, body.reason.trim(), returnedOn],
+      );
+      const after = await owedOn(client, payment.invoice_id);
+
+      audit({
+        action: 'payment.bounced',
+        entityType: 'payment',
+        entityId: paymentId,
+        branchId: before?.branchId,
+        summary: `Cheque for ${rupees(Number(payment.amount_paise))} returned by the bank, receipt ${payment.receipt_no}: ${body.reason.trim()}`,
+        before: { status: 'succeeded', invoiceOutstandingPaise: before?.outstandingPaise },
+        after: { status: 'failed', reason: body.reason.trim(), returnedOn, invoiceOutstandingPaise: after?.outstandingPaise },
+      });
+
+      return {
+        paymentId,
+        receiptNo: payment.receipt_no ?? '',
+        returnedOn,
+        invoice: {
+          id: payment.invoice_id,
+          number: after?.number ?? '',
+          status: after?.status ?? '',
+          outstandingPaise: after?.outstandingPaise ?? 0,
+        },
       };
     });
   }

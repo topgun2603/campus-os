@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 487 items, 847.0500000000001 engineer-days
+Weeks 15-22 - 488 items, 847.5500000000001 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -854,3 +854,4 @@ Weeks 15-22 - 487 items, 847.0500000000001 engineer-days
 | `S4-API-137` | API | 0.5 | The dashboard counts teachers available today and teachers on leave | S1-API-27, S2-DAT-04 |
 | `S4-WEB-152` | WEB | 0.25 | The dashboard's Teachers today tile: available highlighted, on leave beside it | S4-API-137 |
 | `S4-API-136` | API | 0.5 | Every fee payment that goes through gets a receipt number, online or at the counter | S4-API-133 |
+| `S4-API-140` | API | 0.5 | A cheque the bank returns is marked bounced: the bill owes it again and the receipt stays in the register | S3-API-60 |

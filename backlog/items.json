@@ -9000,6 +9000,17 @@
         "S4-API-133"
       ],
       "notes": "Owner, 2026-12-23, 'fill the missing gaps, we need a complete working system'. payment.receipt_no was filled by nothing but the sandbox seed: a parent paying by UPI and an autopay debit came out with no number, so no receipt could print for them (S4-API-133 answers 404 without one) and the console hid the Print button. Migration 0316 adds fee_receipt_series, one gapless counter per campus per financial year (April to March, by the day in India), made the first time a campus takes money, so a school sets nothing up. A trigger on payment numbers a fee payment as it becomes succeeded, by whatever path: the aggregator's capture, reconciliation, an autopay debit, the counter (S3-API-60). RCT-<campus code>/2627/00001, so two campuses never collide on the school-wide unique receipt_no. A number once given is kept through a bounce or a refund; a pending or failed payment takes none; a number already written is left alone. The capture's audit event names the receipt."
+    },
+    {
+      "id": "S4-API-140",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A cheque the bank returns is marked bounced: the bill owes it again and the receipt stays in the register",
+      "deps": [
+        "S3-API-60"
+      ],
+      "notes": "Owner, 2026-12-23, 'fill the missing gaps, we need a complete working system'. A counter cheque is a receipt subject to realisation, and nothing could take it back when the bank returned it. POST /v1/finance/payments/{paymentId}/bounce, under invoicing_payments W with the payment as the guarded row, with the bank's reason and the day it came back (not before it was handed in, not in the future). The payment becomes failed, so the bill owes the amount again (the recompute trigger); its receipt number is kept and the bill's printed history shows it struck through as returned. Only a counter cheque that is still counted: cash, online money (the aggregator's to reverse) and an already returned or refunded one are refused. Audited in the same transaction. A cheque re-presented and cleared is a new counter payment with a new receipt."
     }
   ]
 }

@@ -394,3 +394,73 @@ test('counter money is collection, not escrow: the settlements summary leaves it
   const after = await call('principal', 'GET', '/v1/finance/settlements');
   assert.deepEqual(after.body, before.body);
 });
+
+// ============================================================ a cheque that bounces (S4-API-140)
+
+const bounce = (who, paymentId, body) => call(who, 'POST', `/v1/finance/payments/${paymentId}/bounce`, body);
+
+test('S4-API-140: a bounced cheque takes its credit back, keeps its receipt number, and is audited', async () => {
+  const bill = await school.invoice(1000000);
+  const cheque = await record('accounts', bill, { amountPaise: 600000, method: 'cheque', chequeNo: '778899', bank: 'Canara Bank', paidOn: daysAgo(5) });
+  assert.equal(cheque.status, 201);
+  assert.equal(cheque.body.invoice.outstandingPaise, 400000);
+
+  const { status, body } = await bounce('accounts', cheque.body.paymentId, { reason: 'Insufficient funds', returnedOn: daysAgo(2) });
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.equal(body.receiptNo, cheque.body.receiptNo);
+  assert.equal(body.returnedOn, daysAgo(2));
+  assert.equal(body.invoice.outstandingPaise, 1000000);
+
+  const { rows } = await owner.query('SELECT status, receipt_no, provider_payload FROM payment WHERE id = $1', [cheque.body.paymentId]);
+  assert.equal(rows[0].status, 'failed');
+  assert.equal(rows[0].receipt_no, cheque.body.receiptNo);
+  assert.deepEqual(rows[0].provider_payload.bounce, { reason: 'Insufficient funds', returnedOn: daysAgo(2) });
+  assert.equal(Number((await invoiceRow(bill)).paid_paise), 0);
+
+  const audit = await owner.query(
+    "SELECT summary, actor_user_id FROM audit_event WHERE entity_id = $1 AND action = 'payment.bounced'",
+    [cheque.body.paymentId],
+  );
+  assert.equal(audit.rows.length, 1);
+  assert.match(audit.rows[0].summary, /₹6,000 returned by the bank.*Insufficient funds/);
+
+  // Not a receipt any more, but still on the bill's printed history, struck through.
+  assert.equal((await call('accounts', 'GET', `/v1/finance/payments/${cheque.body.paymentId}/receipt`)).status, 404);
+  const paper = await call('accounts', 'GET', `/v1/finance/invoices/${bill}/document`);
+  assert.equal(paper.status, 200);
+  assert.match(String(paper.body), /Returned by the bank, not counted/);
+  assert.match(String(paper.body), new RegExp(cheque.body.receiptNo.replaceAll('/', '\\/')));
+
+  // Marked twice is refused; the next receipt is the next number, not the bounced one's.
+  assert.equal((await bounce('accounts', cheque.body.paymentId, { reason: 'Again' })).status, 409);
+  const next = await record('accounts', bill, { amountPaise: 600000, method: 'cash' });
+  assert.notEqual(next.body.receiptNo, cheque.body.receiptNo);
+});
+
+test('only a counter cheque can bounce, with a reason, and not before it was handed in', async () => {
+  const bill = await school.invoice(1000000);
+  const cash = await record('accounts', bill, { amountPaise: 100000, method: 'cash' });
+  assert.equal((await bounce('accounts', cash.body.paymentId, { reason: 'No' })).status, 422);
+
+  const cheque = await record('accounts', bill, { amountPaise: 100000, method: 'cheque', chequeNo: '123456', bank: 'SBI', paidOn: daysAgo(1) });
+  assert.equal((await bounce('accounts', cheque.body.paymentId, { reason: '   ' })).status, 400);
+  assert.equal((await bounce('accounts', cheque.body.paymentId, { reason: 'Signature differs', returnedOn: daysAgo(3) })).status, 422);
+  assert.equal((await bounce('accounts', cheque.body.paymentId, { reason: 'Signature differs', returnedOn: daysAgo(-1) })).status, 422);
+  assert.equal((await invoiceRow(bill)).paid_paise, '200000');
+});
+
+test('a parent, a teacher, another campus’s clerk and another school cannot mark a cheque returned', async () => {
+  const bill = await school.invoice(1000000);
+  const cheque = await record('accounts', bill, { amountPaise: 100000, method: 'cheque', chequeNo: '654321', bank: 'SBI' });
+  for (const who of ['mum', 'teacher', 'rival']) {
+    assert.equal((await bounce(who, cheque.body.paymentId, { reason: 'Insufficient funds' })).status, 403, who);
+  }
+  const north = await school.northBill();
+  const northCheque = await record('principal', north, { amountPaise: 100000, method: 'cheque', chequeNo: '111222', bank: 'SBI' });
+  assert.equal((await bounce('accounts', northCheque.body.paymentId, { reason: 'Insufficient funds' })).status, 403);
+  assert.equal((await bounce('accounts', randomUUID(), { reason: 'Insufficient funds' })).status, 403);
+  const { rows } = await owner.query('SELECT count(*)::int AS n FROM payment WHERE id = ANY($1) AND status = $2', [
+    [cheque.body.paymentId, northCheque.body.paymentId], 'succeeded',
+  ]);
+  assert.equal(rows[0].n, 2);
+});
