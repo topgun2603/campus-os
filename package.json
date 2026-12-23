@@ -24,6 +24,7 @@
     "seed:ai": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-ai-usage.js",
     "seed:year": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-year.js",
     "seed:careers": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-careers.js",
+    "seed:library": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-library.js",
     "load:seed":"turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/load-seed.js",
     "platform:bootstrap": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/platform-bootstrap.js",
     "platform:operator": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/platform-operator.js",

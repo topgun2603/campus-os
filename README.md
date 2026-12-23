@@ -56,6 +56,8 @@ corepack pnpm db:migrate:status   # what is applied, what is not
 
 ```bash
 corepack pnpm seed                # one realistic school to develop against
+corepack pnpm seed:library        # its library: books, copies, loans, fines, holds
+corepack pnpm seed:library kr-school   # or any school, by its slug
 ```
 
 Greenwood Public School: two campuses, thirteen sections, 156 children with

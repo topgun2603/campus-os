@@ -8869,6 +8869,18 @@
       "notes": "Owner, 2026-12-22: 'Complete the whole Library management system', choosing catalogue upkeep, renewals and holds, a pupil and parent view, and reports with a stock check. Reports for a campus over a date range: books issued and returned, the most borrowed titles, borrowing by class, fines charged, settled and waived; the overdue list as CSV. Stock check: a library_stock_check per campus, open until closed; scanning an accession number marks a copy seen; the check answers seen, out on loan, and missing (on the shelf by the records but not seen); closing it can record the missing as lost. One open check per campus. Library R reads, W runs a check, audited."
     },
     {
+      "id": "S4-API-134",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A library demo seed: a catalogue, copies, loans, fines and holds for every campus of a school",
+      "deps": [
+        "S4-API-128",
+        "S4-API-130"
+      ],
+      "notes": "Owner, 2026-12-23: 'Create data and catalogues in the library'. `pnpm seed:library [school-slug]` fills each campus of a school (default greenwood-public) that has no library titles yet: a policy, a catalogue of English, Tamil and Hindi titles with priced copies, open loans (some due tomorrow, some overdue, one renewed, staff too), a returned history with fines due, settled and waived, a lost copy, a withdrawn copy, and holds waiting and ready. Deterministic, idempotent per campus, refused in production like the other seeds. Seeds write rows directly, as seed and seed:careers do, so they carry no audit_event."
+    },
+    {
       "id": "S4-WEB-147",
       "slice": 4,
       "area": "WEB",
